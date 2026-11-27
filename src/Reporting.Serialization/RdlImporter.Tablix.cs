@@ -42,36 +42,9 @@ public sealed partial class RdlImporter
         {
             cells.Add(new TablixCell(0, 0, new LabelElement { Text = cornerRaw, Bounds = Rectangle.Empty }));
         }
-        // The first body textbox WITH a value: an empty intersection before the measure must not leave the matrix
-        // without its body cell.
-        var bodyTextboxes = El(item, "TablixBody")?.Descendants().Where(e => e.Name.LocalName == "Textbox").ToList() ?? [];
-        var bodyTextbox = bodyTextboxes.FirstOrDefault(textbox => !string.IsNullOrEmpty(TextboxValue(textbox)));
-        var bodyRaw = TextboxValue(bodyTextbox);
-        if (!string.IsNullOrEmpty(bodyRaw))
-        {
-            // Carry the body textbox's <Style> so the matrix value cell keeps its RDL Format (currency,
-            // percent, …) instead of falling back to the renderer's N2 default.
-            cells.Add(new TablixCell(1, 1, new TextBoxElement
-            {
-                Expression = RdlExpression.Convert(bodyRaw),
-                Bounds = Rectangle.Empty,
-                Style = bodyTextbox is null ? Style.Default : ReadStyle(bodyTextbox) ?? Style.Default,
-            }));
-        }
-
-        // The matrix model holds one body cell. Any other DISTINCT expression is a second measure and is lost; a
-        // cell repeating the measure is a total, which RowSubtotals/ColumnSubtotals regenerate.
-        int extraMeasures = bodyTextboxes
-            .Select(TextboxValue)
-            .Where(value => !string.IsNullOrEmpty(value) && value != bodyRaw)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
-        if (extraMeasures > 0)
-        {
-            _warnings.Add($"Tablix '{name}': a matriz usa só a primeira expressão do corpo — {extraMeasures} " +
-                $"{(extraMeasures == 1 ? "expressão do corpo ignorada" : "expressões do corpo ignoradas")} (várias " +
-                "medidas por interseção ainda não são suportadas).");
-        }
+        var rowMembers = El(El(item, "TablixRowHierarchy"), "TablixMembers");
+        var columnMembers = El(El(item, "TablixColumnHierarchy"), "TablixMembers");
+        var (rowTotals, columnTotals) = ReadMatrixMeasures(item, name, rowMembers, columnMembers, cells);
 
         if (rowGroups.Count == 0 || colGroups.Count == 0)
         {
@@ -88,8 +61,8 @@ public sealed partial class RdlImporter
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),
-            RowSubtotals = HasSubtotalMember(El(El(item, "TablixRowHierarchy"), "TablixMembers")),
-            ColumnSubtotals = HasSubtotalMember(El(El(item, "TablixColumnHierarchy"), "TablixMembers")),
+            RowSubtotals = rowTotals,
+            ColumnSubtotals = columnTotals,
         };
     }
 

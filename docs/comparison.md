@@ -3,6 +3,8 @@
 > Documento comparativo **honesto** — descreve forças **e** limitações do OmniReport. Os números de
 > conformidade RDL vêm de [`rdl-spec-compliance.md`](rdl-spec-compliance.md) (estado pós-#146).
 
+Para uma comparação com o FastReport Open Source, incluindo testes de PDF e matriz com duas medidas, veja o [estudo dos dois repositórios](comparativo-fastreport-opensource.md).
+
 ## Sumário
 
 - [Posicionamento em uma linha](#posicionamento-em-uma-linha)

@@ -16,7 +16,7 @@ namespace Reporting.Layout.Internal;
 /// <remarks>
 /// Two shapes are covered: the flat table (static columns × data rows, equivalent to an RDL
 /// <c>Table</c>) and the <b>matrix/crosstab</b> with <b>nested</b> row and column groups
-/// (<see cref="RenderMatrix"/>) — outer levels span their children in an outline layout.
+/// (<see cref="RenderMatrixTile"/>) — outer levels span their children in an outline layout.
 /// </remarks>
 internal static partial class TablixRenderer
 {
@@ -27,7 +27,7 @@ internal static partial class TablixRenderer
     internal const double RowHeightMm = 6.5;
     private const double PadMm = 1.0;
 
-    public static IEnumerable<LayoutPrimitive> Render(
+    public static List<LayoutPrimitive> Render(
         TablixElement tablix,
         Rectangle bounds,
         IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
@@ -35,7 +35,8 @@ internal static partial class TablixRenderer
         TemplateRenderer templates,
         IReportExpressionContext baseCtx,
         IReadOnlyDictionary<string, Style>? namedStyles,
-        out Unit actualHeight)
+        out Unit actualHeight,
+        MatrixPlan? matrixPlan = null)
     {
         var list = new List<LayoutPrimitive>();
         actualHeight = bounds.Height;
@@ -58,7 +59,8 @@ internal static partial class TablixRenderer
         // (any number of nested levels on each axis).
         if (tablix.RowGroups.Count >= 1 && tablix.ColumnGroups.Count >= 1)
         {
-            return RenderMatrix(tablix, bounds, rows, ev, templates, baseCtx, namedStyles, out actualHeight);
+            return matrixPlan is null ? list : RenderMatrixTile(tablix, matrixPlan, bounds, ev, baseCtx, namedStyles,
+                startRow: -1, maxHeight: Unit.Zero, startCol: -1, out _, out _, out actualHeight);
         }
 
         // Flat table mode: a header template row (row 0) plus one detail row (row 1) per record. The full render
@@ -67,49 +69,6 @@ internal static partial class TablixRenderer
         return RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
             sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight);
     }
-
-    /// <summary>Renders a crosstab with <b>nested</b> row and column groups. Each row-group level is a
-    /// column of headers down the left; each column-group level is a row of headers across the top;
-    /// outer levels span their children (drawn once at the top of each block — an "outline" look).
-    /// Every body cell = the SUM of the value expression over the rows whose full row-path × column-path
-    /// land on that leaf intersection. The body template is the first cell at (row≥1, col≥1); the corner
-    /// label is cell (0,0). A single level on each axis collapses to the classic 1×1 matrix.</summary>
-    private static IEnumerable<LayoutPrimitive> RenderMatrix(
-        TablixElement tablix,
-        Rectangle bounds,
-        IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
-        ExpressionEvaluator ev,
-        TemplateRenderer templates,
-        IReportExpressionContext baseCtx,
-        IReadOnlyDictionary<string, Style>? namedStyles,
-        out Unit actualHeight)
-        => RenderMatrixCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            sliceStart: -1, sliceMaxHeightMm: 0, sliceColStart: -1, out _, out _, out _, out _, out actualHeight);
-
-    /// <summary>Renders a TILE of the matrix: the body rows from <paramref name="startRow"/> that fit
-    /// <paramref name="maxHeight"/> and — when <see cref="TablixElement.MinColumnWidth"/> engages horizontal
-    /// tiling — the value columns from <paramref name="startCol"/> that fit the bounds width. Headers (column +
-    /// row) reprint per tile (SSRS "Across then Down"). <paramref name="nextRow"/> / <paramref name="nextCol"/>
-    /// are the first un-emitted body row / value column, or <c>-1</c> when that axis is fully drawn.</summary>
-    internal static List<LayoutPrimitive> RenderMatrixTile(
-        TablixElement tablix,
-        Rectangle bounds,
-        IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
-        ExpressionEvaluator ev,
-        TemplateRenderer templates,
-        IReportExpressionContext baseCtx,
-        IReadOnlyDictionary<string, Style>? namedStyles,
-        int startRow,
-        Unit maxHeight,
-        int startCol,
-        out int consumedRows,
-        out int nextRow,
-        out int consumedCols,
-        out int nextCol,
-        out Unit sliceHeight)
-        => RenderMatrixCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            Math.Max(0, startRow), maxHeight.ToMm(), Math.Max(0, startCol),
-            out consumedRows, out nextRow, out consumedCols, out nextCol, out sliceHeight);
 
     /// <summary>Renders a vertical SLICE of a FLAT table beginning at detail-row <paramref name="startRow"/> that
     /// fits within <paramref name="maxHeight"/>. The header row reprints atop each slice when
@@ -275,208 +234,59 @@ internal static partial class TablixRenderer
         return list;
     }
 
-    private static List<LayoutPrimitive> RenderMatrixCore(
-        TablixElement tablix,
-        Rectangle bounds,
-        IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
-        ExpressionEvaluator ev,
-        TemplateRenderer templates,
-        IReportExpressionContext baseCtx,
-        IReadOnlyDictionary<string, Style>? namedStyles,
-        int sliceStart,
-        double sliceMaxHeightMm,
-        int sliceColStart,
-        out int consumedRows,
-        out int nextRow,
-        out int consumedCols,
-        out int nextCol,
-        out Unit actualHeight)
+    /// <summary>Draws a window of prepared rows and physical columns. Negative offsets draw the full matrix.</summary>
+    internal static List<LayoutPrimitive> RenderMatrixTile(
+        TablixElement tablix, MatrixPlan matrix, Rectangle bounds, ExpressionEvaluator ev,
+        IReportExpressionContext baseCtx, IReadOnlyDictionary<string, Style>? namedStyles,
+        int startRow, Unit maxHeight, int startCol, out int nextRow, out int nextCol, out Unit actualHeight)
     {
         var list = new List<LayoutPrimitive>();
-        actualHeight = bounds.Height;
-        consumedRows = 0;
-        nextRow = -1;
-        consumedCols = 0;
-        nextCol = -1;
-
-        var rowGroups = tablix.RowGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToList();
-        var colGroups = tablix.ColumnGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToList();
-        var rowExprs = rowGroups.Select(g => g.GroupExpression!).ToList();
-        var colExprs = colGroups.Select(g => g.GroupExpression!).ToList();
-        if (rowExprs.Count == 0 || colExprs.Count == 0)
-        {
-            return list;
-        }
-        int nRowLevels = rowExprs.Count, nColLevels = colExprs.Count;
-
-        TextBoxElement? body = null;
-        ReportElement? corner = null;
-        foreach (var cell in tablix.Cells)
-        {
-            if (cell.RowIndex == 0 && cell.ColumnIndex == 0) corner = cell.Content;
-            if (cell.RowIndex >= 1 && cell.ColumnIndex >= 1 && cell.Content is TextBoxElement tb) body ??= tb;
-        }
-        string valueExpr = body?.Expression ?? string.Empty;
-        // Resolve the body cell template's style (named base ← inline). Its ForeColor/Font/alignment style the value
-        // cells and its BackColor/gradient fills them (bodyBrush; null = no fill). When the template carries
-        // CONDITIONAL FORMATS, those are evaluated PER CELL against the cell's aggregate (exposed as `Value`) — see
-        // the value-cell loop — so e.g. negative cells turn red; bodyHasCF gates that (cheap) path.
-        var bodyStyle = body is null ? Style.Default : StyleResolver.WithNamedBase(body.Style, namedStyles);
-        var bodyBrush = StyleResolver.BackgroundBrush(bodyStyle);
-        bool bodyHasCF = body is not null && body.ConditionalFormats.Count > 0;
-        string? format = bodyStyle.Format;
+        var measures = matrix.Measures;
+        var rowLeaves = matrix.RowLeaves;
+        var colLeaves = matrix.ColumnLeaves;
+        var plan = matrix.BodyRows;
+        int nRowLevels = matrix.RowLevels, nColLevels = matrix.ColumnLevels;
+        int totalCols = nRowLevels + matrix.PhysicalColumnCount;
+        var corner = tablix.Cells.LastOrDefault(c => c.RowIndex == 0 && c.ColumnIndex == 0)?.Content;
         string cornerText = (corner as LabelElement)?.Text ?? string.Empty;
-
-        // One pass over the data: grow the ordered row/column group trees and accumulate the SUM per
-        // full (rowPath, columnPath) leaf intersection.
-        const char Sep = '\u0001'; // unlikely-in-data path separator
-        var rowTree = new GroupNode();
-        var colTree = new GroupNode();
-        var sums = new Dictionary<(string Row, string Col), double>();
-        foreach (var row in rows)
-        {
-            var rc = new RowScopedContext(baseCtx, row);
-            var rk = new string[nRowLevels];
-            for (int l = 0; l < nRowLevels; l++) rk[l] = Resolve(ev, templates, rowExprs[l], rc);
-            var ck = new string[nColLevels];
-            for (int l = 0; l < nColLevels; l++) ck[l] = Resolve(ev, templates, colExprs[l], rc);
-            rowTree.Add(rk, rc);
-            colTree.Add(ck, rc);
-            string rKey = string.Join(Sep, rk), cKey = string.Join(Sep, ck);
-            double v = EvalDouble(ev, valueExpr, rc);
-            sums.TryGetValue((rKey, cKey), out var cur);
-            sums[(rKey, cKey)] = cur + v;
-        }
-        // RDL group sorting: order each axis' group instances by their SortExpression (per-row keys like a
-        // group label or field; aggregate sort keys are a follow-up — see GroupNode.Sort). No-op when unset.
-        rowTree.Sort(rowGroups, ev);
-        colTree.Sort(colGroups, ev);
-        var rowLeaves = rowTree.Leaves(nRowLevels);
-        var colLeaves = colTree.Leaves(nColLevels);
-        if (rowLeaves.Count == 0 || colLeaves.Count == 0)
-        {
-            return list;
-        }
-
         double x0 = bounds.X.ToMm(), y0 = bounds.Y.ToMm(), w = bounds.Width.ToMm();
 
-        // Configurable total labels (SSRS-style): "{0}" in the subtotal label is the group value.
-        string subLabelFmt = tablix.SubtotalLabel ?? "Total {0}";
-        string grandLabel = tablix.GrandTotalLabel ?? "Total geral";
-
-        // Visual columns: leaf data columns, optionally interleaved with a subtotal column after each outer
-        // column-group block and a grand-total column at the right (the column-axis mirror of subtotal rows).
-        bool colSub = tablix.ColumnSubtotals;
-        var vcols = new List<VCol>();
-        for (int j = 0; j < colLeaves.Count; j++)
-        {
-            vcols.Add(VCol.LeafCol(j));
-            if (colSub && nColLevels >= 2)
-            {
-                for (int level = nColLevels - 2; level >= 0; level--)
-                {
-                    string pfx = string.Join(Sep, colLeaves[j].Take(level + 1));
-                    bool boundary = j == colLeaves.Count - 1
-                        || string.Join(Sep, colLeaves[j + 1].Take(level + 1)) != pfx;
-                    if (!boundary)
-                    {
-                        continue;
-                    }
-                    int start = j;
-                    while (start > 0 && string.Join(Sep, colLeaves[start - 1].Take(level + 1)) == pfx)
-                    {
-                        start--;
-                    }
-                    vcols.Add(VCol.Subtotal(start, j, SafeLabel(subLabelFmt, colLeaves[j][level], baseCtx.Culture)));
-                }
-            }
-        }
-        if (colSub)
-        {
-            vcols.Add(VCol.Subtotal(0, colLeaves.Count - 1, grandLabel)); // grand-total column
-        }
-
-        int totalCols = nRowLevels + vcols.Count;
         // Column tiling (horizontal pagination): when MinColumnWidth is set and the columns no longer fit the
         // available width at that minimum, render only a WINDOW of value columns (those that fit beside the row
         // headers) and report nextCol so the paginator can continue the rest on a horizontal tile (SSRS "Across
         // then Down"). Otherwise every column shares the width equally (classic squeeze-to-fit). Tiling is opt-in
-        // and only engaged when the paginator asks for a column window (sliceColStart >= 0); the full one-shot
+        // and only engaged when the paginator asks for a column window (startCol >= 0); the full one-shot
         // render keeps all columns.
         double minColMm = tablix.MinColumnWidth.ToMm();
-        bool tiling = sliceColStart >= 0 && minColMm > 0 && totalCols * minColMm > w + 0.01;
-        double colW = tiling ? minColMm : w / totalCols;
-        int colsPerTile = tiling ? Math.Max(1, (int)Math.Floor(w / colW) - nRowLevels) : vcols.Count;
-        int colStart = tiling ? Math.Min(Math.Max(0, sliceColStart), vcols.Count) : 0;
-        int colEnd = Math.Min(colStart + colsPerTile, vcols.Count);
-        consumedCols = colEnd - colStart;
-        nextCol = tiling && colEnd < vcols.Count ? colEnd : -1;
+        bool tiling = startCol >= 0 && minColMm > 0 && totalCols * minColMm > w + 0.01;
+        // If even the row headers and one value cannot fit at the requested minimum, keep that value on the page.
+        double colW = tiling ? Math.Min(minColMm, Math.Max(0, w) / (nRowLevels + 1)) : w / totalCols;
+        int colsPerTile = tiling
+            ? Math.Max(1, (int)Math.Floor((w + 0.01) / minColMm) - nRowLevels)
+            : matrix.PhysicalColumnCount;
+        if (tiling && colsPerTile >= measures.Length)
+        {
+            colsPerTile -= colsPerTile % measures.Length;
+        }
+        int colStart = tiling ? Math.Min(Math.Max(0, startCol), matrix.PhysicalColumnCount) : 0;
+        int colEnd = Math.Min(colStart + colsPerTile, matrix.PhysicalColumnCount);
+        int consumedCols = colEnd - colStart;
+        nextCol = tiling && colEnd < matrix.PhysicalColumnCount ? colEnd : -1;
         int tileCols = nRowLevels + consumedCols;     // row-header columns + the windowed value columns
         double tileW = tileCols * colW;                // actual rendered width of this tile (== w when not tiling)
-        double headerH = nColLevels * RowHeightMm;
+        int headerRows = matrix.HeaderRows;
+        double headerH = headerRows * RowHeightMm;
         // On-page x of value column `vIdx` (shifted so the window starts right after the row headers).
         double Vx(int vIdx) => x0 + (nRowLevels + (vIdx - colStart)) * colW;
 
-        // Value of one visual column over a block of row leaves [rStart..rEnd] — a single leaf×leaf cell, a
-        // row block × column block (subtotal), or the whole grid (grand total), all via the same sum.
-        double CellValue(int rStart, int rEnd, VCol vc)
-        {
-            double t = 0;
-            for (int r = rStart; r <= rEnd; r++)
-            {
-                string rKey = string.Join(Sep, rowLeaves[r]);
-                for (int c = vc.Start; c <= vc.End; c++)
-                {
-                    sums.TryGetValue((rKey, string.Join(Sep, colLeaves[c])), out var s);
-                    t += s;
-                }
-            }
-            return t;
-        }
-
-        // Build the visual body-row PLAN: each data row, plus SSRS-style subtotal rows after each outer group
-        // block and a grand total at the bottom. Materialising the plan (instead of rendering inline) lets the
-        // matrix render a vertical WINDOW of its rows — the basis for paginating a matrix taller than a page.
-        bool rowSub = tablix.RowSubtotals;
-        var plan = new List<MatrixRow>();
-        for (int i = 0; i < rowLeaves.Count; i++)
-        {
-            plan.Add(new MatrixRow(IsTotal: false, Leaf: i, Label: string.Empty, Start: 0, End: 0, ResetLevel: 0));
-            if (rowSub && nRowLevels >= 2)
-            {
-                for (int level = nRowLevels - 2; level >= 0; level--)
-                {
-                    string pfx = string.Join(Sep, rowLeaves[i].Take(level + 1));
-                    bool boundary = i == rowLeaves.Count - 1
-                        || string.Join(Sep, rowLeaves[i + 1].Take(level + 1)) != pfx;
-                    if (!boundary)
-                    {
-                        continue;
-                    }
-                    int start = i;
-                    while (start > 0 && string.Join(Sep, rowLeaves[start - 1].Take(level + 1)) == pfx)
-                    {
-                        start--;
-                    }
-                    plan.Add(new MatrixRow(IsTotal: true, Leaf: 0,
-                        Label: SafeLabel(subLabelFmt, rowLeaves[i][level], baseCtx.Culture),
-                        Start: start, End: i, ResetLevel: level));
-                }
-            }
-        }
-        if (rowSub)
-        {
-            plan.Add(new MatrixRow(IsTotal: true, Leaf: 0, Label: grandLabel, Start: 0, End: rowLeaves.Count - 1, ResetLevel: nRowLevels));
-        }
-
-        // Choose the window: the whole plan for a full render, or a page-sized slice from sliceStart. A slice
+        // Choose the window: the whole plan for a full render, or a page-sized slice from startRow. A slice
         // reprints the header (unless RepeatColumnHeaders is off on a continuation) and always emits ≥1 row.
-        bool isSlice = sliceStart >= 0;
-        bool renderHeader = !isSlice || sliceStart == 0 || tablix.RepeatColumnHeaders;
+        bool isSlice = startRow >= 0;
+        bool renderHeader = !isSlice || startRow == 0 || tablix.RepeatColumnHeaders;
         double effHeaderH = renderHeader ? headerH : 0;
-        int windowStart = isSlice ? Math.Min(sliceStart, plan.Count) : 0;
+        int windowStart = isSlice ? Math.Min(startRow, plan.Count) : 0;
         int windowCount = isSlice
-            ? Math.Max(1, (int)Math.Floor((sliceMaxHeightMm - effHeaderH) / RowHeightMm))
+            ? Math.Max(1, (int)Math.Floor((maxHeight.ToMm() - effHeaderH) / RowHeightMm))
             : plan.Count - windowStart;
         int windowEnd = Math.Min(windowStart + windowCount, plan.Count);
         int visibleRows = windowEnd - windowStart;
@@ -493,38 +303,48 @@ internal static partial class TablixRenderer
             int vh = colStart;
             while (vh < colEnd)
             {
-                if (vcols[vh].IsSubtotal)
+                if (matrix.GetColumn(vh).IsSubtotal)
                 {
-                    list.Add(CellText(vcols[vh].Label, Vx(vh), y0, colW, bold: true, HeaderText, tablix.Id));
-                    vh++;
+                    int span = Math.Min(measures.Length - vh % measures.Length, colEnd - vh);
+                    list.Add(CellText(matrix.GetColumn(vh).Label, Vx(vh), y0, span * colW, bold: true, HeaderText, tablix.Id));
+                    vh += span;
                     continue;
                 }
                 int runEnd = vh; // a maximal run of consecutive leaf columns within the window, spanned per level
-                while (runEnd + 1 < colEnd && !vcols[runEnd + 1].IsSubtotal) runEnd++;
+                while (runEnd + 1 < colEnd && !matrix.GetColumn(runEnd + 1).IsSubtotal) runEnd++;
                 for (int cl = 0; cl < nColLevels; cl++)
                 {
                     int k = vh;
                     while (k <= runEnd)
                     {
-                        string prefix = string.Join(Sep, colLeaves[vcols[k].Leaf].Take(cl + 1));
+                        var path = colLeaves[matrix.GetColumn(k).Leaf];
                         int span = 1;
-                        while (k + span <= runEnd && string.Join(Sep, colLeaves[vcols[k + span].Leaf].Take(cl + 1)) == prefix)
+                        while (k + span <= runEnd && SamePrefix(path, colLeaves[matrix.GetColumn(k + span).Leaf], cl))
                         {
                             span++;
                         }
-                        list.Add(CellText(colLeaves[vcols[k].Leaf][cl], Vx(k), y0 + cl * RowHeightMm,
+                        list.Add(CellText(colLeaves[matrix.GetColumn(k).Leaf][cl], Vx(k), y0 + cl * RowHeightMm,
                             span * colW, bold: true, HeaderText, tablix.Id));
                         k += span;
                     }
                 }
                 vh = runEnd + 1;
             }
+            if (measures.Length > 1)
+            {
+                for (int column = colStart; column < colEnd; column++)
+                {
+                    list.Add(CellText(measures[column % measures.Length].Title, Vx(column), y0 + nColLevels * RowHeightMm,
+                        colW, bold: true, HeaderText, tablix.Id));
+                }
+            }
         }
 
         // Render the windowed body rows. The merged-look row headers reset at the window top so a continuation
         // page redraws each group's label (SSRS RepeatOnNewPage semantics for row-group headers).
         double y = y0 + effHeaderH;
-        var prevRowPrefix = new string?[nRowLevels];
+        string[]? previousPath = null;
+        int sharedLevels = 0;
         for (int k = windowStart; k < windowEnd; k++)
         {
             var rowPlan = plan[k];
@@ -534,37 +354,39 @@ internal static partial class TablixRenderer
                 list.Add(CellText(rowPlan.Label, x0, y, nRowLevels * colW, bold: true, HeaderText, tablix.Id));
                 for (int vIdx = colStart; vIdx < colEnd; vIdx++)
                 {
-                    list.Add(CellText(FormatNumber(CellValue(rowPlan.Start, rowPlan.End, vcols[vIdx]), format, baseCtx.Culture),
-                        Vx(vIdx), y, colW, bold: true, HeaderText, tablix.Id));
+                    var value = matrix.GetValue(rowPlan.Start, rowPlan.End, vIdx);
+                    var format = measures[vIdx % measures.Length].Format;
+                    list.Add(CellText(FormatNumber(value, format, baseCtx.Culture), Vx(vIdx), y, colW,
+                        bold: true, HeaderText, tablix.Id) with { SemanticValue = value });
                 }
-                for (int d = rowPlan.ResetLevel; d < nRowLevels; d++) prevRowPrefix[d] = null; // next block redraws headers
+                sharedLevels = Math.Min(sharedLevels, rowPlan.ResetLevel);
             }
             else
             {
                 int i = rowPlan.Leaf;
                 for (int rl = 0; rl < nRowLevels; rl++)
                 {
-                    string prefix = string.Join(Sep, rowLeaves[i].Take(rl + 1));
-                    if (prefix != prevRowPrefix[rl])
+                    if (rl >= sharedLevels || previousPath is null || !SamePrefix(previousPath, rowLeaves[i], rl))
                     {
                         list.Add(CellText(rowLeaves[i][rl], x0 + rl * colW, y, colW, bold: true, HeaderText, tablix.Id));
-                        prevRowPrefix[rl] = prefix;
-                        for (int d = rl + 1; d < nRowLevels; d++) prevRowPrefix[d] = null; // deeper levels restart
                     }
                 }
+                previousPath = rowLeaves[i];
+                sharedLevels = nRowLevels;
                 for (int vIdx = colStart; vIdx < colEnd; vIdx++)
                 {
-                    bool sub = vcols[vIdx].IsSubtotal;
+                    bool sub = matrix.GetColumn(vIdx).IsSubtotal;
                     double cellX = Vx(vIdx);
-                    var cellVal = CellValue(i, i, vcols[vIdx]);
+                    var measure = measures[vIdx % measures.Length];
+                    var cellVal = matrix.GetValue(i, i, vIdx);
                     // Per-cell style: when the template carries conditional formats, evaluate them against THIS cell's
                     // aggregate (exposed as `Value` / `Fields.Value`) so e.g. negative cells turn red or high cells
                     // fill amber. No CF → the static template style/fill (cheap path). Subtotals keep the header look.
-                    var cellStyle = bodyStyle;
-                    var cellBrush = bodyBrush;
-                    if (!sub && bodyHasCF)
+                    var cellStyle = measure.Style;
+                    var cellBrush = measure.Background;
+                    if (!sub && measure.Template is { ConditionalFormats.Count: > 0 } template)
                     {
-                        cellStyle = StyleResolver.Resolve(body!, ev, new ValueScopedContext(baseCtx, cellVal), namedStyles);
+                        cellStyle = StyleResolver.Resolve(template, ev, new ValueScopedContext(baseCtx, cellVal), namedStyles);
                         cellBrush = StyleResolver.BackgroundBrush(cellStyle);
                     }
                     // FILL (solid or 2-colour gradient) drawn first so the value sits on top.
@@ -572,9 +394,9 @@ internal static partial class TablixRenderer
                     {
                         list.Add(FillBrush(cellX, y, colW, RowHeightMm, cellBrush, tablix.Id));
                     }
-                    list.Add(CellText(FormatNumber(cellVal, sub ? format : cellStyle.Format, baseCtx.Culture),
+                    list.Add(CellText(FormatNumber(cellVal, cellStyle.Format ?? measure.Format, baseCtx.Culture),
                         cellX, y, colW, bold: sub, sub ? HeaderText : BodyText, tablix.Id,
-                        cellStyle: sub ? null : cellStyle)); // value cells honour the body template's style; subtotals stay default
+                        cellStyle: sub ? null : cellStyle) with { SemanticValue = cellVal });
                 }
             }
             y += RowHeightMm;
@@ -582,7 +404,7 @@ internal static partial class TablixRenderer
 
         double sliceH = effHeaderH + visibleRows * RowHeightMm;
         var pen = new PenStyle(GridColor, Unit.FromPoint(0.5));
-        int gridRows = (renderHeader ? nColLevels : 0) + visibleRows;
+        int gridRows = (renderHeader ? headerRows : 0) + visibleRows;
         for (int r = 0; r <= gridRows; r++)
         {
             double ly = y0 + r * RowHeightMm;
@@ -594,31 +416,9 @@ internal static partial class TablixRenderer
             list.Add(Line(lx, y0, lx, y0 + sliceH, pen, tablix.Id));
         }
 
-        consumedRows = visibleRows;
         nextRow = windowEnd < plan.Count ? windowEnd : -1;
         actualHeight = Unit.FromMm(sliceH);
         return list;
-    }
-
-    private static double EvalDouble(ExpressionEvaluator ev, string expr, IReportExpressionContext ctx)
-    {
-        if (string.IsNullOrWhiteSpace(expr))
-        {
-            return 0;
-        }
-        try
-        {
-            var v = ev.Evaluate(expr, ctx);
-            return v is null ? 0 : Convert.ToDouble(v, ctx.Culture);
-        }
-        // A bad expression, or a value that isn't numeric, contributes 0 to the aggregate instead of aborting
-        // the render. Filtered by type so a genuine defect (NullReference, InvalidOperation…) still surfaces
-        // rather than hiding behind a cell that shows 0 — indistinguishable from real zero data.
-        catch (Exception ex) when (ex is ExpressionParseException or ExpressionEvaluationException
-                                      or FormatException or InvalidCastException or OverflowException)
-        {
-            return 0;
-        }
     }
 
     private static object? EvalSort(ExpressionEvaluator ev, string expr, IReportExpressionContext? ctx)
@@ -667,7 +467,7 @@ internal static partial class TablixRenderer
         return string.Compare(sa, sb, StringComparison.Ordinal);
     }
 
-    private static string FormatNumber(double v, string? format, System.Globalization.CultureInfo culture)
+    private static string FormatNumber(decimal v, string? format, System.Globalization.CultureInfo culture)
     {
         try
         {

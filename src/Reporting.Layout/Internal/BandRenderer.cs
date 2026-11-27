@@ -7,6 +7,7 @@ using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
 using Reporting.Styling;
+using MatrixPlans = System.Collections.Generic.Dictionary<Reporting.Elements.ReportElement, Reporting.Layout.Internal.TablixRenderer.MatrixPlan>;
 
 namespace Reporting.Layout.Internal;
 
@@ -36,10 +37,8 @@ internal sealed class BandRenderer
     /// Null/empty = no named styles.</summary>
     private readonly IReadOnlyDictionary<string, Style>? _namedStyles;
 
-    /// <summary>Per-pass cache of a paginating matrix's grid height — keyed by element reference. The height is
-    /// stable within a pagination pass (the dataset is fixed; height depends only on the row count), so measuring
-    /// it once avoids re-rendering/re-aggregating the matrix on every <see cref="EffectiveElementBottom"/> call.</summary>
-    private readonly Dictionary<ReportElement, Unit> _matrixGridHeight = new(ReferenceEqualityComparer.Instance);
+    // Flat tables depend only on the number of dataset rows. Matrix plans belong to individual band occurrences.
+    private readonly Dictionary<ReportElement, Unit> _flatGridHeights = new(ReferenceEqualityComparer.Instance);
 
     public BandRenderer(
         ExpressionEvaluator evaluator,
@@ -65,7 +64,7 @@ internal sealed class BandRenderer
 
     /// <summary>Renders <paramref name="band"/> at the given origin and returns the resulting
     /// primitives along with the actual band height.</summary>
-    public BandLayout Render(IBand band, Point origin, IReportExpressionContext ctx)
+    public BandLayout Render(IBand band, Point origin, IReportExpressionContext ctx, MatrixPlans? matrixPlans = null)
     {
         var primitives = new List<LayoutPrimitive>();
         // Accumulate the true content extent from zero (each element's effective bottom, grown/shrunk).
@@ -75,7 +74,7 @@ internal sealed class BandRenderer
         foreach (var rawElement in band.Elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            contentExtent = RenderElement(rawElement, origin, origin, primitives, ctx, contentExtent);
+            contentExtent = RenderElement(rawElement, origin, origin, primitives, ctx, contentExtent, matrixPlans);
         }
 
         // Band-level CanShrink (opt-in) lets the band collapse below its declared height to wrap its content,
@@ -88,14 +87,14 @@ internal sealed class BandRenderer
     /// <c>origin.Y = pageY - sliceTop</c> rebases an element at band-Y <c>ey</c> to <c>pageY + (ey - sliceTop)</c>,
     /// so the slice starts at the top of the new page. Returns the primitives only — the caller controls how
     /// much vertical space the slice consumes.</summary>
-    public IReadOnlyList<LayoutPrimitive> RenderElements(IEnumerable<ReportElement> elements, Point origin, IReportExpressionContext ctx)
+    public IReadOnlyList<LayoutPrimitive> RenderElements(IEnumerable<ReportElement> elements, Point origin, IReportExpressionContext ctx, MatrixPlans? matrixPlans)
     {
         var primitives = new List<LayoutPrimitive>();
         Unit ignored = Unit.Zero;
         foreach (var rawElement in elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            ignored = RenderElement(rawElement, origin, origin, primitives, ctx, ignored);
+            ignored = RenderElement(rawElement, origin, origin, primitives, ctx, ignored, matrixPlans);
         }
         return primitives;
     }
@@ -118,7 +117,7 @@ internal sealed class BandRenderer
     /// the next un-emitted row, and the next un-emitted value column (each <c>-1</c> when that axis is complete) so
     /// the paginator can continue a too-tall / too-wide Tablix on the following page tiles.</summary>
     internal (IReadOnlyList<LayoutPrimitive> Primitives, Unit Height, int NextRow, int NextCol) RenderTablixTile(
-        TablixElement tablix, Point origin, IReportExpressionContext ctx, int startRow, int startCol, Unit maxHeight, Unit maxWidth)
+        TablixElement tablix, Point origin, IReportExpressionContext ctx, int startRow, int startCol, Unit maxHeight, Unit maxWidth, MatrixPlans? matrixPlans)
     {
         // A matrix that opts into horizontal tiling (MinColumnWidth set) uses the page's available width as its
         // budget so the columns tile across pages; any other Tablix renders at its declared width (unchanged).
@@ -130,14 +129,30 @@ internal sealed class BandRenderer
             origin.Y + tablix.Bounds.Y,
             widthBudget,
             maxHeight);
-        var rows = ResolveRows(tablix.DataSetName);
-        int nextRow, nextCol = -1;
+        var (template, rows) = ResolveTablix(tablix);
+        int nextRow = -1, nextCol = -1;
         Unit height;
-        var prims = IsMatrix(tablix)
-            ? TablixRenderer.RenderMatrixTile(tablix, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
-                startRow, maxHeight, startCol, out _, out nextRow, out _, out nextCol, out height)
-            : TablixRenderer.RenderFlatSlice(tablix, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
+        List<LayoutPrimitive> prims;
+        if (IsMatrix(template))
+        {
+            var plan = GetMatrixPlan(tablix, template, rows, ctx, matrixPlans);
+            if (plan is null)
+            {
+                // An empty matrix occupies its declared height and may display its NoRowsMessage once.
+                var emptyBounds = bounds with { Height = tablix.Bounds.Height < maxHeight ? tablix.Bounds.Height : maxHeight };
+                prims = TablixRenderer.Render(template, emptyBounds, rows, _evaluator, _templates, ctx, _namedStyles, out height);
+            }
+            else
+            {
+                prims = TablixRenderer.RenderMatrixTile(template, plan, bounds, _evaluator, ctx, _namedStyles,
+                    startRow, maxHeight, startCol, out nextRow, out nextCol, out height);
+            }
+        }
+        else
+        {
+            prims = TablixRenderer.RenderFlatSlice(tablix, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
                 startRow, maxHeight, out _, out nextRow, out height);
+        }
         // Same Style.Border the whole-table path draws in RenderElement, around each page slice / column tile, so a
         // bordered table keeps its outline once it starts paginating.
         var tileBounds = new Rectangle(bounds.X, bounds.Y, DrawnWidth(prims, bounds.X, widthBudget), height);
@@ -161,7 +176,7 @@ internal sealed class BandRenderer
     /// will actually render at, honouring CanGrow/CanShrink on a TextBox and the same effective style the
     /// renderer uses). Shared by <see cref="Measure"/> and the paginator's split cut so both agree.
     /// An invisible element contributes nothing (returns zero).</summary>
-    internal Unit EffectiveElementBottom(ReportElement rawElement, IReportExpressionContext ctx)
+    internal Unit EffectiveElementBottom(ReportElement rawElement, IReportExpressionContext ctx, MatrixPlans? matrixPlans)
     {
         var element = rawElement.PropertyExpressions.Count == 0
             ? rawElement
@@ -193,14 +208,19 @@ internal sealed class BandRenderer
         // atomic. Mirrors the height RenderElement grows the band to.
         if (CanPaginateTablix(element))
         {
-            // Cache the grid height per element reference — it's stable within the pass, and this method is
-            // called several times per matrix (band Measure + the split decision), each re-aggregating the data.
-            if (!_matrixGridHeight.TryGetValue(rawElement, out var gridHeight))
+            var tablix = (TablixElement)element;
+            Unit gridHeight;
+            if (IsMatrix(tablix))
             {
-                var tx = (TablixElement)element;
-                var probe = new Rectangle(element.Bounds.X, element.Bounds.Y, element.Bounds.Width, element.Bounds.Height);
-                _ = TablixRenderer.Render(tx, probe, ResolveRows(tx.DataSetName), _evaluator, _templates, ctx, _namedStyles, out gridHeight);
-                _matrixGridHeight[rawElement] = gridHeight;
+                var (template, rows) = ResolveTablix(tablix);
+                var plan = GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans);
+                gridHeight = plan?.GridHeight(tablix.Bounds.Height) ?? tablix.Bounds.Height;
+            }
+            else if (!_flatGridHeights.TryGetValue(rawElement, out gridHeight))
+            {
+                var (template, rows) = ResolveTablix(tablix);
+                _ = TablixRenderer.Render(template, tablix.Bounds, rows, _evaluator, _templates, ctx, _namedStyles, out gridHeight);
+                _flatGridHeights[rawElement] = gridHeight;
             }
             return element.Bounds.Y + (gridHeight > element.Bounds.Height ? gridHeight : element.Bounds.Height);
         }
@@ -239,7 +259,7 @@ internal sealed class BandRenderer
     /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. No clipping
     /// — children that overflow the rectangle overflow (parity with the legacy flattened behaviour).</summary>
     private Unit RenderElement(ReportElement rawElement, Point parentOffset, Point bandOrigin,
-        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight)
+        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans)
     {
         // Apply per-property expression bindings first, so visibility/bounds/style overrides take
         // effect before everything below. No bindings → zero cost, same instance.
@@ -363,7 +383,7 @@ internal sealed class BandRenderer
                 foreach (var child in rect.Children)
                 {
                     actualHeight = RenderElement(child, new Point(elementBounds.X, elementBounds.Y),
-                                                 bandOrigin, primitives, ctx, actualHeight);
+                                                 bandOrigin, primitives, ctx, actualHeight, matrixPlans);
                 }
                 // Clip every child primitive to this rectangle so overflow is cut. For a rect nested in a
                 // rect, intersect with the inner clip already set so the tighter of the two wins. The corner
@@ -455,8 +475,10 @@ internal sealed class BandRenderer
                 break;
 
             case TablixElement tablix:
-                var tablixPrims = TablixRenderer.Render(tablix, elementBounds, ResolveRows(tablix.DataSetName),
-                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight);
+                var (template, rows) = ResolveTablix(tablix);
+                var matrix = IsMatrix(template) ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
+                var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
+                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix);
                 foreach (var p in tablixPrims)
                 {
                     primitives.Add(p);
@@ -543,8 +565,11 @@ internal sealed class BandRenderer
 
     /// <summary>Estimates the height of a band without producing primitives — used for KeepTogether
     /// checks and page-fit pre-checks.</summary>
-    public Unit Measure(IBand band, IReportExpressionContext ctx)
+    public Unit Measure(IBand band, IReportExpressionContext ctx) => MeasureAndPrepareMatrices(band, ctx, out _);
+
+    public Unit MeasureAndPrepareMatrices(IBand band, IReportExpressionContext ctx, out MatrixPlans? matrixPlans)
     {
+        matrixPlans = null;
         // Mirror Render's height computation EXACTLY (both apply EffectiveBandHeight): the per-element bottom
         // comes from the shared EffectiveElementBottom, which resolves the SAME effective element + style as
         // RenderElement (property bindings → conditional formats → font/format). Keeping a single source of
@@ -554,7 +579,11 @@ internal sealed class BandRenderer
         foreach (var rawElement in band.Elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            var bottom = EffectiveElementBottom(rawElement, ctx);
+            if (rawElement is TablixElement tablix && IsMatrix(tablix))
+            {
+                matrixPlans ??= new MatrixPlans(ReferenceEqualityComparer.Instance);
+            }
+            var bottom = EffectiveElementBottom(rawElement, ctx, matrixPlans);
             if (bottom > contentExtent)
             {
                 contentExtent = bottom;
@@ -693,20 +722,43 @@ internal sealed class BandRenderer
     /// data source when <paramref name="dataSetName"/> matches a registered source, otherwise
     /// the report's primary source (falling back to the first registered source).</summary>
     private IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> ResolveRows(string? dataSetName = null)
+        => ResolveSourceName(dataSetName) is { } name ? _dataSources[name] : [];
+
+    private (TablixElement Template, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> Rows)
+        ResolveTablix(TablixElement tablix)
     {
-        if (!string.IsNullOrEmpty(dataSetName) && _dataSources.TryGetValue(dataSetName, out var named))
+        var sourceName = ResolveSourceName(tablix.DataSetName);
+        var template = sourceName == tablix.DataSetName ? tablix : tablix with { DataSetName = sourceName };
+        return (template, sourceName is null ? [] : _dataSources[sourceName]);
+    }
+
+    private TablixRenderer.MatrixPlan? GetMatrixPlan(ReportElement key, TablixElement template,
+        IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows, IReportExpressionContext ctx, MatrixPlans? plans)
+    {
+        if (rows.Count == 0)
         {
-            return named;
+            return null;
         }
-        if (_primarySource is not null && _dataSources.TryGetValue(_primarySource, out var primary))
+        if (plans is not null && plans.TryGetValue(key, out var existing))
         {
-            return primary;
+            return existing;
         }
-        foreach (var kv in _dataSources)
+        var plan = new TablixRenderer.MatrixPlan(template, rows, _evaluator, _templates, ctx, _namedStyles, _cancellationToken);
+        plans?.Add(key, plan);
+        return plan;
+    }
+
+    private string? ResolveSourceName(string? dataSetName)
+    {
+        if (!string.IsNullOrEmpty(dataSetName) && _dataSources.ContainsKey(dataSetName))
         {
-            return kv.Value;
+            return dataSetName;
         }
-        return [];
+        if (_primarySource is not null && _dataSources.ContainsKey(_primarySource))
+        {
+            return _primarySource;
+        }
+        return _dataSources.Keys.FirstOrDefault();
     }
 
     private DrawTextPrimitive EmitText(string text, Rectangle bounds, TextStyle style, string? id, bool canGrow = false, bool canShrink = false)

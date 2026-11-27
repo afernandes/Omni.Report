@@ -45,6 +45,7 @@ public partial class DesignerPage
                 "dashboard" => Sample12_Dashboard.Build(),
                 "tablix" => Sample13_TabelaProdutos.Build(),
                 "mapa" => Sample14_MapaFiliais.Build(),
+                "sales-matrix" => Sample20_SalesMatrix.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
                 _ => Sample01_VendasPorCliente.Build(),

@@ -35,6 +35,22 @@ public class TablixPaginationPropertyGridTests : Bunit.BunitContext
     }
 
     [Fact]
+    public void TablixCellExpr_TwoMeasureMatrix_PreservesTitlesStylesAndIds()
+    {
+        var body = new TextBoxElement
+        {
+            Expression = "Sum(Fields.Amount)",
+            Style = Reporting.Styling.Style.Default with { Format = "C2" },
+        };
+        var first = new TablixCell(1, 1, body) { MeasureTitle = "Revenue" };
+        var second = new TablixCell(1, 2, new TextBoxElement { Expression = "Count(Fields.Id)" }) { MeasureTitle = "Sales" };
+        var vm = ElementViewModel.FromElement(new TablixElement { Cells = new([first, second]) });
+        vm.TablixCellExpr = "Sum(Fields.NetAmount)";
+        var current = (TablixElement)vm.ToElement();
+        current.Cells.Should().Equal(first with { Content = body with { Expression = "Sum(Fields.NetAmount)" } }, second);
+    }
+
+    [Fact]
     public void Setting_MinColumnWidth_via_the_meta_section_round_trips_to_the_model()
     {
         var vm = new ElementViewModel(DesignerElementKind.Tablix, "t1");

@@ -366,8 +366,7 @@ internal static class RepJsonWriter
         }
         if (element.ConditionalFormats.Count > 0)
         {
-            o["conditionalFormats"] = new JsonArray(element.ConditionalFormats.Select(cf =>
-                (JsonNode?)new JsonObject { ["condition"] = cf.Condition, ["style"] = WriteStyle(cf.Style) }).ToArray());
+            o["conditionalFormats"] = new JsonArray(element.ConditionalFormats.Select(WriteConditionalFormat).ToArray());
         }
         if (element.PropertyExpressions.Count > 0)
         {
@@ -602,6 +601,10 @@ internal static class RepJsonWriter
                     o["cells"] = new JsonArray(tablix.Cells.Select(c =>
                     {
                         var co = new JsonObject { ["rowIndex"] = c.RowIndex, ["columnIndex"] = c.ColumnIndex };
+                        if (c.MeasureTitle is not null)
+                        {
+                            co["measureTitle"] = c.MeasureTitle;
+                        }
                         if (c.ColumnSpan != 1)
                         {
                             co["columnSpan"] = c.ColumnSpan;
@@ -792,6 +795,9 @@ internal static class RepJsonWriter
         }
         return o;
     }
+
+    internal static JsonObject WriteConditionalFormat(ConditionalFormat rule) =>
+        new() { ["condition"] = rule.Condition, ["style"] = WriteStyle(rule.Style) };
 
     private static JsonObject WriteStyle(Style style)
     {

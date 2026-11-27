@@ -15,7 +15,7 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// the property grid edits them. <see cref="ToElement"/> materializes back to the immutable
 /// model when serializing or paginating.
 /// </summary>
-public sealed class ElementViewModel : Notifying
+public sealed partial class ElementViewModel : Notifying
 {
     public ElementViewModel(DesignerElementKind kind, string id)
     {
@@ -562,14 +562,24 @@ public sealed class ElementViewModel : Notifying
     public string TablixCorner
     {
         get => (TablixCellAt(0, 0) as LabelElement)?.Text ?? string.Empty;
-        set => Mutate<TablixElement>(e => e with { Cells = SetTablixCell(e.Cells, 0, 0, new LabelElement { Text = value, Bounds = Rectangle.Empty }) });
+        set => Mutate<TablixElement>(e => e with
+        {
+            Cells = SetTablixCell(e.Cells, 0, 0, current => current is LabelElement label
+                ? label with { Text = value }
+                : new LabelElement { Text = value, Bounds = Rectangle.Empty }),
+        });
     }
 
     /// <summary>Body value expression — SUMmed per intersection (cell 1,1).</summary>
     public string TablixCellExpr
     {
         get => (TablixCellAt(1, 1) as TextBoxElement)?.Expression ?? string.Empty;
-        set => Mutate<TablixElement>(e => e with { Cells = SetTablixCell(e.Cells, 1, 1, new TextBoxElement { Expression = value, Bounds = Rectangle.Empty }) });
+        set => Mutate<TablixElement>(e => e with
+        {
+            Cells = SetTablixCell(e.Cells, 1, 1, current => current is TextBoxElement textBox
+                ? textBox with { Expression = value }
+                : new TextBoxElement { Expression = value, Bounds = Rectangle.Empty }),
+        });
     }
 
     /// <summary>Turns matrix mode on/off. Enabling seeds default groups + corner/body cells so the
@@ -645,10 +655,19 @@ public sealed class ElementViewModel : Notifying
         => Src<TablixElement>()?.Cells.FirstOrDefault(c => c.RowIndex == row && c.ColumnIndex == col)?.Content;
 
     private static Reporting.Common.EquatableArray<TablixCell> SetTablixCell(
-        Reporting.Common.EquatableArray<TablixCell> cells, int row, int col, ReportElement content)
+        Reporting.Common.EquatableArray<TablixCell> cells, int row, int col, Func<ReportElement?, ReportElement> updateContent)
     {
-        var list = cells.Where(c => !(c.RowIndex == row && c.ColumnIndex == col)).ToList();
-        list.Add(new TablixCell(row, col, content));
+        var list = cells.ToList();
+        int index = list.FindIndex(c => c.RowIndex == row && c.ColumnIndex == col);
+        if (index < 0)
+        {
+            list.Add(new TablixCell(row, col, updateContent(null)));
+        }
+        else
+        {
+            var cell = list[index];
+            list[index] = cell with { Content = updateContent(cell.Content) };
+        }
         return new Reporting.Common.EquatableArray<TablixCell>(list);
     }
 

@@ -43,6 +43,29 @@ public sealed record TablixElement : ReportElement
     /// the child element (typically a TextBox). <c>TablixRenderer</c> iterates these to fill the grid.</summary>
     public EquatableArray<TablixCell> Cells { get; init; } = EquatableArray<TablixCell>.Empty;
 
+    /// <summary>Returns horizontal measure cells in column order. For an irregular legacy layout,
+    /// returns the first body text box in the original file order.</summary>
+    public IReadOnlyList<TablixCell> GetMeasureCells()
+    {
+        var body = Cells.Where(c => c.RowIndex >= 1 && c.ColumnIndex >= 1 && c.Content is TextBoxElement)
+            .ToArray();
+        if (body.Length < 2)
+        {
+            return body;
+        }
+
+        var orderedCells = body.OrderBy(c => c.ColumnIndex).ToArray();
+        for (int i = 0; i < orderedCells.Length; i++)
+        {
+            var cell = orderedCells[i];
+            if (cell.RowIndex != 1 || cell.ColumnIndex != i + 1 || cell.ColumnSpan != 1 || cell.RowSpan != 1)
+            {
+                return [body[0]];
+            }
+        }
+        return orderedCells;
+    }
+
     /// <summary>Optional relative column widths (weights). Empty → every column is equal. When
     /// set, each entry is a positive weight and the renderer distributes the element's width
     /// proportionally — e.g. <c>[1, 2, 1]</c> makes the middle column twice as wide as its

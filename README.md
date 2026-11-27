@@ -30,11 +30,16 @@ XLSX/CSV preservam valores escalares e identificadores. XLSX não deduz fórmula
 `EmitFormulas` exige opt-in e metadados explícitos. Decimais além da precisão numérica do Excel são
 exportados como texto. A inferência de JSON/XML usa `decimal` para valores fracionários.
 
-Parte do conteúdo que o modelo aceita mas o renderizador ainda não desenha é reportada em
-`RenderedReport.Diagnostics` (exibido pelo designer no preview) — hoje, `ORL025` para `RowSpan > 1`, para células
-além da linha 1 numa tabela plana e para células da matriz além do canto e da primeira medida. O diagnóstico avisa;
-não desenha o que falta. A cobertura se limita a esses casos conhecidos: ausência de diagnósticos não prova que nada
-mais foi descartado. O host deve avaliar os diagnósticos antes de aceitar a saída.
+No Tablix, o builder aceita medidas lado a lado com `.Measure("Revenue", "Fields.Revenue", style: s => s with { Format = "C2" })`
+e `.Measure("Documents", "Fields.Document", TablixAggregation.Count)` (enum de `Reporting.Elements`).
+A contagem inclui os registros cujo valor é diferente de nulo. REPX e REPJSON preservam a ordem, os títulos e os estilos.
+O Designer permite adicionar, editar, reordenar e remover medidas com desfazer e refazer. Em RDL, a hierarquia
+de colunas identifica cada medida, inclusive quando duas usam a mesma expressão com formatos diferentes.
+O exemplo **20 · Sales matrix** está disponível no Designer de amostras. [Caso de aceite e resultados](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#execução-dos-incrementos-1c-e-1d)
+
+O preview expõe limitações conhecidas em `RenderedReport.Diagnostics`. `ORL025` identifica mesclagens verticais,
+linhas-modelo adicionais em tabelas planas e células fora da disposição horizontal suportada na matriz.
+`ORL026` identifica expressões com sintaxe ou agregação fora do suporte a soma e contagem por interseção.
 
 ## Galeria
 

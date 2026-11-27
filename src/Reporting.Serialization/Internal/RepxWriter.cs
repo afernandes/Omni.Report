@@ -763,6 +763,10 @@ internal static class RepxWriter
                 var ce = new XElement("Cell",
                     new XAttribute("RowIndex", c.RowIndex.ToString(Inv)),
                     new XAttribute("ColumnIndex", c.ColumnIndex.ToString(Inv)));
+                if (c.MeasureTitle is not null)
+                {
+                    ce.Add(new XAttribute("MeasureTitle", c.MeasureTitle));
+                }
                 if (c.ColumnSpan != 1)
                 {
                     ce.Add(new XAttribute("ColumnSpan", c.ColumnSpan.ToString(Inv)));

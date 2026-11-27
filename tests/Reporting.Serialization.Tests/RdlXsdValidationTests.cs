@@ -46,6 +46,18 @@ public class RdlXsdValidationTests
         return errors;
     }
 
+    [Fact]
+    public void Save_NestedSalesMatrixWithTotals_ConformsToRdlSchema()
+    {
+        var report = Reporting.CodeFirst.ReportBuilder.Create("Sales")
+            .ReportHeader(h => h.Height(10).Tablix(m => m.RowGroup("Fields.Region").RowGroup("Fields.Store")
+                .ColumnGroup("Fields.Year").ColumnGroup("Fields.Month").Corner("Store")
+                .Measure("Units", "Fields.Quantity").Measure("Sales", "Fields.Id", TablixAggregation.Count)
+                .RowSubtotals().ColumnSubtotals()).At(0, 0).Size(150, 10)).Build();
+        var bytes = new RdlExporter().SaveToBytes(report.Definition);
+        ValidationErrors(bytes).Should().BeEmpty();
+    }
+
     private static Rectangle R(double x, double y, double w, double h)
         => new(Unit.FromMm(x), Unit.FromMm(y), Unit.FromMm(w), Unit.FromMm(h));
 
