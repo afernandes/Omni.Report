@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Reporting.Viewer.Blazor</RootNamespace>
+    <AssemblyName>Reporting.Viewer.Blazor</AssemblyName>
+    <!-- Mantém _content/Reporting.Viewer.Blazor apesar do PackageId AndersonN.Omni.Report.Viewer.Blazor. -->
+    <StaticWebAssetBasePath>_content/Reporting.Viewer.Blazor</StaticWebAssetBasePath>
+    <Description>OmniReport — Razor Class Library exposing the ReportViewer component for Blazor Server, Blazor Web App, and MAUI Blazor Hybrid hosts.</Description>
+    <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
+    <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />
+    <ProjectReference Include="..\..\Rendering\Reporting.Rendering\Reporting.Rendering.csproj" />
+    <ProjectReference Include="..\..\Rendering\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />
+    <ProjectReference Include="..\..\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
+    <ProjectReference Include="..\..\Printing\Reporting.Printing\Reporting.Printing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Printing.WindowsSpooler\Reporting.Printing.WindowsSpooler.csproj" />
+    <ProjectReference Include="..\..\src\Printing\Reporting.Printing.WindowsSpooler\Reporting.Printing.WindowsSpooler.csproj" />
     <ProjectReference Include="..\Reporting.Samples.CodeFirst\Reporting.Samples.CodeFirst.csproj" />
   </ItemGroup>
 

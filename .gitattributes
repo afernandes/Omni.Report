@@ -20,4 +20,4 @@
 *.ttf   binary
 
 # Monaco minificado e empacotado (tools/update-monaco.ps1): fora das estatísticas de linguagem e dos diffs.
-src/Reporting.Designer.Blazor/wwwroot/lib/monaco/** linguist-vendored -diff
+src/Blazor/Reporting.Designer.Blazor/wwwroot/lib/monaco/** linguist-vendored -diff

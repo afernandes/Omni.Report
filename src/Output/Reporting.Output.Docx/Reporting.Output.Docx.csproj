@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Reporting.Output.Docx</RootNamespace>
+    <AssemblyName>Reporting.Output.Docx</AssemblyName>
+    <Description>OmniReport — Word (.docx) exporter via DocumentFormat.OpenXml. Tabular strategy: the paginated report's grid becomes an editable Word table.</Description>
+    <!-- OpenXML triggers a few CA warnings; relax for this adapter project (matches the Excel adapter). -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+
+    <!-- Sem baseline de compatibilidade: este pacote não existia na 0.1.1 (chegou no #127), então
+         não há versão publicada com que comparar. O Package Validation continua ligado para as
+         demais checagens; o baseline entra quando a 0.2.0 for publicada. -->
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
+    <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\Reporting.Output\Reporting.Output.csproj" />
+    <!-- Rasterises chart/visual sub-regions to PNG (RegionRasterizer) for inline embedding — brings the Skia stack. -->
+    <ProjectReference Include="..\Reporting.Output.Image\Reporting.Output.Image.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" />
+  </ItemGroup>
+
+</Project>

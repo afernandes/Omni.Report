@@ -38,20 +38,20 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Designer.Blazor\Reporting.Designer.Blazor.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Designer.Blazor.DataConnect\Reporting.Designer.Blazor.DataConnect.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Designer.Blazor\Reporting.Designer.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Designer.Blazor.DataConnect\Reporting.Designer.Blazor.DataConnect.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
     <ProjectReference Include="..\Reporting.Samples.CodeFirst\Reporting.Samples.CodeFirst.csproj" />
   </ItemGroup>
 
   <!-- Windows-only printer driver, available only on the net10.0-windows TFM. -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-    <ProjectReference Include="..\..\src\Reporting.Printing.WindowsSpooler\Reporting.Printing.WindowsSpooler.csproj" />
+    <ProjectReference Include="..\..\src\Printing\Reporting.Printing.WindowsSpooler\Reporting.Printing.WindowsSpooler.csproj" />
   </ItemGroup>
 
   <!-- Android-only printer driver (only when explicit OMNIREPORT_BUILD_ANDROID=true). -->
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
-    <ProjectReference Include="..\..\src\Reporting.Printing.Android\Reporting.Printing.Android.csproj" />
+    <ProjectReference Include="..\..\src\Printing\Reporting.Printing.Android\Reporting.Printing.Android.csproj" />
   </ItemGroup>
 
 </Project>

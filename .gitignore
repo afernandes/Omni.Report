@@ -59,6 +59,7 @@ design-package-staging/
 *.db-shm
 *.db-wal
 *.sqlite
+!/src/DataSources/Reporting.DataSources.Sqlite/
 *.sqlite3
 
 ## MAUI / mobile — empacotamento e ASSINATURA (nunca commitar chaves de assinatura)
