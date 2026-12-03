@@ -230,5 +230,4 @@ public partial class PropertyGrid
     {
         Element?.DrillthroughParameters.Add(new DrillthroughParameterRule { Name = "Param", Value = "" });
     }
-
 }

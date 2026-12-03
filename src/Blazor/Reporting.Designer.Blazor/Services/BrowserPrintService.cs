@@ -50,6 +50,16 @@ public sealed class BrowserPrintService : IDesignerPrintService
         => Task.FromResult<IReadOnlyList<DesignerPrinter>>(Array.Empty<DesignerPrinter>());
 
     /// <inheritdoc/>
+    public Task PrintPreparedAsync(PreparedReport report, PrintRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(request);
+        using var pages = report.OpenPages(request.SelectedIndexes(report.PageCount), cancellationToken);
+        var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics };
+        return PrintAsync(selected, request with { RangeMode = PrintPageRangeMode.All }, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task PrintAsync(RenderedReport report, PrintRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -67,8 +77,8 @@ public sealed class BrowserPrintService : IDesignerPrintService
         // we filter the page list here so the PDF only contains what should be printed.
         var filtered = ApplyRequestToReport(report, request);
 
-        var pdf = new SkiaPdfExporter(new PdfExportOptions { Title = report.Name })
-            .ExportToBytes(filtered);
+        var pdf = await new SkiaPdfExporter(new PdfExportOptions { Title = report.Name })
+            .ExportToBytesAsync(filtered, cancellationToken);
 
         switch (request.OutputMode)
         {

@@ -25,7 +25,7 @@ namespace Reporting.Output.Json;
 /// discriminator and the same <c>x</c>/<c>y</c>/<c>width</c>/<c>height</c> bounding-box fields.
 /// Units are configurable via <see cref="JsonExportOptions.Unit"/>.</para>
 /// </remarks>
-public sealed class JsonExporter : IReportExporter
+public sealed class JsonExporter : IPageReportExporter
 {
     private readonly JsonExportOptions _options;
 
@@ -41,7 +41,8 @@ public sealed class JsonExporter : IReportExporter
     public void Export(RenderedReport report, Stream output)
     {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export");
-        foreach (var _ in WriteSteps(report, output, CancellationToken.None))
+        ArgumentNullException.ThrowIfNull(report);
+        foreach (var _ in WriteSteps(report.Name, report.Pages, output, CancellationToken.None))
         {
         }
         operation.Complete();
@@ -49,18 +50,27 @@ public sealed class JsonExporter : IReportExporter
 
     /// <summary>Writes the document with asynchronous I/O, one page at a time, checking
     /// <paramref name="cancellationToken"/> between pages.</summary>
-    public async Task ExportAsync(RenderedReport report, Stream output, CancellationToken cancellationToken = default)
+    public Task ExportAsync(RenderedReport report, Stream output, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(report);
+        return ExportPagesAsync(report.Name, report.Pages, output, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task ExportPagesAsync(string reportName, IReadOnlyList<RenderedPage> pages, Stream output,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
         cancellationToken.ThrowIfCancellationRequested();
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export", cancellationToken);
-        await AsyncExport.WriteInStepsAsync(output, buffer => WriteSteps(report, buffer, cancellationToken),
+        await AsyncExport.WriteInStepsAsync(output, buffer => WriteSteps(reportName, pages, buffer, cancellationToken),
             cancellationToken).ConfigureAwait(false);
         operation.Complete();
     }
 
-    private IEnumerable<int> WriteSteps(RenderedReport report, Stream output, CancellationToken cancellationToken)
+    private IEnumerable<int> WriteSteps(string reportName, IReadOnlyList<RenderedPage> pages, Stream output,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(output);
 
         using var writer = new Utf8JsonWriter(output, new JsonWriterOptions
@@ -73,16 +83,16 @@ public sealed class JsonExporter : IReportExporter
         });
 
         writer.WriteStartObject();
-        writer.WriteString("name", report.Name);
-        writer.WriteNumber("pageCount", report.PageCount);
+        writer.WriteString("name", reportName);
+        writer.WriteNumber("pageCount", pages.Count);
         writer.WriteString("unit", _options.Unit.ToString().ToLowerInvariant());
 
         writer.WritePropertyName("pages");
         writer.WriteStartArray();
-        for (int index = 0; index < report.Pages.Count; index++)
+        for (int index = 0; index < pages.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            WritePage(writer, report.Pages[index]);
+            WritePage(writer, pages[index], cancellationToken);
             writer.Flush();
             yield return index;
         }
@@ -92,7 +102,7 @@ public sealed class JsonExporter : IReportExporter
         writer.Flush();
     }
 
-    private void WritePage(Utf8JsonWriter writer, RenderedPage page)
+    private void WritePage(Utf8JsonWriter writer, RenderedPage page, CancellationToken cancellationToken)
     {
         writer.WriteStartObject();
         writer.WriteNumber("pageNumber", page.PageNumber);
@@ -103,26 +113,16 @@ public sealed class JsonExporter : IReportExporter
         WriteUnit(writer, "height", page.PageSetup.PageHeight);
         writer.WriteEndObject();
 
-        if (_options.TextsOnly)
+        writer.WriteStartArray(_options.TextsOnly ? "texts" : "primitives");
+        foreach (var primitive in page.Primitives)
         {
-            writer.WritePropertyName("texts");
-            writer.WriteStartArray();
-            foreach (var t in page.Primitives.OfType<DrawTextPrimitive>())
-            {
-                WriteTextPrimitive(writer, t);
-            }
-            writer.WriteEndArray();
-        }
-        else
-        {
-            writer.WritePropertyName("primitives");
-            writer.WriteStartArray();
-            foreach (var primitive in page.Primitives)
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!_options.TextsOnly || primitive is DrawTextPrimitive)
             {
                 WritePrimitive(writer, primitive);
             }
-            writer.WriteEndArray();
         }
+        writer.WriteEndArray();
 
         writer.WriteEndObject();
     }

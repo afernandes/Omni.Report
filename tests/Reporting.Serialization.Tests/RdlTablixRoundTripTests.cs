@@ -92,9 +92,9 @@ public class RdlTablixRoundTripTests
     }
 
     [Theory]
-    [InlineData("=Count(Fields!Id.Value)", true)]    // a second measure: dropped, so the import must say so
-    [InlineData("=Sum(Fields!Vendas.Value)", false)] // a total cell repeating the measure: regenerated, no loss
-    public void Matrix_with_a_second_body_expression_warns_on_import(string secondCell, bool warns)
+    [InlineData("=Count(Fields!Id.Value)")]
+    [InlineData("=Sum(Fields!Vendas.Value)")]
+    public void Load_BodyColumnWithoutHierarchyLeaf_WarnsAboutUnassignedPosition(string secondCell)
     {
         var rdlText = MatrixRdl
             .Replace("<TablixColumns><TablixColumn><Width>40mm</Width></TablixColumn></TablixColumns>",
@@ -107,14 +107,7 @@ public class RdlTablixRoundTripTests
         var imported = new RdlExporter().LoadFromBytes(Encoding.UTF8.GetBytes(rdlText));
 
         var warnings = imported.Metadata.TryGetValue("ImportWarnings", out var text) ? text : string.Empty;
-        if (warns)
-        {
-            warnings.Should().Contain("Matriz").And.Contain("1 expressão do corpo ignorada");
-        }
-        else
-        {
-            warnings.Should().NotContain("expressão do corpo");
-        }
+        warnings.Should().Contain("outside the declared hierarchy");
     }
 
     [Fact]
@@ -134,7 +127,7 @@ public class RdlTablixRoundTripTests
             && ((TextBoxElement)c.Content!).Expression == "Sum(Fields.Vendas)",
             "an empty intersection before the measure must not cost the matrix its body");
         (imported.Metadata.TryGetValue("ImportWarnings", out var warnings) ? warnings : string.Empty)
-            .Should().NotContain("expressão do corpo");
+            .Should().NotContain("additional body expression");
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using NCalc;
 using NCalc.Extensions;
 using NCalc.Handlers;
 using Reporting.Aggregates;
+using Reporting.Elements;
 
 namespace Reporting.Expressions;
 
@@ -50,6 +51,42 @@ public sealed class ExpressionEvaluator
         try { return RowOnlyExpression.IsEligible(_compiler.Compile(expression).LogicalExpression!); }
         catch (ExpressionParseException) { return false; }
         catch (ArgumentException) { return false; }
+    }
+
+    // Read the parsed call so commas in scalar functions or quoted strings do not split the operand.
+    internal (TablixAggregation Aggregation, string Operand, bool IsSupported) ParseMeasureExpression(string expression)
+    {
+        try
+        {
+            var compiled = _compiler.Compile(expression);
+            var functions = compiled.GetFunctionNames();
+            if (!functions.Any(IsAggregate))
+            {
+                return (TablixAggregation.Sum, expression, true);
+            }
+            if (compiled.LogicalExpression is Function call && call.Parameters.Count == 1)
+            {
+                var name = call.Identifier.Name;
+                bool isCount = name.Equals("Count", StringComparison.OrdinalIgnoreCase);
+                if (isCount || name.Equals("Sum", StringComparison.OrdinalIgnoreCase))
+                {
+                    var operand = ExtractRawExpression(call.Parameters[0]);
+                    if (!_compiler.Compile(operand).GetFunctionNames().Any(IsAggregate))
+                    {
+                        return (isCount ? TablixAggregation.Count : TablixAggregation.Sum, operand, true);
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is ExpressionParseException or ArgumentException)
+        {
+            // Malformed legacy expressions keep their historical rendering and receive a diagnostic.
+        }
+        return (TablixAggregation.Sum, expression, false);
+
+        static bool IsAggregate(string name) => AggregateNames.Contains(name)
+            || name.Equals("RunningValue", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("CountRows", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Evaluates an expression and coerces the result to <typeparamref name="T"/>.</summary>

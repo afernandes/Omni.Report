@@ -66,7 +66,7 @@ public static class ReportExporterExtensions
     /// <param name="pages">Pages to export, 1-based and inclusive; <see langword="null"/> exports every page.</param>
     /// <param name="cancellationToken">Observed while the pages are read and by the exporter.</param>
     /// <exception cref="ArgumentOutOfRangeException">The range ends after the last page.</exception>
-    public static Task ExportAsync(this IReportExporter exporter, PreparedReport report, Stream output,
+    public static async Task ExportAsync(this IReportExporter exporter, PreparedReport report, Stream output,
         PageRange? pages = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(exporter);
@@ -74,16 +74,18 @@ public static class ReportExporterExtensions
         // A disposed PreparedReport reports zero pages; reading StorageBytes throws ObjectDisposedException instead,
         // so misuse fails rather than exporting an empty document.
         _ = report.StorageBytes;
-        var range = pages ?? (report.PageCount == 0 ? default(PageRange?) : new PageRange(1, report.PageCount));
-        range?.EnsureWithin(report.PageCount);
-        var selected = range is { } r
-            ? Enumerable.Range(r.From - 1, r.Count).Select(index => report.GetPage(index, cancellationToken)).ToArray()
-            : [];
-        var rendered = new RenderedReport(report.Name, new EquatableArray<RenderedPage>(selected))
+        ArgumentNullException.ThrowIfNull(output);
+        pages?.EnsureWithin(report.PageCount);
+        using var selected = report.OpenPages(pages is { } range ? Enumerable.Range(range.From - 1, range.Count) : null,
+            cancellationToken);
+        if (exporter is IPageReportExporter incremental)
         {
-            Diagnostics = report.Diagnostics,
-        };
-        return exporter.ExportAsync(rendered, output, cancellationToken);
+            await incremental.ExportPagesAsync(report.Name, selected, output, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var rendered = new RenderedReport(report.Name, new(selected)) { Diagnostics = report.Diagnostics };
+        await exporter.ExportAsync(rendered, output, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Writes the report to <paramref name="path"/>. The file handle is opened for asynchronous I/O,

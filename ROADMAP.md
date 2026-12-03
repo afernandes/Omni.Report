@@ -545,9 +545,8 @@ Duas lacunas do mesmo contrato:
 
 - **Faixa de páginas** (antigo item 39): exportar "páginas 3–7" exige montar um `RenderedReport` parcial à mão.
   `PrintOptions` tem faixa; os exporters, não.
-- **Documento preparado** (`PreparedReport`, entregue no #270): os exporters recebem `RenderedReport` completo,
-  então o Designer materializa todas as páginas para exportar (`ReportDesigner.razor.cs:1288-1294`,
-  `MaterializePreview`), desfazendo o ganho de memória do preview sob demanda.
+- **Documento preparado** (`PreparedReport`, entregue no #270). Na implementação original, os exportadores
+  recebiam o `RenderedReport` completo e o Designer carregava todas as páginas antes da exportação.
 
 **Ação.** Junto com o item 9: `ExportAsync` nativo em todos os exporters; `PageRange` nas options base; sobrecarga
 que consome páginas sob demanda (`PreparedReport`/`IAsyncEnumerable<RenderedPage>`) para os formatos que
@@ -566,8 +565,10 @@ XML e HTML escrevem em etapas — buffer por etapa, `WriteAsync` no destino e o 
 escrita; Markdown, SVG, DOCX e XLSX montam em memória com cancelamento entre linhas/páginas e copiam de forma
 assíncrona. O destino nunca recebe escrita síncrona (o ASP.NET Core a recusa no corpo da resposta). PDF, PNG e TIFF
 continuam em streaming síncrono com cancelamento por página: bufferizar raster de qualquer tamanho seria pior — o
-contrato documenta. Os dois critérios de pronto estão atendidos. Fica como melhoria, não como pendência do item: um
-contrato de páginas sob demanda para o Designer exportar o documento inteiro sem materializá-lo.
+contrato documenta.
+
+A etapa 4 acrescentou `IPageReportExporter`. O Designer e o Viewer consultam essa capacidade ao exportar um
+documento preparado. O JSON lê uma página da seleção por vez. [Resultados da etapa 4](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#4--exportação-por-página-e-leitura-incremental-das-fontes)
 
 ---
 
@@ -968,10 +969,9 @@ embutida é válido, mas inviável em volume. Priorizar senha (menor esforço), 
 
 ### 38. Streaming real das fontes e exportação progressiva ✅
 
-O #270 entregou documento preparado em disco e emissão progressiva de páginas, mas **as fontes de dados continuam
-materializadas** (ordenação, agregados e relações exigem buffer) e os exporters recebem o documento inteiro (item
-10). **Ação:** especificar quais relatórios dispensam o buffer (sem ordenação global, sem `Page.Total`, sem
-agregado de relatório) e paginar em streaming nesses casos; exporters progressivos via item 10.
+A etapa 4 acrescentou leitura incremental para listagens de fonte única com expressões locais. O paginador
+conserva a leitura completa para ordenação, grupos, agregados, relações e relatórios de duas passagens.
+O JSON aceita exportação progressiva a partir de páginas preparadas. [Medições e limites](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#4--exportação-por-página-e-leitura-incremental-das-fontes)
 
 ---
 
@@ -1054,7 +1054,7 @@ Query Designer (SSRS) e do Crystal.
 
 Último gap estrutural conhecido do Tablix (`docs/rdl-compatibility-gaps.md`). O caso comum (coluna fixa "Total")
 já é coberto por `ColumnSubtotals`. Definir a semântica antes de implementar. É também o que dá ao `RowSpan`
-onde atuar: hoje ele gera o diagnóstico `ORL025` (item 2), que deve sair quando as linhas estáticas existirem.
+onde atuar nas matrizes dinâmicas. Na tabela plana, a etapa 2 já permite mesclar linhas no cabeçalho ou no detalhe por registro. O diagnóstico `ORL025` permanece para disposições incompatíveis.
 
 ### 50. Site de documentação + troubleshooting ✅
 

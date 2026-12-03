@@ -1326,19 +1326,15 @@ public partial class ReportDesigner
 
     private async Task ExportPreparedAsync(Reporting.Designer.Blazor.Services.ExporterDescriptor descriptor)
     {
-        // Let the disabled state render before the CPU-bound export runs on the circuit.
-        await Task.Yield();
+        var document = _previewPrepared ?? throw new InvalidOperationException("The preview is unavailable.");
         // Named after the prepared document, fixed before the exporter runs: the author can switch tabs meanwhile,
         // and one report's bytes must not be saved under another report's name.
         var fileName = SafeFileName(_previewReportName ?? string.Empty) + descriptor.FileExtension;
         try
         {
-            // Each IReportExporter writes to a Stream. We capture to a MemoryStream so
-            // we can hand the bytes to omniViewer.download (browser flow). Streaming
-            // direct to the response would be lighter, but Blazor's JS interop has no
-            // stream contract for downloads — bytes is the lingua franca.
+            // The current browser download helper takes the encoded file as a byte array.
             using var ms = new MemoryStream();
-            await descriptor.Exporter.ExportAsync(MaterializePreview(), ms);
+            await descriptor.Exporter.ExportAsync(document, ms);
             await TriggerDownload(fileName, descriptor.ContentType, ms.ToArray());
         }
         catch (Exception ex)
@@ -1396,7 +1392,7 @@ public partial class ReportDesigner
 
         try
         {
-            await service.PrintAsync(MaterializePreview(), request);
+            await service.PrintPreparedAsync(_previewPrepared, request);
         }
         catch (Exception ex)
         {
@@ -1405,14 +1401,6 @@ public partial class ReportDesigner
             Reporting.Designer.Blazor.Services.DesignerLog.PrintFailed(Logger, ex);
             throw;
         }
-    }
-
-    private Reporting.Layout.RenderedReport MaterializePreview()
-    {
-        var document = _previewPrepared ?? throw new InvalidOperationException("Preview indisponível.");
-        return new(document.Name, new EquatableArray<Reporting.Layout.RenderedPage>(
-            Enumerable.Range(0, document.PageCount).Select(index => document.GetPage(index))))
-        { Diagnostics = document.Diagnostics };
     }
 
     private async Task TriggerDownload(string fileName, string mimeType, byte[] bytes)

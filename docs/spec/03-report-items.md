@@ -231,6 +231,8 @@ var titulo = new LabelElement
 
 `TablixCell(int RowIndex, int ColumnIndex, ReportElement? Content, int ColumnSpan = 1, int RowSpan = 1)` (`AdvancedElements.cs:95-96`): célula do corpo. `ColumnSpan`/`RowSpan` mesclam a célula sobre colunas/linhas adjacentes (RDL ColSpan/RowSpan); `1` = célula 1×1 normal. Uma célula mesclada ocupa as células cobertas, que o renderer pula.
 
+Na tabela plana, `HeaderRowCount` e `DetailRowCount` valem 1 por padrão. Os índices de linha começam em zero e percorrem primeiro o cabeçalho, depois o detalhe. O cabeçalho admite zero linhas e o detalhe exige pelo menos uma. Uma mesclagem deve caber no próprio bloco. O detalhe inteiro se repete para cada registro. Se houver quebra dentro da célula, cada fragmento exibe o conteúdo do mesmo registro.
+
 > **Status.** O render de matrix/pivô do Tablix está implementado (tarefa "Tablix matrix/pivô" concluída). Demais cenários do scaffold RDL F2 (§3.14) podem cair em placeholder até o pipeline dedicado aterrissar.
 
 ## 3.12. `ChartElement` — gráfico

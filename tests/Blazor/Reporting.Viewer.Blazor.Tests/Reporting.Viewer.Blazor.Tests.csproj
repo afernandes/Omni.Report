@@ -25,6 +25,7 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="bunit" />
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
 
 </Project>

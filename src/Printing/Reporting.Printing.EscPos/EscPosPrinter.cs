@@ -14,7 +14,7 @@ namespace Reporting.Printing.EscPos;
 /// device's native DPI (203 dpi for 58/80mm rolls), packs the pixels into <c>GS v 0</c>
 /// raster commands, and ships them over the supplied <see cref="IEscPosTransport"/>.
 /// </summary>
-public sealed class EscPosPrinter : IReportPrinter
+public sealed class EscPosPrinter : IPageReportPrinter
 {
     /// <summary>Standard horizontal dot density for 58/80mm thermal rolls.</summary>
     public const float ThermalDpi = 203f;
@@ -61,14 +61,22 @@ public sealed class EscPosPrinter : IReportPrinter
             SupportsDuplex: false,
             SupportsColor: false));
 
-    public async Task<PrintResult> PrintAsync(RenderedReport report, PrintOptions options, CancellationToken cancellationToken = default)
+    public Task<PrintResult> PrintAsync(RenderedReport report, PrintOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
+        return PrintPagesAsync(report.Name, report.Pages, options, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<PrintResult> PrintPagesAsync(string reportName, IReadOnlyList<RenderedPage> pages,
+        PrintOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(options);
 
-        var selected = PrintPageSelection.Enumerate(report.Pages.Count, options);
+        var selected = PrintPageSelection.Enumerate(pages.Count, options);
         cancellationToken.ThrowIfCancellationRequested();
-        if (report.PageCount == 0) return new PrintResult(Succeeded: true, PagesPrinted: 0);
+        if (pages.Count == 0) return new PrintResult(Succeeded: true, PagesPrinted: 0);
         await _jobs.WaitAsync(cancellationToken).ConfigureAwait(false);
         IEscPosTransport? transport = null;
 
@@ -82,7 +90,7 @@ public sealed class EscPosPrinter : IReportPrinter
             foreach (var index in selected)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var bytes = RenderPageToEscPos(report.Pages[index], _options);
+                var bytes = RenderPageToEscPos(pages[index], _options);
                 await transport.SendAsync(bytes, cancellationToken).ConfigureAwait(false);
                 pagesPrinted++;
             }

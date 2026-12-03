@@ -30,7 +30,7 @@ O engine cobre os 17 report items com render nativo (8 tipos de chart, matrix/pi
 | 5 | **Tablix SortExpression renderiza** | ✅ **DONE** | `TablixRenderer.cs:227-485` (`GroupNode.Sort`, asc/desc, type-aware) | Sim (`TablixMatrixTests:293-310`) |
 | 6 | **Tablix subtotais / group footer** | ✅ **DONE** | `RowSubtotals` + `ColumnSubtotals` (`AdvancedElements.cs:55,63`); render `TablixRenderer.cs:244-400`; labels customizáveis | Sim (`TablixMatrixTests:98-273`) |
 | — | **Tablix paginação 2D** (matrix/flat > página por linha E coluna) | ✅ **DONE** | pagina POR LINHA repetindo o cabeçalho de coluna (SSRS/XtraReports); `RepeatColumnHeaders`/`KeepTogether` nos 3 modos; `EmitTablixSliced` (matrix #197 / **flat #207**). **Horizontal** (colunas largas) FEITO: tiling 2D "Across then Down" opt-in via `MinColumnWidth` (**#209**), editável no Designer (#211). Sample18 (vertical) + Sample19 (horizontal) | Sim (`TablixPaginationTests`, 18) |
-| 7 | **Tablix merge/span** (colSpan/rowSpan) | ⚠️ **PARTIAL** | colSpan em headers de coluna ✅ (`TablixRenderer.cs:101-108`); modelo tem `RowSpan` (`AdvancedElements.cs:89-90`) mas **rowSpan no corpo não renderiza** | headers: sim · rowSpan: não |
+| 7 | **Tablix merge/span** (colSpan/rowSpan) | ⚠️ **PARTIAL** | A tabela plana preserva mesclas retangulares dentro de cada bloco. A matriz ainda sinaliza `RowSpan` explícito. | cabeçalho e detalhe planos: sim |
 | 8 | **Tablix StaticMember/DynamicMember** | ❌ **MISSING** | crosstabs assimétricos (coluna fixa "Total" + dinâmicas). Grep zero. | Não |
 | 9 | **Drill-down / ToggleItem runtime** | 🔒 **VEDADO** (model ✅) | model+round-trip+autoria ✅ (`ToggleItemId`/`InitiallyHidden`, `ReportElement.cs:56-65`); chevron interativo **fora de escopo** (constraint de output estático) | round-trip: sim |
 | 10 | **Multi-coluna (newspaper)** | ✅ **DONE** (doc antigo errado) | `PageSetup.Columns/ColumnSpacing` + paginador snake `PageAccumulator.cs:27-79`, `ReportPaginator.cs:925` | Sim (`PaginationEdgeCaseTests:254-290`) |
@@ -54,7 +54,7 @@ O engine cobre os 17 report items com render nativo (8 tipos de chart, matrix/pi
 
 > **Atualização (jun/2026):** os gaps de **estilo** (gradients #16, named/reusable styles #15 com UI de gerência, matrix style-aware, exporter XML #19), o **cascading de parâmetros** (#4, nos 3 modos) e o **exporter TIFF** (#19, encoder baseline manual sem dep) foram fechados nesta leva. O que resta abaixo é **niche ou mudança de modelo/arquitetura maior** — cada item se beneficia de priorização/decisão antes de implementar (não são quick-wins autônomos).
 
-1. **#7 rowSpan no corpo do Tablix** — a matrix já faz o "merged look" de headers de row group aninhados (`TablixRenderer.cs:349`); o gap restante é `RowSpan` **explícito** em célula de flat table, cuja semântica numa região que repete por linha é ambígua. Niche; definir o comportamento primeiro.
+1. **#7 mesclagem vertical** — a tabela plana divide a célula entre páginas quando necessário. Mesclar uma célula entre registros ou na matriz dinâmica continua fora do suporte.
 2. **#8 StaticMember/DynamicMember** — crosstabs assimétricos. O caso comum (coluna "Total") já é coberto por subtotais (#6); o gap real (membros estáticos arbitrários) é niche + mudança de modelo maior.
 3. **#14 `Globals.RenderFormat`** — exige passar o formato-alvo no `PaginationRequest`, acoplando layout a formato (hoje paginado uma vez p/ todos os formatos). Decisão arquitetural antes de implementar.
 

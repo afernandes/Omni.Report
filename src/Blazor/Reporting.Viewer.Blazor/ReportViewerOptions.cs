@@ -23,8 +23,8 @@ public sealed record ReportViewerOptions
     /// <summary>Show the export buttons (PDF / XLSX). Default true.</summary>
     public bool ShowExport { get; init; } = true;
 
-    /// <summary>Show the print button. Default true; requires an <c>IReportPrinter</c>
-    /// registered in DI when the user clicks it.</summary>
+    /// <summary>Shows the print button. Without a configured printer or callback,
+    /// the viewer opens the browser print dialog.</summary>
     public bool ShowPrint { get; init; } = true;
 
     public static readonly ReportViewerOptions Default = new();

@@ -306,7 +306,7 @@ Para cada subtipo conhecido, `WriteElement` tem um *braço* (switch) que emite s
 | `Chart` | `Kind`(JSON `chartKind`); `ShowLegend`; `Title` opcional; `Series` (`Name`/`CategoryExpression`/`ValueExpression` + `Color`/`Size`/`High`/`Low` opcionais) | `RepxWriter.cs:528` |
 | `Subreport` | `ReportId`; `InlineDefinition` (um `<Report>`/objeto aninhado completo — recursivo); `DataExpression`; `ParameterBindings` | `RepxWriter.cs:560` |
 | `Table` | `HeaderHeight`/`DetailHeight`/`FooterHeight`; `DataExpression`; `Columns` (`Name`/`Width` + `HeaderText`/`DetailExpression`/`FooterExpression` opcionais) | `RepxWriter.cs:583` |
-| `Tablix` | `DataSetName`; `RowSubtotals`/`ColumnSubtotals` (só se `true`); `SubtotalLabel`/`GrandTotalLabel`/`NoRowsMessage`; `ColumnWidths` (`<W>`/números); `RowGroups`/`ColumnGroups`; `Cells` (`RowIndex`/`ColumnIndex` + `ColumnSpan`/`RowSpan` se `!= 1` + `Content` = um elemento aninhado) | `RepxWriter.cs:708` |
+| `Tablix` | `DataSetName`; `RowSubtotals`/`ColumnSubtotals` (só se `true`); `SubtotalLabel`/`GrandTotalLabel`/`NoRowsMessage`; `HeaderRowCount` e `DetailRowCount` quando diferentes de 1; `ColumnWidths` (`<W>`/números); `RowGroups`/`ColumnGroups`; `Cells` (`RowIndex`/`ColumnIndex` + `ColumnSpan`/`RowSpan` se `!= 1` + `Content` = um elemento aninhado) | `RepxWriter.cs:708` |
 | `Code` | `Language` (enum `CodeLanguage`); `Source` (no XML em `<![CDATA[…]]>`) | `RepxWriter.cs:764` |
 | `Map` | `Basemap`/`DataSetName`/`Latitude`/`Longitude`/`ShapeSet`/`ShapesGeoJson`(CDATA) opcionais; `ShowGraticule`; `ShapeFill`/`ShapeStroke` | `RepxWriter.cs:774` |
 | `Gauge` | `Kind`(JSON `gaugeKind`); `Minimum`/`Maximum`/`Value`; `Ranges` (`Start`/`End`/`Color`) | `RepxWriter.cs:789` |

@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Reporting.Viewer.Blazor;
 
 /// <summary>DI helpers for hosts that embed the <see cref="ReportViewer"/>.</summary>
-public static partial class ServiceCollectionExtensions
+public static class ServiceCollectionExtensions
 {
     /// <summary>Registers the default <see cref="ReportViewerOptions"/> in the container.
     /// Hosts may override with <c>services.Configure&lt;ReportViewerOptions&gt;(...)</c>.</summary>
@@ -12,17 +14,13 @@ public static partial class ServiceCollectionExtensions
         Action<ReportViewerOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton(_ =>
+        services.AddLocalization();
+        services.AddOptions<ReportViewerOptions>();
+        if (configure is not null)
         {
-            var options = ReportViewerOptions.Default;
-            if (configure is not null)
-            {
-                var mutable = new MutableViewerOptions(options);
-                configure(mutable.Snapshot());
-                options = mutable.Snapshot();
-            }
-            return options;
-        });
+            services.Configure(configure);
+        }
+        services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<ReportViewerOptions>>().Value);
         return services;
     }
 }

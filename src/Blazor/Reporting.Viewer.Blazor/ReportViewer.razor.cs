@@ -1,79 +1,137 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
 using Reporting.Printing;
-using Reporting.Rendering.Skia;
 
 namespace Reporting.Viewer.Blazor;
 
 /// <summary>
 /// Razor component that displays a paginated <see cref="RenderedReport"/>, exposes a
-/// navigation/zoom toolbar, and lets the user export PDF/XLSX or trigger printing via
-/// any <see cref="IReportPrinter"/> registered in DI.
+/// navigation/zoom toolbar, and lets the user export PDF/XLSX or print through
+/// a configured printer or the browser.
 /// </summary>
 public partial class ReportViewer : ComponentBase, IDisposable
 {
     [Inject] private ReportViewerOptions GlobalOptions { get; set; } = default!;
     [Inject] private IJSRuntime Js { get; set; } = default!;
+    [Inject] private ILogger<ReportViewer> Logger { get; set; } = default!;
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
     /// <summary>The paginated report to display. When null the viewer shows an empty state.</summary>
     [Parameter] public RenderedReport? Report { get; set; }
 
+    /// <summary>A prepared document borrowed from the host. Takes precedence over Report when both
+    /// are supplied. The host must keep it open until it is replaced or the viewer is removed.</summary>
+    [Parameter] public PreparedReport? PreparedReport { get; set; }
+
     /// <summary>Optional per-instance options. Falls back to the DI-registered defaults.</summary>
     [Parameter] public ReportViewerOptions? Options { get; set; }
 
-    /// <summary>Optional callback invoked when the user clicks Print and an
-    /// <see cref="IReportPrinter"/> is not registered in DI.</summary>
+    /// <summary>Handles printing instead of the browser when no printer is configured.</summary>
     [Parameter] public EventCallback OnPrintRequestedWithoutDriver { get; set; }
 
     /// <summary>Optional explicit printer override (otherwise resolved from DI).</summary>
     [Parameter] public IReportPrinter? Printer { get; set; }
 
-    /// <summary>Optional explicit PrintOptions used when the toolbar print button is clicked.
-    /// If null, defaults to printing to the "Microsoft Print to PDF" virtual printer.</summary>
+    /// <summary>Options for the configured printer. The browser uses the page range and document
+    /// name; the user selects the destination and copies in the browser dialog.</summary>
     [Parameter] public PrintOptions? PrintOptions { get; set; }
 
-    /// <summary>Optional event callback raised after every successful export.</summary>
+    /// <summary>Raised after the file is generated, including when the browser download could not start.</summary>
     [Parameter] public EventCallback<ReportExportEventArgs> OnExported { get; set; }
 
     // ── State ───────────────────────────────────────────────────────────────────
 
-    private readonly List<string> _pageImages = [];
+    private ReportPageImageCache? _images;
+    private IReadOnlyList<ReportSection> _sections = [];
+    private int _selectedSection = -1;
+    private ElementReference _sectionTarget;
+    private bool _focusSection;
+    private string? _pageImage;
+    private int _displayWidth;
+    private string? _pageError;
+    private bool _disposed;
+    private float _renderDpi;
     private int _currentPageIndex;
     private int _zoomPercent = 100;
     private bool _busy;
     private string? _lastError;
-    private RenderedReport? _lastReport;
+    private object? _source;
+    private IStringLocalizer<ReportViewer>? _localizer;
 
     private ReportViewerOptions ResolvedOptions => Options ?? GlobalOptions;
 
-    private int PageCount => _pageImages.Count;
+    private int PageCount => _images?.Count ?? 0;
+    private int CurrentPage => PageCount == 0 ? 0 : _currentPageIndex + 1;
+    private string PageDescription => PageCount == 0 ? Text("0 pages") : Text("Page {0} of {1}", CurrentPage, PageCount);
+    private IEnumerable<int> ZoomLevels => (ResolvedOptions.ZoomPresets ?? [])
+        .Where(level => level is >= 25 and <= 400).Append(_zoomPercent).Distinct().Order();
+
+    private string Text(string key, params object[] arguments) =>
+        _localizer?[key, arguments].Value ?? string.Format(System.Globalization.CultureInfo.CurrentCulture, key, arguments);
 
     private int ZoomBinding
     {
         get => _zoomPercent;
-        set => _zoomPercent = Clamp(value);
+        set
+        {
+            int zoom = Clamp(value);
+            if (_zoomPercent == zoom) return;
+            _zoomPercent = zoom;
+            if (_images?.SetScale(zoom / 100.0) == true)
+            {
+                LoadPage();
+            }
+        }
     }
 
     // ── Lifecycle ───────────────────────────────────────────────────────────────
 
     protected override void OnInitialized()
     {
+        _localizer = Services.GetService<IStringLocalizer<ReportViewer>>();
         _zoomPercent = Clamp(ResolvedOptions.InitialZoomPercent);
     }
 
     protected override void OnParametersSet()
     {
-        if (!ReferenceEquals(_lastReport, Report))
+        object? source = (object?)PreparedReport ?? Report;
+        bool changed = !ReferenceEquals(_source, source);
+        if (!changed && _renderDpi.Equals(ResolvedOptions.RenderDpi)) return;
+
+        if (changed)
         {
-            _lastReport = Report;
+            _source = source;
             _currentPageIndex = 0;
             _lastError = null;
-            RenderPages();
+            _sections = PreparedReport?.Sections ?? Report?.GetSections() ?? [];
+            UpdateSelectedSection();
+        }
+        _renderDpi = ResolvedOptions.RenderDpi;
+        _images = null;
+        _pageImage = null;
+        _pageError = null;
+        try
+        {
+            _images = source switch
+            {
+                PreparedReport prepared => new ReportPageImageCache(prepared, _renderDpi),
+                RenderedReport rendered => new ReportPageImageCache(rendered, _renderDpi),
+                _ => null,
+            };
+            _images?.SetScale(_zoomPercent / 100.0);
+            LoadPage();
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            Logger.LogWarning(ex, "Could not initialize the report preview.");
+            _pageError = Text("Could not open the report preview.");
         }
     }
 
@@ -94,23 +152,56 @@ public partial class ReportViewer : ComponentBase, IDisposable
         if (clamped != _currentPageIndex)
         {
             _currentPageIndex = clamped;
-            StateHasChanged();
+            UpdateSelectedSection();
+            LoadPage();
         }
         return Task.CompletedTask;
     }
 
-    private async Task OnPageNumberChanged(ChangeEventArgs e)
+    private Task SetPageNumberAsync(string? value) =>
+        int.TryParse(value, out var page) ? GoToPageAsync(Math.Max(1, page) - 1) : Task.CompletedTask;
+
+    private Task OnSectionChanged(ChangeEventArgs args) => int.TryParse(args.Value?.ToString(), out int index)
+        ? GoToSectionAsync(index) : Task.CompletedTask;
+
+    private async Task GoToSectionAsync(int index)
     {
-        if (int.TryParse(e.Value?.ToString(), out var oneBased))
+        if (index >= 0 && index < _sections.Count)
         {
-            await GoToPageAsync(oneBased - 1);
+            await GoToPageAsync(_sections[index].PageIndex);
+            _selectedSection = index;
+            _focusSection = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusSection) return;
+        _focusSection = false;
+        if (_pageImage is not null)
+        {
+            await _sectionTarget.FocusAsync();
+        }
+    }
+
+    private string SectionPosition(ReportSection section) => FormattableString.Invariant(
+        $"left:{section.Position.X.ToPixels(_renderDpi)}px;top:{section.Position.Y.ToPixels(_renderDpi)}px");
+
+    private void UpdateSelectedSection()
+    {
+        _focusSection = false;
+        _selectedSection = -1;
+        for (int i = 0; i < _sections.Count && _sections[i].PageIndex <= _currentPageIndex; i++)
+        {
+            _selectedSection = i;
+            if (_sections[i].PageIndex == _currentPageIndex) break;
         }
     }
 
     // ── Zoom ────────────────────────────────────────────────────────────────────
 
-    private void ZoomIn() => _zoomPercent = Clamp(_zoomPercent + 25);
-    private void ZoomOut() => _zoomPercent = Clamp(_zoomPercent - 25);
+    private void ZoomIn() => ZoomBinding = _zoomPercent + 25;
+    private void ZoomOut() => ZoomBinding = _zoomPercent - 25;
 
     private static int Clamp(int z) => Math.Clamp(z, 25, 400);
 
@@ -118,6 +209,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
+        if (PageCount == 0 || e.AltKey || e.CtrlKey || e.MetaKey) return;
         switch (e.Key)
         {
             case "ArrowLeft":
@@ -151,16 +243,12 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportPdfAsync()
     {
-        if (Report is null || _busy)
+        if (PageCount == 0 || _busy)
         {
             return;
         }
-        await RunExportAsync("pdf", "application/pdf", () =>
-        {
-            var bytes = new SkiaPdfExporter(new PdfExportOptions { Title = Report.Name })
-                .ExportToBytes(Report);
-            return Task.FromResult(bytes);
-        });
+        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = PreparedReport?.Name ?? Report?.Name });
+        await RunExportAsync("pdf", exporter);
     }
 
     // XLSX comes from the host (an IReportExporter with Format "xlsx", e.g. via Output.All's
@@ -173,86 +261,147 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportXlsxAsync()
     {
-        if (Report is null || _busy || XlsxExporter is not { } exporter)
+        if (PageCount == 0 || _busy || XlsxExporter is not { } exporter)
         {
             return;
         }
-        await RunExportAsync("xlsx", exporter.ContentType, () => exporter.ExportToBytesAsync(Report));
+        await RunExportAsync("xlsx", exporter);
     }
 
     private async Task PrintAsync()
     {
-        if (Report is null || _busy)
+        if (PageCount == 0 || _busy)
         {
             return;
         }
-        var printer = Printer ?? (IReportPrinter?)Services.GetService(typeof(IReportPrinter));
-        if (printer is null)
+        _busy = true;
+        _lastError = null;
+        try
         {
-            if (OnPrintRequestedWithoutDriver.HasDelegate)
+            var printer = Printer ?? (IReportPrinter?)Services.GetService(typeof(IReportPrinter));
+            if (printer is not null)
+            {
+                var options = PrintOptions ?? new PrintOptions("Microsoft Print to PDF");
+                var result = PreparedReport is { } prepared
+                    ? await printer.PrintPreparedAsync(prepared, options)
+                    : await printer.PrintAsync(GetOutputReport(), options);
+                if (!result.Succeeded)
+                {
+                    _lastError = result.ErrorMessage ?? Text("The printer could not print the report. Please try again.");
+                }
+            }
+            else if (OnPrintRequestedWithoutDriver.HasDelegate)
             {
                 await OnPrintRequestedWithoutDriver.InvokeAsync();
             }
             else
             {
-                _lastError = "Nenhum IReportPrinter registrado em DI. Use OnPrintRequestedWithoutDriver para customizar.";
+                await PrintInBrowserAsync();
             }
-            return;
         }
-        try
+        catch (Exception ex)
         {
-            _busy = true;
-            var options = PrintOptions ?? new PrintOptions("Microsoft Print to PDF");
-            var result = await printer.PrintAsync(Report, options);
-            if (!result.Succeeded)
-            {
-                _lastError = "Falha na impressão: " + (result.ErrorMessage ?? "desconhecida");
-            }
+            Logger.LogWarning(ex, "Could not print the report.");
+            _lastError = ResolvedOptions.ShowExport
+                ? Text("Could not print the report. Try again or export the PDF and print it.")
+                : Text("Could not print the report. Please try again.");
         }
         finally
         {
             _busy = false;
-            StateHasChanged();
+            if (!_disposed) StateHasChanged();
         }
     }
 
-    private async Task RunExportAsync(string extension, string mimeType, Func<Task<byte[]>> producer)
+    private async Task PrintInBrowserAsync()
     {
+        var title = PrintOptions?.DocumentName ?? PreparedReport?.Name ?? GetOutputReport().Name;
+        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = title });
+        PageRange? range = PrintOptions?.PageRange is { } pages ? new PageRange(pages.From, pages.To) : null;
+        using var pdf = new MemoryStream();
+        if (PreparedReport is { } prepared)
+        {
+            await exporter.ExportAsync(prepared, pdf, range);
+        }
+        else if (range is { } selected)
+        {
+            await exporter.ExportAsync(GetOutputReport(), pdf, selected);
+        }
+        else
+        {
+            await exporter.ExportAsync(GetOutputReport(), pdf);
+        }
+
+        await using var module = await Js.InvokeAsync<IJSObjectReference>(
+            "import", "./_content/Reporting.Viewer.Blazor/reporting-print.js");
+        pdf.Position = 0;
+        using var stream = new DotNetStreamReference(pdf, leaveOpen: true);
+        await module.InvokeVoidAsync("printPdf", CancellationToken.None, stream, title);
+    }
+
+    private async Task RunExportAsync(string extension, IReportExporter exporter)
+    {
+        var source = _source;
+        var format = extension.ToUpperInvariant();
+        ReportExportEventArgs? exported = null;
         try
         {
             _busy = true;
             _lastError = null;
             StateHasChanged();
             // An async exporter can yield while the host replaces or clears the displayed report.
-            var fileName = SafeFileName(Report?.Name ?? "report") + "." + extension;
-            var bytes = await producer();
-            await TriggerBrowserDownloadAsync(fileName, mimeType, bytes);
+            var fileName = SafeFileName(PreparedReport?.Name ?? Report?.Name ?? "report") + "." + extension;
+            using var output = new MemoryStream();
+            if (PreparedReport is { } prepared)
+            {
+                await exporter.ExportAsync(prepared, output);
+            }
+            else
+            {
+                await exporter.ExportAsync(GetOutputReport(), output);
+            }
+            var bytes = output.ToArray();
+            exported = new ReportExportEventArgs(extension, fileName, bytes)
+            {
+                BrowserDownloadStarted = await TryStartDownloadAsync(fileName, exporter.ContentType, bytes)
+            };
             if (OnExported.HasDelegate)
             {
-                await OnExported.InvokeAsync(new ReportExportEventArgs(extension, fileName, bytes));
+                await OnExported.InvokeAsync(exported);
+            }
+            if (!exported.BrowserDownloadStarted && !exported.HandledByHost && ReferenceEquals(source, _source))
+            {
+                _lastError = Text("The {0} download could not start. Select {0} again to retry.", format);
             }
         }
         catch (Exception ex)
         {
-            _lastError = "Erro ao exportar: " + ex.Message;
+            Logger.LogWarning(ex, "Could not complete the {Format} export.", format);
+            if (ReferenceEquals(source, _source))
+            {
+                _lastError = exported?.BrowserDownloadStarted == true
+                    ? Text("The {0} download started, but the application could not finish processing the export.", format)
+                    : Text("Could not complete the {0} export. Select {0} again to retry.", format);
+            }
         }
         finally
         {
             _busy = false;
-            StateHasChanged();
+            if (!_disposed) StateHasChanged();
         }
     }
 
-    private async Task TriggerBrowserDownloadAsync(string fileName, string mimeType, byte[] bytes)
+    private async Task<bool> TryStartDownloadAsync(string fileName, string mimeType, byte[] bytes)
     {
         try
         {
             await Js.InvokeVoidAsync("omniViewer.download", fileName, mimeType, bytes);
+            return true;
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or OperationCanceledException or InvalidOperationException)
         {
-            // Server-side prerender / test contexts without JS: silently swallow — the
-            // OnExported callback still fires so the host can take over the download.
+            Logger.LogWarning(ex, "Could not start the browser download for {FileName}.", fileName);
+            return false;
         }
     }
 
@@ -265,31 +414,33 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     // ── Rendering ───────────────────────────────────────────────────────────────
 
-    private void RenderPages()
+    private RenderedReport GetOutputReport() => Report
+        ?? throw new InvalidOperationException("No report is available.");
+
+    private void LoadPage()
     {
-        _pageImages.Clear();
-        if (Report is null || Report.Pages.Count == 0)
-        {
-            return;
-        }
+        _pageImage = null;
+        _pageError = null;
+        if (_images is null || _images.Count == 0) return;
         try
         {
-            using var renderer = new SkiaRenderingContext(ResolvedOptions.RenderDpi);
-            RenderedReportPlayer.Play(Report, renderer);
-            for (int i = 0; i < renderer.Pages.Count; i++)
-            {
-                var png = renderer.GetPagePng(i);
-                _pageImages.Add("data:image/png;base64," + Convert.ToBase64String(png));
-            }
+            var image = _images.GetImage(_currentPageIndex);
+            _displayWidth = image.DisplayWidth;
+            _pageImage = "data:image/png;base64," + Convert.ToBase64String(image.Png);
         }
         catch (Exception ex)
         {
-            _lastError = "Erro renderizando páginas: " + ex.Message;
+            Logger.LogWarning(ex, "Could not display page {Page}.", CurrentPage);
+            _pageError = Text("Could not display page {0}.", CurrentPage);
         }
     }
 
     public void Dispose()
     {
-        _pageImages.Clear();
+        _disposed = true;
+        _images = null;
+        _sections = [];
+        _source = null;
+        _pageImage = null;
     }
 }

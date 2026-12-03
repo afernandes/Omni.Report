@@ -14,6 +14,7 @@
 
 .omni-viewer-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
@@ -91,6 +92,18 @@
     color: #5a5750;
 }
 
+.section-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.section-select {
+    max-width: min(20ch, 52vw);
+}
+
+.section-select,
 .zoom-select {
     height: 28px;
     padding: 0 6px;
@@ -104,20 +117,51 @@
     flex: 1 1 auto;
     overflow: auto;
     padding: 24px;
-    outline: none;
+}
+
+.omni-viewer :is(button, input, select, .omni-viewer-stage):focus-visible {
+    outline: 2px solid #914009;
+    outline-offset: 2px;
+}
+
+.omni-viewer .omni-viewer-stage:focus-visible {
+    outline-offset: -3px;
+}
+
+.page-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .omni-viewer-empty {
-    color: #8e8a7e;
+    color: #59564f;
     text-align: center;
     padding: 48px;
 }
 
 .page-wrap {
+    position: relative;
+    transform-origin: top left;
     display: inline-block;
     box-shadow: 0 1px 0 rgba(20,18,14,0.04), 0 4px 18px rgba(20,18,14,0.06);
     background: #ffffff;
     margin: 0 auto;
+}
+
+.section-target {
+    position: absolute;
+    width: 1px;
+    height: 1rem;
+    pointer-events: none;
+}
+
+.section-target:focus-visible {
+    outline: 2px solid #c2410c;
 }
 
 .page-image {
