@@ -90,6 +90,31 @@ public sealed class ExportConsistencyTests : BunitContext
     }
 
     [Fact]
+    public async Task ExportAsync_PreviewReplacedDuringPageExport_ReadsOriginalPagesAndDownloadsOriginalName()
+    {
+        var exporter = new DeferredPageExporter();
+        Services.AddSingleton<IExporterRegistry>(new ExporterRegistry(
+            [new ExporterDescriptor(exporter, "Probe", "Read prepared pages", "file")], []));
+        _state.Report.Name = "Orders";
+        var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
+        var export = RunCommand(designer, "file.export.probe");
+        await exporter.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        try
+        {
+            await designer.InvokeAsync(() => _state.OpenNewDocument("Returns"));
+        }
+        finally
+        {
+            exporter.Release.TrySetResult();
+        }
+        await export.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var args = JSInterop.Invocations["omniViewer.download"].Should().ContainSingle().Which.Arguments;
+        args[0].Should().Be("Orders.probe");
+        ((byte[])args[2]!).Should().Equal(1);
+    }
+
+    [Fact]
     public async Task Preview_CancelamentoQueODesignerNaoPediu_MostraAlerta()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));

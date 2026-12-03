@@ -20,7 +20,7 @@ namespace Reporting.Printing.WindowsSpooler;
 /// crisp and selectable at any spool resolution.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class WindowsSpoolerPrinter : IReportPrinter
+public sealed class WindowsSpoolerPrinter : IPageReportPrinter
 {
     public string Driver => "windows-spooler";
 
@@ -75,18 +75,26 @@ public sealed class WindowsSpoolerPrinter : IReportPrinter
     public Task<PrintResult> PrintAsync(RenderedReport report, PrintOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
+        return PrintPagesAsync(report.Name, report.Pages, options, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<PrintResult> PrintPagesAsync(string reportName, IReadOnlyList<RenderedPage> pages,
+        PrintOptions options, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(options.PrinterName);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var selected = PrintPageSelection.Enumerate(report.Pages.Count, options, includeCopies: false).ToArray();
+        var selected = PrintPageSelection.Enumerate(pages.Count, options, includeCopies: false).ToArray();
         if (selected.Length == 0) return Task.FromResult(new PrintResult(true, 0));
 
         try
         {
             using var document = new PrintDocument
             {
-                DocumentName = options.DocumentName ?? report.Name,
+                DocumentName = options.DocumentName ?? reportName,
                 PrinterSettings =
                 {
                     PrinterName = options.PrinterName,
@@ -145,11 +153,13 @@ public sealed class WindowsSpoolerPrinter : IReportPrinter
             int pagesPrinted = 0;
             int pageIndex = 0;
 
+            RenderedPage? currentPage = null;
             document.QueryPageSettings += (_, qe) =>
             {
                 if (pageIndex < selected.Length)
                 {
-                    ApplyPageSettings(qe.PageSettings, report.Pages[selected[pageIndex]].PageSetup, options.PaperSize);
+                    currentPage ??= pages[selected[pageIndex]];
+                    ApplyPageSettings(qe.PageSettings, currentPage.PageSetup, options.PaperSize);
                 }
             };
 
@@ -161,7 +171,8 @@ public sealed class WindowsSpoolerPrinter : IReportPrinter
                     pe.HasMorePages = false;
                     return;
                 }
-                var page = report.Pages[selected[pageIndex]];
+                var page = currentPage ?? pages[selected[pageIndex]];
+                currentPage = null;
                 using var ctx = new GdiRenderingContext(pe.Graphics!);
                 RenderedReportPlayer.PlayPage(page, ctx);
                 pageIndex++;

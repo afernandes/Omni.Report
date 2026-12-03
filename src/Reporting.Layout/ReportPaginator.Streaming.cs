@@ -5,8 +5,8 @@ namespace Reporting.Layout;
 
 public sealed partial class ReportPaginator
 {
-    /// <summary>Emits completed pages with one buffered page of backpressure. Provider rows are
-    /// materialized before the first page; reports requiring totals also complete a counting pass first.
+    /// <summary>Emits completed pages with one buffered page of backpressure. Sequential listings read provider rows as they paginate.
+    /// Reports that require a snapshot or counting pass complete that work before emitting pages.
     /// Breaking enumeration cancels and joins the worker, releasing pending pages and provider resources.
     /// Requires a threaded host. Browser runtimes are rejected because blocking the producer on
     /// backpressure can prevent a single-threaded consumer from making progress.

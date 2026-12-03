@@ -1,0 +1,6 @@
+.matrix-measures { display: grid; gap: .5rem; padding: .5rem .65rem; }
+fieldset { display: grid; gap: .35rem; min-width: 0; margin: 0; border: 1px solid var(--border, #cbd5e1); border-radius: .25rem; }
+label { display: grid; gap: .2rem; font-size: .75rem; }
+input { min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: .25rem; }
+button { justify-self: start; }

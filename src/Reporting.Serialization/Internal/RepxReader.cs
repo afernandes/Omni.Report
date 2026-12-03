@@ -528,7 +528,10 @@ internal static class RepxReader
                 int.Parse(Attr(c, "ColumnIndex") ?? "0", Inv),
                 content is null ? null : ReadElement(content),
                 ColumnSpan: int.TryParse(Attr(c, "ColumnSpan"), System.Globalization.NumberStyles.Integer, Inv, out var cs) ? cs : 1,
-                RowSpan: int.TryParse(Attr(c, "RowSpan"), System.Globalization.NumberStyles.Integer, Inv, out var rs) ? rs : 1);
+                RowSpan: int.TryParse(Attr(c, "RowSpan"), System.Globalization.NumberStyles.Integer, Inv, out var rs) ? rs : 1)
+            {
+                MeasureTitle = Attr(c, "MeasureTitle") ?? Attr(c, "TituloMedida"),
+            };
         }).ToArray() ?? Array.Empty<TablixCell>();
         var columnWidths = el.Element("ColumnWidths")?.Elements("W")
             .Select(wt => double.TryParse(wt.Value, System.Globalization.NumberStyles.Any, Inv, out var d) ? d : 0d)
@@ -540,6 +543,8 @@ internal static class RepxReader
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),
+            HeaderRowCount = (int?)el.Element("HeaderRowCount") ?? 1,
+            DetailRowCount = (int?)el.Element("DetailRowCount") ?? 1,
             ColumnWidths = new EquatableArray<double>(columnWidths),
             RowSubtotals = string.Equals(el.Element("RowSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),
             ColumnSubtotals = string.Equals(el.Element("ColumnSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),

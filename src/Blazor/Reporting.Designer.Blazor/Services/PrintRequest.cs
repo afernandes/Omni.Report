@@ -47,6 +47,10 @@ public sealed record PrintRequest(
     /// configuration.</summary>
     public static PrintRequest Default { get; } = new();
 
+    internal IEnumerable<int>? SelectedIndexes(int pageCount) => RangeMode == PrintPageRangeMode.All
+        ? null
+        : EnumeratePageNumbers(pageCount).Distinct().Order().Select(number => number - 1);
+
     /// <summary>Parses <see cref="RangeText"/> into 1-based page indices. Invalid tokens
     /// are skipped silently — the worst case is "user typed garbage" → empty range → no
     /// pages printed, which surfaces in the preview rather than crashing the pipeline.</summary>

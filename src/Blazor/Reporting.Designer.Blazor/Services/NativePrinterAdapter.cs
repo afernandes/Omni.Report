@@ -49,6 +49,22 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
     }
 
     /// <inheritdoc/>
+    public async Task PrintPreparedAsync(PreparedReport report, PrintRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.OutputMode != PrintOutputMode.SystemSpooler)
+        {
+            await _browser.PrintPreparedAsync(report, request, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var result = await _printer.PrintPreparedAsync(report, CreateOptions(report.Name, request),
+            request.SelectedIndexes(report.PageCount), cancellationToken).ConfigureAwait(false);
+        EnsurePrinted(result);
+    }
+
+    /// <inheritdoc/>
     public async Task PrintAsync(RenderedReport report, PrintRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -62,13 +78,27 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
             return;
         }
 
+        var result = await _printer.PrintAsync(report, CreateOptions(report.Name, request), cancellationToken).ConfigureAwait(false);
+        EnsurePrinted(result);
+    }
+
+    private static void EnsurePrinted(PrintResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(result.ErrorMessage ?? "The print job failed.", result.Exception);
+        }
+    }
+
+    private static PrintOptions CreateOptions(string reportName, PrintRequest request)
+    {
         if (string.IsNullOrWhiteSpace(request.PrinterName))
         {
             throw new InvalidOperationException(
                 "PrintRequest.OutputMode = SystemSpooler requires PrinterName.");
         }
 
-        var options = new PrintOptions(request.PrinterName)
+        return new PrintOptions(request.PrinterName)
         {
             Copies = Math.Max(1, request.Copies),
             Collate = request.Collate,
@@ -81,8 +111,7 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
                 _     => DuplexMode.Default,
             },
             PaperSize = request.PaperSize,
-            DocumentName = report.Name,
+            DocumentName = reportName,
         };
-        await _printer.PrintAsync(report, options, cancellationToken).ConfigureAwait(false);
     }
 }

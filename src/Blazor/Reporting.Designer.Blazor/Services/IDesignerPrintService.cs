@@ -32,5 +32,15 @@ public interface IDesignerPrintService
     /// <summary>Sends <paramref name="report"/> to a printer (or PDF download) according to
     /// <paramref name="request"/>. Throws when the request is incompatible with the service
     /// (e.g. asking for SystemSpooler when <see cref="SupportsDirectPrint"/> is false).</summary>
+    Task PrintPreparedAsync(PreparedReport report, PrintRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var pages = report.OpenPages(cancellationToken: cancellationToken);
+        return PrintAsync(new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics },
+            request, cancellationToken);
+    }
+
+    /// <summary>Sends a materialized document to the configured print service.</summary>
     Task PrintAsync(RenderedReport report, PrintRequest request, CancellationToken cancellationToken = default);
 }

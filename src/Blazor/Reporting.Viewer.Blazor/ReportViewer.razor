@@ -4,77 +4,116 @@
 
     @if (ResolvedOptions.ShowToolbar)
     {
-        <div class="omni-viewer-toolbar" role="toolbar" aria-label="Report toolbar">
+        <div class="omni-viewer-toolbar" role="group" aria-label="@Text("Report controls")">
             <div class="tb-group nav">
                 <button class="tb-btn" type="button" @onclick="FirstPageAsync"
-                        disabled="@(_currentPageIndex == 0)" title="Primeira página">⏮</button>
+                        disabled="@(_currentPageIndex == 0)" title="@Text("First page")" aria-label="@Text("First page")">⏮</button>
                 <button class="tb-btn" type="button" @onclick="PreviousPageAsync"
-                        disabled="@(_currentPageIndex == 0)" title="Página anterior">◀</button>
+                        disabled="@(_currentPageIndex == 0)" title="@Text("Previous page")" aria-label="@Text("Previous page")">◀</button>
 
                 @if (ResolvedOptions.ShowPageSelector)
                 {
                     <span class="page-indicator">
-                        <input type="number" min="1" max="@PageCount" value="@(_currentPageIndex + 1)"
-                               @onchange="OnPageNumberChanged" class="page-input" aria-label="Página atual" />
+                        <input type="number" min="@(PageCount == 0 ? 0 : 1)" max="@PageCount" disabled="@(PageCount == 0)"
+                               @bind:get="CurrentPage.ToString(System.Globalization.CultureInfo.InvariantCulture)" @bind:set="SetPageNumberAsync"
+                               class="page-input" aria-label="@Text("Current page")" />
                         <span class="page-of">/ @PageCount</span>
                     </span>
                 }
 
                 <button class="tb-btn" type="button" @onclick="NextPageAsync"
-                        disabled="@(_currentPageIndex >= PageCount - 1)" title="Próxima página">▶</button>
+                        disabled="@(CurrentPage >= PageCount)" title="@Text("Next page")" aria-label="@Text("Next page")">▶</button>
                 <button class="tb-btn" type="button" @onclick="LastPageAsync"
-                        disabled="@(_currentPageIndex >= PageCount - 1)" title="Última página">⏭</button>
+                        disabled="@(CurrentPage >= PageCount)" title="@Text("Last page")" aria-label="@Text("Last page")">⏭</button>
             </div>
 
             <div class="tb-sep"></div>
 
+            @if (_sections.Count > 0)
+            {
+                <label class="section-picker">
+                    <span>@Text("Section")</span>
+                    <select class="section-select" value="@_selectedSection" @onchange="OnSectionChanged">
+                        @if (_selectedSection < 0)
+                        {
+                            <option value="-1">@Text("Choose a section")</option>
+                        }
+                        @for (int i = 0; i < _sections.Count; i++)
+                        {
+                            var section = _sections[i];
+                            <option @key="section" value="@i">@section.Label · @(section.PageIndex + 1)</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="tb-btn" title="@Text("Go to the start of the selected section")"
+                        disabled="@(_selectedSection < 0)" @onclick="() => GoToSectionAsync(_selectedSection)">@Text("Go to section start")</button>
+            }
+
             <div class="tb-group zoom">
-                <button class="tb-btn" type="button" @onclick="ZoomOut" title="Diminuir zoom">−</button>
-                <select class="zoom-select" @bind="ZoomBinding" @bind:after="StateHasChanged" aria-label="Zoom">
-                    @foreach (var preset in ResolvedOptions.ZoomPresets)
+                <button class="tb-btn" type="button" @onclick="ZoomOut" disabled="@(PageCount == 0 || _zoomPercent == 25)"
+                        title="@Text("Zoom out")" aria-label="@Text("Zoom out")">−</button>
+                <select class="zoom-select" @bind="ZoomBinding" disabled="@(PageCount == 0)" aria-label="@Text("Zoom")">
+                    @foreach (var preset in ZoomLevels)
                     {
                         <option value="@preset">@preset%</option>
                     }
                 </select>
-                <button class="tb-btn" type="button" @onclick="ZoomIn" title="Aumentar zoom">+</button>
+                <button class="tb-btn" type="button" @onclick="ZoomIn" disabled="@(PageCount == 0 || _zoomPercent == 400)"
+                        title="@Text("Zoom in")" aria-label="@Text("Zoom in")">+</button>
             </div>
 
             @if (ResolvedOptions.ShowExport || ResolvedOptions.ShowPrint)
             {
                 <div class="tb-sep"></div>
-                <div class="tb-group export">
+                <div class="tb-group export" role="group" aria-label="@Text("Export and print")"
+                     aria-busy="@(_busy ? "true" : "false")">
                     @if (ResolvedOptions.ShowExport)
                     {
                         <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                disabled="@_busy" title="Exportar PDF">PDF</button>
+                                disabled="@(_busy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
                         @if (XlsxExporter is not null)
                         {
                             <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
-                                    disabled="@_busy" title="Exportar XLSX">XLSX</button>
+                                    disabled="@(_busy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
                         }
                     }
                     @if (ResolvedOptions.ShowPrint)
                     {
                         <button class="tb-btn" type="button" @onclick="PrintAsync"
-                                disabled="@_busy" title="Imprimir">Imprimir</button>
+                                disabled="@(_busy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
                     }
                 </div>
             }
         </div>
     }
 
-    <div class="omni-viewer-stage" tabindex="0" @onkeydown="OnKeyDown">
-        @if (_pageImages.Count == 0)
+    <span class="page-status" role="status" aria-atomic="true">@PageDescription</span>
+    <div class="omni-viewer-stage" role="region" aria-label="@Text("Report pages")" tabindex="0" @onkeydown="OnKeyDown">
+        @if (_pageError is not null)
         {
-            <div class="omni-viewer-empty">Nenhum relatório carregado.</div>
+            <div class="omni-viewer-error" role="alert">@_pageError</div>
+            @if (PageCount > 0)
+            {
+                <button class="tb-btn" type="button" @onclick="LoadPage" @onkeydown:stopPropagation>@Text("Retry page")</button>
+            }
+        }
+        else if (_pageImage is null)
+        {
+            <div class="omni-viewer-empty">@(_source is null ? Text("No report loaded.") : Text("This report has no pages."))</div>
         }
         else
         {
             var scale = (_zoomPercent / 100.0)
                 .ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
-            <div class="page-wrap" style="transform: scale(@scale); transform-origin: top center;">
-                <img class="page-image" src="@_pageImages[_currentPageIndex]"
-                     alt="@($"Página {_currentPageIndex + 1} de {PageCount}")" />
+            <div class="page-wrap" style="transform: scale(@scale);">
+                <img class="page-image" src="@_pageImage" width="@_displayWidth"
+                     alt="@PageDescription" />
+                @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
+                {
+                    var target = _sections[_selectedSection];
+                    <span @ref="_sectionTarget" class="section-target" tabindex="-1"
+                          role="group" aria-label="@target.Label" style="@SectionPosition(target)"></span>
+                }
             </div>
         }
     </div>

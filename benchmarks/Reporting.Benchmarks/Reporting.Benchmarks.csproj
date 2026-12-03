@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
     <ProjectReference Include="..\..\src\Expressions\Reporting.Expressions\Reporting.Expressions.csproj" />
     <ProjectReference Include="..\..\src\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\..\src\Output\Reporting.Output.Json\Reporting.Output.Json.csproj" />
     <ProjectReference Include="..\..\src\Output\Reporting.Output.Excel\Reporting.Output.Excel.csproj" />
     <ProjectReference Include="..\..\src\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
   </ItemGroup>

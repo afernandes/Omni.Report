@@ -20,9 +20,7 @@ namespace Reporting.Serialization;
 /// </summary>
 public sealed partial class RdlImporter
 {
-    // Maps an RDL <Tablix> to OmniReport's TablixElement. First cut: the matrix/crosstab path — dynamic
-    // row + column group hierarchies + the body value cell + corner. Static-column tables and per-cell
-    // spans are follow-ups; a warning is recorded (never silent) when the Tablix isn't a clean matrix.
+    // Dynamic axes form a matrix. Static columns with a repeating detail group form a flat table.
     private ReportElement TablixItem(XElement item, Rectangle bounds)
     {
         var name = item.Attribute("Name")?.Value ?? "Tablix";
@@ -42,36 +40,9 @@ public sealed partial class RdlImporter
         {
             cells.Add(new TablixCell(0, 0, new LabelElement { Text = cornerRaw, Bounds = Rectangle.Empty }));
         }
-        // The first body textbox WITH a value: an empty intersection before the measure must not leave the matrix
-        // without its body cell.
-        var bodyTextboxes = El(item, "TablixBody")?.Descendants().Where(e => e.Name.LocalName == "Textbox").ToList() ?? [];
-        var bodyTextbox = bodyTextboxes.FirstOrDefault(textbox => !string.IsNullOrEmpty(TextboxValue(textbox)));
-        var bodyRaw = TextboxValue(bodyTextbox);
-        if (!string.IsNullOrEmpty(bodyRaw))
-        {
-            // Carry the body textbox's <Style> so the matrix value cell keeps its RDL Format (currency,
-            // percent, …) instead of falling back to the renderer's N2 default.
-            cells.Add(new TablixCell(1, 1, new TextBoxElement
-            {
-                Expression = RdlExpression.Convert(bodyRaw),
-                Bounds = Rectangle.Empty,
-                Style = bodyTextbox is null ? Style.Default : ReadStyle(bodyTextbox) ?? Style.Default,
-            }));
-        }
-
-        // The matrix model holds one body cell. Any other DISTINCT expression is a second measure and is lost; a
-        // cell repeating the measure is a total, which RowSubtotals/ColumnSubtotals regenerate.
-        int extraMeasures = bodyTextboxes
-            .Select(TextboxValue)
-            .Where(value => !string.IsNullOrEmpty(value) && value != bodyRaw)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
-        if (extraMeasures > 0)
-        {
-            _warnings.Add($"Tablix '{name}': a matriz usa só a primeira expressão do corpo — {extraMeasures} " +
-                $"{(extraMeasures == 1 ? "expressão do corpo ignorada" : "expressões do corpo ignoradas")} (várias " +
-                "medidas por interseção ainda não são suportadas).");
-        }
+        var rowMembers = El(El(item, "TablixRowHierarchy"), "TablixMembers");
+        var columnMembers = El(El(item, "TablixColumnHierarchy"), "TablixMembers");
+        var (rowTotals, columnTotals) = ReadMatrixMeasures(item, name, rowMembers, columnMembers, cells);
 
         if (rowGroups.Count == 0 || colGroups.Count == 0)
         {
@@ -88,8 +59,8 @@ public sealed partial class RdlImporter
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),
-            RowSubtotals = HasSubtotalMember(El(El(item, "TablixRowHierarchy"), "TablixMembers")),
-            ColumnSubtotals = HasSubtotalMember(El(El(item, "TablixColumnHierarchy"), "TablixMembers")),
+            RowSubtotals = rowTotals,
+            ColumnSubtotals = columnTotals,
         };
     }
 
@@ -135,7 +106,7 @@ public sealed partial class RdlImporter
     // the row hierarchy (the member with a <Group> is the Details/detail row), falling back to position.
     // Scope limits (acceptable for the common 1-header-1-detail table): a Details member nested under a static
     // parent isn't classified (positional fallback covers the 2-row case); a trailing column empty in BOTH
-    // rows is dropped (it carries no value); multiple detail/header rows collapse to one each.
+    // rows is dropped (it carries no value). Compound grids use ReadCompoundTable instead.
     private ReportElement FlatTableTablix(XElement item, Rectangle bounds, string name)
     {
         var body = El(item, "TablixBody");
@@ -145,6 +116,14 @@ public sealed partial class RdlImporter
             ?? Enumerable.Empty<XElement>())
             .Select(c => ParseSize(Val(c, "Width"))?.ToMm() ?? 0.0).ToList();
 
+        if (TryReadFlatBlocks(item, bodyRows.Count, out int headerRows, out int detailRows))
+        {
+            return ReadCompoundTable(item, bounds, bodyRows, widths, headerRows, detailRows);
+        }
+        if (bodyRows.Count > 2)
+        {
+            _warnings.Add($"Flat table '{name}' has an unsupported row hierarchy. Only the first supported header and detail are imported.");
+        }
         // Classify: the row-hierarchy member with a <Group> (Details, even without GroupExpression) is the
         // detail row; the static member before it is the header. No hierarchy → positional (last = detail).
         var rowMembers = (El(El(item, "TablixRowHierarchy"), "TablixMembers")?.Elements()
@@ -171,7 +150,7 @@ public sealed partial class RdlImporter
                 int span = ColSpanOf(hcell);
                 if (TextboxValue(FirstTextbox(hcell)) is { Length: > 0 } v)
                 {
-                    cells.Add(new TablixCell(0, col, new LabelElement { Text = v, Bounds = Rectangle.Empty }, ColumnSpan: span));
+                    cells.Add(new TablixCell(0, col, new LabelElement { Text = v, Bounds = Rectangle.Empty }, ColumnSpan: span, RowSpan: RowSpanOf(hcell)));
                 }
                 col += span;
             }
@@ -190,7 +169,7 @@ public sealed partial class RdlImporter
                         Expression = RdlExpression.Convert(v),
                         Bounds = Rectangle.Empty,
                         Style = tb is null ? Style.Default : ReadStyle(tb) ?? Style.Default,
-                    }, ColumnSpan: span));
+                    }, ColumnSpan: span, RowSpan: RowSpanOf(dcell)));
                 }
                 col += span;
             }
@@ -243,6 +222,11 @@ public sealed partial class RdlImporter
         var colWidths = (El(tablixBody, "TablixColumns")?.Elements().Where(e => e.Name.LocalName == "TablixColumn")
             ?? Enumerable.Empty<XElement>())
             .Select(c => ParseSize(Val(c, "Width")) ?? Unit.Zero).ToList();
+        if (bodyRows.SelectMany(RowCells).Any(c => RowSpanOf(c) > 1) ||
+            TryReadFlatBlocks(tablix, bodyRows.Count, out _, out _))
+        {
+            return false;
+        }
         if (colWidths.Count == 0)
         {
             return false; // no column geometry → can't place cells; keep the TablixElement path
@@ -341,6 +325,10 @@ public sealed partial class RdlImporter
         {
             return false; // nothing renderable in the detail → keep the TablixElement path (which warns)
         }
+        if (bodyRows.Count > 2)
+        {
+            _warnings.Add("The flat table contains additional hierarchy members outside the header and repeating detail bands.");
+        }
         detail = new DetailBand(dHeight, new EquatableArray<ReportElement>(dels))
         {
             DataSetName = Val(tablix, "DataSetName"),
@@ -350,10 +338,12 @@ public sealed partial class RdlImporter
         return true;
     }
 
-    // RDL <TablixCell><ColSpan> (optional, default 1) — how many columns the cell covers. RowSpan is implicit
-    // in RDL (covered cells are omitted from later rows) and not inferred here.
+    // Accept span metadata in standard CellContents and in older files with direct children.
+    private static int RowSpanOf(XElement cell)
+        => int.TryParse(Val(El(cell, "CellContents"), "RowSpan") ?? Val(cell, "RowSpan"), out var n) && n > 1 ? n : 1;
+
     private static int ColSpanOf(XElement cell)
-        => int.TryParse(Val(cell, "ColSpan"), out var n) && n > 1 ? n : 1;
+        => int.TryParse(Val(El(cell, "CellContents"), "ColSpan") ?? Val(cell, "ColSpan"), out var n) && n > 1 ? n : 1;
 
     private static List<XElement> RowCells(XElement tablixRow)
         => (El(tablixRow, "TablixCells")?.Elements().Where(e => e.Name.LocalName == "TablixCell")

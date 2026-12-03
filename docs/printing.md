@@ -4,6 +4,19 @@ OmniReport separa **rendering** de **printing**. O paginator produz primitivos
 vetoriais (`LayoutPrimitive`); cada `IReportPrinter` consome esses primitivos e fala
 com o subsistema nativo de impressão da plataforma.
 
+## Impressão pelo ReportViewer
+
+O botão **Print** abre o diálogo de impressão do navegador quando o aplicativo não configura
+uma impressora. O Viewer gera um PDF do relatório renderizado ou preparado, preservando a
+paginação mesmo quando apenas uma página está visível. O módulo de impressão é carregado
+automaticamente. No diálogo, o leitor escolhe a impressora, as cópias e as páginas.
+
+O parâmetro `Printer` tem precedência sobre o `IReportPrinter` registrado em DI. Na ausência
+dos dois, o Viewer chama `OnPrintRequestedWithoutDriver` quando o aplicativo fornece esse
+callback. Caso contrário, abre o diálogo do navegador. `PrintOptions.PageRange` limita as
+páginas incluídas no PDF e `PrintOptions.DocumentName` define seu título. Uma falha do driver
+ou do callback permite repetir a operação e não inicia um segundo trabalho no navegador.
+
 ## Interface
 
 ```csharp

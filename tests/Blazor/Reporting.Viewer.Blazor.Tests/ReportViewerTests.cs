@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Reporting.Viewer.Blazor.Tests;
 
-public class ReportViewerTests : Bunit.BunitContext
+public partial class ReportViewerTests : Bunit.BunitContext
 {
     public ReportViewerTests()
     {
@@ -30,7 +30,7 @@ public class ReportViewerTests : Bunit.BunitContext
     {
         var cut = Render<ReportViewer>();
         cut.Find("[data-testid=omni-viewer]").Should().NotBeNull();
-        cut.Markup.Should().Contain("Nenhum relatório carregado");
+        cut.Markup.Should().Contain("No report loaded");
     }
 
     [Fact]
@@ -40,10 +40,10 @@ public class ReportViewerTests : Bunit.BunitContext
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
 
         // Toolbar contains navigation, zoom, export.
-        cut.FindAll("button[title='Primeira página']").Should().NotBeEmpty();
-        cut.FindAll("button[title='Próxima página']").Should().NotBeEmpty();
-        cut.FindAll("button[title='Exportar PDF']").Should().NotBeEmpty();
-        cut.FindAll("button[title='Exportar XLSX']").Should().BeEmpty(
+        cut.FindAll("button[title='First page']").Should().NotBeEmpty();
+        cut.FindAll("button[title='Next page']").Should().NotBeEmpty();
+        cut.FindAll("button[title='Export PDF']").Should().NotBeEmpty();
+        cut.FindAll("button[title='Export XLSX']").Should().BeEmpty(
             "XLSX comes from the host: without a registered exporter there is no button that could not work");
     }
 
@@ -54,7 +54,7 @@ public class ReportViewerTests : Bunit.BunitContext
         Services.AddSingleton<Reporting.Output.IReportExporter>(new UpperCaseXlsxExporter());
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, BuildSampleReport()));
 
-        cut.FindAll("button[title='Exportar XLSX']").Should().ContainSingle();
+        cut.FindAll("button[title='Export XLSX']").Should().ContainSingle();
     }
 
     private sealed class UpperCaseXlsxExporter : Reporting.Output.IReportExporter
@@ -71,7 +71,7 @@ public class ReportViewerTests : Bunit.BunitContext
         Services.AddSingleton<Reporting.Output.IReportExporter>(new Reporting.Output.Excel.ExcelExporter());
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, BuildSampleReport()));
 
-        cut.FindAll("button[title='Exportar XLSX']").Should().ContainSingle();
+        cut.FindAll("button[title='Export XLSX']").Should().ContainSingle();
     }
 
     [Fact]
@@ -108,9 +108,9 @@ public class ReportViewerTests : Bunit.BunitContext
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
         if (report.Pages.Count == 1)
         {
-            cut.Find("button[title='Página anterior']")
+            cut.Find("button[title='Previous page']")
                 .HasAttribute("disabled").Should().BeTrue();
-            cut.Find("button[title='Próxima página']")
+            cut.Find("button[title='Next page']")
                 .HasAttribute("disabled").Should().BeTrue();
         }
     }
@@ -132,7 +132,7 @@ public class ReportViewerTests : Bunit.BunitContext
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
         var initialScale = ExtractScale(cut.Markup);
 
-        cut.Find("button[title='Aumentar zoom']").Click();
+        cut.Find("button[title='Zoom in']").Click();
 
         var afterScale = ExtractScale(cut.Markup);
         afterScale.Should().BeGreaterThan(initialScale);
@@ -145,8 +145,8 @@ public class ReportViewerTests : Bunit.BunitContext
         var cut = Render<ReportViewer>(p => p
             .Add(v => v.Report, report)
             .Add(v => v.Options, new ReportViewerOptions { InitialZoomPercent = 25 }));
-        cut.Find("button[title='Diminuir zoom']").Click();
-        cut.Find("button[title='Diminuir zoom']").Click();
+        cut.Find("button[title='Zoom out']").Click();
+        cut.Find("button[title='Zoom out']").Click();
         // Stays at 25%.
         ExtractScale(cut.Markup).Should().Be(0.25);
     }
@@ -160,7 +160,7 @@ public class ReportViewerTests : Bunit.BunitContext
             .Add(v => v.Report, report)
             .Add(v => v.OnExported, args => { captured = args; }));
 
-        cut.Find("button[title='Exportar PDF']").Click();
+        cut.Find("button[title='Export PDF']").Click();
         // Wait one tick for the async export to complete.
         cut.WaitForState(() => captured is not null, TimeSpan.FromSeconds(10));
 
@@ -181,7 +181,7 @@ public class ReportViewerTests : Bunit.BunitContext
             .Add(v => v.Report, report)
             .Add(v => v.OnExported, args => { captured = args; }));
 
-        cut.Find("button[title='Exportar XLSX']").Click();
+        cut.Find("button[title='Export XLSX']").Click();
         cut.WaitForState(() => captured is not null, TimeSpan.FromSeconds(10));
 
         captured.Should().NotBeNull();
@@ -202,7 +202,7 @@ public class ReportViewerTests : Bunit.BunitContext
             .Add(v => v.Report, report)
             .Add(v => v.OnExported, args => { captured = args; }));
 
-        var export = cut.Find("button[title='Exportar XLSX']").ClickAsync(new MouseEventArgs());
+        var export = cut.Find("button[title='Export XLSX']").ClickAsync(new MouseEventArgs());
         await exporter.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         try
         {
@@ -242,7 +242,7 @@ public class ReportViewerTests : Bunit.BunitContext
     }
 
     [Fact]
-    public void Print_without_driver_invokes_callback()
+    public void Print_WithoutDriver_InvokesHostCallback()
     {
         var report = BuildSampleReport();
         bool fired = false;
@@ -250,10 +250,11 @@ public class ReportViewerTests : Bunit.BunitContext
             .Add(v => v.Report, report)
             .Add(v => v.OnPrintRequestedWithoutDriver, () => fired = true));
 
-        cut.Find("button[title='Imprimir']").Click();
+        cut.Find("button[title='Print']").Click();
         cut.WaitForState(() => fired, TimeSpan.FromSeconds(5));
 
         fired.Should().BeTrue();
+        JSInterop.Invocations["import"].Should().BeEmpty();
     }
 
     [Fact]
