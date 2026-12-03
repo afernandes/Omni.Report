@@ -31,6 +31,9 @@ jobs:
       - name: Show SDK info
         run: dotnet --info
 
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-manifest-update
+
       - name: Restore
         run: dotnet restore OmniReport.slnx
 
@@ -131,6 +134,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-manifest-update
 
       - name: Restore
         run: dotnet restore OmniReport.slnx
