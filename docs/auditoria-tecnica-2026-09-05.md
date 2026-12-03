@@ -221,42 +221,42 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | [Reporting.Barcode](../src/Reporting.Barcode/Reporting.Barcode.csproj) | Codificação linear/QR → módulos e barras; [QrEncoder.cs](../src/Reporting.Barcode/QrEncoder.cs) | — | C + testes instrumentados |
 | [Reporting.CodeFirst](../src/Reporting.CodeFirst/Reporting.CodeFirst.csproj) | Autoria Fluent banded e entrada canvas; [ReportBuilder.cs](../src/Reporting.CodeFirst/ReportBuilder.cs) | Core, Expressions, DataSources, Layout | C + testes instrumentados |
 | [Reporting.Core](../src/Reporting.Core/Reporting.Core.csproj) | Definição, bandas, elementos, geometria, contratos de dados; [ReportDefinition.cs](../src/Reporting.Core/ReportDefinition.cs) | — | C + testes instrumentados |
-| [Reporting.DataSources](../src/Reporting.DataSources/Reporting.DataSources.csproj) | Enumerable, registro, master-detail e schema; [MasterDetailDataSource.cs](../src/Reporting.DataSources/MasterDetailDataSource.cs) | Core | C + testes instrumentados |
-| [Reporting.DataSources.AdoNet](../src/Reporting.DataSources.AdoNet/Reporting.DataSources.AdoNet.csproj) | Leitura ADO.NET, comandos, parâmetros e ownership; [AdoNetDataSource.cs](../src/Reporting.DataSources.AdoNet/AdoNetDataSource.cs) | Core, DataSources | C + testes instrumentados |
-| [Reporting.DataSources.FileSystem](../src/Reporting.DataSources.FileSystem/Reporting.DataSources.FileSystem.csproj) | Metadados de arquivos e leitura por diretório; [FileSystemDataSource.cs](../src/Reporting.DataSources.FileSystem/FileSystemDataSource.cs) | DataSources | C + testes instrumentados |
-| [Reporting.DataSources.Json](../src/Reporting.DataSources.Json/Reporting.DataSources.Json.csproj) | Leitura JSON, paths, schema/inferência; [JsonDataSource.cs](../src/Reporting.DataSources.Json/JsonDataSource.cs) | DataSources | C + testes instrumentados |
-| [Reporting.DataSources.MySql](../src/Reporting.DataSources.MySql/Reporting.DataSources.MySql.csproj) | Adapter/factory MySQL sobre ADO.NET; [MySqlDataSource.cs](../src/Reporting.DataSources.MySql/MySqlDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
-| [Reporting.DataSources.PostgreSql](../src/Reporting.DataSources.PostgreSql/Reporting.DataSources.PostgreSql.csproj) | Adapter/factory PostgreSQL sobre ADO.NET; [PostgreSqlDataSource.cs](../src/Reporting.DataSources.PostgreSql/PostgreSqlDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
-| [Reporting.DataSources.SqlServer](../src/Reporting.DataSources.SqlServer/Reporting.DataSources.SqlServer.csproj) | Adapter/factory SQL Server sobre ADO.NET; [SqlServerDataSource.cs](../src/Reporting.DataSources.SqlServer/SqlServerDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
-| [Reporting.DataSources.Sqlite](../src/Reporting.DataSources.Sqlite/Reporting.DataSources.Sqlite.csproj) | Adapter/factory SQLite sobre ADO.NET; [SqliteDataSource.cs](../src/Reporting.DataSources.Sqlite/SqliteDataSource.cs) | DataSources, DataSources.AdoNet | C + testes instrumentados |
-| [Reporting.DataSources.WebService](../src/Reporting.DataSources.WebService/Reporting.DataSources.WebService.csproj) | HTTP e corpo JSON; autenticação/timeout configuráveis; [WebServiceDataSource.cs](../src/Reporting.DataSources.WebService/WebServiceDataSource.cs) | DataSources, DataSources.Json, DataSources.Xml | C + testes instrumentados |
-| [Reporting.DataSources.Xml](../src/Reporting.DataSources.Xml/Reporting.DataSources.Xml.csproj) | XML/XPath e inferência dos campos; [XmlDataSource.cs](../src/Reporting.DataSources.Xml/XmlDataSource.cs) | DataSources | C + testes instrumentados |
-| [Reporting.Designer.Blazor](../src/Reporting.Designer.Blazor/Reporting.Designer.Blazor.csproj) | Autoria visual, estado/abas, dados, preview e impressão; [ReportDesigner.razor](../src/Reporting.Designer.Blazor/ReportDesigner.razor) | Core, CodeFirst, Layout, Serialization, Printing, Viewer.Blazor, Output.Pdf, Output.Excel, Output.Docx, Output.Html, Output.Svg, Output.Csv, Output.Json, Output.Xml, Output.Markdown | C/T + B e R em cenários descritos |
-| [Reporting.Designer.Blazor.DataConnect](../src/Reporting.Designer.Blazor.DataConnect/Reporting.Designer.Blazor.DataConnect.csproj) | Diagnóstico e construção das fontes do designer; [DesignerDataConnect.cs](../src/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs) | Core, DataSources, DataSources.AdoNet, DataSources.Sqlite, DataSources.PostgreSql, DataSources.SqlServer, DataSources.MySql, Designer.Blazor | C/T + B e R em cenários descritos |
-| [Reporting.Expressions](../src/Reporting.Expressions/Reporting.Expressions.csproj) | Compilação NCalc, resolução e agregações; [ExpressionEvaluator.cs](../src/Reporting.Expressions/ExpressionEvaluator.cs) | Core | C + testes instrumentados |
-| [Reporting.Expressions.Roslyn](../src/Reporting.Expressions.Roslyn/Reporting.Expressions.Roslyn.csproj) | Código C# opt-in executado no host; [RoslynCodeEvaluator.cs](../src/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | Core, Expressions | C + testes instrumentados |
-| [Reporting.Hosting.AspNetCore](../src/Reporting.Hosting.AspNetCore/Reporting.Hosting.AspNetCore.csproj) | DI e composição de serviços do host; [ReportingBuilder.cs](../src/Reporting.Hosting.AspNetCore/ReportingBuilder.cs) | Core, DataSources, Expressions, Layout, Rendering, Rendering.Skia, Output.Pdf, Output.Excel, Output.Docx, Printing, Serialization | C + testes instrumentados |
+| [Reporting.DataSources](../src/DataSources/Reporting.DataSources/Reporting.DataSources.csproj) | Enumerable, registro, master-detail e schema; [MasterDetailDataSource.cs](../src/DataSources/Reporting.DataSources/MasterDetailDataSource.cs) | Core | C + testes instrumentados |
+| [Reporting.DataSources.AdoNet](../src/DataSources/Reporting.DataSources.AdoNet/Reporting.DataSources.AdoNet.csproj) | Leitura ADO.NET, comandos, parâmetros e ownership; [AdoNetDataSource.cs](../src/DataSources/Reporting.DataSources.AdoNet/AdoNetDataSource.cs) | Core, DataSources | C + testes instrumentados |
+| [Reporting.DataSources.FileSystem](../src/DataSources/Reporting.DataSources.FileSystem/Reporting.DataSources.FileSystem.csproj) | Metadados de arquivos e leitura por diretório; [FileSystemDataSource.cs](../src/DataSources/Reporting.DataSources.FileSystem/FileSystemDataSource.cs) | DataSources | C + testes instrumentados |
+| [Reporting.DataSources.Json](../src/DataSources/Reporting.DataSources.Json/Reporting.DataSources.Json.csproj) | Leitura JSON, paths, schema/inferência; [JsonDataSource.cs](../src/DataSources/Reporting.DataSources.Json/JsonDataSource.cs) | DataSources | C + testes instrumentados |
+| [Reporting.DataSources.MySql](../src/DataSources/Reporting.DataSources.MySql/Reporting.DataSources.MySql.csproj) | Adapter/factory MySQL sobre ADO.NET; [MySqlDataSource.cs](../src/DataSources/Reporting.DataSources.MySql/MySqlDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
+| [Reporting.DataSources.PostgreSql](../src/DataSources/Reporting.DataSources.PostgreSql/Reporting.DataSources.PostgreSql.csproj) | Adapter/factory PostgreSQL sobre ADO.NET; [PostgreSqlDataSource.cs](../src/DataSources/Reporting.DataSources.PostgreSql/PostgreSqlDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
+| [Reporting.DataSources.SqlServer](../src/DataSources/Reporting.DataSources.SqlServer/Reporting.DataSources.SqlServer.csproj) | Adapter/factory SQL Server sobre ADO.NET; [SqlServerDataSource.cs](../src/DataSources/Reporting.DataSources.SqlServer/SqlServerDataSource.cs) | DataSources, DataSources.AdoNet | C; banco real NV (Docker) |
+| [Reporting.DataSources.Sqlite](../src/DataSources/Reporting.DataSources.Sqlite/Reporting.DataSources.Sqlite.csproj) | Adapter/factory SQLite sobre ADO.NET; [SqliteDataSource.cs](../src/DataSources/Reporting.DataSources.Sqlite/SqliteDataSource.cs) | DataSources, DataSources.AdoNet | C + testes instrumentados |
+| [Reporting.DataSources.WebService](../src/DataSources/Reporting.DataSources.WebService/Reporting.DataSources.WebService.csproj) | HTTP e corpo JSON; autenticação/timeout configuráveis; [WebServiceDataSource.cs](../src/DataSources/Reporting.DataSources.WebService/WebServiceDataSource.cs) | DataSources, DataSources.Json, DataSources.Xml | C + testes instrumentados |
+| [Reporting.DataSources.Xml](../src/DataSources/Reporting.DataSources.Xml/Reporting.DataSources.Xml.csproj) | XML/XPath e inferência dos campos; [XmlDataSource.cs](../src/DataSources/Reporting.DataSources.Xml/XmlDataSource.cs) | DataSources | C + testes instrumentados |
+| [Reporting.Designer.Blazor](../src/Blazor/Reporting.Designer.Blazor/Reporting.Designer.Blazor.csproj) | Autoria visual, estado/abas, dados, preview e impressão; [ReportDesigner.razor](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor) | Core, CodeFirst, Layout, Serialization, Printing, Viewer.Blazor, Output.Pdf, Output.Excel, Output.Docx, Output.Html, Output.Svg, Output.Csv, Output.Json, Output.Xml, Output.Markdown | C/T + B e R em cenários descritos |
+| [Reporting.Designer.Blazor.DataConnect](../src/Blazor/Reporting.Designer.Blazor.DataConnect/Reporting.Designer.Blazor.DataConnect.csproj) | Diagnóstico e construção das fontes do designer; [DesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs) | Core, DataSources, DataSources.AdoNet, DataSources.Sqlite, DataSources.PostgreSql, DataSources.SqlServer, DataSources.MySql, Designer.Blazor | C/T + B e R em cenários descritos |
+| [Reporting.Expressions](../src/Expressions/Reporting.Expressions/Reporting.Expressions.csproj) | Compilação NCalc, resolução e agregações; [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | Core | C + testes instrumentados |
+| [Reporting.Expressions.Roslyn](../src/Expressions/Reporting.Expressions.Roslyn/Reporting.Expressions.Roslyn.csproj) | Código C# opt-in executado no host; [RoslynCodeEvaluator.cs](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | Core, Expressions | C + testes instrumentados |
+| [Reporting.Hosting.AspNetCore](../src/Hosting/Reporting.Hosting.AspNetCore/Reporting.Hosting.AspNetCore.csproj) | DI e composição de serviços do host; [ReportingBuilder.cs](../src/Hosting/Reporting.Hosting.AspNetCore/ReportingBuilder.cs) | Core, DataSources, Expressions, Layout, Rendering, Rendering.Skia, Output.Pdf, Output.Excel, Output.Docx, Printing, Serialization | C + testes instrumentados |
 | [Reporting.Layout](../src/Reporting.Layout/Reporting.Layout.csproj) | Dados/expressões → páginas e primitivas; [ReportPaginator.cs](../src/Reporting.Layout/ReportPaginator.cs) | Barcode, Core, Expressions, DataSources, Rendering | C + testes instrumentados |
 | [Reporting.Maps](../src/Reporting.Maps/Reporting.Maps.csproj) | Registro geográfico e dataset embutido simplificado; [BuiltInShapes.cs](../src/Reporting.Maps/BuiltInShapes.cs) | Core | C; 0% instrumentado |
-| [Reporting.Output.Csv](../src/Reporting.Output.Csv/Reporting.Output.Csv.csproj) | Grade de layout → texto delimitado; [CsvExporter.cs](../src/Reporting.Output.Csv/CsvExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Docx](../src/Reporting.Output.Docx/Reporting.Output.Docx.csproj) | Grade/primitivas → documento Word; [DocxExporter.cs](../src/Reporting.Output.Docx/DocxExporter.cs) | Core, Layout, Output.Pdf, Output.Image | C + testes instrumentados |
-| [Reporting.Output.Excel](../src/Reporting.Output.Excel/Reporting.Output.Excel.csproj) | Grade, números e fórmulas → XLSX; [ExcelExporter.cs](../src/Reporting.Output.Excel/ExcelExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Html](../src/Reporting.Output.Html/Reporting.Output.Html.csproj) | Primitivas/SVG e hyperlinks → HTML; [SvgHtmlExporter.cs](../src/Reporting.Output.Html/SvgHtmlExporter.cs) | Core, Layout, Output.Pdf, Output.Svg | C + testes instrumentados |
-| [Reporting.Output.Image](../src/Reporting.Output.Image/Reporting.Output.Image.csproj) | Primitivas → PNG composto/por página e TIFF; [PngImageExporter.cs](../src/Reporting.Output.Image/PngImageExporter.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Json](../src/Reporting.Output.Json/Reporting.Output.Json.csproj) | Primitivas e dados de saída → JSON; [JsonExporter.cs](../src/Reporting.Output.Json/JsonExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Markdown](../src/Reporting.Output.Markdown/Reporting.Output.Markdown.csproj) | Grade → tabelas Markdown; [MarkdownExporter.cs](../src/Reporting.Output.Markdown/MarkdownExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Pdf](../src/Reporting.Output.Pdf/Reporting.Output.Pdf.csproj) | Primitivas → PDF; abriga IReportExporter; [SkiaPdfExporter.cs](../src/Reporting.Output.Pdf/SkiaPdfExporter.cs) | Core, Layout, Rendering, Rendering.Skia | C + testes instrumentados |
-| [Reporting.Output.Svg](../src/Reporting.Output.Svg/Reporting.Output.Svg.csproj) | Primitivas → SVG; [SvgExporter.cs](../src/Reporting.Output.Svg/SvgExporter.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf | C + testes instrumentados |
-| [Reporting.Output.Xml](../src/Reporting.Output.Xml/Reporting.Output.Xml.csproj) | Estrutura de saída → XML; [XmlExporter.cs](../src/Reporting.Output.Xml/XmlExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
-| [Reporting.Printing](../src/Reporting.Printing/Reporting.Printing.csproj) | Contratos de impressora, capabilities e opções; [IReportPrinter.cs](../src/Reporting.Printing/IReportPrinter.cs) | Core, Layout | C + testes instrumentados |
-| [Reporting.Printing.Android](../src/Reporting.Printing.Android/Reporting.Printing.Android.csproj) | Stub padrão e adapter Print Framework condicional; [AndroidPrintFrameworkPrinter.cs](../src/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | Core, Layout, Printing, Output.Pdf | C + build real falhou; execução NV |
-| [Reporting.Printing.EscPos](../src/Reporting.Printing.EscPos/Reporting.Printing.EscPos.csproj) | Raster térmico → comandos → transporte; [EscPosPrinter.cs](../src/Reporting.Printing.EscPos/EscPosPrinter.cs) | Core, Layout, Rendering, Rendering.Skia, Printing | C/T + R virtual; hardware NV |
-| [Reporting.Printing.WindowsSpooler](../src/Reporting.Printing.WindowsSpooler/Reporting.Printing.WindowsSpooler.csproj) | Replay GDI → PrintDocument/spooler; [WindowsSpoolerPrinter.cs](../src/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs) | Core, Layout, Rendering, Rendering.Gdi, Printing | C/T + R virtual; hardware NV |
-| [Reporting.Rendering](../src/Reporting.Rendering/Reporting.Rendering.csproj) | Interfaces canvas/medida e estilos independentes de device; [IRenderingContext.cs](../src/Reporting.Rendering/IRenderingContext.cs) | Core | C + testes instrumentados |
-| [Reporting.Rendering.Gdi](../src/Reporting.Rendering.Gdi/Reporting.Rendering.Gdi.csproj) | Canvas e medida System.Drawing no Windows; [GdiRenderingContext.cs](../src/Reporting.Rendering.Gdi/GdiRenderingContext.cs) | Core, Rendering | C + testes instrumentados |
-| [Reporting.Rendering.Skia](../src/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj) | Canvas/medida/raster/PDF em Skia; [SkiaPrimitiveRenderer.cs](../src/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs) | Core, Rendering | C + testes instrumentados |
+| [Reporting.Output.Csv](../src/Output/Reporting.Output.Csv/Reporting.Output.Csv.csproj) | Grade de layout → texto delimitado; [CsvExporter.cs](../src/Output/Reporting.Output.Csv/CsvExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Docx](../src/Output/Reporting.Output.Docx/Reporting.Output.Docx.csproj) | Grade/primitivas → documento Word; [DocxExporter.cs](../src/Output/Reporting.Output.Docx/DocxExporter.cs) | Core, Layout, Output.Pdf, Output.Image | C + testes instrumentados |
+| [Reporting.Output.Excel](../src/Output/Reporting.Output.Excel/Reporting.Output.Excel.csproj) | Grade, números e fórmulas → XLSX; [ExcelExporter.cs](../src/Output/Reporting.Output.Excel/ExcelExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Html](../src/Output/Reporting.Output.Html/Reporting.Output.Html.csproj) | Primitivas/SVG e hyperlinks → HTML; [SvgHtmlExporter.cs](../src/Output/Reporting.Output.Html/SvgHtmlExporter.cs) | Core, Layout, Output.Pdf, Output.Svg | C + testes instrumentados |
+| [Reporting.Output.Image](../src/Output/Reporting.Output.Image/Reporting.Output.Image.csproj) | Primitivas → PNG composto/por página e TIFF; [PngImageExporter.cs](../src/Output/Reporting.Output.Image/PngImageExporter.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Json](../src/Output/Reporting.Output.Json/Reporting.Output.Json.csproj) | Primitivas e dados de saída → JSON; [JsonExporter.cs](../src/Output/Reporting.Output.Json/JsonExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Markdown](../src/Output/Reporting.Output.Markdown/Reporting.Output.Markdown.csproj) | Grade → tabelas Markdown; [MarkdownExporter.cs](../src/Output/Reporting.Output.Markdown/MarkdownExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Pdf](../src/Output/Reporting.Output.Pdf/Reporting.Output.Pdf.csproj) | Primitivas → PDF; abriga IReportExporter; [SkiaPdfExporter.cs](../src/Output/Reporting.Output.Pdf/SkiaPdfExporter.cs) | Core, Layout, Rendering, Rendering.Skia | C + testes instrumentados |
+| [Reporting.Output.Svg](../src/Output/Reporting.Output.Svg/Reporting.Output.Svg.csproj) | Primitivas → SVG; [SvgExporter.cs](../src/Output/Reporting.Output.Svg/SvgExporter.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf | C + testes instrumentados |
+| [Reporting.Output.Xml](../src/Output/Reporting.Output.Xml/Reporting.Output.Xml.csproj) | Estrutura de saída → XML; [XmlExporter.cs](../src/Output/Reporting.Output.Xml/XmlExporter.cs) | Core, Layout, Output.Pdf | C + testes instrumentados |
+| [Reporting.Printing](../src/Printing/Reporting.Printing/Reporting.Printing.csproj) | Contratos de impressora, capabilities e opções; [IReportPrinter.cs](../src/Printing/Reporting.Printing/IReportPrinter.cs) | Core, Layout | C + testes instrumentados |
+| [Reporting.Printing.Android](../src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj) | Stub padrão e adapter Print Framework condicional; [AndroidPrintFrameworkPrinter.cs](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | Core, Layout, Printing, Output.Pdf | C + build real falhou; execução NV |
+| [Reporting.Printing.EscPos](../src/Printing/Reporting.Printing.EscPos/Reporting.Printing.EscPos.csproj) | Raster térmico → comandos → transporte; [EscPosPrinter.cs](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs) | Core, Layout, Rendering, Rendering.Skia, Printing | C/T + R virtual; hardware NV |
+| [Reporting.Printing.WindowsSpooler](../src/Printing/Reporting.Printing.WindowsSpooler/Reporting.Printing.WindowsSpooler.csproj) | Replay GDI → PrintDocument/spooler; [WindowsSpoolerPrinter.cs](../src/Printing/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs) | Core, Layout, Rendering, Rendering.Gdi, Printing | C/T + R virtual; hardware NV |
+| [Reporting.Rendering](../src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj) | Interfaces canvas/medida e estilos independentes de device; [IRenderingContext.cs](../src/Rendering/Reporting.Rendering/IRenderingContext.cs) | Core | C + testes instrumentados |
+| [Reporting.Rendering.Gdi](../src/Rendering/Reporting.Rendering.Gdi/Reporting.Rendering.Gdi.csproj) | Canvas e medida System.Drawing no Windows; [GdiRenderingContext.cs](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs) | Core, Rendering | C + testes instrumentados |
+| [Reporting.Rendering.Skia](../src/Rendering/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj) | Canvas/medida/raster/PDF em Skia; [SkiaPrimitiveRenderer.cs](../src/Rendering/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs) | Core, Rendering | C + testes instrumentados |
 | [Reporting.Serialization](../src/Reporting.Serialization/Reporting.Serialization.csproj) | REPX, RepJSON e import/export RDL; [RdlImporter.cs](../src/Reporting.Serialization/RdlImporter.cs) | Core | C + testes instrumentados |
-| [Reporting.Viewer.Blazor](../src/Reporting.Viewer.Blazor/Reporting.Viewer.Blazor.csproj) | Viewer, imagens de páginas, toolbar e export; [ReportViewer.razor.cs](../src/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf, Output.Excel, Output.Html, Output.Svg, Output.Csv, Output.Json, Output.Markdown, Printing | C + testes instrumentados |
+| [Reporting.Viewer.Blazor](../src/Blazor/Reporting.Viewer.Blazor/Reporting.Viewer.Blazor.csproj) | Viewer, imagens de páginas, toolbar e export; [ReportViewer.razor.cs](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | Core, Layout, Rendering, Rendering.Skia, Output.Pdf, Output.Excel, Output.Html, Output.Svg, Output.Csv, Output.Json, Output.Markdown, Printing | C + testes instrumentados |
 
 ## 1. Sumário executivo
 
@@ -281,33 +281,33 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | ID | Severidade | Categoria | Arquivo:linha | Problema / condição | Impacto | Correção sugerida | Esforço | Evidência |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | F01 | Crítico | Disponibilidade | [ReportPaginator.cs:964](../src/Reporting.Layout/ReportPaginator.cs#L964) | Paginação sem progresso com área útil zero. Definição com papel 100 × 10 mm, margens de 5 mm e detalhe vazio de 5 mm. | O laço cria páginas sem reduzir trailing. Processo isolado interrompido em 670 ms com 294.088.704 bytes privados; não retornou. | Validar área útil e progresso após cada quebra; aplicar limite de páginas e cancelamento nos laços. | M | R — `artifacts/auditoria-2026-09-05/invalidpage-guard.json` |
-| F02 | Alto | Segurança | [DesignerDataConnect.cs:51](../src/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L51) | Segredo de ambiente exposto por erro de conexão. Host expõe DataConnect a autor não confiável com resolver padrão; conexão SQLite usa Mode={secret:OMNIREPORT_AUDIT_SENTINEL}. | O valor da variável criada pelo ensaio apareceu integralmente em TestConnectionResult.Message. Resolver não restringe nomes e o backend devolve ex.Message. | Resolver de segredos autorizado por host/tenant, sem fallback de ambiente implícito; retornar erro público sem segredo. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F03 | Alto | Memória/performance | [PngImageExporter.cs:60](../src/Reporting.Output.Image/PngImageExporter.cs#L60) | PNG composto aloca bitmap proporcional a todas as páginas. Exportação de 100 páginas A4 a 96 DPI; repetir com cinco operações simultâneas. | Pico privado de 785.321.984 bytes na primeira medição; 3.692.670.976 bytes em cinco exportações. O arquivo simples tem cerca de 3,76 MB. O custo dominante é nativo. | Exportar páginas individualmente/ZIP ou codificar em faixas; impor orçamento de pixels e filas por host. | G | R — `artifacts/auditoria-2026-09-05/memory.jsonl`; `artifacts/auditoria-2026-09-05/supplemental.jsonl`; `artifacts/auditoria-2026-09-05/retention.jsonl` |
+| F02 | Alto | Segurança | [DesignerDataConnect.cs:51](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L51) | Segredo de ambiente exposto por erro de conexão. Host expõe DataConnect a autor não confiável com resolver padrão; conexão SQLite usa Mode={secret:OMNIREPORT_AUDIT_SENTINEL}. | O valor da variável criada pelo ensaio apareceu integralmente em TestConnectionResult.Message. Resolver não restringe nomes e o backend devolve ex.Message. | Resolver de segredos autorizado por host/tenant, sem fallback de ambiente implícito; retornar erro público sem segredo. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F03 | Alto | Memória/performance | [PngImageExporter.cs:60](../src/Output/Reporting.Output.Image/PngImageExporter.cs#L60) | PNG composto aloca bitmap proporcional a todas as páginas. Exportação de 100 páginas A4 a 96 DPI; repetir com cinco operações simultâneas. | Pico privado de 785.321.984 bytes na primeira medição; 3.692.670.976 bytes em cinco exportações. O arquivo simples tem cerca de 3,76 MB. O custo dominante é nativo. | Exportar páginas individualmente/ZIP ou codificar em faixas; impor orçamento de pixels e filas por host. | G | R — `artifacts/auditoria-2026-09-05/memory.jsonl`; `artifacts/auditoria-2026-09-05/supplemental.jsonl`; `artifacts/auditoria-2026-09-05/retention.jsonl` |
 | F04 | Alto | Correção de agregações | [ReportPaginator.cs:646](../src/Reporting.Layout/ReportPaginator.cs#L646) | Fechar grupo interno limpa acumulador do externo. Dois níveis de grupo; três linhas com Valor=1,25, grupo externo constante e interno diferente por linha. | Rodapés internos mostram 1,25; o externo mostra 0 em vez de 3,75. | Acumuladores independentes por instância e nível de grupo. | G | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F05 | Alto | Correção de exportação | [ExcelExporter.cs:151](../src/Reporting.Output.Excel/ExcelExporter.cs#L151) | XLSX reinventa tipos e totais a partir de texto. Linha contém palavra total/subtotal/sum; EmitFormulas padrão é true. Valores com ponto decimal passam pelo parser pt-BR primeiro. | Total ajustado 7 vira SUM(B2:B2)=10. TryParseDecimal('1.25') retorna 125; '00123' retorna 123. CSV com NormalizeNumbers compartilha o parser. | Preservar valor e tipo semântico; fórmulas somente quando declaradas; cultura explícita. | G | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F06 | Alto | Segurança de HTML | [SvgHtmlExporter.cs:180](../src/Reporting.Output.Html/SvgHtmlExporter.cs#L180) | Hyperlink javascript permanece executável no HTML. Definição não confiável fornece ElementAction.ToUrl com esquema javascript; consumidor abre HTML e clica no overlay. | Clique real no HTML local executou a sentinela e substituiu o documento por 'executed'. HtmlEncode protege aspas, não o esquema da URL. | Política de URL antes de gerar links; rejeitar javascript/data e caracteres de controle. | M | R — `artifacts/auditoria-2026-09-05/link-repro.html`; `artifacts/auditoria-2026-09-05/browser-observations.json` |
+| F05 | Alto | Correção de exportação | [ExcelExporter.cs:151](../src/Output/Reporting.Output.Excel/ExcelExporter.cs#L151) | XLSX reinventa tipos e totais a partir de texto. Linha contém palavra total/subtotal/sum; EmitFormulas padrão é true. Valores com ponto decimal passam pelo parser pt-BR primeiro. | Total ajustado 7 vira SUM(B2:B2)=10. TryParseDecimal('1.25') retorna 125; '00123' retorna 123. CSV com NormalizeNumbers compartilha o parser. | Preservar valor e tipo semântico; fórmulas somente quando declaradas; cultura explícita. | G | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F06 | Alto | Segurança de HTML | [SvgHtmlExporter.cs:180](../src/Output/Reporting.Output.Html/SvgHtmlExporter.cs#L180) | Hyperlink javascript permanece executável no HTML. Definição não confiável fornece ElementAction.ToUrl com esquema javascript; consumidor abre HTML e clica no overlay. | Clique real no HTML local executou a sentinela e substituiu o documento por 'executed'. HtmlEncode protege aspas, não o esquema da URL. | Política de URL antes de gerar links; rejeitar javascript/data e caracteres de controle. | M | R — `artifacts/auditoria-2026-09-05/link-repro.html`; `artifacts/auditoria-2026-09-05/browser-observations.json` |
 | F07 | Alto | Cancelamento | [ReportPaginator.cs:70](../src/Reporting.Layout/ReportPaginator.cs#L70) | Token não chega à etapa de layout. Cancelamento ocorre ao terminar a leitura ou durante processamento. ExecutePass não recebe token; subrelatório usa CancellationToken.None. | Com CTS cancelado no fim da fonte, o paginador retornou uma página e 50 textos normalmente. | Propagar token por todas as etapas e verificar nos laços de linhas, páginas e primitivas. | M | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
 | F08 | Alto | I/O/performance | [ReportPaginator.Subreport.cs:42](../src/Reporting.Layout/ReportPaginator.Subreport.cs#L42) | Subrelatórios releem fontes e bloqueiam async. Subreport em detalhe, com fontes que fazem I/O. O registro contém provedores vivos, não snapshots materializados. | Três linhas do pai causam quatro leituras. No cenário de 100 páginas, 101 leituras. GetAwaiter().GetResult bloqueia o chamador; o comentário diz que os dados já estão materializados. | Compartilhar snapshot da execução e separar obtenção assíncrona de dados do layout. | G | R — `artifacts/auditoria-2026-09-05/repros.jsonl`; `artifacts/auditoria-2026-09-05/supplemental.jsonl` |
-| F09 | Alto | Isolamento de documentos | [DesignerState.cs:40](../src/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L40) | Catálogos e banda ativa atravessam abas. Abrir A, definir parâmetro A, abrir B e definir parâmetro B; retornar a A. ActiveBand também não é reiniciado. | BuildDefinition de A contém ClienteB. Banda ativa em B ainda pertence a A; inserção pode atingir documento anterior. | Estado de dados, parâmetros, variáveis, histórico, preview e seleção por documento. | G | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F10 | Alto | Concorrência/isolamento | [MasterDetailDataSource.cs:51](../src/Reporting.DataSources/MasterDetailDataSource.cs#L51) | WithParentValue altera a própria instância compartilhada. Dois consumidores obtêm filtros para pais 0 e 1 antes de iniciar enumeração. | As duas variáveis apontam para o mesmo objeto; enumerar o filtro A devolve o filho 1. Contradiz o comentário que promete nova instância. | Retornar visão independente por vínculo de pai, sem mutar a fonte original. | P | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F11 | Alto | Precisão de dados | [JsonDataSource.cs:273](../src/Reporting.DataSources.Json/JsonDataSource.cs#L273) | Inferência JSON/XML converte fração monetária em double. Valores financeiros entram por JSON numérico ou strings inferidas por TypeInference (também XML/WebService). | 123456789012345.67 entra como Double e Convert.ToDecimal retorna 123456789012346. NCalc decimal não recupera os dígitos perdidos. | Inferência decimal/colunas tipadas, com política explícita para fontes genéricas. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F12 | Alto | Parâmetros/cultura | [ReportDesigner.razor:1218](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1218) | Preview converte default monetário pt-BR com cultura invariante. DesignerParameter.From usa ToString da cultura atual; default 1,25 chega como string ao caminho de preview. | Load→BuildDefinition preserva 1,25, mas CoerceTo usado pelo preview interpreta a mesma string como 125. Input number/date pode aparecer vazio para defaults localizados. | Armazenar valor tipado; separar representação de input HTML da interpretação de defaults. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F13 | Alto | Renderização contínua | [SkiaPdfRenderingContext.cs:89](../src/Reporting.Rendering.Skia/SkiaPdfRenderingContext.cs#L89) | Canvas térmico usa tamanho incorreto em PDF e raster. Uso direto de IRenderingContext com Thermal80; desenhar até 110 mm. | PDF sai com altura 1.000.000 pt. Raster sai 303×303 px e corta conteúdo abaixo de 80 mm. Não é o mesmo caminho do SkiaPdfExporter sobre RenderedReport. | Registrar extensão real de desenho e finalizar suporte contínuo por backend. | G | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
-| F14 | Alto | Impressão | [WindowsSpoolerPrinter.cs:115](../src/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs#L115) | PageRange não filtra páginas no spooler/ESC-POS. Solicitar somente página 2 de relatório com duas páginas. | Microsoft Print to PDF produziu duas páginas e começa pelos dados da página 1. ESC/POS percorre todas as páginas; Copies também não é usado. | Selecionar páginas antes do loop e respeitar cópias conforme capacidade declarada. | M | R — `artifacts/auditoria-2026-09-05/printing.log`; `artifacts/auditoria-2026-09-05/spooler-range.pdf`; `artifacts/auditoria-2026-09-05/escpos-range.bin` |
-| F15 | Alto | Fidelidade de impressão | [EscPosPrinter.cs:198](../src/Reporting.Printing.EscPos/EscPosPrinter.cs#L198) | Replayers de impressão omitem polígonos e clipping. Página contém gráficos/mapas por DrawPolygonPrimitive ou filhos com ClipBounds. | Raster real usado pelo ESC/POS resultou em zero pixels pretos para um quadrado preto. WindowsSpooler tem switch equivalente incompleto. PDF/PNG usam caminho mais completo. | Centralizar replay de todas as primitivas e aplicar clips em todos os backends. | M | R/C — `artifacts/auditoria-2026-09-05/printing.log` |
-| F16 | Alto | Plataforma/build | [AndroidPrintFrameworkPrinter.cs:40](../src/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs#L40) | Ramo Android real não compila. Build Release com OMNIREPORT_BUILD_ANDROID=true e workload instalado. | 15 erros, iniciados por CS0234 em Android.Content/OS/Print/App; a compilação padrão só exerceu o stub net10.0. | Qualificar namespaces globais e validar o alvo real no CI. | P | R — `artifacts/auditoria-2026-09-05/android-build.log` |
-| F17 | Alto | Retenção de memória | [RoslynCodeEvaluator.cs:56](../src/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L56) | Assemblies Roslyn permanecem até terminar o processo. Host habilita Roslyn opt-in e compila definições/códigos distintos ao longo da vida. | Após soltar referências a 20 evaluators e forçar GC/finalizers, os 20 assemblies OmniReport.Code permanecem; IsCollectible=false em todos. | AssemblyLoadContext coletável com descarte; cache limitado por hash e referência ativa. | G | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
-| F18 | Alto | Funcionalidade declarada | [ReportExpressionContext.cs:39](../src/Reporting.Expressions/ReportExpressionContext.cs#L39) | Variáveis declaradas não são avaliadas pelo paginador. ReportDefinition.Variables contém Taxa com expressão 2+3 e valor inicial 9. | Textbox Variables.Taxa produz vazio. Store é criado, mas ExecutePass só aplica parâmetros. Variáveis de GroupBand também não têm ciclo de avaliação. | Avaliar variáveis de relatório/grupo em seu escopo e validar dependências. | M | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
-| F19 | Médio | Cache | [ExpressionCompiler.cs:49](../src/Reporting.Expressions/ExpressionCompiler.cs#L49) | Caches crescem com chaves arbitrárias sem política de tamanho. Compilador duradouro recebe expressões distintas; MemberPathResolver estático recebe caminhos distintos. | ConcurrentDictionary não tem evicção automática; 5.500 expressões distintas custaram 139,27 ms contra 3,83 ms repetidas no ensaio complementar. Retenção prolongada de ASTs não foi quantificada por snapshot. | Limitar tamanho/complexidade, usar cache com orçamento; limpar conforme ciclo de vida. | M | C — `artifacts/auditoria-2026-09-05/supplemental.jsonl` |
+| F09 | Alto | Isolamento de documentos | [DesignerState.cs:40](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L40) | Catálogos e banda ativa atravessam abas. Abrir A, definir parâmetro A, abrir B e definir parâmetro B; retornar a A. ActiveBand também não é reiniciado. | BuildDefinition de A contém ClienteB. Banda ativa em B ainda pertence a A; inserção pode atingir documento anterior. | Estado de dados, parâmetros, variáveis, histórico, preview e seleção por documento. | G | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F10 | Alto | Concorrência/isolamento | [MasterDetailDataSource.cs:51](../src/DataSources/Reporting.DataSources/MasterDetailDataSource.cs#L51) | WithParentValue altera a própria instância compartilhada. Dois consumidores obtêm filtros para pais 0 e 1 antes de iniciar enumeração. | As duas variáveis apontam para o mesmo objeto; enumerar o filtro A devolve o filho 1. Contradiz o comentário que promete nova instância. | Retornar visão independente por vínculo de pai, sem mutar a fonte original. | P | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F11 | Alto | Precisão de dados | [JsonDataSource.cs:273](../src/DataSources/Reporting.DataSources.Json/JsonDataSource.cs#L273) | Inferência JSON/XML converte fração monetária em double. Valores financeiros entram por JSON numérico ou strings inferidas por TypeInference (também XML/WebService). | 123456789012345.67 entra como Double e Convert.ToDecimal retorna 123456789012346. NCalc decimal não recupera os dígitos perdidos. | Inferência decimal/colunas tipadas, com política explícita para fontes genéricas. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F12 | Alto | Parâmetros/cultura | [ReportDesigner.razor:1218](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1218) | Preview converte default monetário pt-BR com cultura invariante. DesignerParameter.From usa ToString da cultura atual; default 1,25 chega como string ao caminho de preview. | Load→BuildDefinition preserva 1,25, mas CoerceTo usado pelo preview interpreta a mesma string como 125. Input number/date pode aparecer vazio para defaults localizados. | Armazenar valor tipado; separar representação de input HTML da interpretação de defaults. | M | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F13 | Alto | Renderização contínua | [SkiaPdfRenderingContext.cs:89](../src/Rendering/Reporting.Rendering.Skia/SkiaPdfRenderingContext.cs#L89) | Canvas térmico usa tamanho incorreto em PDF e raster. Uso direto de IRenderingContext com Thermal80; desenhar até 110 mm. | PDF sai com altura 1.000.000 pt. Raster sai 303×303 px e corta conteúdo abaixo de 80 mm. Não é o mesmo caminho do SkiaPdfExporter sobre RenderedReport. | Registrar extensão real de desenho e finalizar suporte contínuo por backend. | G | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
+| F14 | Alto | Impressão | [WindowsSpoolerPrinter.cs:115](../src/Printing/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs#L115) | PageRange não filtra páginas no spooler/ESC-POS. Solicitar somente página 2 de relatório com duas páginas. | Microsoft Print to PDF produziu duas páginas e começa pelos dados da página 1. ESC/POS percorre todas as páginas; Copies também não é usado. | Selecionar páginas antes do loop e respeitar cópias conforme capacidade declarada. | M | R — `artifacts/auditoria-2026-09-05/printing.log`; `artifacts/auditoria-2026-09-05/spooler-range.pdf`; `artifacts/auditoria-2026-09-05/escpos-range.bin` |
+| F15 | Alto | Fidelidade de impressão | [EscPosPrinter.cs:198](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs#L198) | Replayers de impressão omitem polígonos e clipping. Página contém gráficos/mapas por DrawPolygonPrimitive ou filhos com ClipBounds. | Raster real usado pelo ESC/POS resultou em zero pixels pretos para um quadrado preto. WindowsSpooler tem switch equivalente incompleto. PDF/PNG usam caminho mais completo. | Centralizar replay de todas as primitivas e aplicar clips em todos os backends. | M | R/C — `artifacts/auditoria-2026-09-05/printing.log` |
+| F16 | Alto | Plataforma/build | [AndroidPrintFrameworkPrinter.cs:40](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs#L40) | Ramo Android real não compila. Build Release com OMNIREPORT_BUILD_ANDROID=true e workload instalado. | 15 erros, iniciados por CS0234 em Android.Content/OS/Print/App; a compilação padrão só exerceu o stub net10.0. | Qualificar namespaces globais e validar o alvo real no CI. | P | R — `artifacts/auditoria-2026-09-05/android-build.log` |
+| F17 | Alto | Retenção de memória | [RoslynCodeEvaluator.cs:56](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L56) | Assemblies Roslyn permanecem até terminar o processo. Host habilita Roslyn opt-in e compila definições/códigos distintos ao longo da vida. | Após soltar referências a 20 evaluators e forçar GC/finalizers, os 20 assemblies OmniReport.Code permanecem; IsCollectible=false em todos. | AssemblyLoadContext coletável com descarte; cache limitado por hash e referência ativa. | G | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
+| F18 | Alto | Funcionalidade declarada | [ReportExpressionContext.cs:39](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L39) | Variáveis declaradas não são avaliadas pelo paginador. ReportDefinition.Variables contém Taxa com expressão 2+3 e valor inicial 9. | Textbox Variables.Taxa produz vazio. Store é criado, mas ExecutePass só aplica parâmetros. Variáveis de GroupBand também não têm ciclo de avaliação. | Avaliar variáveis de relatório/grupo em seu escopo e validar dependências. | M | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
+| F19 | Médio | Cache | [ExpressionCompiler.cs:49](../src/Expressions/Reporting.Expressions/ExpressionCompiler.cs#L49) | Caches crescem com chaves arbitrárias sem política de tamanho. Compilador duradouro recebe expressões distintas; MemberPathResolver estático recebe caminhos distintos. | ConcurrentDictionary não tem evicção automática; 5.500 expressões distintas custaram 139,27 ms contra 3,83 ms repetidas no ensaio complementar. Retenção prolongada de ASTs não foi quantificada por snapshot. | Limitar tamanho/complexidade, usar cache com orçamento; limpar conforme ciclo de vida. | M | C — `artifacts/auditoria-2026-09-05/supplemental.jsonl` |
 | F20 | Médio | Paginação | [ReportPaginator.cs:1172](../src/Reporting.Layout/ReportPaginator.cs#L1172) | Detecção de total de páginas não percorre toda a definição. Page.Total aparece em filho de Rectangle; há também aliases TotalPages e TextRuns. | Reprodução de Rectangle.Children exibe 1/0. A segunda passagem depende de busca incompleta, não da avaliação semântica. | Visitador recursivo de expressões ou dependências no plano compilado. | M | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
 | F21 | Médio | Ordenação | [ReportPaginator.cs:425](../src/Reporting.Layout/ReportPaginator.cs#L425) | Sort de chaves iguais não é estável. 40 linhas possuem a mesma chave de ordenação. | Ordem original 0..39 muda após Array.Sort; o contrato/comentário indica ordenação estável. | Usar índice original como desempate ou algoritmo estável. | P | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
-| F22 | Médio | Perda de edição | [DocumentTab.cs:7](../src/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L7) | IsDirty deixa de acompanhar relatório substituído. ReplaceActiveReport troca Report e em seguida seu Name é alterado. | IsDirty continua false; evento foi registrado por lambda apenas no relatório original. | Assinatura nomeada com unsubscribe/subscribe na substituição e descarte. | P | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
-| F23 | Médio | Histórico | [ReportDesigner.razor:1385](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1385) | Parte das edições ignora CommandHistory. Setas, propriedades, expressões e mudanças de ordem alteram modelo diretamente. | Undo/redo do drag-and-drop funcionou em navegador, mas esses handlers não registram comando; RemoveElementCommand.Undo também reinserta no fim. | Comandos reversíveis por documento com estado anterior e índice original. | M | C/R parcial — `artifacts/auditoria-2026-09-05/browser-observations.json` |
+| F22 | Médio | Perda de edição | [DocumentTab.cs:7](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L7) | IsDirty deixa de acompanhar relatório substituído. ReplaceActiveReport troca Report e em seguida seu Name é alterado. | IsDirty continua false; evento foi registrado por lambda apenas no relatório original. | Assinatura nomeada com unsubscribe/subscribe na substituição e descarte. | P | R — `artifacts/auditoria-2026-09-05/repros-extra.log` |
+| F23 | Médio | Histórico | [ReportDesigner.razor:1385](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1385) | Parte das edições ignora CommandHistory. Setas, propriedades, expressões e mudanças de ordem alteram modelo diretamente. | Undo/redo do drag-and-drop funcionou em navegador, mas esses handlers não registram comando; RemoveElementCommand.Undo também reinserta no fim. | Comandos reversíveis por documento com estado anterior e índice original. | M | C/R parcial — `artifacts/auditoria-2026-09-05/browser-observations.json` |
 | F24 | Médio | Contrato/implementação | [ReportPaginator.cs:263](../src/Reporting.Layout/ReportPaginator.cs#L263) | Metadados de grupos/subdetails persistem sem efeito completo. GroupBand.FilterExpression/SortExpressions/Variables ou SubDetail.FilterExpression/SortExpressions/NoRowsMessage são configurados. | O caminho de subdetail não consome filtro/ordem/mensagem; KeepTogether de grupo soma somente header+footer (linhas 813–816). Testes de caracterização não validam a semântica prometida. | Implementar semântica ou emitir diagnóstico explícito de recurso não suportado. | G | C — `artifacts/auditoria-2026-09-05/related-source-evidence.md` |
 | F25 | Médio | Memória/complexidade | [ReportPaginator.cs:95](../src/Reporting.Layout/ReportPaginator.cs#L95) | Pipeline materializa todo o registro e reavalia agregados por linha. Fontes grandes, inclusive registradas mas não usadas; Sum/RunningTotal repetidos no detalhe. | IAsyncEnumerable vira listas e snapshots antes de paginar; AggregateCalculator.EvaluatePerRow percorre e avalia cada linha. Repetir soma de n linhas n vezes resulta em custo quadrático por inspeção; este agregado não foi medido. | Plano de dependências de fontes, acumuladores incrementais e saída preparada paginada. | G | C; hipótese de custo a medir — `artifacts/auditoria-2026-09-05/memory.jsonl` |
-| F26 | Médio | Descarte em falha | [AdoNetDataSource.cs:155](../src/Reporting.DataSources.AdoNet/AdoNetDataSource.cs#L155) | Falhas antes do descarte deixam cleanup incompleto. CloseAsync da conexão própria lança; callback build de GdiRenderingContext.DrawPath lança antes do using. | DisposeAsync não é alcançado após erro de CloseAsync; GraphicsPath só entra em using depois do callback (GDI 240–242). Falha injetada e retenção não medidas. | try/finally para cleanup e propriedade definida antes de chamar código externo. | P | C — `artifacts/auditoria-2026-09-05/resource-ownership.md`; `artifacts/auditoria-2026-09-05/related-source-evidence.md` |
-| F27 | Médio | Recursos/impressão | [EscPosPrinter.cs:30](../src/Reporting.Printing.EscPos/EscPosPrinter.cs#L30) | Construtor de transporte concreto fecha a instância após o primeiro job. Reutilizar EscPosPrinter construído com StreamEscPosTransport após um primeiro PrintAsync bem-sucedido. | Segundo job retorna falha Cannot access a closed Stream; a factory do construtor devolve a mesma instância que PrintAsync descarta. | Distinguir transporte emprestado de factory proprietária; documentar ownership e criar transporte novo por job no caminho factory. | P | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
-| F28 | Baixo | Convenções/manutenibilidade | [ReportDesigner.razor:241](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L241) | Convenções solicitadas não são aplicadas consistentemente. Revisão de todos os arquivos de src, sem alterar contratos públicos. | 54 arquivos têm mais de uma classe/record-class; componentes Razor mantêm @code; há DateTime.Now/UtcNow e dois async void fora de eventos nativos. | Refatorações mecânicas graduais, com cobertura de API; preservar nomes de contratos externos. | M | C — `artifacts/auditoria-2026-09-05/multiple-classes.json`; `artifacts/auditoria-2026-09-05/conventions-sites.txt` |
+| F26 | Médio | Descarte em falha | [AdoNetDataSource.cs:155](../src/DataSources/Reporting.DataSources.AdoNet/AdoNetDataSource.cs#L155) | Falhas antes do descarte deixam cleanup incompleto. CloseAsync da conexão própria lança; callback build de GdiRenderingContext.DrawPath lança antes do using. | DisposeAsync não é alcançado após erro de CloseAsync; GraphicsPath só entra em using depois do callback (GDI 240–242). Falha injetada e retenção não medidas. | try/finally para cleanup e propriedade definida antes de chamar código externo. | P | C — `artifacts/auditoria-2026-09-05/resource-ownership.md`; `artifacts/auditoria-2026-09-05/related-source-evidence.md` |
+| F27 | Médio | Recursos/impressão | [EscPosPrinter.cs:30](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs#L30) | Construtor de transporte concreto fecha a instância após o primeiro job. Reutilizar EscPosPrinter construído com StreamEscPosTransport após um primeiro PrintAsync bem-sucedido. | Segundo job retorna falha Cannot access a closed Stream; a factory do construtor devolve a mesma instância que PrintAsync descarta. | Distinguir transporte emprestado de factory proprietária; documentar ownership e criar transporte novo por job no caminho factory. | P | R — `artifacts/auditoria-2026-09-05/repros.jsonl` |
+| F28 | Baixo | Convenções/manutenibilidade | [ReportDesigner.razor:241](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L241) | Convenções solicitadas não são aplicadas consistentemente. Revisão de todos os arquivos de src, sem alterar contratos públicos. | 54 arquivos têm mais de uma classe/record-class; componentes Razor mantêm @code; há DateTime.Now/UtcNow e dois async void fora de eventos nativos. | Refatorações mecânicas graduais, com cobertura de API; preservar nomes de contratos externos. | M | C — `artifacts/auditoria-2026-09-05/multiple-classes.json`; `artifacts/auditoria-2026-09-05/conventions-sites.txt` |
 
 ### Estrutura, SOLID e pontos de extensão
 
@@ -330,20 +330,20 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 
 | # | Arquivo | Linhas físicas | Não vazias |
 | --- | --- | --- | --- |
-| 1 | [ReportDesigner.razor](../src/Reporting.Designer.Blazor/ReportDesigner.razor) | 1674 | 1539 |
-| 2 | [designer.js](../src/Reporting.Designer.Blazor/wwwroot/js/designer.js) | 1524 | 1424 |
+| 1 | [ReportDesigner.razor](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor) | 1674 | 1539 |
+| 2 | [designer.js](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js) | 1524 | 1424 |
 | 3 | [RdlImporter.cs](../src/Reporting.Serialization/RdlImporter.cs) | 1385 | 1295 |
-| 4 | [ElementViewModel.cs](../src/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) | 1331 | 1166 |
+| 4 | [ElementViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) | 1331 | 1166 |
 | 5 | [ReportPaginator.cs](../src/Reporting.Layout/ReportPaginator.cs) | 1200 | 1118 |
-| 6 | [components.css](../src/Reporting.Designer.Blazor/wwwroot/css/components.css) | 1186 | 1141 |
+| 6 | [components.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/components.css) | 1186 | 1141 |
 | 7 | [RdlWriter.cs](../src/Reporting.Serialization/Internal/RdlWriter.cs) | 1053 | 990 |
-| 8 | [DataSourceEditorDialog.razor](../src/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor) | 1025 | 970 |
+| 8 | [DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor) | 1025 | 970 |
 | 9 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | 967 | 911 |
 | 10 | [RepxWriter.cs](../src/Reporting.Serialization/Internal/RepxWriter.cs) | 873 | 822 |
 | 11 | [RepJsonWriter.cs](../src/Reporting.Serialization/Internal/RepJsonWriter.cs) | 872 | 846 |
-| 12 | [PropertyGrid.razor](../src/Reporting.Designer.Blazor/Components/PropertyGrid.razor) | 805 | 762 |
+| 12 | [PropertyGrid.razor](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) | 805 | 762 |
 | 13 | [BandRenderer.cs](../src/Reporting.Layout/Internal/BandRenderer.cs) | 781 | 719 |
-| 14 | [ExpressionEvaluator.cs](../src/Reporting.Expressions/ExpressionEvaluator.cs) | 746 | 701 |
+| 14 | [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | 746 | 701 |
 | 15 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | 706 | 648 |
 
 **Complexidade aproximada:** C# analisado por Roslyn do SDK; conteúdo imperativo `@code` de Razor foi extraído preservando numeração e analisado sintaticamente. JavaScript foi analisado por Acorn 8.15.0 instalado somente em diagnóstico. Fórmula: **CC = 1 + if + for/foreach/while/do + catch + ternários + cases não-default + braços não-discard de switch expression + operadores && e ||**. Métodos, construtores, accessors e funções locais entram; corpos de funções locais/lambdas não são somados ao pai. Em JS funções/callbacks são medidos individualmente. Não entram `??`, expressões booleanas de patterns, branches implícitos, markup Razor nem CSS. Portanto não é a métrica oficial de um analisador comercial e não mede complexidade cognitiva.
@@ -352,15 +352,15 @@ O parser C#/Razor registrou 3.573 unidades e zero erros sintáticos no material 
 
 | # | Método/função | Localização | Linguagem | CC aprox. |
 | --- | --- | --- | --- | --- |
-| 1 | ExpressionEvaluator.TryEvaluateScalarFunction | [ExpressionEvaluator.cs:366](../src/Reporting.Expressions/ExpressionEvaluator.cs#L366) | C# | 127 |
-| 2 | IconCatalog.GetPath | [IconCatalog.cs:11](../src/Reporting.Designer.Blazor/Icons/IconCatalog.cs#L11) | C# | 81 |
+| 1 | ExpressionEvaluator.TryEvaluateScalarFunction | [ExpressionEvaluator.cs:366](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs#L366) | C# | 127 |
+| 2 | IconCatalog.GetPath | [IconCatalog.cs:11](../src/Blazor/Reporting.Designer.Blazor/Icons/IconCatalog.cs#L11) | C# | 81 |
 | 3 | TablixRenderer.RenderMatrixCore | [TablixRenderer.cs:278](../src/Reporting.Layout/Internal/TablixRenderer.cs#L278) | C# | 74 |
 | 4 | RepJsonWriter.WriteElement | [RepJsonWriter.cs:349](../src/Reporting.Serialization/Internal/RepJsonWriter.cs#L349) | C# | 68 |
 | 5 | ReportPaginator.ExecutePass | [ReportPaginator.cs:474](../src/Reporting.Layout/ReportPaginator.cs#L474) | C# | 56 |
 | 6 | BandRenderer.RenderElement | [BandRenderer.cs:220](../src/Reporting.Layout/Internal/BandRenderer.cs#L220) | C# | 51 |
-| 7 | RazorComponent.OnKeyDown | [ReportDesigner.razor:1344](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1344) | Razor/C# | 36 |
-| 8 | RazorComponent.OnMenuCommand | [ReportDesigner.razor:1555](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | Razor/C# | 35 |
-| 9 | MarkdownExporter.WriteTables | [MarkdownExporter.cs:71](../src/Reporting.Output.Markdown/MarkdownExporter.cs#L71) | C# | 33 |
+| 7 | RazorComponent.OnKeyDown | [ReportDesigner.razor:1344](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1344) | Razor/C# | 36 |
+| 8 | RazorComponent.OnMenuCommand | [ReportDesigner.razor:1555](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | Razor/C# | 35 |
+| 9 | MarkdownExporter.WriteTables | [MarkdownExporter.cs:71](../src/Output/Reporting.Output.Markdown/MarkdownExporter.cs#L71) | C# | 33 |
 | 10 | PropertyPathBinder.TryCoerce | [PropertyPathBinder.cs:124](../src/Reporting.Layout/Internal/PropertyPathBinder.cs#L124) | C# | 33 |
 
 O maior método JavaScript é `drawAxis` em `designer.js:1310`, CC aproximada 30; depois `computeSmartGuides:235`, CC 20. Catálogos de ícones e serialização naturalmente acumulam dispatch; não se devem comparar seus números diretamente com o risco de estado compartilhado no designer ou loops no paginador.
@@ -373,27 +373,27 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | --- | --- |
 | [QrEncoder.cs](../src/Reporting.Barcode/QrEncoder.cs) | QrEncoder:32, Block:227, BitBuffer:491 |
 | [ReportBuilder.cs](../src/Reporting.CodeFirst/ReportBuilder.cs) | ReportBuilder:14, ReportBuilderRoot:22 |
-| [DataTableDataSource.cs](../src/Reporting.DataSources/DataTableDataSource.cs) | DataTableDataSource:7, DataTableRecord:45 |
-| [AdoNetDataSource.cs](../src/Reporting.DataSources.AdoNet/AdoNetDataSource.cs) | AdoNetDataSource:33, SnapshotRecord:184, EmptySchema:209 |
-| [JsonDataSource.cs](../src/Reporting.DataSources.Json/JsonDataSource.cs) | JsonDataSource:46, EmptyJsonSchema:330 |
-| [WebServiceDataSource.cs](../src/Reporting.DataSources.WebService/WebServiceDataSource.cs) | WebServiceDataSource:25, EmptySchema:152 |
-| [XmlDataSource.cs](../src/Reporting.DataSources.Xml/XmlDataSource.cs) | XmlDataSource:31, EmptyXmlSchema:255 |
-| [ExpressionCompiler.cs](../src/Reporting.Expressions/ExpressionCompiler.cs) | ExpressionCompiler:13, ExpressionParseException:88 |
-| [ExpressionEvaluator.cs](../src/Reporting.Expressions/ExpressionEvaluator.cs) | ExpressionEvaluator:12, ExpressionEvaluationException:735 |
-| [RoslynCodeEvaluator.cs](../src/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | RoslynCodeEvaluator:24, RoslynCodeCompilationException:156 |
-| [ReportingBuilder.cs](../src/Reporting.Hosting.AspNetCore/ReportingBuilder.cs) | ReportingBuilder:19, ServiceCollectionExtensions:119 |
+| [DataTableDataSource.cs](../src/DataSources/Reporting.DataSources/DataTableDataSource.cs) | DataTableDataSource:7, DataTableRecord:45 |
+| [AdoNetDataSource.cs](../src/DataSources/Reporting.DataSources.AdoNet/AdoNetDataSource.cs) | AdoNetDataSource:33, SnapshotRecord:184, EmptySchema:209 |
+| [JsonDataSource.cs](../src/DataSources/Reporting.DataSources.Json/JsonDataSource.cs) | JsonDataSource:46, EmptyJsonSchema:330 |
+| [WebServiceDataSource.cs](../src/DataSources/Reporting.DataSources.WebService/WebServiceDataSource.cs) | WebServiceDataSource:25, EmptySchema:152 |
+| [XmlDataSource.cs](../src/DataSources/Reporting.DataSources.Xml/XmlDataSource.cs) | XmlDataSource:31, EmptyXmlSchema:255 |
+| [ExpressionCompiler.cs](../src/Expressions/Reporting.Expressions/ExpressionCompiler.cs) | ExpressionCompiler:13, ExpressionParseException:88 |
+| [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | ExpressionEvaluator:12, ExpressionEvaluationException:735 |
+| [RoslynCodeEvaluator.cs](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | RoslynCodeEvaluator:24, RoslynCodeCompilationException:156 |
+| [ReportingBuilder.cs](../src/Hosting/Reporting.Hosting.AspNetCore/ReportingBuilder.cs) | ReportingBuilder:19, ServiceCollectionExtensions:119 |
 | [RenderedReport.cs](../src/Reporting.Layout/RenderedReport.cs) | RenderedPage:8, RenderedReport:14 |
 | [ReportPaginator.cs](../src/Reporting.Layout/ReportPaginator.cs) | ReportPaginator:29, IterationRow:118 |
-| [SvgExportOptions.cs](../src/Reporting.Output.Svg/SvgExportOptions.cs) | SvgExportOptions:4, SvgPageFragment:31 |
-| [PrinterInfo.cs](../src/Reporting.Printing/PrinterInfo.cs) | PrinterInfo:7, PrinterCapabilities:15 |
-| [PrintOptions.cs](../src/Reporting.Printing/PrintOptions.cs) | PrintOptions:6, PrintResult:31 |
-| [AndroidPrintFrameworkPrinter.cs](../src/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | AndroidPrintFrameworkPrinter:55, InMemoryPdfPrintAdapter:103 |
-| [EscPosPrinter.cs](../src/Reporting.Printing.EscPos/EscPosPrinter.cs) | EscPosPrinter:17, EscPosPrinterOptions:230 |
-| [IEscPosTransport.cs](../src/Reporting.Printing.EscPos/IEscPosTransport.cs) | StreamEscPosTransport:20, TcpEscPosTransport:49, SerialEscPosTransport:80 |
-| [Styles.cs](../src/Reporting.Rendering/Styles.cs) | TextStyle:13, PenStyle:35, BrushStyle:62 |
-| [SkiaRenderingContext.cs](../src/Reporting.Rendering.Skia/SkiaRenderingContext.cs) | SkiaRenderingContext:16, RenderedSurface:163 |
-| [ReportViewer.razor.cs](../src/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | ReportViewer:17, ReportExportEventArgs:296 |
-| [ServiceCollectionExtensions.cs](../src/Reporting.Viewer.Blazor/ServiceCollectionExtensions.cs) | ServiceCollectionExtensions:6, MutableViewerOptions:29 |
+| [SvgExportOptions.cs](../src/Output/Reporting.Output.Svg/SvgExportOptions.cs) | SvgExportOptions:4, SvgPageFragment:31 |
+| [PrinterInfo.cs](../src/Printing/Reporting.Printing/PrinterInfo.cs) | PrinterInfo:7, PrinterCapabilities:15 |
+| [PrintOptions.cs](../src/Printing/Reporting.Printing/PrintOptions.cs) | PrintOptions:6, PrintResult:31 |
+| [AndroidPrintFrameworkPrinter.cs](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | AndroidPrintFrameworkPrinter:55, InMemoryPdfPrintAdapter:103 |
+| [EscPosPrinter.cs](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs) | EscPosPrinter:17, EscPosPrinterOptions:230 |
+| [IEscPosTransport.cs](../src/Printing/Reporting.Printing.EscPos/IEscPosTransport.cs) | StreamEscPosTransport:20, TcpEscPosTransport:49, SerialEscPosTransport:80 |
+| [Styles.cs](../src/Rendering/Reporting.Rendering/Styles.cs) | TextStyle:13, PenStyle:35, BrushStyle:62 |
+| [SkiaRenderingContext.cs](../src/Rendering/Reporting.Rendering.Skia/SkiaRenderingContext.cs) | SkiaRenderingContext:16, RenderedSurface:163 |
+| [ReportViewer.razor.cs](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | ReportViewer:17, ReportExportEventArgs:296 |
+| [ServiceCollectionExtensions.cs](../src/Blazor/Reporting.Viewer.Blazor/ServiceCollectionExtensions.cs) | ServiceCollectionExtensions:6, MutableViewerOptions:29 |
 | [Bands.cs](../src/Reporting.Core/Bands/Bands.cs) | ReportBand:59, DetailBand:88, SubDetailBand:132, GroupBand:162 |
 | [DataSourceDefinition.cs](../src/Reporting.Core/Data/DataSourceDefinition.cs) | DataSourceDefinition:22, DataField:33, DataRelation:36 |
 | [AdvancedElements.cs](../src/Reporting.Core/Elements/AdvancedElements.cs) | TablixElement:28, TablixGroup:100, TablixCell:109, CodeElement:125, MapElement:152, GaugeElement:205, GaugeRange:239, DataBarElement:250, SparklineElement:272, IndicatorElement:307, IndicatorState:340 |
@@ -405,16 +405,16 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PageSetup.cs](../src/Reporting.Core/Paper/PageSetup.cs) | PaperSize:20, PageSetup:50 |
 | [ReportParameter.cs](../src/Reporting.Core/Parameters/ReportParameter.cs) | ReportParameter:7, ParameterAvailableValues:29, ParameterValue:77, ReportVariable:80 |
 | [BorderStyle.cs](../src/Reporting.Core/Styling/BorderStyle.cs) | BorderSide:9, Border:23 |
-| [EnumerableDataSource.cs](../src/Reporting.DataSources/Enumerable/EnumerableDataSource.cs) | EnumerableDataSource:10, EnumerableRecord:47 |
-| [TypeAccessor.cs](../src/Reporting.DataSources/Enumerable/TypeAccessor.cs) | TypeAccessor:12, Accessor:56, TypeAccessorCache:60 |
-| [PropertyGridDescriptors.cs](../src/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |
-| [BandViewModel.cs](../src/Reporting.Designer.Blazor/ViewModels/BandViewModel.cs) | SortDescriptorRule:25, GroupVariableRule:42, BandViewModel:58 |
-| [Commands.cs](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Reporting.Designer.Blazor/ViewModels/Commands.cs) | CommandHistory:16, AddElementCommand:80, RemoveElementCommand:97, MoveElementCommand:114, ResizeElementCommand:134, ChangePropertyCommand:154, CompositeCommand:184 |
-| [DataSourceCatalog.cs](../src/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs) | DesignerField:13, DesignerSqlParameter:55, DesignerCalculatedField:84, DesignerDataSource:108, RepxKeys:295, DesignerRelation:435, DesignerParameter:464, DesignerVariable:678 |
-| [ElementViewModel.cs](../src/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) | ConditionalFormatRule:15, DrillthroughParameterRule:117, ChartSeriesRule:139, TablixColumnView:193, ElementViewModel:200 |
-| [IDesignerDataConnect.cs](../src/Reporting.Designer.Blazor/ViewModels/IDesignerDataConnect.cs) | TestConnectionResult:19, DiscoveredField:22, SchemaDiscoveryResult:25, DataPreviewResult:31, DatabaseColumn:38, DatabaseTable:41, SchemaExplorerResult:51, StoredProcedureParameter:57, StoredProcedureSignatureResult:65 |
-| [ISecretResolver.cs](../src/Reporting.Designer.Blazor/ViewModels/ISecretResolver.cs) | EnvironmentSecretResolver:33, NullSecretResolver:45, SecretTemplate:54 |
-| [ToolboxCatalog.cs](../src/Reporting.Designer.Blazor/ViewModels/ToolboxCatalog.cs) | ToolboxElementAttribute:10, ToolboxCatalog:53, Item:58, Group:62 |
+| [EnumerableDataSource.cs](../src/DataSources/Reporting.DataSources/Enumerable/EnumerableDataSource.cs) | EnumerableDataSource:10, EnumerableRecord:47 |
+| [TypeAccessor.cs](../src/DataSources/Reporting.DataSources/Enumerable/TypeAccessor.cs) | TypeAccessor:12, Accessor:56, TypeAccessorCache:60 |
+| [PropertyGridDescriptors.cs](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |
+| [BandViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/BandViewModel.cs) | SortDescriptorRule:25, GroupVariableRule:42, BandViewModel:58 |
+| [Commands.cs](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs) | CommandHistory:16, AddElementCommand:80, RemoveElementCommand:97, MoveElementCommand:114, ResizeElementCommand:134, ChangePropertyCommand:154, CompositeCommand:184 |
+| [DataSourceCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs) | DesignerField:13, DesignerSqlParameter:55, DesignerCalculatedField:84, DesignerDataSource:108, RepxKeys:295, DesignerRelation:435, DesignerParameter:464, DesignerVariable:678 |
+| [ElementViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) | ConditionalFormatRule:15, DrillthroughParameterRule:117, ChartSeriesRule:139, TablixColumnView:193, ElementViewModel:200 |
+| [IDesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/IDesignerDataConnect.cs) | TestConnectionResult:19, DiscoveredField:22, SchemaDiscoveryResult:25, DataPreviewResult:31, DatabaseColumn:38, DatabaseTable:41, SchemaExplorerResult:51, StoredProcedureParameter:57, StoredProcedureSignatureResult:65 |
+| [ISecretResolver.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ISecretResolver.cs) | EnvironmentSecretResolver:33, NullSecretResolver:45, SecretTemplate:54 |
+| [ToolboxCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ToolboxCatalog.cs) | ToolboxElementAttribute:10, ToolboxCatalog:53, Item:58, Group:62 |
 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | ChartRenderer:24, SeriesData:129, ChartData:139 |
 | [MapRenderer.cs](../src/Reporting.Layout/Internal/MapRenderer.cs) | MapRenderer:26, GeoShape:306 |
 | [PropertyPathBinder.cs](../src/Reporting.Layout/Internal/PropertyPathBinder.cs) | PropertyPathBinder:18, Level:25, Plan:27 |
@@ -423,47 +423,47 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [LayoutPrimitive.cs](../src/Reporting.Layout/Primitives/LayoutPrimitive.cs) | LayoutPrimitive:8, DrawTextPrimitive:49, DrawLinePrimitive:60, DrawRectanglePrimitive:73, DrawEllipsePrimitive:83, DrawImagePrimitive:93, DrawPolygonPrimitive:107 |
 | [LayoutPrimitiveGrid.cs](../src/Reporting.Layout/Tabular/LayoutPrimitiveGrid.cs) | GridRow:24, LayoutPrimitiveGrid:53 |
 | [ElementSerializationRegistry.cs](../src/Reporting.Serialization/Internal/ElementSerializationRegistry.cs) | ElementSerializationRegistry:29, Member:45, Schema:54 |
-| [ElementFacet.cs](../src/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacet.cs) | ElementFacet:19, ElementFacetRegistry:41 |
-| [ElementFacets.cs](../src/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacets.cs) | LabelFacet:8, TextBoxFacet:21, LineFacet:46, RectangleFacet:59, EllipseFacet:89, ImageFacet:102, BarcodeFacet:135, ChartFacet:172 |
+| [ElementFacet.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacet.cs) | ElementFacet:19, ElementFacetRegistry:41 |
+| [ElementFacets.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacets.cs) | LabelFacet:8, TextBoxFacet:21, LineFacet:46, RectangleFacet:59, EllipseFacet:89, ImageFacet:102, BarcodeFacet:135, ChartFacet:172 |
 
 **Componentes com C# ou style inline:**
 
 | Componente | @code linha | <style> linha | .razor.cs existe | .razor.css existe |
 | --- | --- | --- | --- | --- |
-| [BandCanvas.razor:189](../src/Reporting.Designer.Blazor/Components/BandCanvas.razor#L189) | 189 | — | não | não |
-| [BandPropertiesDialog.razor:208](../src/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208) | 208 | 186 | não | não |
-| [CanvasRegion.razor:48](../src/Reporting.Designer.Blazor/Components/CanvasRegion.razor#L48) | 48 | — | não | não |
-| [CommandPalette.razor:49](../src/Reporting.Designer.Blazor/Components/CommandPalette.razor#L49) | 49 | — | não | não |
-| [ContextMenu.razor:39](../src/Reporting.Designer.Blazor/Components/ContextMenu.razor#L39) | 39 | — | não | não |
-| [DataSourceEditorDialog.razor:537](../src/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | 537 | — | não | sim |
-| [DataSourcesTree.razor:81](../src/Reporting.Designer.Blazor/Components/DataSourcesTree.razor#L81) | 81 | — | não | não |
-| [DesignerModal.razor:31](../src/Reporting.Designer.Blazor/Components/DesignerModal.razor#L31) | 31 | — | não | não |
-| [DropdownMenu.razor:20](../src/Reporting.Designer.Blazor/Components/DropdownMenu.razor#L20) | 20 | — | não | não |
-| [ElementToolbox.razor:72](../src/Reporting.Designer.Blazor/Components/ElementToolbox.razor#L72) | 72 | — | não | não |
-| [ExpressionEditorDialog.razor:126](../src/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L126) | 126 | — | não | não |
-| [GroupBindingDialog.razor:62](../src/Reporting.Designer.Blazor/Components/GroupBindingDialog.razor#L62) | 62 | — | não | não |
-| [LeftPanel.razor:53](../src/Reporting.Designer.Blazor/Components/LeftPanel.razor#L53) | 53 | — | não | não |
-| [MonacoEditor.razor:7](../src/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L7) | 7 | — | não | não |
-| [MultiSelectionPanel.razor:182](../src/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
-| [OutlineTree.razor:150](../src/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
-| [PageSetupDialog.razor:81](../src/Reporting.Designer.Blazor/Components/PageSetupDialog.razor#L81) | 81 | — | não | não |
-| [ParameterPromptDialog.razor:106](../src/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106) | 106 | — | não | sim |
-| [ParametersList.razor:91](../src/Reporting.Designer.Blazor/Components/ParametersList.razor#L91) | 91 | — | não | não |
-| [PreviewMode.razor:92](../src/Reporting.Designer.Blazor/Components/PreviewMode.razor#L92) | 92 | — | não | não |
-| [PrintDialog.razor:231](../src/Reporting.Designer.Blazor/Components/PrintDialog.razor#L231) | 231 | — | não | sim |
-| [PropertyGrid.razor:624](../src/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624) | 624 | — | não | não |
-| [PropertyGridDictEditor.razor:35](../src/Reporting.Designer.Blazor/Components/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
-| [PropertyGridListEditor.razor:80](../src/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
-| [PropertyGridMetaSection.razor:232](../src/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
-| [RightPanel.razor:44](../src/Reporting.Designer.Blazor/Components/RightPanel.razor#L44) | 44 | — | não | não |
-| [SchemaExplorerTree.razor:76](../src/Reporting.Designer.Blazor/Components/SchemaExplorerTree.razor#L76) | 76 | — | não | sim |
-| [StatusBar.razor:48](../src/Reporting.Designer.Blazor/Components/StatusBar.razor#L48) | 48 | — | não | não |
-| [TabBar.razor:28](../src/Reporting.Designer.Blazor/Components/TabBar.razor#L28) | 28 | — | não | não |
-| [Toolbar.razor:176](../src/Reporting.Designer.Blazor/Components/Toolbar.razor#L176) | 176 | — | não | não |
-| [TopBar.razor:200](../src/Reporting.Designer.Blazor/Components/TopBar.razor#L200) | 200 | — | não | não |
-| [VariablesList.razor:49](../src/Reporting.Designer.Blazor/Components/VariablesList.razor#L49) | 49 | — | não | não |
-| [Icon.razor:16](../src/Reporting.Designer.Blazor/Icons/Icon.razor#L16) | 16 | — | não | não |
-| [ReportDesigner.razor:229](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L229) | 229 | — | não | sim |
+| [BandCanvas.razor:189](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L189) | 189 | — | não | não |
+| [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208) | 208 | 186 | não | não |
+| [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/CanvasRegion.razor#L48) | 48 | — | não | não |
+| [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/CommandPalette.razor#L49) | 49 | — | não | não |
+| [ContextMenu.razor:39](../src/Blazor/Reporting.Designer.Blazor/Components/ContextMenu.razor#L39) | 39 | — | não | não |
+| [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | 537 | — | não | sim |
+| [DataSourcesTree.razor:81](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourcesTree.razor#L81) | 81 | — | não | não |
+| [DesignerModal.razor:31](../src/Blazor/Reporting.Designer.Blazor/Components/DesignerModal.razor#L31) | 31 | — | não | não |
+| [DropdownMenu.razor:20](../src/Blazor/Reporting.Designer.Blazor/Components/DropdownMenu.razor#L20) | 20 | — | não | não |
+| [ElementToolbox.razor:72](../src/Blazor/Reporting.Designer.Blazor/Components/ElementToolbox.razor#L72) | 72 | — | não | não |
+| [ExpressionEditorDialog.razor:126](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L126) | 126 | — | não | não |
+| [GroupBindingDialog.razor:62](../src/Blazor/Reporting.Designer.Blazor/Components/GroupBindingDialog.razor#L62) | 62 | — | não | não |
+| [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Components/LeftPanel.razor#L53) | 53 | — | não | não |
+| [MonacoEditor.razor:7](../src/Blazor/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L7) | 7 | — | não | não |
+| [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
+| [OutlineTree.razor:150](../src/Blazor/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
+| [PageSetupDialog.razor:81](../src/Blazor/Reporting.Designer.Blazor/Components/PageSetupDialog.razor#L81) | 81 | — | não | não |
+| [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106) | 106 | — | não | sim |
+| [ParametersList.razor:91](../src/Blazor/Reporting.Designer.Blazor/Components/ParametersList.razor#L91) | 91 | — | não | não |
+| [PreviewMode.razor:92](../src/Blazor/Reporting.Designer.Blazor/Components/PreviewMode.razor#L92) | 92 | — | não | não |
+| [PrintDialog.razor:231](../src/Blazor/Reporting.Designer.Blazor/Components/PrintDialog.razor#L231) | 231 | — | não | sim |
+| [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624) | 624 | — | não | não |
+| [PropertyGridDictEditor.razor:35](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
+| [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
+| [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
+| [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Components/RightPanel.razor#L44) | 44 | — | não | não |
+| [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/SchemaExplorerTree.razor#L76) | 76 | — | não | sim |
+| [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/StatusBar.razor#L48) | 48 | — | não | não |
+| [TabBar.razor:28](../src/Blazor/Reporting.Designer.Blazor/Components/TabBar.razor#L28) | 28 | — | não | não |
+| [Toolbar.razor:176](../src/Blazor/Reporting.Designer.Blazor/Components/Toolbar.razor#L176) | 176 | — | não | não |
+| [TopBar.razor:200](../src/Blazor/Reporting.Designer.Blazor/Components/TopBar.razor#L200) | 200 | — | não | não |
+| [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/VariablesList.razor#L49) | 49 | — | não | não |
+| [Icon.razor:16](../src/Blazor/Reporting.Designer.Blazor/Icons/Icon.razor#L16) | 16 | — | não | não |
+| [ReportDesigner.razor:229](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L229) | 229 | — | não | sim |
 
 `DateTime.Now` ocorre em ReportExpressionContext:46, ExpressionEditorDialog:531 e metadados de SkiaPdfExporter:57–58; MarkdownExporter:55 usa DateTime.UtcNow. Para o instante interno, a convenção solicitada é DateTimeOffset.UtcNow/time provider; `DateTime` pode continuar necessário na borda de um contrato de formato ou driver, com conversão explícita. Não foi encontrada chamada `Thread.Sleep` em `src`. Há `async void` em ExpressionEditorDialog:424/433; os handlers devem retornar Task para Blazor observar a conclusão e falhas. Ocorrências de `args.Result` do NCalc são atribuições de resultado, não bloqueios de Task.
 
@@ -501,7 +501,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F02 — Segredo de ambiente exposto por erro de conexão
 
-**Alto · R · esforço M** — [DesignerDataConnect.cs:51](../src/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L51)
+**Alto · R · esforço M** — [DesignerDataConnect.cs:51](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L51)
 
 **Condição:** Host expõe DataConnect a autor não confiável com resolver padrão; conexão SQLite usa Mode={secret:OMNIREPORT_AUDIT_SENTINEL}.
 
@@ -530,7 +530,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F03 — PNG composto aloca bitmap proporcional a todas as páginas
 
-**Alto · R · esforço G** — [PngImageExporter.cs:60](../src/Reporting.Output.Image/PngImageExporter.cs#L60)
+**Alto · R · esforço G** — [PngImageExporter.cs:60](../src/Output/Reporting.Output.Image/PngImageExporter.cs#L60)
 
 **Condição:** Exportação de 100 páginas A4 a 96 DPI; repetir com cinco operações simultâneas.
 
@@ -609,7 +609,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F05 — XLSX reinventa tipos e totais a partir de texto
 
-**Alto · R · esforço G** — [ExcelExporter.cs:151](../src/Reporting.Output.Excel/ExcelExporter.cs#L151)
+**Alto · R · esforço G** — [ExcelExporter.cs:151](../src/Output/Reporting.Output.Excel/ExcelExporter.cs#L151)
 
 **Condição:** Linha contém palavra total/subtotal/sum; EmitFormulas padrão é true. Valores com ponto decimal passam pelo parser pt-BR primeiro.
 
@@ -680,7 +680,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F06 — Hyperlink javascript permanece executável no HTML
 
-**Alto · R · esforço M** — [SvgHtmlExporter.cs:180](../src/Reporting.Output.Html/SvgHtmlExporter.cs#L180)
+**Alto · R · esforço M** — [SvgHtmlExporter.cs:180](../src/Output/Reporting.Output.Html/SvgHtmlExporter.cs#L180)
 
 **Condição:** Definição não confiável fornece ElementAction.ToUrl com esquema javascript; consumidor abre HTML e clica no overlay.
 
@@ -780,7 +780,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F09 — Catálogos e banda ativa atravessam abas
 
-**Alto · R · esforço G** — [DesignerState.cs:40](../src/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L40)
+**Alto · R · esforço G** — [DesignerState.cs:40](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L40)
 
 **Condição:** Abrir A, definir parâmetro A, abrir B e definir parâmetro B; retornar a A. ActiveBand também não é reiniciado.
 
@@ -824,7 +824,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F10 — WithParentValue altera a própria instância compartilhada
 
-**Alto · R · esforço P** — [MasterDetailDataSource.cs:51](../src/Reporting.DataSources/MasterDetailDataSource.cs#L51)
+**Alto · R · esforço P** — [MasterDetailDataSource.cs:51](../src/DataSources/Reporting.DataSources/MasterDetailDataSource.cs#L51)
 
 **Condição:** Dois consumidores obtêm filtros para pais 0 e 1 antes de iniciar enumeração.
 
@@ -857,7 +857,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F11 — Inferência JSON/XML converte fração monetária em double
 
-**Alto · R · esforço M** — [JsonDataSource.cs:273](../src/Reporting.DataSources.Json/JsonDataSource.cs#L273)
+**Alto · R · esforço M** — [JsonDataSource.cs:273](../src/DataSources/Reporting.DataSources.Json/JsonDataSource.cs#L273)
 
 **Condição:** Valores financeiros entram por JSON numérico ou strings inferidas por TypeInference (também XML/WebService).
 
@@ -880,7 +880,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F12 — Preview converte default monetário pt-BR com cultura invariante
 
-**Alto · R · esforço M** — [ReportDesigner.razor:1218](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1218)
+**Alto · R · esforço M** — [ReportDesigner.razor:1218](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1218)
 
 **Condição:** DesignerParameter.From usa ToString da cultura atual; default 1,25 chega como string ao caminho de preview.
 
@@ -912,7 +912,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F13 — Canvas térmico usa tamanho incorreto em PDF e raster
 
-**Alto · R · esforço G** — [SkiaPdfRenderingContext.cs:89](../src/Reporting.Rendering.Skia/SkiaPdfRenderingContext.cs#L89)
+**Alto · R · esforço G** — [SkiaPdfRenderingContext.cs:89](../src/Rendering/Reporting.Rendering.Skia/SkiaPdfRenderingContext.cs#L89)
 
 **Condição:** Uso direto de IRenderingContext com Thermal80; desenhar até 110 mm.
 
@@ -947,7 +947,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F14 — PageRange não filtra páginas no spooler/ESC-POS
 
-**Alto · R · esforço M** — [WindowsSpoolerPrinter.cs:115](../src/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs#L115)
+**Alto · R · esforço M** — [WindowsSpoolerPrinter.cs:115](../src/Printing/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs#L115)
 
 **Condição:** Solicitar somente página 2 de relatório com duas páginas.
 
@@ -968,7 +968,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F15 — Replayers de impressão omitem polígonos e clipping
 
-**Alto · R/C · esforço M** — [EscPosPrinter.cs:198](../src/Reporting.Printing.EscPos/EscPosPrinter.cs#L198)
+**Alto · R/C · esforço M** — [EscPosPrinter.cs:198](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs#L198)
 
 **Condição:** Página contém gráficos/mapas por DrawPolygonPrimitive ou filhos com ClipBounds.
 
@@ -1012,7 +1012,7 @@ Os trechos são extraídos da base auditada, com linhas verificadas. **Patch pro
 
 ### F16 — Ramo Android real não compila
 
-**Alto · R · esforço P** — [AndroidPrintFrameworkPrinter.cs:40](../src/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs#L40)
+**Alto · R · esforço P** — [AndroidPrintFrameworkPrinter.cs:40](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs#L40)
 
 **Condição:** Build Release com OMNIREPORT_BUILD_ANDROID=true e workload instalado.
 
@@ -1035,7 +1035,7 @@ using Java.IO;
 
 ### F17 — Assemblies Roslyn permanecem até terminar o processo
 
-**Alto · R · esforço G** — [RoslynCodeEvaluator.cs:56](../src/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L56)
+**Alto · R · esforço G** — [RoslynCodeEvaluator.cs:56](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L56)
 
 **Condição:** Host habilita Roslyn opt-in e compila definições/códigos distintos ao longo da vida.
 
@@ -1058,7 +1058,7 @@ using Java.IO;
 
 ### F18 — Variáveis declaradas não são avaliadas pelo paginador
 
-**Alto · R · esforço M** — [ReportExpressionContext.cs:39](../src/Reporting.Expressions/ReportExpressionContext.cs#L39)
+**Alto · R · esforço M** — [ReportExpressionContext.cs:39](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L39)
 
 **Condição:** ReportDefinition.Variables contém Taxa com expressão 2+3 e valor inicial 9.
 
@@ -1092,7 +1092,7 @@ using Java.IO;
 
 Esta lista completa a evidência de código dos itens da tabela que não requerem detalhamento de alta severidade.
 
-**F19 — [ExpressionCompiler.cs:49](../src/Reporting.Expressions/ExpressionCompiler.cs#L49)**
+**F19 — [ExpressionCompiler.cs:49](../src/Expressions/Reporting.Expressions/ExpressionCompiler.cs#L49)**
 
 ```csharp
     /// responsible for wiring <c>EvaluateParameter</c> and <c>EvaluateFunction</c> before evaluating.
@@ -1183,7 +1183,7 @@ Proposta: Adicionar ordinal original à chave e usá-lo após empate completo.
 
 Teste/validação: PaginateAsync_ChavesIguais_MantemOrdemOriginal.
 
-**F22 — [DocumentTab.cs:7](../src/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L7)**
+**F22 — [DocumentTab.cs:7](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L7)**
 
 ```csharp
     public DocumentTab(string fileName, ReportDefinitionViewModel report)
@@ -1208,7 +1208,7 @@ Proposta: Transferir assinatura no setter Report; desligá-la ao fechar document
 
 Teste/validação: ReplaceActiveReport_AlteracaoPosterior_MarcaDirty.
 
-**F23 — [ReportDesigner.razor:1385](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1385)**
+**F23 — [ReportDesigner.razor:1385](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1385)**
 
 ```csharp
             && (e.Key == "ArrowLeft" || e.Key == "ArrowRight" || e.Key == "ArrowUp" || e.Key == "ArrowDown"))
@@ -1311,7 +1311,7 @@ Proposta: Carregar apenas fontes necessárias; acumular agregados declarados uma
 
 Teste/validação: PaginateAsync_SomaPorLinha_EscalaLinearComMesmaSemantica.
 
-**F26 — [AdoNetDataSource.cs:155](../src/Reporting.DataSources.AdoNet/AdoNetDataSource.cs#L155)**
+**F26 — [AdoNetDataSource.cs:155](../src/DataSources/Reporting.DataSources.AdoNet/AdoNetDataSource.cs#L155)**
 
 ```csharp
         finally
@@ -1328,7 +1328,7 @@ Proposta: Proteger DisposeAsync em finally de CloseAsync; mover using var path =
 
 Teste/validação: ReadAsync_CloseFalha_AindaDescarta; DrawPath_CallbackFalha_DescartaPath.
 
-**F27 — [EscPosPrinter.cs:30](../src/Reporting.Printing.EscPos/EscPosPrinter.cs#L30)**
+**F27 — [EscPosPrinter.cs:30](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs#L30)**
 
 ```csharp
 
@@ -1342,7 +1342,7 @@ Proposta: Guardar ownership explícito no construtor com instância e impedir Di
 
 Teste/validação: PrintAsync_TransporteEmprestadoDoisJobs_AmbosConcluem; PrintAsync_FactoryPorJob_DescartaCadaTransporteMesmoEmFalha.
 
-**F28 — [ReportDesigner.razor:241](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L241)**
+**F28 — [ReportDesigner.razor:241](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L241)**
 
 ```csharp
     private bool _pageSetupOpen;
@@ -1469,35 +1469,35 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 
 | Feature/recorte | Estado | Arquivo e linha | Verificação | Evidência funcional / lacuna |
 | --- | --- | --- | --- | --- |
-| Novo/abrir/salvar definição REPX/RepJSON/RDL | Funcional | [ReportDesigner.razor:984](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L984) | C/T; abrir amostras B | Leitura/escrita real por serializers; round-trip R em três formatos. Persistência externa, permissões e versionamento são do host; UX de salvar arquivo personalizado não repetida em B. |
-| Abas e documento modificado | Parcial | [DesignerState.cs:42](../src/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L42); [DocumentTab.cs:21](../src/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L21) | C/R | F09/F22: catálogo/banda ativa e assinatura de dirty atravessam substituição/troca. |
-| Toolbox e drag-and-drop até banda | Funcional | [BandCanvas.razor:51](../src/Reporting.Designer.Blazor/Components/BandCanvas.razor#L51); [designer.js:509](../src/Reporting.Designer.Blazor/wwwroot/js/designer.js#L509) | C/T/B | Label criado com evento real; outros tipos possuem dispatch, sem gesto individual para cada tipo. |
-| Seleção, multiseleção, mover/redimensionar | Parcial | [BandCanvas.razor:76](../src/Reporting.Designer.Blazor/Components/BandCanvas.razor#L76); [designer.js:11](../src/Reporting.Designer.Blazor/wwwroot/js/designer.js#L11) | C/T; seleção B | Top-level implementado; filhos de containers são posicionados somente para leitura e selecionáveis. Arraste/resize aninhado ausente. |
-| Régua, zoom, grid, snap e smart guides | Funcional | [designer.js:174](../src/Reporting.Designer.Blazor/wwwroot/js/designer.js#L174); [ReportDesigner.razor:1593](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1593) | C/T | Eventos/estado/cálculo reais; alinhamento pixel a pixel e todos os limites de zoom não aferidos no navegador. |
-| Property grid / metadados / coleções | Parcial | [PropertyGrid.razor:624](../src/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624); [PropertyGridMetaSection.razor:232](../src/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | C/T; abrir seleção B | Propriedades escrevem view models; histórico não cobre todas as mudanças (F23). Falta corpus UI de todos os tipos/metadados. |
-| Undo/redo, clipboard, alinhamento | Parcial | [Commands.cs:16](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Reporting.Designer.Blazor/ViewModels/Commands.cs#L16); [ReportDesigner.razor:1404](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1404) | C/T/B/R | Inserção desfeita/refeita por Ctrl+Z/Y; setas e parte das propriedades bypassam comandos; undo de remoção perde índice (F23). |
-| Paleta, menus, toolbar e atalhos | Parcial | [CommandPalette.razor:49](../src/Reporting.Designer.Blazor/Components/CommandPalette.razor#L49); [ReportDesigner.razor:1555](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | C/T; Ctrl+Z/Y B | Dispatch real; report.validate chama preview e help.shortcuts abre a paleta. Não são validadores/ajuda independentes; todos os atalhos não exercitados. |
-| Editor Monaco / autocomplete / aplicar | Parcial | [ExpressionEditorDialog.razor:536](../src/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L536); [MonacoEditor.razor:80](../src/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L80) | C/T/B | Editor monta, abre/fecha e aplica; erro de worker CDN e async void; 20 ciclos com zero modelos remanescentes. Offline não verificado. |
-| Botão Testar do editor: contexto de dados | Mockado | [ExpressionEditorDialog.razor:527](../src/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L527) | C | A avaliação NCalc é real, mas Number=42m, Money=1234.56m, Date=Now e Bool=true. Não consulta a linha real; o próprio botão informa dados de amostra. |
-| Parâmetros, defaults e prompt | Parcial | [ParameterPromptDialog.razor:106](../src/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106); [ReportDesigner.razor:1129](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1129) | C/T/B/R | Prompt e execução reais; F12 altera default monetário localizado. Tipos/culturas e datas precisam de round-trip pelo input HTML. |
-| Parâmetros dependentes / valores de consulta | Funcional | [ParameterPromptDialog.razor:43](../src/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L43) | C/T | Caminho existe; combinação de cinco requests, cancelamento e UI dependente não exercitada nesta auditoria. |
-| Editor de variáveis / execução de Variables | Parcial | [VariablesList.razor:49](../src/Reporting.Designer.Blazor/Components/VariablesList.razor#L49); [ReportExpressionContext.cs:45](../src/Reporting.Expressions/ReportExpressionContext.cs#L45) | C/T/R | Editor/persistência existem; F18: variável declarada não alimenta o contexto de paginação. |
-| Catálogo de dados inicial | Mockado | [DesignerState.cs:27](../src/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L27); [DataSourceCatalog.cs:29](../src/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L29) | C/B | Metadados e exemplos padrão são amostras; não equivalem a uma fonte de produção. Registros para preview dependem da integração do host. |
-| Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
-| Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L13); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
-| Bandas, grupos e propriedades | Parcial | [BandPropertiesDialog.razor:208](../src/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208); [ReportPaginator.cs:77](../src/Reporting.Layout/ReportPaginator.cs#L77) | C/T/R | F04/F24: totais aninhados, filtros/subdetails e KeepTogether não sustentam todos os contratos persistidos. |
-| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Reporting.Designer.Blazor/Components/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
+| Novo/abrir/salvar definição REPX/RepJSON/RDL | Funcional | [ReportDesigner.razor:984](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L984) | C/T; abrir amostras B | Leitura/escrita real por serializers; round-trip R em três formatos. Persistência externa, permissões e versionamento são do host; UX de salvar arquivo personalizado não repetida em B. |
+| Abas e documento modificado | Parcial | [DesignerState.cs:42](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L42); [DocumentTab.cs:21](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs#L21) | C/R | F09/F22: catálogo/banda ativa e assinatura de dirty atravessam substituição/troca. |
+| Toolbox e drag-and-drop até banda | Funcional | [BandCanvas.razor:51](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L51); [designer.js:509](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L509) | C/T/B | Label criado com evento real; outros tipos possuem dispatch, sem gesto individual para cada tipo. |
+| Seleção, multiseleção, mover/redimensionar | Parcial | [BandCanvas.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L76); [designer.js:11](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L11) | C/T; seleção B | Top-level implementado; filhos de containers são posicionados somente para leitura e selecionáveis. Arraste/resize aninhado ausente. |
+| Régua, zoom, grid, snap e smart guides | Funcional | [designer.js:174](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L174); [ReportDesigner.razor:1593](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1593) | C/T | Eventos/estado/cálculo reais; alinhamento pixel a pixel e todos os limites de zoom não aferidos no navegador. |
+| Property grid / metadados / coleções | Parcial | [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624); [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | C/T; abrir seleção B | Propriedades escrevem view models; histórico não cobre todas as mudanças (F23). Falta corpus UI de todos os tipos/metadados. |
+| Undo/redo, clipboard, alinhamento | Parcial | [Commands.cs:16](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs#L16); [ReportDesigner.razor:1404](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1404) | C/T/B/R | Inserção desfeita/refeita por Ctrl+Z/Y; setas e parte das propriedades bypassam comandos; undo de remoção perde índice (F23). |
+| Paleta, menus, toolbar e atalhos | Parcial | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/CommandPalette.razor#L49); [ReportDesigner.razor:1555](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | C/T; Ctrl+Z/Y B | Dispatch real; report.validate chama preview e help.shortcuts abre a paleta. Não são validadores/ajuda independentes; todos os atalhos não exercitados. |
+| Editor Monaco / autocomplete / aplicar | Parcial | [ExpressionEditorDialog.razor:536](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L536); [MonacoEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L80) | C/T/B | Editor monta, abre/fecha e aplica; erro de worker CDN e async void; 20 ciclos com zero modelos remanescentes. Offline não verificado. |
+| Botão Testar do editor: contexto de dados | Mockado | [ExpressionEditorDialog.razor:527](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L527) | C | A avaliação NCalc é real, mas Number=42m, Money=1234.56m, Date=Now e Bool=true. Não consulta a linha real; o próprio botão informa dados de amostra. |
+| Parâmetros, defaults e prompt | Parcial | [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106); [ReportDesigner.razor:1129](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1129) | C/T/B/R | Prompt e execução reais; F12 altera default monetário localizado. Tipos/culturas e datas precisam de round-trip pelo input HTML. |
+| Parâmetros dependentes / valores de consulta | Funcional | [ParameterPromptDialog.razor:43](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L43) | C/T | Caminho existe; combinação de cinco requests, cancelamento e UI dependente não exercitada nesta auditoria. |
+| Editor de variáveis / execução de Variables | Parcial | [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/VariablesList.razor#L49); [ReportExpressionContext.cs:45](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L45) | C/T/R | Editor/persistência existem; F18: variável declarada não alimenta o contexto de paginação. |
+| Catálogo de dados inicial | Mockado | [DesignerState.cs:27](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L27); [DataSourceCatalog.cs:29](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L29) | C/B | Metadados e exemplos padrão são amostras; não equivalem a uma fonte de produção. Registros para preview dependem da integração do host. |
+| Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
+| Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L13); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
+| Bandas, grupos e propriedades | Parcial | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208); [ReportPaginator.cs:77](../src/Reporting.Layout/ReportPaginator.cs#L77) | C/T/R | F04/F24: totais aninhados, filtros/subdetails e KeepTogether não sustentam todos os contratos persistidos. |
+| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
 | Imagens | Parcial | [BandRenderer.cs:743](../src/Reporting.Layout/Internal/BandRenderer.cs#L743) | C/T; inline R | Inline/arquivo local têm caminho real; propriedade menciona URL, mas LoadFile usa File.Exists/ReadAllBytes. Fetch HTTP desse caminho ausente. |
-| Desenho de gráficos/KPIs/mapa/QR no canvas | Mockado | [DesignViz.cs:17](../src/Reporting.Designer.Blazor/Components/DesignViz.cs#L17) | C/B (superfície) | Séries fixas e pseudo-QR são representação de autoria. Não devem ser usados como resultado/QR de produção; preview aciona renderers reais. |
+| Desenho de gráficos/KPIs/mapa/QR no canvas | Mockado | [DesignViz.cs:17](../src/Blazor/Reporting.Designer.Blazor/Components/DesignViz.cs#L17) | C/B (superfície) | Séries fixas e pseudo-QR são representação de autoria. Não devem ser usados como resultado/QR de produção; preview aciona renderers reais. |
 | Gráficos e KPIs na execução | Funcional | [ChartRenderer.cs:7](../src/Reporting.Layout/Internal/ChartRenderer.cs#L7); [KpiRenderer.cs:7](../src/Reporting.Layout/Internal/KpiRenderer.cs#L7) | C/T | Renderer gera primitivas a partir dos dados; todas as combinações de série/eixo/cultura não reproduzidas em B. Impressão depende de F15. |
 | Tablix / tabela / matriz | Parcial | [TablixRenderer.cs:86](../src/Reporting.Layout/Internal/TablixRenderer.cs#L86) | C/T | Execução e layout reais; grade de autoria é representativa. Corpus visual de matriz grande e semântica RDL completa pendentes. |
 | Mapas | Parcial | [MapRenderer.cs:9](../src/Reporting.Layout/Internal/MapRenderer.cs#L9); [BuiltInShapes.cs](../src/Reporting.Maps/BuiltInShapes.cs) | C | Geometrias/resolvers reais; dataset embutido simplificado e cobertura do assembly Maps 0%. Tiles/rede dependem do host. |
 | Barcode/QR no preview e export | Funcional | [BarcodeRenderer.cs:5](../src/Reporting.Layout/Internal/BarcodeRenderer.cs#L5); [QrEncoder.cs:6](../src/Reporting.Barcode/QrEncoder.cs#L6) | C/T | Codificação real separada do pseudo-QR no canvas; leitura por scanner/impressão física NV. |
 | Subrelatórios | Parcial | [ReportPaginator.Subreport.cs:60](../src/Reporting.Layout/ReportPaginator.Subreport.cs#L60) | C/T/R | Execução real com profundidade máxima e recorte; F08: reconsulta fontes e bloqueia task. Resolução/ciclo semântico completo depende do host/corpus. |
-| Preview | Parcial | [ReportDesigner.razor:1029](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1029); [PreviewMode.razor:92](../src/Reporting.Designer.Blazor/Components/PreviewMode.razor#L92) | C/T/B/R | Vendas produziu página PNG real. Gera todas as páginas em memória/base64; stress de preview de 100 páginas B pendente. |
-| Exportação PDF/XLSX/SVG/HTML e demais formatos registrados | Parcial | [ReportDesigner.razor:1569](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1569); [IExporterRegistry.cs:19](../src/Reporting.Designer.Blazor/Services/IExporterRegistry.cs#L19) | C/T/B/R | Downloads XLSX e PDF reais; BDN PDF/XLSX/PNG e suíte dos formatos. F05/F06 e perdas por formato impedem declarar paridade plena. |
-| Imprimir / PDF em arquivo / adapter nativo | Parcial | [BrowserPrintService.cs:52](../src/Reporting.Designer.Blazor/Services/BrowserPrintService.cs#L52); [PrintDialog.razor:231](../src/Reporting.Designer.Blazor/Components/PrintDialog.razor#L231) | C/T/B/R | PDF baixado no navegador e spooler virtual capturado. F13–F16/F27; impressora física e Android NV. |
-| Blocos C# / Roslyn no preview padrão | Ausente | [ReportDesigner.razor:1131](../src/Reporting.Designer.Blazor/ReportDesigner.razor#L1131); [RoslynCodeEvaluator.cs:24](../src/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L24) | C/R da biblioteca opcional | Resolver nulo por padrão; host pode integrar Roslyn para código confiável. Não inferir backend C# ativo pela presença de editor/string de código; F17 no opt-in. |
+| Preview | Parcial | [ReportDesigner.razor:1029](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1029); [PreviewMode.razor:92](../src/Blazor/Reporting.Designer.Blazor/Components/PreviewMode.razor#L92) | C/T/B/R | Vendas produziu página PNG real. Gera todas as páginas em memória/base64; stress de preview de 100 páginas B pendente. |
+| Exportação PDF/XLSX/SVG/HTML e demais formatos registrados | Parcial | [ReportDesigner.razor:1569](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1569); [IExporterRegistry.cs:19](../src/Blazor/Reporting.Designer.Blazor/Services/IExporterRegistry.cs#L19) | C/T/B/R | Downloads XLSX e PDF reais; BDN PDF/XLSX/PNG e suíte dos formatos. F05/F06 e perdas por formato impedem declarar paridade plena. |
+| Imprimir / PDF em arquivo / adapter nativo | Parcial | [BrowserPrintService.cs:52](../src/Blazor/Reporting.Designer.Blazor/Services/BrowserPrintService.cs#L52); [PrintDialog.razor:231](../src/Blazor/Reporting.Designer.Blazor/Components/PrintDialog.razor#L231) | C/T/B/R | PDF baixado no navegador e spooler virtual capturado. F13–F16/F27; impressora física e Android NV. |
+| Blocos C# / Roslyn no preview padrão | Ausente | [ReportDesigner.razor:1131](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1131); [RoslynCodeEvaluator.cs:24](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs#L24) | C/R da biblioteca opcional | Resolver nulo por padrão; host pode integrar Roslyn para código confiável. Não inferir backend C# ativo pela presença de editor/string de código; F17 no opt-in. |
 
 Vinte ciclos reais foram executados com navegação Home→Designer, inserção de texto, abertura do editor de expressões e cancelamento. Drag-and-drop da toolbox até a **área da banda** criou um Label; soltar na região genérica/strip não era um alvo válido e não foi classificado como falha do produto. Ctrl+Z removeu e Ctrl+Y restaurou o Label. O preview de Vendas gerou uma imagem de página; exportação XLSX e impressão em modo PDF passaram pelos serviços e pelo download real, com captura de MIME/assinatura/tamanho.
 
@@ -1723,7 +1723,7 @@ dotnet --info
 dotnet build OmniReport.slnx -c Release
 dotnet test OmniReport.slnx -c Release --no-build --collect:'XPlat Code Coverage' --results-directory artifacts/auditoria-2026-09-05/TestResults --logger trx
 reportgenerator '-reports:artifacts/auditoria-2026-09-05/TestResults/**/coverage.cobertura.xml' '-targetdir:artifacts/auditoria-2026-09-05/coverage-src' '-reporttypes:JsonSummary;MarkdownSummaryGithub' '-assemblyfilters:+Reporting.*;-Reporting.*Tests;-Reporting.Samples.*' '-filefilters:-*/obj/*;-*\obj\*'
-dotnet build src/Reporting.Printing.Android -c Release -p:OMNIREPORT_BUILD_ANDROID=true
+dotnet build src/Printing/Reporting.Printing.Android -c Release -p:OMNIREPORT_BUILD_ANDROID=true
 dotnet run --project artifacts/auditoria-2026-09-05/Metrics -c Release -- . artifacts/auditoria-2026-09-05
 dotnet run --project artifacts/auditoria-2026-09-05/Harness -c Release -- repros
 dotnet run --project artifacts/auditoria-2026-09-05/Harness -c Release -- extra

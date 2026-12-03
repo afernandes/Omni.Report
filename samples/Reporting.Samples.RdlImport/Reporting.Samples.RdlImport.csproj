@@ -13,13 +13,13 @@
     <!-- RdlImporter -->
     <ProjectReference Include="..\..\src\Reporting.Serialization\Reporting.Serialization.csproj" />
     <!-- data registry + in-memory source to feed the imported report -->
-    <ProjectReference Include="..\..\src\Reporting.DataSources\Reporting.DataSources.csproj" />
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
     <!-- paginate + render + export -->
     <ProjectReference Include="..\..\src\Reporting.Layout\Reporting.Layout.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Output.Html\Reporting.Output.Html.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Output.Image\Reporting.Output.Image.csproj" />
+    <ProjectReference Include="..\..\src\Rendering\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />
+    <ProjectReference Include="..\..\src\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\Output\Reporting.Output.Html\Reporting.Output.Html.csproj" />
+    <ProjectReference Include="..\..\src\Output\Reporting.Output.Image\Reporting.Output.Image.csproj" />
   </ItemGroup>
 
   <ItemGroup>

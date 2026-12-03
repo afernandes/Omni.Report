@@ -17,6 +17,17 @@ dotnet build OmniReport.slnx -c Release      # 0 warnings
 dotnet test  OmniReport.slnx -c Release      # 375+ testes
 ```
 
+## Estrutura do repositório
+
+Os projetos de produção ficam em `src/`. Conectores, exportadores e adaptadores
+ficam nas famílias `DataSources`, `Output`, `Printing`, `Rendering`,
+`Expressions`, `Blazor` e `Hosting`. Cada família contém os diretórios dos
+projetos, como `src/Output/Reporting.Output.Pdf/`.
+
+Os projetos em `tests/` seguem essas mesmas famílias. Testes de regressão
+do relatório completo ficam em `tests/Regression/`. Ao adicionar um projeto,
+adicione-o à pasta correspondente no `OmniReport.slnx`.
+
 ## Branch model
 
 - `main` — sempre verde, sempre publicável.
@@ -70,7 +81,7 @@ instead of Action<ReportExportEventArgs>.
 ## Padrões de código
 
 - C# 13 / .NET 10. `Nullable=enable`, `ImplicitUsings=enable`, `LangVersion=13`.
-- `TreatWarningsAsErrors=true` em projetos de produção (`src/Reporting.*`). Testes
+- `TreatWarningsAsErrors=true` em projetos de produção. Testes
   podem relaxar.
 - File-scoped namespaces, expression-bodied members quando óbvio.
 - Records imutáveis para domínio; classes mutáveis apenas em ViewModels do designer.
@@ -84,7 +95,7 @@ instead of Action<ReportExportEventArgs>.
 - xUnit + FluentAssertions são padrão. bUnit para componentes Razor.
   PdfPig para inspeção de PDF, ClosedXML para readback de XLSX, Verify para snapshots
   (quando vier).
-- Cobertura ≥ 80% em projetos `src/Reporting.*` core (Core, Expressions,
+- Cobertura ≥ 80% em projetos essenciais (Core, Expressions,
   Layout, Rendering, CodeFirst, Serialization, Output.*, Printing.EscPos,
   Rendering.Gdi). Viewer/Designer ≥ 60%.
 - Cada PR adiciona testes para o que muda. Não há "PR só de código".

@@ -16,9 +16,9 @@
   <ItemGroup>
     <ProjectReference Include="..\Reporting.Barcode\Reporting.Barcode.csproj" />
     <ProjectReference Include="..\Reporting.Core\Reporting.Core.csproj" />
-    <ProjectReference Include="..\Reporting.Expressions\Reporting.Expressions.csproj" />
-    <ProjectReference Include="..\Reporting.DataSources\Reporting.DataSources.csproj" />
-    <ProjectReference Include="..\Reporting.Rendering\Reporting.Rendering.csproj" />
+    <ProjectReference Include="..\Expressions\Reporting.Expressions\Reporting.Expressions.csproj" />
+    <ProjectReference Include="..\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
+    <ProjectReference Include="..\Rendering\Reporting.Rendering\Reporting.Rendering.csproj" />
   </ItemGroup>
 
 </Project>

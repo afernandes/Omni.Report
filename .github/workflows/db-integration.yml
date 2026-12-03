@@ -10,11 +10,11 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "src/Reporting.DataSources.SqlServer/**"
-      - "src/Reporting.DataSources.PostgreSql/**"
-      - "src/Reporting.DataSources.MySql/**"
-      - "src/Reporting.DataSources.AdoNet/**"
-      - "tests/Reporting.DataSources.Integration.Tests/**"
+      - "src/DataSources/Reporting.DataSources.SqlServer/**"
+      - "src/DataSources/Reporting.DataSources.PostgreSql/**"
+      - "src/DataSources/Reporting.DataSources.MySql/**"
+      - "src/DataSources/Reporting.DataSources.AdoNet/**"
+      - "tests/DataSources/Reporting.DataSources.Integration.Tests/**"
       - ".github/workflows/db-integration.yml"
       # Mudança de versão de pacote entra aqui de propósito: é exatamente quando um driver ou o próprio
       # Testcontainers pode quebrar contra o banco real, e nenhum outro job exercita esse caminho.
@@ -22,8 +22,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/Reporting.DataSources.**"
-      - "tests/Reporting.DataSources.Integration.Tests/**"
+      - "src/DataSources/**"
+      - "tests/DataSources/Reporting.DataSources.Integration.Tests/**"
   schedule:
     # Segunda 07:30 BRT — pega quebra vinda de atualização de driver (Npgsql/MySqlConnector/SqlClient)
     # que um PR de dependência sozinho não exercitaria.
@@ -62,14 +62,14 @@ jobs:
           test "$os" = "linux"
 
       - name: Restore
-        run: dotnet restore tests/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj
+        run: dotnet restore tests/DataSources/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj
 
       - name: Build
-        run: dotnet build tests/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj -c Release --no-restore
+        run: dotnet build tests/DataSources/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj -c Release --no-restore
 
       - name: Test
         run: |
-          dotnet test tests/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj \
+          dotnet test tests/DataSources/Reporting.DataSources.Integration.Tests/Reporting.DataSources.Integration.Tests.csproj \
             -c Release --no-build --verbosity normal \
             --logger "trx;LogFileName=db-integration.trx" \
             --results-directory ./TestResults

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Reporting.Designer.Blazor</RootNamespace>
+    <AssemblyName>Reporting.Designer.Blazor</AssemblyName>
+    <!-- O PackageId vira AndersonN.Omni.Report.Designer.Blazor. Fixamos o base path dos
+         static web assets para manter _content/Reporting.Designer.Blazor (usado no
+         App.razor/README). Sem isto, o default seria _content/{PackageId}. -->
+    <StaticWebAssetBasePath>_content/Reporting.Designer.Blazor</StaticWebAssetBasePath>
+    <Description>OmniReport — Razor Class Library exposing the visual ReportDesigner (drag-drop canvas, property grid, expression editor) for Blazor Web App + MAUI Blazor Hybrid hosts.</Description>
+    <IsPackable>true</IsPackable>
+    <Nullable>enable</Nullable>
+    <!-- Designer is the largest module; tighten warnings progressively after MVP. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
+    <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />
+    <ProjectReference Include="..\..\Reporting.Serialization\Reporting.Serialization.csproj" />
+    <ProjectReference Include="..\..\Printing\Reporting.Printing\Reporting.Printing.csproj" />
+    <ProjectReference Include="..\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
+    <!-- Only the PDF exporter: printing renders a PDF (browser dialog, "salvar como PDF"). Every other format comes
+         from the host through IReportExporter (Output.All's AddOmniReportExporters(), or the individual Output.*
+         packages), so a Designer with PDF export does not restore ClosedXML or OpenXml (roadmap, item 11). -->
+    <ProjectReference Include="..\..\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
+  </ItemGroup>
+
+</Project>
