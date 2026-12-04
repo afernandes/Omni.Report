@@ -31,6 +31,9 @@ jobs:
       - name: Show SDK info
         run: dotnet --info
 
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-manifest-update
+
       - name: Restore
         run: dotnet restore OmniReport.slnx
 
@@ -132,6 +135,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-manifest-update
+
       - name: Restore
         run: dotnet restore OmniReport.slnx
 
@@ -166,4 +172,4 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
       - name: Compile Android driver (not the portable stub)
-        run: dotnet build src/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true
+        run: dotnet build src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true

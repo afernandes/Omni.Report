@@ -1,0 +1,8 @@
+.row-editor, fieldset, label { display: grid; gap: .35rem; }
+.row-editor { padding: .5rem .65rem; }
+fieldset { min-width: 0; margin: 0; padding: .5rem; border: 1px solid var(--border-soft); border-radius: var(--r-2); }
+label { font-size: .75rem; }
+input, select { width: 100%; min-width: 0; box-sizing: border-box; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+[role="alert"] { color: var(--danger); font-size: .75rem; }

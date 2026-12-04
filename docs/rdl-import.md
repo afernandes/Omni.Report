@@ -59,10 +59,9 @@ var pdf = await new ReportEngine().RenderAsync(def, dataSources);
     O `<PageBreak><BreakLocation>` (Start/End/StartAndEnd; e o legado RDL 2005 `PageBreakAtStart`/`AtEnd`) do
     Tablix vira `DetailBand.PageBreak` (quebra de página antes/depois — ex.: "cada grupo em sua página").
     O `<TablixCell><ColSpan>` (mescla horizontal) é importado: na banda decomposta a célula mesclada vira um
-    elemento mais largo (cobre N colunas); no `TablixElement` (fallback) vira `TablixCell.ColumnSpan`. RowSpan
-    (implícito no RDL) é follow-up.
+    elemento mais largo (cobre N colunas); no `TablixElement` (fallback) vira `TablixCell.ColumnSpan`. Uma tabela com cabeçalho composto ou um grupo de detalhes com várias linhas estáticas permanece como um `TablixElement`. As mesclagens explícitas em `CellContents` conservam sua posição no cabeçalho ou no detalhe.
   - Header vs detalhe classificados pela hierarquia de linha (o membro com `<Group>` é o detalhe). Híbrido
-    tabela+matrix, múltiplas linhas de detalhe, row-group headers/footers e ColSpan são follow-up (com aviso);
+    tabela+matriz e cabeçalhos ou rodapés de grupos dinâmicos exigem tratamento próprio;
     múltiplas DetailBands (várias data regions no Body) também (cai no `TablixElement`).
 - **Tablix matrix/crosstab** (`<Tablix>` com hierarquias dinâmicas de linha **e** coluna) → `TablixElement`:
   `TablixRowHierarchy`/`TablixColumnHierarchy` (membros com `<Group><GroupExpression>`, recursivo p/ níveis

@@ -7,6 +7,13 @@ using BenchmarkDotNet.Running;
 //
 // No filter starts BenchmarkDotNet's interactive picker. Results land in
 // BenchmarkDotNet.Artifacts/results (markdown + CSV), which is git-ignored.
+if (args is ["--prepared-json", var mode, var count] &&
+    mode is "snapshot" or "incremental" && int.TryParse(count, out int pageCount) && pageCount > 0)
+{
+    await Reporting.Benchmarks.PreparedJsonMeasurement.RunAsync(mode, pageCount);
+    return;
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
 
 /// <summary>Marker for <see cref="BenchmarkSwitcher.FromAssembly"/>.</summary>

@@ -18,7 +18,9 @@ internal static partial class TablixRenderer
         private readonly Dictionary<string, GroupNode> _children = new(StringComparer.Ordinal);
         private IReportExpressionContext? _sample; // first row that reached this node (for SortExpression)
 
-        public void Add(IReadOnlyList<string> path, IReportExpressionContext rowCtx)
+        private string[]? _path;
+
+        public string[] Add(string[] path, IReportExpressionContext rowCtx)
         {
             var cur = this;
             foreach (var k in path)
@@ -32,6 +34,7 @@ internal static partial class TablixRenderer
                 }
                 cur = child;
             }
+            return cur._path ??= path;
         }
 
         /// <summary>Orders siblings at each level by that level's group SortExpression, evaluated on a
@@ -67,25 +70,24 @@ internal static partial class TablixRenderer
             }
         }
 
-        public List<string[]> Leaves(int depth)
+        public List<string[]> Leaves()
         {
             var result = new List<string[]>();
-            var path = new string[depth];
-            void Dfs(GroupNode node, int d)
+            Collect(this);
+            return result;
+
+            void Collect(GroupNode node)
             {
-                if (d == depth)
+                if (node._path is { } path)
                 {
-                    result.Add((string[])path.Clone());
+                    result.Add(path);
                     return;
                 }
-                foreach (var k in node._order)
+                foreach (var key in node._order)
                 {
-                    path[d] = k;
-                    Dfs(node._children[k], d + 1);
+                    Collect(node._children[key]);
                 }
             }
-            Dfs(this, 0);
-            return result;
         }
     }
 }

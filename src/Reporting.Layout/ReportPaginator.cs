@@ -8,6 +8,7 @@ using Reporting.Geometry;
 using Reporting.Layout.Internal;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
+using MatrixPlans = System.Collections.Generic.Dictionary<Reporting.Elements.ReportElement, Reporting.Layout.Internal.TablixRenderer.MatrixPlan>;
 
 namespace Reporting.Layout;
 
@@ -83,7 +84,17 @@ public sealed partial class ReportPaginator : IReportPaginator
         _cancellationToken = ct;
         // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
         _evaluator.CodeFunctionResolver = request.CodeFunctionResolver;
-        var measurer = request.Measurer ?? new AverageWidthTextMeasurer();
+        if (TryGetSequentialSource(request) is { } source)
+        {
+            using var layout = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
+            await using var reader = ReadSequentialRows(source, ct).GetAsyncEnumerator(ct);
+            var pages = await ExecutePassAsync(request, [], _preparedSources,
+                request.Measurer ?? new AverageWidthTextMeasurer(), 0, reader).ConfigureAwait(false);
+            var report = new RenderedReport(request.Definition.Name, new(pages)) { Diagnostics = InspectLimitations(request.Definition) };
+            layout.Complete();
+            return report;
+        }
+
         var (iterationRows, allSources) = await MaterializeAsync(request, ct).ConfigureAwait(false);
 
         ct.ThrowIfCancellationRequested();
@@ -393,9 +404,9 @@ public sealed partial class ReportPaginator : IReportPaginator
             // Header (renders once before child rows).
             if (sub.Header is { } header)
             {
-                var hh = bandRenderer.Measure(header, ctx);
+                var hh = bandRenderer.MeasureAndPrepareMatrices(header, ctx, out var matrixPlans);
                 EnsureRoom(page, hh, def, bandRenderer, ctx);
-                var hl = bandRenderer.Render(header, page.Origin, ctx);
+                var hl = bandRenderer.Render(header, page.Origin, ctx, matrixPlans);
                 page.Emit(hl.Primitives, hl.Height);
             }
 
@@ -408,9 +419,9 @@ public sealed partial class ReportPaginator : IReportPaginator
                 ctx.SetCurrentRowNoSnapshot(childRow);
                 ctx.SetSourceCurrentRow(childSourceName, childRow);
                 // Parent stays available via Fields.<Parent>.X (already published).
-                var dh = bandRenderer.Measure(transient, ctx);
+                var dh = bandRenderer.MeasureAndPrepareMatrices(transient, ctx, out var matrixPlans);
                 EnsureRoom(page, dh, def, bandRenderer, ctx);
-                var dl = bandRenderer.Render(transient, page.Origin, ctx);
+                var dl = bandRenderer.Render(transient, page.Origin, ctx, matrixPlans);
                 page.Emit(dl.Primitives, dl.Height);
             }
 
@@ -421,9 +432,9 @@ public sealed partial class ReportPaginator : IReportPaginator
             // Footer (renders once after child rows).
             if (sub.Footer is { } footer)
             {
-                var fh = bandRenderer.Measure(footer, ctx);
+                var fh = bandRenderer.MeasureAndPrepareMatrices(footer, ctx, out var matrixPlans);
                 EnsureRoom(page, fh, def, bandRenderer, ctx);
-                var fl = bandRenderer.Render(footer, page.Origin, ctx);
+                var fl = bandRenderer.Render(footer, page.Origin, ctx, matrixPlans);
                 page.Emit(fl.Primitives, fl.Height);
             }
         }
@@ -556,6 +567,16 @@ public sealed partial class ReportPaginator : IReportPaginator
         IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources,
         ITextMeasurer measurer,
         int totalPagesHint)
+        // A prepared pass uses indexed rows and always completes synchronously, including nested group measurement.
+        => ExecutePassAsync(request, rows, allSources, measurer, totalPagesHint, null).GetAwaiter().GetResult();
+
+    private async ValueTask<List<RenderedPage>> ExecutePassAsync(
+        PaginationRequest request,
+        IReadOnlyList<IterationRow> rows,
+        IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources,
+        ITextMeasurer measurer,
+        int totalPagesHint,
+        IAsyncEnumerator<IterationRow>? reader)
     {
         _cancellationToken.ThrowIfCancellationRequested();
         var def = request.Definition;
@@ -633,24 +654,24 @@ public sealed partial class ReportPaginator : IReportPaginator
         // (which repeats on every subsequent page break too). A Report Header taller than a column — e.g. a
         // large crosstab placed here to render ONCE — is split element-by-element across pages (its matrix
         // paginates by row) instead of overflowing.
-        var splitReportHeader = def.ReportHeader is { } rh
-            && (bandRenderer.Measure(rh, ctx) > page.FullColumnHeight || rh.Elements.Any(IsColumnTilingMatrix));
-        if (splitReportHeader)
+        if (def.ReportHeader is { } reportHeader)
         {
-            // The Report Header will span pages, so the Page Header belongs at the TOP of page 1 (and BreakPage
-            // reprints it on each continuation page). Emit it BEFORE the split — emitting it after, on the last
-            // page, would leave page 1 without one.
-            EmitPageHeader(def, page, bandRenderer, ctx);
-            EmitBandSplit(def.ReportHeader!, page, bandRenderer, ctx, def, bandTarget: bandRenderer.Measure(def.ReportHeader!, ctx));
+            var height = bandRenderer.MeasureAndPrepareMatrices(reportHeader, ctx, out var headerPlans);
+            if (height > page.FullColumnHeight || reportHeader.Elements.Any(IsColumnTilingMatrix))
+            {
+                EmitPageHeader(def, page, bandRenderer, ctx);
+                EmitBandSplit(reportHeader, page, bandRenderer, ctx, def, height, headerPlans);
+            }
+            else
+            {
+                var layout = bandRenderer.Render(reportHeader, page.Origin, ctx, headerPlans);
+                page.Emit(layout.Primitives, layout.Height);
+                EmitPageHeader(def, page, bandRenderer, ctx);
+            }
         }
         else
         {
-            if (def.ReportHeader is { } reportHeader)
-            {
-                var layout = bandRenderer.Render(reportHeader, page.Origin, ctx);
-                page.Emit(layout.Primitives, layout.Height);
-            }
-            EmitPageHeader(def, page, bandRenderer, ctx); // report header (if any) on page 1, then the page header
+            EmitPageHeader(def, page, bandRenderer, ctx);
         }
         page.MarkColumnTop(); // snake columns begin below the report/page header
 
@@ -670,22 +691,10 @@ public sealed partial class ReportPaginator : IReportPaginator
         bool detailBreakStartPending = def.Detail.PageBreak == PageBreak.Start
                                         || def.Detail.PageBreak == PageBreak.StartAndEnd;
 
-        // NoRowsMessage: when the filtered iteration produces zero rows, emit a centered
-        // textbox where the Detail band would have rendered, matching RDL <NoRows>. We do
-        // this BEFORE the report footer so the message is sandwiched between page headers
-        // and the rest of the report — exactly where the data band would have appeared.
-        if (rows.Count == 0 && !string.IsNullOrEmpty(def.Detail.NoRowsMessage))
+        int rowIndex = 0;
+        for (; reader is null ? rowIndex < rows.Count : await reader.MoveNextAsync().ConfigureAwait(false); rowIndex++)
         {
-            var msg = def.Detail.NoRowsMessage!;
-            var msgBand = BuildNoRowsBand(def, msg);
-            EnsureRoom(page, msgBand.Height, def, bandRenderer, ctx);
-            var layout = bandRenderer.Render(msgBand, page.Origin, ctx);
-            page.Emit(layout.Primitives, layout.Height);
-        }
-
-        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
-        {
-            var iteration = rows[rowIndex];
+            var iteration = reader?.Current ?? rows[rowIndex];
             _cancellationToken.ThrowIfCancellationRequested();
             if (detailBreakStartPending)
             {
@@ -765,7 +774,8 @@ public sealed partial class ReportPaginator : IReportPaginator
                 if (!groupOpen[g]) ctx.BeginGroup(def.Groups[g].Name, newKeys[g]);
             }
             // Phase 3: commit the new row to accumulators (group/page/report).
-            ctx.SetCurrentRow(row);
+            // A sequential listing has no history-dependent expressions. Its live fields were set above.
+            if (reader is null) ctx.SetCurrentRow(row);
             // Re-assert source contexts after SetCurrentRow (in case the SetCurrentRow path
             // touched shared lookups). The unqualified {Fields.id} continues to use the
             // active source via the regular Fields path — no breaking change.
@@ -847,15 +857,15 @@ public sealed partial class ReportPaginator : IReportPaginator
             // page, so it is split element-by-element across pages/columns (each element stays whole — text is
             // not cut mid-line in this static engine); otherwise it's placed as one unit on the page it fits.
             var detail = def.Detail;
-            var detailHeight = bandRenderer.Measure(detail, ctx);
+            var detailHeight = bandRenderer.MeasureAndPrepareMatrices(detail, ctx, out var detailPlans);
             if (detailHeight > page.FullColumnHeight || detail.Elements.Any(IsColumnTilingMatrix))
             {
-                EmitBandSplit(detail, page, bandRenderer, ctx, def, bandTarget: detailHeight);
+                EmitBandSplit(detail, page, bandRenderer, ctx, def, detailHeight, detailPlans);
             }
             else
             {
                 EnsureRoom(page, detailHeight, def, bandRenderer, ctx);
-                var detailLayout = bandRenderer.Render(detail, page.Origin, ctx);
+                var detailLayout = bandRenderer.Render(detail, page.Origin, ctx, detailPlans);
                 page.Emit(detailLayout.Primitives, detailLayout.Height);
             }
 
@@ -874,6 +884,14 @@ public sealed partial class ReportPaginator : IReportPaginator
             }
         }
 
+        if (rowIndex == 0 && !string.IsNullOrEmpty(def.Detail.NoRowsMessage))
+        {
+            var msgBand = BuildNoRowsBand(def, def.Detail.NoRowsMessage);
+            EnsureRoom(page, msgBand.Height, def, bandRenderer, ctx);
+            var layout = bandRenderer.Render(msgBand, page.Origin, ctx);
+            page.Emit(layout.Primitives, layout.Height);
+        }
+
         // Close remaining groups (outermost last)
         for (int inner = def.Groups.Count - 1; inner >= 0; inner--)
         {
@@ -888,7 +906,7 @@ public sealed partial class ReportPaginator : IReportPaginator
 
         // RDL Detail.PageBreak.End / StartAndEnd → break AFTER the last detail row.
         if ((def.Detail.PageBreak == PageBreak.End || def.Detail.PageBreak == PageBreak.StartAndEnd)
-            && rows.Count > 0)
+            && rowIndex > 0)
         {
             BreakPage(def, page, bandRenderer, ctx);
         }
@@ -944,8 +962,8 @@ public sealed partial class ReportPaginator : IReportPaginator
             return;
         }
         using var selection = ctx.UseGroup(depth);
-        EnsureRoom(page, renderer.Measure(group.Header, ctx), def, renderer, ctx);
-        var layout = renderer.Render(group.Header, page.Origin, ctx);
+        EnsureRoom(page, renderer.MeasureAndPrepareMatrices(group.Header, ctx, out var matrixPlans), def, renderer, ctx);
+        var layout = renderer.Render(group.Header, page.Origin, ctx, matrixPlans);
         page.Emit(layout.Primitives, layout.Height);
         // Register AFTER the first emission (so the EnsureRoom above can't reprint a not-yet-emitted header).
         if (group.RepeatHeaderOnNewPage)
@@ -962,8 +980,8 @@ public sealed partial class ReportPaginator : IReportPaginator
         if (group.Footer is not null)
         {
             using var selection = ctx.UseGroup(depth);
-            EnsureRoom(page, renderer.Measure(group.Footer, ctx), def, renderer, ctx);
-            var layout = renderer.Render(group.Footer, page.Origin, ctx);
+            EnsureRoom(page, renderer.MeasureAndPrepareMatrices(group.Footer, ctx, out var matrixPlans), def, renderer, ctx);
+            var layout = renderer.Render(group.Footer, page.Origin, ctx, matrixPlans);
             page.Emit(layout.Primitives, layout.Height);
         }
 
@@ -988,7 +1006,7 @@ public sealed partial class ReportPaginator : IReportPaginator
         => el is Elements.TablixElement t && t.MinColumnWidth > Unit.Zero && BandRenderer.CanPaginateTablix(t);
 
     private void EmitBandSplit(IBand band, PageAccumulator page, BandRenderer renderer,
-        ReportExpressionContext ctx, ReportDefinition def, Unit bandTarget)
+        ReportExpressionContext ctx, ReportDefinition def, Unit bandTarget, MatrixPlans? matrixPlans)
     {
         var remaining = band.Elements.OrderBy(e => e.Bounds.Y.Mils).ToList();
         Unit sliceTop = Unit.Zero; // band-space Y where the current slice begins; maps to the page's current Y
@@ -1007,7 +1025,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             foreach (var el in remaining)
             {
                 _cancellationToken.ThrowIfCancellationRequested();
-                var elemBottom = renderer.EffectiveElementBottom(el, ctx);
+                var elemBottom = renderer.EffectiveElementBottom(el, ctx, matrixPlans);
                 // A column-tiling matrix is never placed "whole" — it must go to the lone EmitTablixSliced path so
                 // its columns can tile, even when it fits the page vertically.
                 if (elemBottom - sliceTop <= available && !IsColumnTilingMatrix(el))
@@ -1034,19 +1052,19 @@ public sealed partial class ReportPaginator : IReportPaginator
                 var emitted = false;
                 if (BandRenderer.CanPaginateTablix(lone))
                 {
-                    EmitTablixSliced((Elements.TablixElement)lone, page, renderer, ctx, def);
+                    EmitTablixSliced((Elements.TablixElement)lone, page, renderer, ctx, def, matrixPlans);
                     emitted = true;
                 }
                 else if (page.AtColumnTop)
                 {
                     var loneOrigin = new Point(page.Origin.X, page.CurrentY - sliceTop);
-                    page.Emit(renderer.RenderElements([lone], loneOrigin, ctx), renderer.EffectiveElementBottom(lone, ctx) - sliceTop);
+                    page.Emit(renderer.RenderElements([lone], loneOrigin, ctx, matrixPlans), renderer.EffectiveElementBottom(lone, ctx, matrixPlans) - sliceTop);
                     emitted = true;
                 }
 
                 if (emitted)
                 {
-                    reached = renderer.EffectiveElementBottom(lone, ctx);
+                    reached = renderer.EffectiveElementBottom(lone, ctx, matrixPlans);
                     remaining.RemoveAt(0);
                     if (remaining.Count > 0)
                     {
@@ -1066,7 +1084,7 @@ public sealed partial class ReportPaginator : IReportPaginator
 
             // Render the slice rebased so sliceTop lands at the page's current Y (top of the new page/column).
             var origin = new Point(page.Origin.X, page.CurrentY - sliceTop);
-            page.Emit(renderer.RenderElements(slice, origin, ctx), sliceBottom - sliceTop);
+            page.Emit(renderer.RenderElements(slice, origin, ctx, matrixPlans), sliceBottom - sliceTop);
             reached = sliceBottom;
 
             foreach (var el in slice)
@@ -1117,20 +1135,25 @@ public sealed partial class ReportPaginator : IReportPaginator
     /// (SSRS "Across then Down"), with the headers reprinted on every tile. Always emits ≥1 row (and ≥1 column) per
     /// tile, so it terminates.</summary>
     private void EmitTablixSliced(Elements.TablixElement tablix, PageAccumulator page, BandRenderer renderer,
-        ReportExpressionContext ctx, ReportDefinition def)
+        ReportExpressionContext ctx, ReportDefinition def, MatrixPlans? matrixPlans)
     {
         // Smallest worthwhile slice: the header band + one data row. If less than that is left (and we're not
         // already at the column top, where we must emit anyway to make progress), break to a fresh column first so
         // a slice never overflows by a stray header+row. A matrix's header is its column-group levels; a flat
-        // table's is a single header row (colLevels == 0 → treat as 1).
+        // table declares its header block.
         int colLevels = tablix.ColumnGroups.Count(g => !string.IsNullOrWhiteSpace(g.GroupExpression));
-        int headerRows = colLevels > 0 ? colLevels : 1;
-        var minSlice = Unit.FromMm((headerRows + 1) * Internal.TablixRenderer.RowHeightMm);
+        int headerRows = colLevels > 0 ? colLevels : Math.Max(0, tablix.HeaderRowCount);
+        if (colLevels > 0 && tablix.GetMeasureCells().Count > 1)
+        {
+            headerRows++;
+        }
 
         int startRow = 0;
         while (true) // row-bands (down the rows)
         {
             _cancellationToken.ThrowIfCancellationRequested();
+            int visibleHeaders = startRow == 0 || tablix.RepeatColumnHeaders ? headerRows : 0;
+            var minSlice = Unit.FromMm((visibleHeaders + 1) * Internal.TablixRenderer.RowHeightMm);
             if (page.RemainingInColumn <= Unit.Zero || (!page.AtColumnTop && page.RemainingInColumn < minSlice))
             {
                 BreakOrAdvance(page, def, renderer, ctx);
@@ -1145,7 +1168,7 @@ public sealed partial class ReportPaginator : IReportPaginator
                 _cancellationToken.ThrowIfCancellationRequested();
                 var origin = new Point(page.Origin.X, page.CurrentY - tablix.Bounds.Y);
                 var (prims, height, nextRow, nextCol) =
-                    renderer.RenderTablixTile(tablix, origin, ctx, startRow, startCol, bandHeight, page.ColumnWidth);
+                    renderer.RenderTablixTile(tablix, origin, ctx, startRow, startCol, bandHeight, page.ColumnWidth, matrixPlans);
                 page.Emit(prims, height);
                 nextRowOfBand = nextRow;
                 if (nextCol < 0)

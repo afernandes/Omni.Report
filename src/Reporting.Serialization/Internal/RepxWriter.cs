@@ -743,6 +743,8 @@ internal static class RepxWriter
         if (!t.RepeatColumnHeaders) content.Add(new XElement("RepeatColumnHeaders", "false")); // default true
         if (t.KeepTogether) content.Add(new XElement("KeepTogether", "true")); // default false
         if (t.MinColumnWidth > Unit.Zero) content.Add(new XElement("MinColumnWidth", Formats.FormatUnit(t.MinColumnWidth))); // default 0 (no column tiling)
+        if (t.HeaderRowCount != 1) content.Add(new XElement("HeaderRowCount", t.HeaderRowCount));
+        if (t.DetailRowCount != 1) content.Add(new XElement("DetailRowCount", t.DetailRowCount));
         if (t.ColumnWidths.Count > 0)
         {
             content.Add(new XElement("ColumnWidths",
@@ -763,6 +765,10 @@ internal static class RepxWriter
                 var ce = new XElement("Cell",
                     new XAttribute("RowIndex", c.RowIndex.ToString(Inv)),
                     new XAttribute("ColumnIndex", c.ColumnIndex.ToString(Inv)));
+                if (c.MeasureTitle is not null)
+                {
+                    ce.Add(new XAttribute("MeasureTitle", c.MeasureTitle));
+                }
                 if (c.ColumnSpan != 1)
                 {
                     ce.Add(new XAttribute("ColumnSpan", c.ColumnSpan.ToString(Inv)));

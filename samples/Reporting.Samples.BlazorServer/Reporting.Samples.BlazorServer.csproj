@@ -11,10 +11,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Designer.Blazor\Reporting.Designer.Blazor.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Output.All\Reporting.Output.All.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.Designer.Blazor.DataConnect\Reporting.Designer.Blazor.DataConnect.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Designer.Blazor\Reporting.Designer.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Output\Reporting.Output.All\Reporting.Output.All.csproj" />
+    <ProjectReference Include="..\..\src\Blazor\Reporting.Designer.Blazor.DataConnect\Reporting.Designer.Blazor.DataConnect.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,10 +22,10 @@
     <ProjectReference Include="..\Reporting.Samples.CodeFirst\Reporting.Samples.CodeFirst.csproj" />
     <!-- New My-FyiReporting-style providers — registered via DI in Program.cs so the
          Designer's data source editor can offer them as configurable provider kinds. -->
-    <ProjectReference Include="..\..\src\Reporting.DataSources.Json\Reporting.DataSources.Json.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.DataSources.Xml\Reporting.DataSources.Xml.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.DataSources.WebService\Reporting.DataSources.WebService.csproj" />
-    <ProjectReference Include="..\..\src\Reporting.DataSources.FileSystem\Reporting.DataSources.FileSystem.csproj" />
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Json\Reporting.DataSources.Json.csproj" />
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Xml\Reporting.DataSources.Xml.csproj" />
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.WebService\Reporting.DataSources.WebService.csproj" />
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.FileSystem\Reporting.DataSources.FileSystem.csproj" />
   </ItemGroup>
 
 </Project>

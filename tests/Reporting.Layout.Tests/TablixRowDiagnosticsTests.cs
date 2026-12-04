@@ -51,16 +51,17 @@ public sealed class TablixRowDiagnosticsTests
     }
 
     [Fact]
-    public async Task PaginateAsync_MatrizComSegundaMedida_EmiteDiagnosticoORL025()
+    public async Task PaginateAsync_TwoHorizontalMeasures_RendersBothWithoutDiagnostics()
     {
         var report = await PaginateMatrix(
             new TablixCell(0, 0, new LabelElement { Text = "Cor" }),
             new TablixCell(1, 1, new TextBoxElement { Id = "qtd", Expression = "Sum(Fields.Tamanho)" }),
             new TablixCell(1, 2, new TextBoxElement { Id = "total", Expression = "Count(Fields.Nome)" }));
 
-        var diagnostic = report.Diagnostics.Should()
-            .ContainSingle(d => d.Code == "ORL025" && d.Feature == "Tablix[Vendas].MatrixCells").Subject;
-        diagnostic.Message.Should().Contain("1 célula", "the message says how much is missing");
+        report.Diagnostics.Should().BeEmpty();
+        var values = report.Pages.SelectMany(p => p.Primitives)
+            .OfType<Reporting.Layout.Primitives.DrawTextPrimitive>().Where(p => p.SemanticValue is decimal);
+        values.Select(p => (decimal)p.SemanticValue!).Should().Equal(1m, 1m);
     }
 
     [Fact]

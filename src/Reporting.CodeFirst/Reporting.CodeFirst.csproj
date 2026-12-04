@@ -14,8 +14,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Reporting.Core\Reporting.Core.csproj" />
-    <ProjectReference Include="..\Reporting.Expressions\Reporting.Expressions.csproj" />
-    <ProjectReference Include="..\Reporting.DataSources\Reporting.DataSources.csproj" />
+    <ProjectReference Include="..\Expressions\Reporting.Expressions\Reporting.Expressions.csproj" />
+    <ProjectReference Include="..\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
     <ProjectReference Include="..\Reporting.Layout\Reporting.Layout.csproj" />
   </ItemGroup>
 

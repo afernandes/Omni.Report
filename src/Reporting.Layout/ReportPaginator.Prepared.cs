@@ -3,8 +3,8 @@ namespace Reporting.Layout;
 public sealed partial class ReportPaginator
 {
     /// <summary>Prepares pages directly into bounded temporary storage without retaining a final
-    /// <see cref="RenderedReport"/>. Provider rows are still materialized for sorting, aggregates and
-    /// subreports. Completion means the whole document is ready; this is not a streaming data reader.
+    /// <see cref="RenderedReport"/>. Sequential listings consume provider rows on demand. Sorting, aggregates
+    /// and subreports use a data snapshot. Completion means the whole document is ready.
     /// Layout runs on a worker so an interactive host can process cancellation while it runs.</summary>
     public async Task<PreparedReport> PrepareAsync(PaginationRequest request,
         PreparedReportOptions? options = null, CancellationToken cancellationToken = default)
