@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Svg\Reporting.Output.Svg.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Image\Reporting.Output.Image.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Html\Reporting.Output.Html.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Csv\Reporting.Output.Csv.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Json\Reporting.Output.Json.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Xml\Reporting.Output.Xml.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Markdown\Reporting.Output.Markdown.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.All\Reporting.Output.All.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="coverlet.collector" />
+    <!-- Independent TIFF decoder (GDI+) for the Windows-only round-trip check of the hand-rolled encoder. -->
+    <PackageReference Include="System.Drawing.Common" />
+  </ItemGroup>
+
+</Project>

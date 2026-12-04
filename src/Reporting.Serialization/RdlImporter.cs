@@ -724,6 +724,16 @@ public sealed partial class RdlImporter
                 }
                 return sr;
             case TablixElement tx:
+                if (props.TryGetValue("omni:HeaderRowCount", out var headerRows) &&
+                    int.TryParse(headerRows, NumberStyles.Integer, Inv, out int headers) && headers >= 0)
+                {
+                    tx = tx with { HeaderRowCount = headers };
+                }
+                if (props.TryGetValue("omni:DetailRowCount", out var detailRows) &&
+                    int.TryParse(detailRows, NumberStyles.Integer, Inv, out int details) && details >= 1)
+                {
+                    tx = tx with { DetailRowCount = details };
+                }
                 if (props.TryGetValue("omni:SubtotalLabel", out var sl))
                 {
                     tx = tx with { SubtotalLabel = sl };

@@ -291,11 +291,7 @@ internal static class RepJsonReader
         var visible = (bool?)o["visible"] ?? true;
         var visibleExpression = (string?)o["visibleExpression"];
         var style = ReadStyle(o["style"]?.AsObject());
-        var conditionalFormats = ReadArray(o, "conditionalFormats", n =>
-        {
-            var co = n.AsObject();
-            return new ConditionalFormat((string?)co["condition"] ?? "true", ReadStyle(co["style"]?.AsObject()));
-        });
+        var conditionalFormats = ReadArray(o, "conditionalFormats", ReadConditionalFormat);
         var propertyExpressions = new Dictionary<string, string>();
         if (o["propertyExpressions"] is JsonObject peObj)
         {
@@ -552,7 +548,10 @@ internal static class RepJsonReader
             var co = n.AsObject();
             ReportElement? content = co["content"] is JsonObject ce ? ReadElement(ce) : null;
             return new TablixCell((int?)co["rowIndex"] ?? 0, (int?)co["columnIndex"] ?? 0, content,
-                ColumnSpan: (int?)co["columnSpan"] ?? 1, RowSpan: (int?)co["rowSpan"] ?? 1);
+                ColumnSpan: (int?)co["columnSpan"] ?? 1, RowSpan: (int?)co["rowSpan"] ?? 1)
+            {
+                MeasureTitle = (string?)co["measureTitle"] ?? (string?)co["tituloMedida"],
+            };
         });
         var columnWidths = ReadArray(o, "columnWidths", n => (double?)n ?? 0d);
         return new TablixElement
@@ -562,6 +561,8 @@ internal static class RepJsonReader
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),
+            HeaderRowCount = (int?)o["headerRowCount"] ?? 1,
+            DetailRowCount = (int?)o["detailRowCount"] ?? 1,
             ColumnWidths = new EquatableArray<double>(columnWidths),
             RowSubtotals = (bool?)o["rowSubtotals"] ?? false,
             ColumnSubtotals = (bool?)o["columnSubtotals"] ?? false,
@@ -621,6 +622,12 @@ internal static class RepJsonReader
     }
 
     // ── Styling ─────────────────────────────────────────────────────────────────
+
+    internal static ConditionalFormat ReadConditionalFormat(JsonNode node)
+    {
+        var rule = node.AsObject();
+        return new ConditionalFormat((string?)rule["condition"] ?? "true", ReadStyle(rule["style"]?.AsObject()));
+    }
 
     private static Style ReadStyle(JsonObject? o)
     {

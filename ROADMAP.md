@@ -188,7 +188,7 @@ O tamanho descomprimido é **idêntico byte a byte** ao arquivo da fonte. O nome
 de subset (`AAAAAA+Arial-BoldMT`, `BAAAAA+ArialMT`) — por isso a 2ª revisão concluiu, errado, que havia
 subsetting. O prefixo é só uma etiqueta; o programa embutido é o arquivo inteiro.
 
-`tests/Reporting.Output.Pdf.Tests/FontEmbeddingTests.cs` trava exatamente a garantia errada: confere que existe
+`tests/Output/Reporting.Output.Pdf.Tests/FontEmbeddingTests.cs` trava exatamente a garantia errada: confere que existe
 `/FontFile2`, que o nome casa com `^[A-Z]{6}\+.+` e que o texto é extraível. **Nenhuma asserção mede o tamanho do
 programa embutido.**
 
@@ -305,7 +305,7 @@ positivos falhando antes da correção, e por sabotagem.
 nunca um retângulo com traço. Uma borda em Label, TextBox ou Image **não vira primitiva alguma**. A grade do
 Tablix tem cor fixa (`TablixRenderer.cs:24`, `#CBD5E1`) e ignora o estilo.
 
-Continua fixado como caracterização em `tests/Reporting.Golden.Tests/RenderGapCharacterizationTests.cs` — ou seja,
+Continua fixado como caracterização em `tests/Regression/Reporting.Golden.Tests/RenderGapCharacterizationTests.cs` — ou seja,
 o teste existe **para garantir que o defeito continua lá** até ser corrigido.
 
 **Por que importa.** TextBox com borda é o caso mais banal de relatório estilo SSRS. O Designer deixa configurar
@@ -500,8 +500,8 @@ então não viraram itens. Achado de passagem: o `[Unreleased]` do `CHANGELOG` p
 
 ### 9. A abstração de exportação mora no pacote PDF ✅ — ✔ FEITO
 
-**O problema.** `IReportExporter` está em `src/Reporting.Output.Pdf/IReportExporter.cs`, no namespace
-`Reporting.Output.Pdf`; `ExportWarning` também (`src/Reporting.Output.Pdf/ExportWarning.cs`). Como o pacote PDF
+**O problema.** `IReportExporter` está em `src/Output/Reporting.Output.Pdf/IReportExporter.cs`, no namespace
+`Reporting.Output.Pdf`; `ExportWarning` também (`src/Output/Reporting.Output.Pdf/ExportWarning.cs`). Como o pacote PDF
 depende de `Rendering.Skia`, **todo exporter** herda o SkiaSharp e seus binários nativos:
 
 ```
@@ -545,9 +545,8 @@ Duas lacunas do mesmo contrato:
 
 - **Faixa de páginas** (antigo item 39): exportar "páginas 3–7" exige montar um `RenderedReport` parcial à mão.
   `PrintOptions` tem faixa; os exporters, não.
-- **Documento preparado** (`PreparedReport`, entregue no #270): os exporters recebem `RenderedReport` completo,
-  então o Designer materializa todas as páginas para exportar (`ReportDesigner.razor.cs:1288-1294`,
-  `MaterializePreview`), desfazendo o ganho de memória do preview sob demanda.
+- **Documento preparado** (`PreparedReport`, entregue no #270). Na implementação original, os exportadores
+  recebiam o `RenderedReport` completo e o Designer carregava todas as páginas antes da exportação.
 
 **Ação.** Junto com o item 9: `ExportAsync` nativo em todos os exporters; `PageRange` nas options base; sobrecarga
 que consome páginas sob demanda (`PreparedReport`/`IAsyncEnumerable<RenderedPage>`) para os formatos que
@@ -566,8 +565,10 @@ XML e HTML escrevem em etapas — buffer por etapa, `WriteAsync` no destino e o 
 escrita; Markdown, SVG, DOCX e XLSX montam em memória com cancelamento entre linhas/páginas e copiam de forma
 assíncrona. O destino nunca recebe escrita síncrona (o ASP.NET Core a recusa no corpo da resposta). PDF, PNG e TIFF
 continuam em streaming síncrono com cancelamento por página: bufferizar raster de qualquer tamanho seria pior — o
-contrato documenta. Os dois critérios de pronto estão atendidos. Fica como melhoria, não como pendência do item: um
-contrato de páginas sob demanda para o Designer exportar o documento inteiro sem materializá-lo.
+contrato documenta.
+
+A etapa 4 acrescentou `IPageReportExporter`. O Designer e o Viewer consultam essa capacidade ao exportar um
+documento preparado. O JSON lê uma página da seleção por vez. [Resultados da etapa 4](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#4--exportação-por-página-e-leitura-incremental-das-fontes)
 
 ---
 
@@ -621,7 +622,7 @@ diagnósticos (`RenderedReport.Diagnostics`, `ExportWarning`) e telemetria, que 
 
 ### 13. Monaco carregado do CDN em runtime ✅ — ✔ FEITO
 
-**O problema.** `src/Reporting.Designer.Blazor/wwwroot/js/monaco-host.js:14` carrega o editor de
+**O problema.** `src/Blazor/Reporting.Designer.Blazor/wwwroot/js/monaco-host.js:14` carrega o editor de
 `https://cdn.jsdelivr.net/npm/monaco-editor@…`. Consequências: o editor de expressões não funciona offline nem em
 rede corporativa sem acesso ao CDN; um host com Content-Security-Policy restritiva precisa liberar um domínio de
 terceiro; e o código executado no navegador do usuário vem de fora do pacote publicado. A auditoria já registrou
@@ -647,7 +648,7 @@ inacessível, o fallback aparece e a edição é aplicada — e por `MonacoEdito
 
 O pacote `Expressions.Roslyn` executa C# arbitrário do relatório. O F17 resolveu a retenção de memória
 (`AssemblyLoadContext` coletável), mas **não** há restrição do que o código pode fazer: não há allowlist de
-namespaces nem timeout (zero ocorrências em `src/Reporting.Expressions.Roslyn`). O pacote é opt-in e o README
+namespaces nem timeout (zero ocorrências em `src/Expressions/Reporting.Expressions.Roslyn`). O pacote é opt-in e o README
 avisa "use apenas com fontes confiáveis".
 
 **Decisão pendente:** (a) manter "só fontes confiáveis" — barato e honesto — registrando a decisão em ADR e com
@@ -699,7 +700,7 @@ Ctrl+K, o texto digitado **não vai para a busca**.
 - **Relatório › Validar expressões** e o botão "Validar relatório" só abrem o preview
   (`ReportDesigner.razor.cs:1620`: `case "report.validate": await OnPreview();`).
 - **Ajuda › Atalhos de teclado** abre a paleta de comandos (linha 1633) — embora exista
-  `src/Reporting.Designer.Blazor/Docs/KEYBOARD-SHORTCUTS.md`.
+  `src/Blazor/Reporting.Designer.Blazor/Docs/KEYBOARD-SHORTCUTS.md`.
 - Não há menu **Formatar/Organizar**: alinhamento e camadas só existem na toolbar.
 - Há dois `case` duplicados para inserir o mesmo tipo (`insert.textbox`/`insert.text`, `insert.rectangle`/
   `insert.rect`, `insert.image`/`insert.img`).
@@ -891,7 +892,7 @@ Os testes espelham as mesmas pastas. Opcionalmente, refletir a mesma divisão no
 
 - `out-novos/`: **135 arquivos** de saída (PNG, PDF, XLSX, CSV…) versionados desde o commit inicial, sem nenhuma
   referência em código, docs ou scripts.
-- `src/Reporting.Designer.Blazor/Docs/index-reference.html`: protótipo HTML que carrega Bootstrap do jsDelivr e
+- `src/Blazor/Reporting.Designer.Blazor/Docs/index-reference.html`: protótipo HTML que carrega Bootstrap do jsDelivr e
   `lucide@latest` do unpkg — versão não fixada, dentro da pasta de um projeto empacotável.
 
 **Ação.** Remover `out-novos/` e adicioná-lo ao `.gitignore`; mover o protótipo para `docs/` (ou removê-lo) e
@@ -958,7 +959,7 @@ e 15).
 ### 37. PDF: senha/criptografia e PDF/A ✅
 
 `PdfExportOptions` só expõe metadados — zero ocorrências de senha, criptografia ou PDF/A em
-`src/Reporting.Output.Pdf`. O produto se posiciona em documentos fiscais brasileiros (NFC-e, DANFE): arquivamento
+`src/Output/Reporting.Output.Pdf`. O produto se posiciona em documentos fiscais brasileiros (NFC-e, DANFE): arquivamento
 pede PDF/A, e distribuição de holerite/fatura pede senha. Paridade: Crystal, SSRS, Jasper, XtraReports e
 Stimulsoft têm senha; Jasper, XtraReports e FastReport têm PDF/A. **Depende do item 1**: PDF/A com fonte inteira
 embutida é válido, mas inviável em volume. Priorizar senha (menor esforço), depois PDF/A-3b com validador externo
@@ -968,10 +969,9 @@ embutida é válido, mas inviável em volume. Priorizar senha (menor esforço), 
 
 ### 38. Streaming real das fontes e exportação progressiva ✅
 
-O #270 entregou documento preparado em disco e emissão progressiva de páginas, mas **as fontes de dados continuam
-materializadas** (ordenação, agregados e relações exigem buffer) e os exporters recebem o documento inteiro (item
-10). **Ação:** especificar quais relatórios dispensam o buffer (sem ordenação global, sem `Page.Total`, sem
-agregado de relatório) e paginar em streaming nesses casos; exporters progressivos via item 10.
+A etapa 4 acrescentou leitura incremental para listagens de fonte única com expressões locais. O paginador
+conserva a leitura completa para ordenação, grupos, agregados, relações e relatórios de duas passagens.
+O JSON aceita exportação progressiva a partir de páginas preparadas. [Medições e limites](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#4--exportação-por-página-e-leitura-incremental-das-fontes)
 
 ---
 
@@ -1002,7 +1002,7 @@ usuário (fonte → campos → agrupamento → layout → estilo). Reaproveitar 
 
 ### 42. Oracle sem pacote de 1ª classe ✅
 
-`docs/user-guide.md` e `docs/presentation.html` citam Oracle como suportado; `src/Reporting.DataSources.Oracle/`
+`docs/user-guide.md` e `docs/presentation.html` citam Oracle como suportado; `src/DataSources/Reporting.DataSources.Oracle/`
 não existe. Os quatro conectores SQL são o template (35–58 linhas cada), e o contrato de integração do #237 se
 aplica sem alteração. Ou criar o pacote, ou corrigir a documentação.
 
@@ -1010,7 +1010,7 @@ aplica sem alteração. Ou criar o pacote, ou corrigir a documentação.
 
 ### 43. `WebServiceDataSource` sem REST paginado ✅
 
-Uma única requisição; zero ocorrências de paginação em `src/Reporting.DataSources.WebService`. Estratégias
+Uma única requisição; zero ocorrências de paginação em `src/DataSources/Reporting.DataSources.WebService`. Estratégias
 configuráveis: cursor via campo do payload, offset/limit, header `Link`. Integrar ao limite de linhas
 (`PaginationLimits.MaxSourceRows`) para não drenar APIs sem fim.
 
@@ -1027,7 +1027,7 @@ para produção nunca é exercitado. **Ação:** sample mínimo de API (endpoint
 ### 45. Excel: autofilter e uma aba por grupo ✅
 
 Freeze de cabeçalho e linhas zebradas já existem; autofilter e "uma aba por grupo" não (zero ocorrências em
-`src/Reporting.Output.Excel`). Paridade: SSRS, Crystal e Jasper fazem autofilter; SSRS e Jasper quebram aba por
+`src/Output/Reporting.Output.Excel`). Paridade: SSRS, Crystal e Jasper fazem autofilter; SSRS e Jasper quebram aba por
 grupo.
 
 ---
@@ -1054,7 +1054,7 @@ Query Designer (SSRS) e do Crystal.
 
 Último gap estrutural conhecido do Tablix (`docs/rdl-compatibility-gaps.md`). O caso comum (coluna fixa "Total")
 já é coberto por `ColumnSubtotals`. Definir a semântica antes de implementar. É também o que dá ao `RowSpan`
-onde atuar: hoje ele gera o diagnóstico `ORL025` (item 2), que deve sair quando as linhas estáticas existirem.
+onde atuar nas matrizes dinâmicas. Na tabela plana, a etapa 2 já permite mesclar linhas no cabeçalho ou no detalhe por registro. O diagnóstico `ORL025` permanece para disposições incompatíveis.
 
 ### 50. Site de documentação + troubleshooting ✅
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Atualiza a cópia do Monaco empacotada no Designer (src/Reporting.Designer.Blazor/wwwroot/lib/monaco).
+    Atualiza a cópia do Monaco empacotada no Designer (src/Blazor/Reporting.Designer.Blazor/wwwroot/lib/monaco).
 
 .DESCRIPTION
     O Designer carrega o Monaco do próprio pacote, para o editor de expressões funcionar offline e sem liberar CDN
@@ -39,7 +39,7 @@ $files = @(
 )
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$target = Join-Path $repoRoot 'src/Reporting.Designer.Blazor/wwwroot/lib/monaco'
+$target = Join-Path $repoRoot 'src/Blazor/Reporting.Designer.Blazor/wwwroot/lib/monaco'
 $work = Join-Path ([System.IO.Path]::GetTempPath()) "omnireport-monaco-$Version-$([guid]::NewGuid().ToString('n'))"
 New-Item -ItemType Directory -Path $work | Out-Null
 

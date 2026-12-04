@@ -20,11 +20,14 @@ internal sealed partial class RowScopedContext : IReportExpressionContext
 {
     private readonly IReportExpressionContext _inner;
     private readonly RowLookup _fields;
+    private readonly string? _sourceName;
 
-    public RowScopedContext(IReportExpressionContext inner, IReadOnlyList<KeyValuePair<string, object?>> row)
+    public RowScopedContext(IReportExpressionContext inner, IReadOnlyList<KeyValuePair<string, object?>> row,
+        string? sourceName = null)
     {
         _inner = inner;
         _fields = new RowLookup(row);
+        _sourceName = sourceName;
     }
 
     public IValueLookup Fields => _fields;
@@ -49,7 +52,8 @@ internal sealed partial class RowScopedContext : IReportExpressionContext
     public object? EvaluatePositional(string function, string expression, AggregateScope scope)
         => _inner.EvaluatePositional(function, expression, scope);
 
-    public IValueLookup? GetSource(string sourceName) => _inner.GetSource(sourceName);
+    public IValueLookup? GetSource(string sourceName) =>
+        string.Equals(sourceName, _sourceName, StringComparison.OrdinalIgnoreCase) ? _fields : _inner.GetSource(sourceName);
 
     public bool TryResolveUnqualifiedField(string fieldName, out object? value)
     {

@@ -6,11 +6,7 @@ namespace Reporting.Layout;
 
 public sealed partial class ReportPaginator
 {
-    // Code for Tablix content that the model accepts and persists but the renderer cannot draw. The flat Tablix has
-    // exactly two template rows (0 = header, 1 = repeated detail) and the matrix reads only the corner and the first
-    // body cell, so multi-row static headers — the only place a RowSpan means anything — do not exist yet, nor do
-    // several measures per matrix intersection. Until they land, the loss is reported instead of silently producing a
-    // grid that differs from the definition.
+    // Shapes outside the supported flat-table and horizontal matrix layouts remain explicit.
     internal const string UnsupportedTablixRowsCode = "ORL025";
 
     /// <summary>Walks the definition and every subreport already resolved for this run, reporting content that
@@ -24,53 +20,47 @@ public sealed partial class ReportPaginator
         {
             _cancellationToken.ThrowIfCancellationRequested();
             string name = string.IsNullOrWhiteSpace(tablix.Name) ? tablix.Id : tablix.Name;
+            bool isMatrix = tablix.RowGroups.Count >= 1 && tablix.ColumnGroups.Count >= 1;
+            if (!isMatrix)
+            {
+                var template = new FlatTablixTemplate(tablix);
+                if (template.HasInvalidRows)
+                {
+                    diagnostics.Add(new(UnsupportedTablixRowsCode, $"Tablix[{name}].TemplateRows",
+                        $"Check the declared header and detail row counts of '{name}'. Cells outside the template are skipped."));
+                }
+                if (template.HasInvalidSpans)
+                {
+                    diagnostics.Add(new(UnsupportedTablixRowsCode, $"Tablix[{name}].RowSpan",
+                        $"Cells in '{name}' must have positive spans and fit inside one template block without overlapping."));
+                }
+                continue;
+            }
             if (tablix.Cells.Any(cell => cell.RowSpan > 1))
             {
                 diagnostics.Add(new(UnsupportedTablixRowsCode, $"Tablix[{name}].RowSpan",
-                    $"O Tablix '{name}' declara RowSpan maior que 1, que o renderizador ainda não mescla: cada " +
-                    "linha-modelo é desenhada separadamente. Use ColumnSpan ou remova o RowSpan."));
+                    $"Matrix '{name}' does not support vertical cell merges."));
             }
-
-            bool isMatrix = tablix.RowGroups.Count >= 1 && tablix.ColumnGroups.Count >= 1;
-            if (!isMatrix && tablix.Cells.Any(cell => cell.RowIndex >= 2))
+            var measures = tablix.GetMeasureCells();
+            foreach (var measure in measures)
             {
-                diagnostics.Add(new(UnsupportedTablixRowsCode, $"Tablix[{name}].TemplateRows",
-                    $"O Tablix '{name}' tem células além da linha 1. A tabela usa só a linha 0 (cabeçalho) e a " +
-                    "linha 1 (detalhe repetido); as demais não são desenhadas."));
+                if (measure.Content is TextBoxElement textBox && !_evaluator.ParseMeasureExpression(textBox.Expression).IsSupported)
+                {
+                    diagnostics.Add(new("ORL026", $"Tablix[{name}].Measures[{measure.ColumnIndex}]",
+                        $"The expression '{textBox.Expression}' uses syntax or an aggregate outside the supported " +
+                        "matrix operations (sum and count per intersection). Check the result of legacy evaluation."));
+                }
             }
-
-            int ignored = isMatrix ? CountMatrixCellsNotDrawn(tablix) : 0;
+            var corner = tablix.Cells.LastOrDefault(c => c.RowIndex == 0 && c.ColumnIndex == 0);
+            int ignored = tablix.Cells.Count(c => c.Content is not null) - measures.Count
+                - (corner?.Content is LabelElement ? 1 : 0);
             if (ignored > 0)
             {
                 diagnostics.Add(new(UnsupportedTablixRowsCode, $"Tablix[{name}].MatrixCells",
-                    $"A matriz '{name}' tem {ignored} {(ignored == 1 ? "célula" : "células")} que não " +
-                    $"{(ignored == 1 ? "é desenhada" : "são desenhadas")}: ela usa só o canto (linha 0, coluna 0) e " +
-                    "a primeira caixa de texto do corpo — os cabeçalhos vêm dos valores dos grupos, e uma segunda " +
-                    "medida não é suportada."));
+                    $"Matrix '{name}' skips {ignored} {(ignored == 1 ? "cell" : "cells")}. Horizontal measures " +
+                    "occupy consecutive columns in the first body row. Irregular layouts retain the first body text box."));
             }
         }
         return new(diagnostics);
-    }
-
-    // Mirrors TablixRenderer.RenderMatrixCore: it draws the corner (0, 0) only as a LabelElement's text, and the FIRST
-    // TextBoxElement whose row and column are both >= 1; every other cell with content is dropped.
-    private static int CountMatrixCellsNotDrawn(TablixElement tablix)
-    {
-        bool bodyTaken = false;
-        int ignored = 0;
-        foreach (var cell in tablix.Cells)
-        {
-            if (cell.Content is null || (cell.RowIndex == 0 && cell.ColumnIndex == 0 && cell.Content is LabelElement))
-            {
-                continue;
-            }
-            if (!bodyTaken && cell.RowIndex >= 1 && cell.ColumnIndex >= 1 && cell.Content is TextBoxElement)
-            {
-                bodyTaken = true;
-                continue;
-            }
-            ignored++;
-        }
-        return ignored;
     }
 }

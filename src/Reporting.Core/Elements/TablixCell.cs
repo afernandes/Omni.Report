@@ -8,4 +8,8 @@ namespace Reporting.Elements;
 /// cell across adjacent columns/rows (RDL ColSpan/RowSpan); 1 = a normal 1×1 cell. A merged cell occupies the
 /// covered columns/rows, which the renderer then skips.</summary>
 public sealed record TablixCell(int RowIndex, int ColumnIndex, ReportElement? Content,
-    int ColumnSpan = 1, int RowSpan = 1);
+    int ColumnSpan = 1, int RowSpan = 1)
+{
+    /// <summary>The title displayed above this measure in a horizontal matrix.</summary>
+    public string? MeasureTitle { get; init; }
+}

@@ -1,0 +1,39 @@
+@inherits DesignerEditComponent
+
+<section class="row-editor" aria-label="Table rows">
+    <div class="actions">
+        <button type="button" @onclick="() => AppendRow(true)">Add header row</button>
+        <button type="button" @onclick="() => AppendRow(false)">Add detail row</button>
+    </div>
+    @if (Element.FlatRowTemplate is { } table)
+    {
+        <fieldset>
+            <legend>Template cell</legend>
+            <div class="pair">
+                <label>@RowName(table, _row)
+                    <input type="number" aria-label="Template row" min="1" max="@(table.HeaderRowCount + table.DetailRowCount)"
+                           value="@(_row + 1)" @onchange="SelectRow" />
+                </label>
+                <label>Column
+                    <input type="number" min="1" max="@(ColumnCount(table) + 1)" value="@(_column + 1)"
+                           @onchange="SelectColumn" />
+                </label>
+            </div>
+            <label>@CellLabel
+                <input value="@_text" @onchange="e => _text = e.Value?.ToString() ?? string.Empty" />
+            </label>
+            <div class="pair">
+                <label>Row span<input type="number" min="1" @bind="_rowSpan" /></label>
+                <label>Column span<input type="number" min="1" @bind="_columnSpan" /></label>
+            </div>
+            <div class="actions">
+                <button type="button" @onclick="Apply">Apply cell</button>
+                <button type="button" disabled="@(_anchor is null)" @onclick="Remove">Remove cell</button>
+            </div>
+        </fieldset>
+    }
+    @if (_error is not null)
+    {
+        <span role="alert">@_error</span>
+    }
+</section>

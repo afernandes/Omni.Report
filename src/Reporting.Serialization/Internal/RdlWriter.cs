@@ -919,6 +919,12 @@ internal static partial class RdlWriter
                 }
                 break;
             case TablixElement tx:
+                // Dynamic hierarchies have no structural slot for the alternate flat layout.
+                if (tx.HasCustomFlatRows && (tx.RowGroups.Count > 0 || tx.ColumnGroups.Count > 0))
+                {
+                    props.Add(("omni:HeaderRowCount", tx.HeaderRowCount.ToString(CultureInfo.InvariantCulture)));
+                    props.Add(("omni:DetailRowCount", tx.DetailRowCount.ToString(CultureInfo.InvariantCulture)));
+                }
                 if (tx.SubtotalLabel is not null)
                 {
                     props.Add(("omni:SubtotalLabel", tx.SubtotalLabel));
