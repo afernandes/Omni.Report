@@ -1,0 +1,15 @@
+@page "/report/dispatch-register"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Dispatch register · OmniReport</PageTitle>
+<h1>Dispatch register</h1>
+@if (_document is null)
+{
+    <p role="status">Preparing dispatches…</p>
+}
+else
+{
+    <div class="viewer-host">
+        <ReportViewer PreparedReport="_document" />
+    </div>
+}

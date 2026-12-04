@@ -14,6 +14,30 @@ public sealed class TablixBuilder
 {
     private readonly List<(string Header, string Expression, double Width)> _columns = [];
     private string? _dataSet;
+    private TablixElement? _flatTemplate;
+
+    /// <summary>Defines the static header and repeating detail rows. Cell coordinates are zero-based
+    /// across both blocks. Each span must fit entirely inside one block.</summary>
+    public TablixBuilder TemplateRows(int headerRows, int detailRows, params TablixCell[] cells)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(headerRows);
+        ArgumentOutOfRangeException.ThrowIfLessThan(detailRows, 1);
+        ArgumentNullException.ThrowIfNull(cells);
+        var table = new TablixElement
+        {
+            Bounds = Rectangle.Empty,
+            HeaderRowCount = headerRows,
+            DetailRowCount = detailRows,
+            Cells = new EquatableArray<TablixCell>(cells.ToArray()),
+        };
+        var template = new FlatTablixTemplate(table);
+        if (template.HasInvalidRows || template.HasInvalidSpans)
+        {
+            throw new ArgumentException("Cells must occupy non-overlapping rectangles within their template block.", nameof(cells));
+        }
+        _flatTemplate = table;
+        return this;
+    }
 
     /// <summary>Binds the table to a named data source. Defaults to the report's primary source.</summary>
     public TablixBuilder DataSet(string name)
@@ -39,6 +63,7 @@ public sealed class TablixBuilder
     private string? _cellExpression;
     private Func<Style, Style>? _cellStyle;
     private readonly List<ConditionalFormat> _cellConditionalFormats = [];
+    private readonly List<TablixCell> _measures = [];
     private bool _rowSubtotals;
     private bool _columnSubtotals;
     private string? _subtotalLabel;
@@ -70,13 +95,36 @@ public sealed class TablixBuilder
     /// <summary>Top-left corner label of a matrix (optional).</summary>
     public TablixBuilder Corner(string label) { _corner = label; return this; }
 
-    /// <summary>The matrix body value expression — SUMmed over each (row × column) intersection.</summary>
     /// <summary>The matrix body cell's value expression, optionally styled (ForeColor/Font/alignment honoured by the
     /// matrix renderer; e.g. <c>.Cell("Fields.Total", s =&gt; s with { HorizontalAlignment = HorizontalAlignment.Right })</c>).</summary>
     public TablixBuilder Cell(string valueExpression, Func<Style, Style>? style = null)
     {
         _cellExpression = valueExpression;
         _cellStyle = style;
+        return this;
+    }
+
+    /// <summary>Appends a measure to the matrix and evaluates its expression for each record.
+    /// A value declared with <see cref="Cell"/> occupies the first measure column.</summary>
+    public TablixBuilder Measure(string title, string expression, TablixAggregation aggregation = TablixAggregation.Sum,
+        Func<Style, Style>? style = null, IEnumerable<ConditionalFormat>? conditionalFormats = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expression);
+        string functionName = aggregation switch
+        {
+            TablixAggregation.Sum => "Sum",
+            TablixAggregation.Count => "Count",
+            _ => throw new ArgumentOutOfRangeException(nameof(aggregation)),
+        };
+        var content = new TextBoxElement
+        {
+            Expression = $"{functionName}({expression})",
+            Bounds = Rectangle.Empty,
+            Style = style?.Invoke(Style.Default) ?? Style.Default,
+            ConditionalFormats = conditionalFormats is null ? EquatableArray<ConditionalFormat>.Empty : new(conditionalFormats),
+        };
+        _measures.Add(new TablixCell(1, _measures.Count + 1, content) { MeasureTitle = title });
         return this;
     }
 
@@ -138,9 +186,23 @@ public sealed class TablixBuilder
 
     internal TablixElement Build()
     {
+        if (_flatTemplate is not null)
+        {
+            if (_columns.Count != 0 || _rowGroups.Count != 0 || _columnGroups.Count != 0 || _measures.Count != 0 ||
+                _cellExpression is not null)
+            {
+                throw new InvalidOperationException("TemplateRows defines a flat table and cannot be combined with columns or matrix cells.");
+            }
+            return _flatTemplate with
+            {
+                DataSetName = _dataSet,
+                NoRowsMessage = _noRowsMessage,
+                RepeatColumnHeaders = _repeatColumnHeaders,
+                KeepTogether = _keepTogether,
+            };
+        }
         // Matrix mode: one or more row groups + column groups (nested outer→inner) + a body value
-        // form a crosstab. The renderer reads every RowGroups/ColumnGroups level and the (1,1) body
-        // cell template.
+        // form a crosstab. Horizontal body cells share the same row and column group axes.
         if (_rowGroups.Count > 0 && _columnGroups.Count > 0)
         {
             return new TablixElement
@@ -159,14 +221,14 @@ public sealed class TablixBuilder
                 RepeatColumnHeaders = _repeatColumnHeaders,
                 KeepTogether = _keepTogether,
                 MinColumnWidth = _minColumnWidth,
-                Cells = new EquatableArray<TablixCell>(
-                [
-                    new TablixCell(0, 0, new LabelElement { Text = _corner ?? string.Empty, Bounds = Rectangle.Empty }),
-                    new TablixCell(1, 1, new TextBoxElement { Expression = _cellExpression ?? "0", Bounds = Rectangle.Empty, Style = _cellStyle?.Invoke(Style.Default) ?? Style.Default, ConditionalFormats = new EquatableArray<ConditionalFormat>(_cellConditionalFormats) }),
-                ]),
+                Cells = new EquatableArray<TablixCell>(BuildMatrixCells()),
             };
         }
 
+        if (_measures.Count > 0)
+        {
+            throw new InvalidOperationException("A matrix measure requires both a row group and a column group.");
+        }
         var cells = new List<TablixCell>(_columns.Count * 2);
         for (int c = 0; c < _columns.Count; c++)
         {
@@ -197,5 +259,25 @@ public sealed class TablixBuilder
             KeepTogether = _keepTogether,
             MinColumnWidth = _minColumnWidth,
         };
+    }
+
+    private IEnumerable<TablixCell> BuildMatrixCells()
+    {
+        yield return new TablixCell(0, 0, new LabelElement { Text = _corner ?? string.Empty, Bounds = Rectangle.Empty });
+        bool hasValueCell = _cellExpression is not null || _measures.Count == 0;
+        if (hasValueCell)
+        {
+            yield return new TablixCell(1, 1, new TextBoxElement
+            {
+                Expression = _cellExpression ?? "0",
+                Bounds = Rectangle.Empty,
+                Style = _cellStyle?.Invoke(Style.Default) ?? Style.Default,
+                ConditionalFormats = new EquatableArray<ConditionalFormat>(_cellConditionalFormats),
+            });
+        }
+        foreach (var measure in _measures)
+        {
+            yield return hasValueCell ? measure with { ColumnIndex = measure.ColumnIndex + 1 } : measure;
+        }
     }
 }

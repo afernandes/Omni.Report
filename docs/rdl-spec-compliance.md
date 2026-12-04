@@ -42,7 +42,7 @@ exóticos (TablixHeader/Body nativos, RowSpan, repeat headers de matrix). O roun
 | Indicador | Antes (#88) | Agora (#157) | Comentário |
 |---|:--:|:--:|---|
 | **Round-trip interno (`.repx`/`.repjson`)** | ~98% | **~98%** | Praticamente lossless; auto-wiring por convenção |
-| **Render** | ~90% | **~96%** | BackColor, BackgroundGradient, TextDecoration, Image Sizing, multi-coluna snake, ColSpan, Rectangle-container + clip; paginação completa (PrintOnLastPage, CanShrink encolhe banda, split de banda por elemento, **paginação row-level do Tablix/matrix + header repetido**); faltam ticks de gauge, RowSpan explícito |
+| **Render** | ~90% | **~96%** | BackColor, BackgroundGradient, TextDecoration, Image Sizing, multi-coluna snake, ColSpan, Rectangle-container + clip; paginação completa (PrintOnLastPage, CanShrink encolhe banda, split de banda por elemento, **paginação row-level do Tablix/matrix + header repetido**); faltam marcas de escala do medidor e RowSpan explícito na matriz dinâmica |
 | **Code-first** | ~88% | **~91%** | API cobre quase tudo; faltam spans no Tablix builder fluente, edição aninhada |
 | **Designer** | ~82% | **~85%** | Toolbox completo + edição aninhada de Rectangle; faltam editores ricos (TextRuns, Tablix inline, spans) e canvas WYSIWYG real |
 | **Model** | ~80% | **~85%** | Hidden/Nullable/AllowBlank, DataSetName, ColSpan/RowSpan, Sizing, IsVisual; faltam TablixHeader/Body nativos, N-DetailBands, ReportSections |
@@ -77,7 +77,7 @@ honestamente em vez de entregues pela metade:
 | **ReportSections** (RDL 2016) | XL | Multi-seção com `PageSetup` por seção; baixa demanda real, alto custo (modelo+serial+import+paginator+designer). |
 | **`.rds` / shared datasource/dataset** | XL | Depende de infra de resolução no host; parar no round-trip lossless da referência seria o 1º corte. |
 | **Canvas WYSIWYG real no Designer** | XL (DX) | Render real de Chart/Gauge/Tablix no canvas (hoje placeholder); puro DX, perf-sensível. Não fecha compat RDL. |
-| **RowSpan render (vertical)** | Awkward | O renderer flat tem só 2 templates (header+detail-repeat) — não há grid multi-linha; exigiria reescrevê-lo. ColSpan já funciona. |
+| **RowSpan render (vertical)** | Awkward | Na tabela plana, uma célula pode ocupar várias linhas do cabeçalho ou de um mesmo detalhe. O paginador recorta a mesclagem na quebra de página. |
 | **Map import** | Awkward | Impedância espacial (RDL usa shapefiles/geometria vs nosso lat/long+GeoJSON); importaria mapas vazios. Aviso explícito mantido. |
 | **`Rectangle.CornerRadius` import** | Baixo valor | RDL padrão não tem elemento de canto arredondado; suportável só no code-first/Designer (já existe). |
 | **TextRuns: estilo/ação por-run no render, HTML real** | M/G | Mixed-font path no render dos 5 backends; runs já fazem round-trip e o texto concatena. |
@@ -226,7 +226,7 @@ Legenda: ✅ pleno · 🟡 parcial · 🔴 ausente/crítico. (% e dimensões atu
 | Tablix.Filters | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | 🔴 | Filtro pré-grupo ausente | M | 2 |
 | Tablix.Style/OmitBorderOnPageBreak | 🟡 | ✅ | ✅ | ✅ | 🟡 | 🔴 | 🔴 | Bordas via grid hardcoded; sem OmitBorderOnPageBreak | S | 2 |
 | PageBreak/PageName/NoRowsMessage | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | NoRowsMessage (#110) e PageBreak/BreakLocation import→DetailBand (#117) ✅; PageName não gera bookmark ainda | S | 2 |
-| ColSpan/RowSpan | 🟡 | 🟡 | 🟡 | 🟡 | ✅ | ✅ | 🟡 | TablixCell.ColumnSpan/RowSpan no model + 4-serial; render flat-table honra ColSpan (#121); import RDL <ColSpan> (#122, banda + TablixElement); RowSpan render + matrix + RowSpan implícito do RDL são follow-up | M | 2 |
+| ColSpan/RowSpan | 🟡 | 🟡 | 🟡 | 🟡 | ✅ | ✅ | 🟡 | TablixCell.ColumnSpan/RowSpan no model + 4-serial; render flat-table honra ColSpan (#121); import RDL <ColSpan> (#122, banda + TablixElement); tabelas planas preservam mesclagem vertical explícita dentro de cada bloco; mesclagens de matriz continuam pendentes | M | 2 |
 | **RdlImporter: Tablix** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | flat-table (#106) + matrix (#96) + NoRowsMessage (#110) importam; híbrido/span/multi-detail são follow-up (com aviso) | L | 1 |
 
 ### Área F — Data viz

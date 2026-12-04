@@ -1,0 +1,29 @@
+@inherits DesignerEditComponent
+
+<section class="matrix-measures" aria-label="Matrix measures">
+    <strong>Measures</strong>
+    @if (Element.CanEditMatrixMeasures)
+    {
+        var measures = Element.MatrixMeasures;
+        @foreach (var (cell, index) in measures.Select((cell, i) => (cell, i)))
+        {
+            var text = (TextBoxElement)cell.Content!;
+            <fieldset @key="text.Id">
+                <legend>@(cell.MeasureTitle ?? text.Name ?? $"Measure {index + 1}")</legend>
+                <label>Title<input value="@cell.MeasureTitle" @onchange="e => Element.SetMatrixMeasure(index, title: Value(e))" /></label>
+                <label>Expression<input value="@text.Expression" placeholder="Sum(Fields.Amount)" @onchange="e => Element.SetMatrixMeasure(index, expression: Value(e))" /></label>
+                <label>Format<input value="@text.Style.Format" placeholder="N2" @onchange="e => Element.SetMatrixMeasure(index, format: Value(e))" /></label>
+                <div class="actions">
+                    <button type="button" disabled="@(index == 0)" @onclick="() => Element.MoveMatrixMeasure(index, index - 1)">Move up</button>
+                    <button type="button" disabled="@(index + 1 == measures.Count)" @onclick="() => Element.MoveMatrixMeasure(index, index + 1)">Move down</button>
+                    <button type="button" @onclick="() => Element.RemoveMatrixMeasure(index)">Remove</button>
+                </div>
+            </fieldset>
+        }
+        <button type="button" @onclick="Element.AddMatrixMeasure">Add measure</button>
+    }
+    else
+    {
+        <p>Measure editing requires a single row of consecutive, unmerged text cells.</p>
+    }
+</section>

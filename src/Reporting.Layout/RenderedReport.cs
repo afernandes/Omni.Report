@@ -12,6 +12,17 @@ public sealed record RenderedReport(
     /// <summary>Unsupported definition features encountered by pagination, including nested reports.</summary>
     public EquatableArray<PaginationDiagnostic> Diagnostics { get; init; } = EquatableArray<PaginationDiagnostic>.Empty;
 
+    /// <summary>Reads section labels and bookmarks in physical page order without rendering images.</summary>
+    public IReadOnlyList<ReportSection> GetSections()
+    {
+        var index = new Internal.ReportSectionIndex();
+        for (int i = 0; i < Pages.Count; i++)
+        {
+            index.AddPage(Pages[i], i);
+        }
+        return index.Sections;
+    }
+
     /// <summary>Number of pages produced. Zero when the report rendered nothing at all.</summary>
     public int PageCount => Pages.Count;
 }

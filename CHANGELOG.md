@@ -12,6 +12,18 @@ gravar `.rdl` — e a regra de que toda feature chega igual nos **três modos de
 API de baixo nível e Designer), com serialização e testes junto. As entradas abaixo são agrupadas por
 área em vez de uma por commit; o número entre parênteses é o PR.
 
+### Tablix
+
+- Tabelas planas aceitam cabeçalhos compostos e detalhes de várias linhas por registro. `RowSpan` e `ColumnSpan` podem formar uma mesclagem retangular dentro de cada bloco. Uma célula dividida pela quebra de página repete o conteúdo no fragmento seguinte. O Designer permite inserir linhas e editar as mesclagens. [Exemplo e critérios da etapa 2](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#2--cabeçalhos-e-mesclagem-vertical)
+
+### Viewer
+
+- O Viewer abre relatórios renderizados ou preparados e gera o PNG da página solicitada. O seletor de seções usa os marcadores do relatório para levar o leitor até a posição do conteúdo. O Viewer e a prévia do Designer compartilham um cache de até três imagens por instância. [Uso e ciclo de vida](README.md#viewer-sob-demanda)
+
+### Paginação, exportação e impressão
+
+- Listagens sequenciais elegíveis leem a fonte uma linha por vez. O JSON exporta páginas preparadas sob demanda, inclusive por faixa. Os drivers ESC/POS e do spooler do Windows também aceitam acesso por página. Exportadores e drivers que recebem `RenderedReport` continuam disponíveis. [Uso e compatibilidade](README.md#exportação-json-por-página)
+
 ### Changed — quebra de API
 
 - **`AddDefaultExporters()` saiu do Designer; use `AddOmniReportExporters()` do novo pacote `Reporting.Output.All`.**

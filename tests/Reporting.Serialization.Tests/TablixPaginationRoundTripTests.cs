@@ -35,6 +35,41 @@ public class TablixPaginationRoundTripTests
     }
 
     [Fact]
+    public void Save_CompoundTemplate_PreservesRowBlocksAndSpansAcrossFormats()
+    {
+        var table = new TablixElement
+        {
+            HeaderRowCount = 2,
+            DetailRowCount = 2,
+            RepeatColumnHeaders = false,
+            Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)),
+            Cells = EquatableArray.Create(
+                new TablixCell(0, 0, new LabelElement { Text = "Order" }, RowSpan: 2),
+                new TablixCell(0, 1, new LabelElement { Text = "Schedule" }, ColumnSpan: 2),
+                new TablixCell(1, 2, new LabelElement { Text = "Time" }),
+                new TablixCell(2, 0, new TextBoxElement { Expression = "Fields.Code" }, RowSpan: 2),
+                new TablixCell(3, 2, new LabelElement { Text = "End" })),
+        };
+        var definition = new ReportDefinition("Schedule", PageSetup.A4Portrait, new DetailBand(Unit.Zero, EquatableArray<ReportElement>.Empty))
+        {
+            ReportHeader = new ReportBand(BandKind.ReportHeader, Unit.FromMm(6), EquatableArray.Create<ReportElement>(table)),
+        };
+        var xml = new RepxSerializer();
+        var json = new RepJsonSerializer();
+        xml.LoadFromBytes(xml.SaveToBytes(definition)).Should().Be(definition);
+        json.LoadFromBytes(json.SaveToBytes(definition)).Should().Be(definition);
+        var rdl = new RdlExporter();
+        var imported = rdl.LoadFromBytes(rdl.SaveToBytes(definition)).ReportHeader!.Elements.OfType<TablixElement>().Single();
+        imported.HeaderRowCount.Should().Be(2);
+        imported.DetailRowCount.Should().Be(2);
+        imported.RepeatColumnHeaders.Should().BeFalse();
+        imported.Cells.Select(c => (c.RowIndex, c.ColumnIndex, c.RowSpan, c.ColumnSpan)).Should()
+            .Equal(table.Cells.Select(c => (c.RowIndex, c.ColumnIndex, c.RowSpan, c.ColumnSpan)));
+        imported.Cells.Select(c => c.Content is TextBoxElement box ? box.Expression : ((LabelElement)c.Content!).Text)
+            .Should().Equal("Order", "Schedule", "Time", "Fields.Code", "End");
+    }
+
+    [Fact]
     public void Repx_preserves_the_non_default_flags()
     {
         var def = WithTablix(repeat: false, keep: true);

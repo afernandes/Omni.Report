@@ -130,7 +130,7 @@ ReportDesigner
 
 ## Atalhos de teclado
 
-A matriz completa fica em `src/Reporting.Designer.Blazor/Docs/KEYBOARD-SHORTCUTS.md`.
+A matriz completa fica em `src/Blazor/Reporting.Designer.Blazor/Docs/KEYBOARD-SHORTCUTS.md`.
 Resumo:
 
 | Categoria | Atalho | Ação |
