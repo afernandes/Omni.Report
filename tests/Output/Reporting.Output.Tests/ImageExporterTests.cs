@@ -16,6 +16,7 @@ public class ImageExporterTests
         ReportBuilder.Create("Img")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", new[] { new Linha("Ana", "1200"), new Linha("Bia", "50") })
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6).Text("{Fields.Nome}").At(0, 0).Size(60, 6))
             .Build();
 

@@ -116,7 +116,7 @@
       </Line>
     </Elements>
   </PageHeader>
-  <Detail Height="276" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Mensal" Height="276" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="357b070a53f2450fb19402c9e09a5a4d" Bounds="0,0,945,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />

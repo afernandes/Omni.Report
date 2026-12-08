@@ -14,6 +14,7 @@ public sealed class PreparedPageExportTests
     {
         var report = ReportBuilder.Create("Orders").Page(p => p.A4().Margins(15))
             .DataSource("Orders", Enumerable.Range(1, 8).Select(id => new { Id = id }))
+            .DetailDataSet("Orders")
             .Detail(d => d.Height(180).Text("{Fields.Id}").At(0, 0).Size(30, 5)).Build();
         return new ReportPaginator().PrepareAsync(new() { Definition = report.Definition, DataSources = report.DataSources },
             new() { TemporaryDirectory = directory });
@@ -43,6 +44,7 @@ public sealed class PreparedPageExportTests
     {
         var report = ReportBuilder.Create("Ledger").Page(p => p.A4().Margins(15))
             .DataSource("Entries", Enumerable.Range(1, 5).Select(id => new { Id = id }))
+            .DetailDataSet("Entries")
             .Detail(d => d.Height(180).Text("{Fields.Id}").At(0, 0).Size(30, 5))
             .PageFooter(f => f.Height(8).Text("{Page.Number}/{Page.Total}").At(0, 0).Size(30, 5)).Build();
         var rendered = await report.PaginateAsync();

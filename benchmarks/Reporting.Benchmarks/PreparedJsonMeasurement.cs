@@ -16,6 +16,7 @@ internal static class PreparedJsonMeasurement
             .Select(id => new { Id = id, Description = $"Order {id:D6}" });
         var report = ReportBuilder.Create("Orders").Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Orders", rows)
+            .DetailDataSet("Orders")
             .Detail(d => d.Height(13)
                 .Text("{Fields.Id}").At(0, 0).Size(30, 5)
                 .Text("{Fields.Description}").At(35, 0).Size(90, 5))

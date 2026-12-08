@@ -141,6 +141,7 @@ public class SqliteDataSourceE2ETests
             var report = ReportBuilder.Create("DB")
                 .Page(p => p.A4().Portrait().Margins(15))
                 .DataSource("Produtos", source)
+                .DetailDataSet("Produtos")
                 .Detail(d => d.Height(6)
                     .Text("{Fields.nome}").At(0, 0).Size(60, 6)
                     .Text("{Fields.preco:C}").At(60, 0).Size(40, 6))

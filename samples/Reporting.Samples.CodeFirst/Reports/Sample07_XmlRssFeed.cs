@@ -32,6 +32,7 @@ public static class Sample07_XmlRssFeed
             .Create("Blog Digest (RSS)")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Posts", rss)
+            .DetailDataSet("Posts")
             // Newest first — pubDate strings were coerced to DateTime by the provider's
             // type inference, so the comparison sorts chronologically.
             .DataSourceSortBy("Fields.pubDate", Reporting.Data.SortDirection.Descending)

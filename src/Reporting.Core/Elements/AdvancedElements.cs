@@ -1,4 +1,5 @@
 using Reporting.Common;
+using Reporting.Data;
 using Reporting.Geometry;
 using Reporting.Metadata;
 
@@ -30,6 +31,35 @@ public sealed record TablixElement : ReportElement
     /// <summary>Dataset name that drives the row iteration — matches the parent
     /// <c>DataSourceDefinition.Name</c>.</summary>
     public string? DataSetName { get; init; }
+
+    /// <summary>Optional relation from the enclosing detail dataset to this matrix's rows.</summary>
+    public string? MasterRelation { get; init; }
+
+    /// <summary>Resolves the unique master relation shared by pagination and data-region export.</summary>
+    public DataRelation? ResolveMasterRelation(ReportDefinition report)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        if (string.IsNullOrWhiteSpace(MasterRelation) || string.IsNullOrWhiteSpace(report.Detail.DataSetName)) return null;
+        var parent = report.DataSources.FirstOrDefault(s => SameName(s.Name, report.Detail.DataSetName));
+        if (parent is null) return null;
+
+        DataRelation? match = null;
+        foreach (var candidate in parent.Relations)
+        {
+            if (!SameName(candidate.Name, MasterRelation)) continue;
+            if (match is not null || !SameName(candidate.ParentSource, parent.Name) ||
+                string.IsNullOrWhiteSpace(candidate.ChildSource) || string.IsNullOrWhiteSpace(candidate.ChildField) ||
+                string.IsNullOrWhiteSpace(candidate.ParentField) ||
+                (!string.IsNullOrWhiteSpace(DataSetName) && !SameName(candidate.ChildSource, DataSetName)))
+            {
+                return null;
+            }
+            match = candidate;
+        }
+        return match;
+
+        static bool SameName(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Hierarchical row groups (innermost → outermost). Empty for a pure
     /// matrix that pivots only on columns.</summary>

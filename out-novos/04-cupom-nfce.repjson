@@ -222,6 +222,7 @@
     ]
   },
   "detail": {
+    "dataSetName": "Itens",
     "height": "354",
     "visible": true,
     "canGrow": false,

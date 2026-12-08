@@ -17,6 +17,7 @@ public static class Sample03_RelatorioCaixa
             .Parameters(p => p
                 .Add<DateTime>("Data", prompt: "Data do movimento", defaultValue: new DateTime(2026, 5, 23)))
             .DataSource("Caixa", rows ?? SampleData.Caixa())
+            .DetailDataSet("Caixa")
             .ReportHeader(h => h.Height(25)
                 .Text("Movimento de Caixa")
                     .At(0, 0).Size(170, 12)

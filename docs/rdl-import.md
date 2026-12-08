@@ -17,6 +17,63 @@ var def = new RdlImporter().Import(File.OpenRead("Vendas.rdl"), reportName: "Ven
 var pdf = await new ReportEngine().RenderAsync(def, dataSources);
 ```
 
+## Migração estrita e filtros de conjunto
+
+Na exportação de uma matriz com `MasterRelation`, o RDL gerado perde a seleção dos filhos pela chave do mestre. O exportador emite um aviso com o nome da relação. Use `.repx` ou `.repjson` para preservar esse vínculo.
+
+**Matrizes paginadas.** O exportador grava as propriedades RDL nativas de repetição de cabeçalhos e, quando ativada, de tentativa de manter a matriz na mesma página. A largura mínima de coluna usada pelo Omni para dividir a matriz horizontalmente fica na extensão `omni:MinColumnWidth`. A igualdade de paginação foi conferida na reabertura pelo Omni. No RDL externo, a ausência de `RepeatColumnHeaders` indica falso. O leitor reconhece também a convenção dos arquivos gerados anteriormente pelo Omni. [Especificação de RepeatColumnHeaders](https://learn.microsoft.com/en-us/openspecs/sql_server_protocols/ms-rdl/d8430e35-305d-4516-a55a-4cc3a2f8e2f6) · [Especificação de KeepTogether](https://learn.microsoft.com/en-us/openspecs/sql_server_protocols/ms-rdl/274005e1-d2ab-4376-b6ef-be8cacc72424)
+
+| Diagnóstico | Consequência da migração permissiva |
+|---|---|
+| `RDL_DETAIL_SCOPE` | Os componentes de um detalhe vinculado que não pode ser reconstruído como tabela simples passam ao corpo estático. A repetição por registro ou grupo se perde. |
+| `RDL_MATRIX_RELATION` | O RDL conserva a fonte filha conhecida da matriz, inclusive quando ela foi inferida pela relação. O recorte por mestre se perde. |
+| `RDL_FOOTER_SCOPE` | A matriz do rodapé passa ao corpo e perde a posição após o detalhe. |
+| `RDL_NESTED_SCOPE` | O importador não reproduz o escopo da região que contém um Tablix aninhado. |
+| `RDL_MATRIX_ROW_HEADERS` | O arquivo pede a supressão dos cabeçalhos de linha na continuação horizontal. O Omni os repete. |
+
+Para uma matriz por mestre, use `.repx` ou `.repjson` quando a seleção por loja precisar ser preservada. A validação do incremento C incluiu o XSD oficial RDL 2016/01 e a conferência de células, coordenadas e páginas após reabrir o consolidado.
+
+O modo padrão continua aceitando migrações parciais. Na leitura, consulte `Metadata["ImportWarnings"]` se a chave existir. Na escrita, consulte `RdlExporter.Warnings`. O Designer também exibe os avisos. Para rejeitar a migração quando houver qualquer aviso, ative o modo estrito.
+
+```csharp
+using Reporting.Serialization;
+
+using var input = File.OpenRead("sales.rdl");
+var importer = new RdlImporter { StrictMode = true };
+var definition = importer.Import(input, "Sales");
+new RepxSerializer().SaveToFile(definition, "sales.repx");
+```
+
+`new RdlExporter { StrictMode = true }` aplica a mesma política em `Load` e `Save`. No Blazor, use `<ReportDesigner StrictRdlMigration="true" />`. A rejeição lança `RdlMigrationException` com a lista `Diagnostics`. No Designer, a rejeição preserva a aba atual e impede o download de um RDL com perdas. Na API, `Save` valida antes de escrever no fluxo e `SaveToFile` valida antes de abrir o arquivo de destino. Se o chamador abrir um arquivo com `File.Create` por conta própria, o conteúdo já poderá ter sido apagado.
+
+```mermaid
+flowchart LR
+    A[Leitura do RDL] --> B{Há avisos?}
+    B -->|Sim, modo estrito| C[Rejeitar com diagnósticos]
+    B -->|Não ou modo padrão| D[Definição nativa]
+    D --> E[Filtrar e ordenar cada conjunto]
+    E --> F[Relacionamentos, Lookup e Tablix]
+    E --> G[Detalhe e grupos com seus próprios filtros]
+    F --> H[Páginas para o Viewer e exportadores]
+    G --> H
+```
+
+| Operador RDL | Comportamento no conjunto de dados |
+|---|---|
+| `Equal` | Compara com um valor. Valores nulos são iguais entre si. As comparações textuais usam a cultura do relatório. |
+| `In` | Aceita vários valores e parâmetros com múltiplas opções. Cada linha aparece uma única vez, mesmo se houver opções repetidas. |
+| `Between` | Inclui os dois limites. Um valor ou limite nulo não satisfaz a condição. |
+| `TopN` | Seleciona as linhas com os maiores valores e inclui todos os empates na posição N. Preserva a ordem de entrada até a ordenação explícita. N deve ser inteiro de 0 a 2.147.483.647. Zero produz um conjunto vazio. Um parâmetro inválido impede a geração. |
+
+Os filtros são aplicados na ordem declarada. Para obter os dois maiores pedidos de um cliente, coloque o filtro de cliente antes de `TopN`. A ordem inversa procura o cliente entre os dois maiores pedidos de todo o conjunto. [Referência dos operadores no MS-RDL](https://learn.microsoft.com/en-us/openspecs/sql_server_protocols/ms-rdl/aeabd6cf-dda9-4abc-accc-302948402c07)
+
+**Limites e compatibilidade**
+
+- Os consumidores de um conjunto, inclusive os de fontes secundárias, compartilham as linhas filtradas. Filtros nativos de detalhe e grupo continuam locais. Filtros RDL de região ou grupo ainda sem conversão geram `RDL_FILTER_SCOPE`. Operadores não suportados, valores ausentes e configurações explícitas de comparação sem suporte geram `RDL_FILTER`.
+- Os formatos `.repx` e `.repjson` mantêm a expressão editável e a estrutura RDL em `Metadata["RdlFilters:" + nomeDoConjunto]`. A escrita de RDL só reutiliza essa estrutura se corresponder à expressão atual. Uma expressão criada ou alterada sem representação RDL gera aviso. Avisos anteriores de importação também impedem a exportação estrita.
+- Relatórios antigos continuam abrindo. Filtros existentes passam a valer também para regiões que antes liam as linhas sem filtragem. Se uma importação antiga descartou o filtro, reimporte o RDL original. Os formatos nativos não permitem deduzir um filtro ausente.
+- O modo estrito bloqueia **perdas diagnosticadas**. Não valida todo o esquema RDL, o dialeto VB, as credenciais nem o resultado das consultas. Confira registros e totais com dados de referência antes de publicar.
+
 ## O que é importado (1º corte)
 
 - **Página**: `PageWidth`/`PageHeight` + margens + `<Columns>`/`<ColumnSpacing>` (layout em colunas
@@ -73,7 +130,7 @@ var pdf = await new ReportEngine().RenderAsync(def, dataSources);
   (expressões são avaliadas).
 - **DataSets** (`<DataSets><DataSet>`) → `DataSourceDefinition` (metadados de binding; a execução da query
   fica delegada ao host `IReportDataSource`): `<Fields>` → `DataField` (campos com `<Value>` viram
-  `CalculatedField`); `<Filters>` estruturado → `FilterExpression` booleano; `<SortExpressions>`;
+  `CalculatedField`), `<Filters>` → `FilterExpression` com predicados e seleção por posição, `<SortExpressions>`,
   `<Query>` → a **convenção viva do Designer** (`_sql`/`_storedProc`/`param:@x` em `Parameters`), a mesma
   que `DesignerDataSource`/`DataSourceFactory` consomem — então a query importada **abre no editor de fonte
   de dados e executa** (`CommandType=StoredProcedure`→`_storedProc`; `<QueryParameter>` `=Parameters!P.Value`
@@ -99,8 +156,7 @@ var pdf = await new ReportEngine().RenderAsync(def, dataSources);
 
 ## Ainda não importado (follow-ups)
 
-Avisados via `Metadata["ImportWarnings"]` ou parcialmente suportados (o import **estrutural sempre tem
-sucesso**, nunca lança nem descarta em silêncio):
+O suporte aos recursos abaixo é parcial. Os avisos ficam em `Metadata["ImportWarnings"]` no modo padrão e impedem a importação no modo estrito.
 
 - **Tablix** híbrido tabela+matrix / span por-célula / múltiplas linhas de detalhe; **Map** e
   **CustomReportItem** (DataBar/Sparkline/Indicator) — avisados.

@@ -23,6 +23,7 @@ public class KpiCodeFirstTests
     {
         var def = ReportBuilder.Create("c")
             .DataSource("Itens", Rows)
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6)
                 .DataBar("Fields.Valor", "#1D4ED8").At(0, 0).Size(40, 4).Range(0, 200))
             .Build().Definition;
@@ -39,6 +40,7 @@ public class KpiCodeFirstTests
     {
         var def = ReportBuilder.Create("c")
             .DataSource("Itens", Rows)
+            .DetailDataSet("Itens")
             .ReportFooter(f => f.Height(40)
                 .Gauge("Sum(Fields.Valor)", GaugeKind.Radial).At(0, 0).Size(60, 35)
                     .Range(0, 200)
@@ -61,6 +63,7 @@ public class KpiCodeFirstTests
         var report = ReportBuilder.Create("c")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", new[] { new Item("A", 60m) })
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6)
                 .DataBar("Fields.Valor").At(0, 0).Size(40, 4).Range(0, 200))
             .Build();
@@ -128,6 +131,7 @@ public class KpiCodeFirstTests
         var report = builder
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", rows)
+            .DetailDataSet("Itens")
             .ReportFooter(f => f.Height(45)
                 .Gauge("Sum(Fields.Valor)", GaugeKind.Radial).At(0, 0).Size(80, 40)
                     .Range(0, 2000))
@@ -143,6 +147,7 @@ public class KpiCodeFirstTests
         var report = ReportBuilder.Create("c")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", Rows)
+            .DetailDataSet("Itens")
             .ReportFooter(f => f.Height(45)
                 .Gauge("Sum(Fields.Valor)", kind).At(0, 0).Size(80, 40)
                     .Range(0, 200)

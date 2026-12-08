@@ -558,6 +558,7 @@ internal static class RepJsonReader
         {
             Bounds = bounds,
             DataSetName = (string?)o["dataSetName"],
+            MasterRelation = (string?)o["masterRelation"],
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),

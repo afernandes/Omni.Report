@@ -14,6 +14,7 @@ public sealed class TablixBuilder
 {
     private readonly List<(string Header, string Expression, double Width)> _columns = [];
     private string? _dataSet;
+    private string? _masterRelation;
     private TablixElement? _flatTemplate;
 
     /// <summary>Defines the static header and repeating detail rows. Cell coordinates are zero-based
@@ -43,6 +44,13 @@ public sealed class TablixBuilder
     public TablixBuilder DataSet(string name)
     {
         _dataSet = name;
+        return this;
+    }
+
+    /// <summary>Restricts the matrix to child rows of the current detail record using a named report relation.</summary>
+    public TablixBuilder MasterRelation(string? name)
+    {
+        _masterRelation = string.IsNullOrWhiteSpace(name) ? null : name;
         return this;
     }
 
@@ -186,6 +194,10 @@ public sealed class TablixBuilder
 
     internal TablixElement Build()
     {
+        if (_masterRelation is not null && (_rowGroups.Count == 0 || _columnGroups.Count == 0))
+        {
+            throw new InvalidOperationException("A master relation requires a matrix with row and column groups.");
+        }
         if (_flatTemplate is not null)
         {
             if (_columns.Count != 0 || _rowGroups.Count != 0 || _columnGroups.Count != 0 || _measures.Count != 0 ||
@@ -209,6 +221,7 @@ public sealed class TablixBuilder
             {
                 Bounds = Rectangle.Empty,
                 DataSetName = _dataSet,
+                MasterRelation = _masterRelation,
                 RowGroups = new EquatableArray<TablixGroup>(
                     _rowGroups.Select((g, i) => new TablixGroup($"Rows{i}", g.Expr, g.Sort, g.Desc)).ToArray()),
                 ColumnGroups = new EquatableArray<TablixGroup>(

@@ -34,6 +34,11 @@ public sealed partial class RdlImporter
             return FlatTableTablix(item, bounds, name);
         }
 
+        if (rowGroups.Count > 0 && colGroups.Count > 0 && Val(item, "RepeatRowHeaders")?.Trim() is "0" or "false")
+        {
+            _warnings.Add($"RDL_MATRIX_ROW_HEADERS: Matrix '{name}' disables row headers on horizontal continuations. Omni repeats these headers.");
+        }
+
         var cells = new List<TablixCell>();
         var cornerRaw = TextboxValue(FirstTextbox(El(item, "TablixCorner")));
         if (!string.IsNullOrEmpty(cornerRaw))

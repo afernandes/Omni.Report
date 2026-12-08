@@ -6,7 +6,8 @@ namespace Reporting.Layout.Internal;
 // One traversal per preparation, including nested containers, tablix bodies, runs and property bindings.
 internal static class DefinitionInspection
 {
-    internal static IEnumerable<object> Walk(object root, CancellationToken cancellationToken = default)
+    internal static IEnumerable<object> Walk(object root, CancellationToken cancellationToken = default,
+        bool includeNestedReports = true)
     {
         var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
         var pending = new Stack<object>();
@@ -14,6 +15,7 @@ internal static class DefinitionInspection
         while (pending.TryPop(out var value))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!includeNestedReports && value is ReportDefinition && !ReferenceEquals(value, root)) continue;
             if (value is byte[] or Reporting.Common.EquatableArray<byte> or ReadOnlyMemory<byte> or Memory<byte>) continue;
             if (value is string) { yield return value; continue; }
             var type = value.GetType();

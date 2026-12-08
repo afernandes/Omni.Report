@@ -26,7 +26,7 @@ public sealed record ReportDefinition(
     /// <summary>Parameters prompted for (or supplied) before the report runs.</summary>
     public EquatableArray<ReportParameter> Parameters { get; init; } = EquatableArray<ReportParameter>.Empty;
 
-    /// <summary>Declared data sources. The detail band binds to one of them.</summary>
+    /// <summary>Data sources available for explicit band and element bindings.</summary>
     public EquatableArray<DataSourceDefinition> DataSources { get; init; } = EquatableArray<DataSourceDefinition>.Empty;
 
     /// <summary>Report-level variables — expressions evaluated once and reusable anywhere.</summary>

@@ -540,6 +540,7 @@ internal static class RepxReader
         {
             Bounds = bounds,
             DataSetName = el.Element("DataSetName")?.Value,
+            MasterRelation = el.Element("MasterRelation")?.Value,
             RowGroups = new EquatableArray<TablixGroup>(rowGroups),
             ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
             Cells = new EquatableArray<TablixCell>(cells),

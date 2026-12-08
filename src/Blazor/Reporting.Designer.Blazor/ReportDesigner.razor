@@ -211,6 +211,7 @@
            Sort (Detail/SubDetail/Group), Variables (Group). *@
         <BandPropertiesDialog Visible="_bandPropsOpen"
                               Band="_bandPropsEditing"
+                              DataSetNames="State.DataSources.Select(source => source.Name)"
                               OnClose="() => _bandPropsOpen = false" />
 
         <DesignerModal Visible="_shortcutsOpen" Title="Atalhos de teclado" HeadIcon="keyboard"

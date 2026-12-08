@@ -37,7 +37,7 @@ internal static class TestData
                     Id = "detail-text",
                     Bounds = new Rectangle(0.Mm(), 0.Mm(), 100.Mm(), Unit.FromMm(detailHeightMm)),
                     Text = "Linha",
-                }));
+                }), DataSetName: "Vendas");
 
         var groupHeader = new ReportBand(
             BandKind.GroupHeader,
@@ -74,6 +74,7 @@ internal static class TestData
     {
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<Venda>("Vendas", rows));
-        return new PaginationRequest { Definition = def, DataSources = registry };
+        var listing = def with { Detail = def.Detail with { DataSetName = def.Detail.DataSetName ?? "Vendas" } };
+        return new PaginationRequest { Definition = listing, DataSources = registry };
     }
 }

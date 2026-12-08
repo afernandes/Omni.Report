@@ -314,6 +314,7 @@
     ]
   },
   "detail": {
+    "dataSetName": "Mensal",
     "height": "276",
     "visible": true,
     "canGrow": false,

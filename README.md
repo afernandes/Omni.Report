@@ -245,6 +245,7 @@ var vendas = new[]
 var report = ReportBuilder.Create("Vendas")
     .Page(p => p.A4().Portrait().Margins(20))
     .DataSource("Vendas", vendas)
+    .DetailDataSet("Vendas")
     .ReportHeader(h => h.Height(15)
         .Text("Relatório de Vendas").At(0, 0).Size(170, 12).Center().Bold().Font("Arial", 16))
     .Group("PorCliente", "Fields.Cliente", g => g

@@ -24,6 +24,10 @@ internal static partial class RdlWriter
     // literal <Width>/<Height> when present, so bounds round-trip).
     private static XElement WriteTablix(TablixElement tx, List<string> warnings)
     {
+        if (!string.IsNullOrWhiteSpace(tx.MasterRelation))
+        {
+            warnings.Add($"RDL_MATRIX_RELATION: Matrix '{tx.Name ?? tx.Id}': RDL export cannot preserve the master relation '{tx.MasterRelation}'.");
+        }
         if (tx.HasCustomFlatRows && tx.RowGroups.Count == 0 && tx.ColumnGroups.Count == 0)
         {
             return WriteCompoundTable(tx, warnings);

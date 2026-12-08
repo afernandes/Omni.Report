@@ -18,6 +18,7 @@ public sealed class AsyncIoTests
         ReportBuilder.Create("Async IO")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", Enumerable.Range(0, 200).Select(i => new Linha($"Item {i}")).ToArray())
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6).Text("{Fields.Nome}").At(0, 0).Size(80, 6))
             .Build()
             .PaginateAsync();

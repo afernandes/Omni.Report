@@ -129,10 +129,10 @@ public class OpaqueEditorTests : Bunit.BunitContext
     }
 
     [Fact]
-    public void Tablix_editor_section_renders()
+    public void Render_TablixEditor_ShowsTheTableDataSetField()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Tablix, "t1")));
-        cut.Markup.Should().Contain("Tabela");
+        cut.Find("input[aria-label='Table dataset']").Should().NotBeNull();
     }
 
     [Fact]

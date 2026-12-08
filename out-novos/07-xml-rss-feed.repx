@@ -49,7 +49,7 @@
       </Header>
     </Group>
   </Groups>
-  <Detail Height="551" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum post encontrado no feed.">
+  <Detail DataSetName="Posts" Height="551" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum post encontrado no feed.">
     <Elements>
       <TextBox Id="0598a789be3449c6a2fd962933d62dd6" Bounds="157,0,6693,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">

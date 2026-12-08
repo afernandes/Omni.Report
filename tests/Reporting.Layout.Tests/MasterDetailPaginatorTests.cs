@@ -49,7 +49,7 @@ public class MasterDetailPaginatorTests
                 // Two fully-qualified references — proves the parent + child contexts are both live.
                 MakeText("c", new Rectangle(Unit.FromMm(0), Unit.Zero, Unit.FromMm(40), Unit.FromMm(6)), "{Fields.Clientes.nome}"),
                 MakeText("p", new Rectangle(Unit.FromMm(40), Unit.Zero, Unit.FromMm(60), Unit.FromMm(6)), "{Fields.Pedidos.produto}"),
-            ])))
+            ]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",
@@ -97,7 +97,7 @@ public class MasterDetailPaginatorTests
         var def = new ReportDefinition("Solo", PageSetup.A4Portrait,
             new DetailBand(Unit.FromMm(6), new EquatableArray<ReportElement>([
                 MakeText("n", new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)), "{Fields.nome}"),
-            ])))
+            ]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",
@@ -128,7 +128,7 @@ public class MasterDetailPaginatorTests
         var def = new ReportDefinition("Q", PageSetup.A4Portrait,
             new DetailBand(Unit.FromMm(6), new EquatableArray<ReportElement>([
                 MakeText("q", new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)), "{Fields.Clientes.nome}"),
-            ])))
+            ]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",
@@ -161,7 +161,7 @@ public class MasterDetailPaginatorTests
         var def = new ReportDefinition("MD", PageSetup.A4Portrait,
             new DetailBand(Unit.FromMm(6), new EquatableArray<ReportElement>([
                 MakeText("c", new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)), "{Fields.Clientes.nome}"),
-            ])))
+            ]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",
@@ -214,7 +214,7 @@ public class MasterDetailPaginatorTests
             new DetailBand(Unit.FromMm(6), new EquatableArray<ReportElement>([
                 MakeText("c", new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)),
                     "Cliente: {Fields.nome}"),
-            ]), SubDetails: new EquatableArray<SubDetailBand>([sub])))
+            ]), SubDetails: new EquatableArray<SubDetailBand>([sub]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",
@@ -266,7 +266,7 @@ public class MasterDetailPaginatorTests
                 // child (Pedidos). The fallback must find each in the right source.
                 MakeText("c", new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(40), Unit.FromMm(6)), "{Fields.nome}"),
                 MakeText("p", new Rectangle(Unit.FromMm(40), Unit.Zero, Unit.FromMm(60), Unit.FromMm(6)), "{Fields.produto}"),
-            ])))
+            ]), DataSetName: "Clientes"))
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
                 new DataSourceDefinition("Clientes",

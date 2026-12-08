@@ -39,6 +39,7 @@ public static class Sample09_FileSystemLogs
             .Create("Auditoria de Arquivos (FileSystem)")
             .Page(p => p.A4().Landscape().Margins(15))
             .DataSource("Files", fs)
+            .DetailDataSet("Files")
             // Skip noise — Microsoft-internal symbol files and the obj folder add huge
             // numbers of rows that aren't interesting in an audit summary.
             .DataSourceFilter("Fields.Extension != '.pdb' && Fields.Extension != '.cache'")

@@ -60,6 +60,7 @@ public static class Sample08_WebServiceApi
             .Create("Catálogo de Produtos (REST)")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Produtos", rest)
+            .DetailDataSet("Produtos")
             .DataSourceSortBy("Fields.category")
             .DataSourceSortBy("Fields.name")
             .ReportHeader(h => h.Height(28)

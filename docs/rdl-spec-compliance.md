@@ -141,7 +141,7 @@ Legenda: ✅ pleno · 🟡 parcial · 🔴 ausente/crítico. (% e dimensões atu
 | DataSource.Name | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
 | Fields (schema) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Import extrai `<Fields>` → `DataField` (#95) | M | 1 |
 | CalculatedFields | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Import lê `<Field><Value>` → `CalculatedField` (#95) | M | 1 |
-| FilterExpression | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Import dobra `<Filters>` em expressão booleana (#95) | M | 1 |
+| FilterExpression | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 | Predicados e TopN no conjunto. A [migração estrita](rdl-import.md) rejeita perdas diagnosticadas. | M | 1 |
 | SortExpressions | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Import lê `<SortExpressions>` (#95) | M | 1 |
 | Query.CommandText | 🟡 | 🟡 | 🟡 | 🟡 | n/a | ✅ | ✅ | Import escreve a convenção viva `_sql` (#104, abre no editor e executa); record `Query` dedicado é refino | L | 1 |
 | Query.CommandType | 🟡 | 🟡 | 🟡 | 🟡 | n/a | ✅ | ✅ | StoredProc→`_storedProc` (#104); TableDirect tratado como texto | M | 2 |

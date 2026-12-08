@@ -22,6 +22,7 @@ public class ExportDegradationWarningTests
         ReportBuilder.Create("Misto")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", new[] { new Linha("Um", 10m), new Linha("Dois", 20m) })
+            .DetailDataSet("Itens")
             .ReportHeader(h => h.Height(60)
                 .Text("Relatório com gráfico").At(0, 0).Size(120, 8)
                 .Rectangle().At(0, 10).Size(60, 20).Fill(Color.FromHex("#DDEEFF"))
@@ -34,6 +35,7 @@ public class ExportDegradationWarningTests
         ReportBuilder.Create("SoTexto")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", new[] { new Linha("Um", 10m) })
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6).Text("{Fields.Nome}").At(0, 0).Size(80, 6))
             .Build();
 

@@ -552,6 +552,10 @@ internal static class RepJsonWriter
                 {
                     o["dataSetName"] = tablix.DataSetName;
                 }
+                if (tablix.MasterRelation is not null)
+                {
+                    o["masterRelation"] = tablix.MasterRelation;
+                }
                 if (tablix.RowSubtotals)
                 {
                     o["rowSubtotals"] = true;

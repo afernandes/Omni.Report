@@ -34,6 +34,7 @@ public sealed class ExportConsistencyTests : BunitContext
         _state.Parameters.Clear();
         _state.DataSources.Clear();
         _state.DataSources.Add(new DesignerDataSource("Dados", []));
+        _state.Report.FindBand(DesignerBandKind.Detail)!.DataSetName = "Dados";
         _state.PreviewDataRegistry = new DataSourceRegistry();
         _state.PreviewDataRegistry.Register(_source);
         _state.Report.Name = "Relatorio A";

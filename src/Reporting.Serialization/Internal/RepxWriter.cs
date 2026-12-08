@@ -735,6 +735,7 @@ internal static class RepxWriter
     {
         var content = new List<XElement>();
         if (t.DataSetName is not null) content.Add(new XElement("DataSetName", t.DataSetName));
+        if (t.MasterRelation is not null) content.Add(new XElement("MasterRelation", t.MasterRelation));
         if (t.RowSubtotals) content.Add(new XElement("RowSubtotals", "true"));
         if (t.ColumnSubtotals) content.Add(new XElement("ColumnSubtotals", "true"));
         if (t.SubtotalLabel is not null) content.Add(new XElement("SubtotalLabel", t.SubtotalLabel));

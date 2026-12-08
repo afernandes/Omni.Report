@@ -16,6 +16,7 @@ public static class Sample02_EspelhoProdutos
             .Create("Espelho de Produtos")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Produtos", rows ?? SampleData.Produtos())
+            .DetailDataSet("Produtos")
             .ReportHeader(h => h.Height(20)
                 .Text("Espelho de Produtos")
                     .At(0, 0).Size(180, 12)

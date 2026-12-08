@@ -17,6 +17,7 @@ public static class Sample04_CupomNfce
             .Create("Cupom NFC-e (demo)")
             .Page(p => p.Thermal80().Margins(2))
             .DataSource("Itens", itens ?? NfceSampleData.Itens())
+            .DetailDataSet("Itens")
             .ReportHeader(h => h.Height(45)
                 // Identificação do emitente
                 .Text(NfceSampleData.NomeEmitente)

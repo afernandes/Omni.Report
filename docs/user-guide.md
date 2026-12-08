@@ -48,6 +48,7 @@ var vendas = new[]
 var report = ReportBuilder.Create("Vendas")
     .Page(p => p.A4().Portrait().Margins(20))
     .DataSource("Vendas", vendas)
+    .DetailDataSet("Vendas")
     .ReportHeader(h => h.Height(15).Text("Relatório de Vendas").At(0, 0).Size(170, 12).Bold().Center())
     .Detail(d => d.Height(6)
         .Text("{Fields.Produto}").At(0, 0).Size(100, 6)
@@ -73,20 +74,84 @@ limitação.
 | `.Page(p => p.A4()/.Letter()/.Custom(w,h).Portrait()/.Landscape().Margins(...).Columns(n))` | Papel, orientação, margens, multi-coluna |
 | `.DataSource(name, IEnumerable)` / `.Parameter(...)` / `.Variable(...)` | Dados, parâmetros, variáveis |
 | `.ReportHeader/.PageHeader/.Detail/.PageFooter/.ReportFooter(b => …)` | Bandas |
+| `.DetailDataSet(name)` | Fonte que repete o detalhe. Deixar em branco gera uma ocorrência. |
 | `.Group(name, "Fields.X", g => g.Header(…).Detail(…).Footer(…))` | Agrupamento |
 | dentro de uma banda: `.Text/.Label/.Line/.Rectangle/.Ellipse/.Image/.Chart/.Tablix/.Barcode/.Gauge/.DataBar/.Sparkline/.Indicator/.Map/.Subreport(...)` | Elementos |
 | posicionamento: `.At(x,y).Size(w,h)` (mm), estilo: `.Font(...).Bold().Center().AlignRight().Fill(...).Format(...)` | Layout e estilo |
+
+#### Matriz consolidada na banda de detalhe
+
+Registre as vendas e escolha a fonte no próprio Tablix. O detalhe sem fonte gera uma ocorrência e a matriz agrupa todas as vendas por loja e mês.
+
+```csharp
+var sales = new[]
+{
+    new { Store = "Central", Month = "Jan", Amount = 11.25m },
+    new { Store = "Central", Month = "Jan", Amount = 8.75m },
+    new { Store = "North", Month = "Jan", Amount = 31.50m }
+};
+
+var report = ReportBuilder.Create("Sales summary")
+    .DataSource("Sales", sales)
+    .Detail(d => d.Height(10)
+        .Tablix(t => t.DataSet("Sales")
+            .RowGroup("Fields.Store").ColumnGroup("Fields.Month")
+            .Measure("Revenue", "Fields.Amount"))
+        .At(0, 0).Size(160, 10))
+    .Build();
+```
+
+A prévia contém uma matriz com 20,00 para Central e 31,50 para North. Para repetir a banda por loja, registre também `Stores` e acrescente `.DetailDataSet("Stores")`. Cada loja exibirá a matriz consolidada de `Sales`. Se `Stores` estiver vazia, a banda terá zero ocorrências e poderá apresentar a mensagem de ausência de registros configurada. A mesma regra vale ao reabrir definições anteriores. Nas listagens antigas que dependiam da primeira fonte registrada, informe essa fonte em `DetailDataSet`. [Exemplo com duas medidas e totais](../samples/Reporting.Samples.CodeFirst/Reports/Sample20_SalesMatrix.cs)
+
+#### Matriz com as vendas do registro mestre
+
+Para mostrar somente as vendas da loja atual, declare a relação após registrar as duas fontes. A banda usa `Stores` para percorrer as lojas. O Tablix usa `StoreSales` para selecionar as linhas de `Sales` cujo `StoreId` corresponde ao `Id` da loja.
+
+```csharp
+var report = ReportBuilder.Create("Sales by store")
+    .DataSource("Stores", stores)
+    .DataSource("Sales", sales)
+    .Relation("StoreSales", "Stores", "Id", "Sales", "StoreId")
+    .DetailDataSet("Stores")
+    .Detail(d => d.Text("Store: {Fields.Name}").At(0, 0).Size(140, 6)
+        .Tablix(t => t.DataSet("Sales").MasterRelation("StoreSales")
+            .RowGroup("Fields.Category").ColumnGroup("Fields.Month")
+            .Measure("Revenue", "Fields.Amount").NoRowsMessage("No sales"))
+        .At(0, 7).Size(140, 12))
+    .Build();
+```
+
+Com uma relação selecionada, o Tablix também pode obter a fonte filha da própria relação se `.DataSet(...)` for omitido. Filtros e ordenação da fonte filha são aplicados antes de selecionar e agrupar as vendas da loja. Uma loja sem vendas ainda imprime seu detalhe. Chaves nulas ou campos ausentes não correspondem a nenhuma linha. Uma relação desconhecida, ambígua ou incompatível gera o diagnóstico `ORL027` e deixa a matriz sem linhas.
+
+Para exibir também o total geral, insira outra matriz no rodapé do relatório, selecione `Sales` e deixe a relação em branco. No exemplo completo, Central soma 20,00, North soma 31,50, West exibe a mensagem de ausência de vendas e o rodapé soma 51,50. [Exemplo executável](../samples/Reporting.Samples.CodeFirst/Reports/Sample23_StoreSalesMatrix.cs)
+
+#### Paginação da matriz no Viewer e nos arquivos exportados
+
+Na galeria Blazor, abra **24 · Consolidated sales matrix** ou **24 · Sales matrix by store**. Ambos os exemplos cruzam 12 produtos e quatro períodos e mostram o valor e a contagem em cada interseção. A largura mínima de coluna é 22 mm. O motor imprime primeiro os períodos que cabem lado a lado para a mesma faixa de produtos, depois avança às próximas linhas. As colunas de totais também participam dessa divisão.
+
+| Exemplo | Páginas | Resultado esperado |
+|---|---:|---|
+| Consolidado no detalhe sem fonte | 6 | 96 vendas, total de 15.026,40 |
+| Matriz no detalhe por loja e consolidado no rodapé | 19 | North soma 5.113,20, South soma 9.913,20 e West exibe a mensagem de ausência de vendas. O rodapé soma 15.026,40. |
+
+Navegue até a última página e exporte pelos botões **PDF** e **XLSX** do próprio Viewer. O PDF conserva as páginas. O XLSX reúne os dados em uma planilha, com células numéricas para as medidas e uma quebra de impressão entre as páginas que contêm texto. A configuração de papel, escala e impressora do Excel pode introduzir quebras adicionais na impressão. [Exemplo em Code First](../samples/Reporting.Samples.CodeFirst/Reports/Sample24_PaginatedSalesMatrix.cs)
 
 ### 3.2 Low-level (records imutáveis) — `Reporting.Core`
 
 Construa `ReportDefinition` e os elementos diretamente — ideal para geração programática ou layouts computados:
 
 ```csharp
-var def = new ReportDefinition("Etiqueta", PageSetup.A4Portrait,
-    detail: new DetailBand(Unit.FromMm(20), new EquatableArray<ReportElement>(
-        new LabelElement { Text = "Produto", Bounds = new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 6.Mm()) },
-        new BarcodeElement { Symbology = BarcodeSymbology.QrCode, Expression = "Fields.Sku",
-                             Bounds = new Rectangle(0.Mm(), 8.Mm(), 30.Mm(), 30.Mm()) })));
+var def = new ReportDefinition("Product label", PageSetup.A4Portrait,
+    new DetailBand(40.Mm(), new EquatableArray<ReportElement>(
+    [
+        new LabelElement { Text = "Product", Bounds = new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 6.Mm()) },
+        new BarcodeElement
+        {
+            Symbology = BarcodeSymbology.QrCode,
+            Expression = "Fields.Sku",
+            Bounds = new Rectangle(0.Mm(), 8.Mm(), 30.Mm(), 30.Mm())
+        }
+    ]), DataSetName: "Products"));
 ```
 
 Para layouts **sem bandas** (certificados, crachás, etiquetas), fale direto com `IRenderingContext` — veja

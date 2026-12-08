@@ -32,6 +32,7 @@ public class ExportBenchmarks
         var report = ReportBuilder.Create("Bench")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", data)
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6)
                 .Text("{Fields.Nome}").At(0, 0).Size(80, 5)
                 .Text("{Fields.Valor:C}").At(84, 0).Size(40, 5).AlignRight())

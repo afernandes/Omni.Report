@@ -118,6 +118,7 @@
     }
   ],
   "detail": {
+    "dataSetName": "Posts",
     "height": "551",
     "visible": true,
     "canGrow": false,

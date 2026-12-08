@@ -105,7 +105,7 @@
       </Footer>
     </Group>
   </Groups>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Vendas" Height="236" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="1ca8e950c6fe4450a31b8a2440675d28" Bounds="0,0,3150,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />

@@ -64,7 +64,7 @@ public class RdlReflectionParityTests
         ["ImageElement"] = ["Source", "Path", "Expression", "InlineData"], // only one image source form survives
         ["LineElement"] = ["Direction", "Pen"],                         // direction is re-derived from geometry
         ["RectangleElement"] = ["FillColor", "CornerRadius", "Children"], // fill/radius/nesting not projected
-        ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths"], // reshaped by the Tablix projection
+        ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths", "MasterRelation"], // reshaped by the Tablix projection
         ["TextBoxElement"] = ["Expression", "TextRuns"],                // value vs runs collapse to one form
     };
 

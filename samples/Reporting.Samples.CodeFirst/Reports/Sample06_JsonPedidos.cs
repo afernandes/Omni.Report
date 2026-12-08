@@ -39,6 +39,7 @@ public static class Sample06_JsonPedidos
             .Create("Pedidos (JSON)")
             .Page(p => p.A4().Portrait().Margins(20))
             .DataSource("Pedidos", pedidos)
+            .DetailDataSet("Pedidos")
             // Skip canceled orders entirely — RDL-style data-set filter applied BEFORE
             // any region consumes rows. Equivalent to a SQL WHERE clause but expressed in
             // the report expression language.

@@ -22,7 +22,7 @@ public sealed partial class ReportPaginator
         var detail = definition.Detail;
         if (definition.Groups.Count > 0 || detail.SubDetails.Count > 0 || definition.DataSources.Count > 1 ||
             detail.SortExpressions.Count > 0 || !string.IsNullOrEmpty(detail.FilterExpression) ||
-            UsesLastPageGating(definition) || ResolvePrimaryName(request) is not { } name ||
+            UsesLastPageGating(definition) || detail.DataSetName is not { } name ||
             !request.DataSources.TryGet(name, out var source))
         {
             return null;

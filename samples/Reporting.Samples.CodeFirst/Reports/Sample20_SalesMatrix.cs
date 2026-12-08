@@ -19,12 +19,12 @@ public static class Sample20_SalesMatrix
             .Culture(CultureInfo.GetCultureInfo("pt-BR"))
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Sales", sales)
-            .ReportHeader(h => h.Height(10).Tablix(m => m.DataSet("Sales")
+            .Detail(d => d.Height(10).Tablix(m => m.DataSet("Sales")
                 .RowGroup("Fields.Store").ColumnGroup("Fields.Month").Corner("Store")
                 .Measure("Units", "Fields.Quantity", style: s => s with { Format = "N0" })
                 .Measure("Revenue", "Fields.Revenue", style: s => s with { Format = "C2" })
                 .RowSubtotals().ColumnSubtotals().TotalLabels(grandTotal: "Total")
                 .MinColumnWidth(narrow ? 50 : 0)).At(0, 0).Size(180, 10))
-            .Detail(d => d.Height(0)).Build();
+            .Build();
     }
 }

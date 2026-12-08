@@ -22,6 +22,15 @@ public partial class PropertyGrid
     protected override ElementViewModel? EditedElement => Element;
     [Parameter] public ElementViewModel? Element { get; set; }
     [Parameter] public string BandLabel { get; set; } = "Detail";
+    [Parameter] public string? MasterDataSet { get; set; }
+    [Parameter] public IEnumerable<DesignerRelation>? Relations { get; set; }
+
+    private IEnumerable<DesignerRelation> MatrixRelations => (Relations ?? [])
+        .Where(r => string.Equals(r.ParentSource, MasterDataSet, StringComparison.OrdinalIgnoreCase) &&
+            (string.IsNullOrWhiteSpace(Element?.TablixDataSet) ||
+             string.Equals(r.ChildSource, Element.TablixDataSet, StringComparison.OrdinalIgnoreCase)))
+        .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Report-level named-style names for the BasedOn picker (empty = no picker shown).</summary>
     [Parameter] public IReadOnlyList<string>? NamedStyleNames { get; set; }
     /// <summary>Raised when the user saves the selected element's style as a named style; the arg is the chosen name.</summary>

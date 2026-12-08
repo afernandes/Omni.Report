@@ -106,6 +106,10 @@ internal static partial class RdlWriter
             if (def.ReportFooter is { Elements.Count: > 0 } rf)
             {
                 WriteReportItems(bodyItems, rf.Elements, warnings);
+                if (Descendants(rf.Elements).OfType<TablixElement>().Any() && def.Detail.Elements.Count > 0)
+                {
+                    warnings.Add("RDL_FOOTER_SCOPE: The report footer matrix becomes a static Body item. Its placement after the detail cannot be preserved.");
+                }
             }
             if (def.Groups.Count > 0)
             {
@@ -118,12 +122,11 @@ internal static partial class RdlWriter
                 // emitted as Body items so the DATA is never dropped — only the data-region binding (DataSetName)
                 // and band type can't round-trip without the flat shape, which is warned. A genuine page header
                 // is meanwhile preserved (the <PageHeader> section is not suppressed when flatTable is false).
-                WriteReportItems(bodyItems, def.Detail.Elements, warnings);
+                WriteReportItems(bodyItems, def.Detail.Elements.Select(e => BindDetailMatrix(e, def)), warnings);
                 if (def.Detail.DataSetName is not null || def.Groups.Count > 0)
                 {
-                    warnings.Add("DetailBand vinculada a dados não corresponde ao padrão flat-table simples " +
-                        "(Groups/PageHeader gráfico/células sobrepostas-ou-largura-zero/filtros) → elementos exportados como " +
-                        "itens estáticos do Body; o vínculo DataSetName não round-trippa (round-trip parcial, sem perda de elementos).");
+                    warnings.Add($"RDL_DETAIL_SCOPE: DetailBand items are exported as static Body items. " +
+                        $"Repetition by dataset '{def.Detail.DataSetName}' or group cannot be preserved.");
                 }
             }
         }
@@ -210,12 +213,35 @@ internal static partial class RdlWriter
         }
     }
 
+    // Moving a detail matrix to the RDL Body removes its band context. Keep the known child dataset
+    // even when the permissive projection has to drop the link to the current parent.
+    private static ReportElement BindDetailMatrix(ReportElement element, ReportDefinition definition)
+    {
+        if (element is RectangleElement { Children.Count: > 0 } container)
+        {
+            return container with { Children = new(container.Children.Select(e => BindDetailMatrix(e, definition))) };
+        }
+        if (element is TablixElement { DataSetName: null, RowGroups.Count: > 0, ColumnGroups.Count: > 0 } matrix)
+        {
+            var source = string.IsNullOrWhiteSpace(matrix.MasterRelation)
+                ? definition.Detail.DataSetName
+                : matrix.ResolveMasterRelation(definition)?.ChildSource;
+            return matrix with { DataSetName = source };
+        }
+        return element;
+    }
+
     private static IEnumerable<ReportElement> AllElements(ReportDefinition def)
     {
         var bands = new List<IBand?> { def.ReportHeader, def.PageHeader, def.Detail, def.PageFooter, def.ReportFooter };
         bands.AddRange(def.Groups);
-        var pending = new Stack<ReportElement>(bands.OfType<IBand>().SelectMany(b => b.Elements)
+        return Descendants(bands.OfType<IBand>().SelectMany(b => b.Elements)
             .Concat(def.Detail.SubDetails.SelectMany(s => s.Elements)));
+    }
+
+    private static IEnumerable<ReportElement> Descendants(IEnumerable<ReportElement> elements)
+    {
+        var pending = new Stack<ReportElement>(elements);
         while (pending.TryPop(out var element))
         {
             yield return element;
@@ -365,12 +391,12 @@ internal static partial class RdlWriter
         var sets = new XElement(Rdl + "DataSets");
         foreach (var ds in def.DataSources)
         {
-            sets.Add(WriteDataSet(ds, warnings));
+            sets.Add(WriteDataSet(def, ds, warnings));
         }
         report.Add(sets);
     }
 
-    private static XElement WriteDataSet(DataSourceDefinition ds, List<string> warnings)
+    private static XElement WriteDataSet(ReportDefinition report, DataSourceDefinition ds, List<string> warnings)
     {
         var dataSet = new XElement(Rdl + "DataSet", new XAttribute("Name", ds.Name));
 
@@ -477,12 +503,12 @@ internal static partial class RdlWriter
             dataSet.Add(sorts);
         }
 
-        // The importer folds N <Filter>s into a flat boolean FilterExpression; rebuilding the structured
-        // <Filters> that re-reads to the SAME expression isn't 1:1, so warn instead of emitting a lossy
-        // approximation (a structural-preservation read-fidelity item could revisit this).
         if (!string.IsNullOrEmpty(ds.FilterExpression))
         {
-            warnings.Add($"DataSet '{ds.Name}': FilterExpression → <Filters> estruturado não é reconstruído (perda conhecida).");
+            if (RdlDataSetFilters.Restore(report, ds.Name, ds.FilterExpression) is { } filters)
+                dataSet.Add(filters);
+            else
+                warnings.Add($"RDL_FILTER: DataSet '{ds.Name}': FilterExpression cannot be reconstructed as RDL Filters.");
         }
         // Master-detail (DataMember/Relations) maps to nested data regions in RDL, not onto a flat <DataSet>.
         if (ds.DataMember is not null || ds.Relations.Count > 0)

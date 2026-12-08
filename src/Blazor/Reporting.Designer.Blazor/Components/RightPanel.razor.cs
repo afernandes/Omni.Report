@@ -32,6 +32,17 @@ public partial class RightPanel
     /// DataMember picker.</summary>
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }
 
+    private string? SelectedDetailDataSet
+    {
+        get
+        {
+            var root = Selected;
+            while (root?.ParentElement is not null) root = root.ParentElement;
+            var detail = Report.FindBand(DesignerBandKind.Detail);
+            return root is not null && detail?.Elements.Contains(root) == true ? detail.DataSetName : null;
+        }
+    }
+
     private int _tab;
 
     // Captures the selected element's current style as a reusable report-level named style.

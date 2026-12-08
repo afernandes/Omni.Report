@@ -75,8 +75,11 @@ public sealed class ExpressionCompiler
         });
         // A metade de AVALIAÇÃO da mesma configuração. As duas precisam vir do mesmo objeto: parsear com
         // um conjunto e avaliar com outro é como o decimal se perde sem ninguém notar.
-        return new Expression(ast, Configuration, null, CultureInfo.InvariantCulture);
+        return FromNode(ast);
     }
+
+    internal static Expression FromNode(LogicalExpression node)
+        => new(node, Configuration, null, CultureInfo.InvariantCulture);
 
     /// <summary>Removes the cached AST for the given expression text (used by hot-reload scenarios).</summary>
     public void Invalidate(string expression)

@@ -86,7 +86,7 @@
       </Header>
     </Group>
   </Groups>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="API não retornou resultados.">
+  <Detail DataSetName="Produtos" Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="API não retornou resultados.">
     <Elements>
       <TextBox Id="7f6ff0f99377421eb0e3d893393fc5aa" Bounds="0,0,866,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">

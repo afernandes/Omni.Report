@@ -100,6 +100,7 @@ public class ReportBuilderTests
         var rows = new[] { new Venda("Ana", 10m), new Venda("Beto", 20m) };
         var report = ReportBuilder.Create("Test")
             .DataSource("Vendas", rows)
+            .DetailDataSet("Vendas")
             .Build();
 
         report.DataSources.TryGet("Vendas", out var ds).Should().BeTrue();
@@ -115,6 +116,7 @@ public class ReportBuilderTests
         var report = ReportBuilder.Create("E2E")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Vendas", rows)
+            .DetailDataSet("Vendas")
             .Detail(d => d.Height(6).Text("{Fields.Cliente}").At(0, 0).Size(50, 6))
             .Build();
 
@@ -130,6 +132,7 @@ public class ReportBuilderTests
     {
         var report = ReportBuilder.Create("Grouped")
             .DataSource("V", new[] { new Venda("A", 1m) })
+            .DetailDataSet("V")
             .Group("g", "Fields.Cliente", g => g
                 .Header(h => h.Height(5).Label("hdr"))
                 .Detail(d => d.Height(5).Text("{Fields.Cliente}"))
@@ -147,6 +150,7 @@ public class ReportBuilderTests
     {
         var report = ReportBuilder.Create("Typed")
             .DataSource("V", new[] { new Venda("X", 1m) })
+            .DetailDataSet("V")
             .Group<Venda>("g", v => v.Cliente, g => g
                 .Detail(d => d.Height(5).Text("{Fields.Cliente}")))
             .Build();

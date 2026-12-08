@@ -12,6 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../out-novos/13-tabela-produtos.repx;../../out-novos/13-tabela-produtos.repjson"
+          Link="Legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Official Microsoft RDL 2016/01 schema (vendored from the [MS-RDL] spec) — see RdlXsdValidationTests. -->
     <EmbeddedResource Include="..\..\schemas\rdl\2016-01\ReportDefinition.xsd" Link="ReportDefinition.xsd" />
   </ItemGroup>

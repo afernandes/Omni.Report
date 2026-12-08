@@ -175,7 +175,7 @@ public static class DemoSqliteReport
         // This band shows the "section header" for each Cliente. It carries
         // both the Cliente's name + cidade AND the column-header strip for the
         // Pedidos table that the SubDetail will fill in.
-        var dt = vm.AddBand(new BandViewModel(DesignerBandKind.Detail, Unit.FromMm(16)));
+        var dt = vm.AddBand(new BandViewModel(DesignerBandKind.Detail, Unit.FromMm(16)) { DataSetName = "Clientes" });
         dt.AddElement(TextBox(id: "dt-nome",
             x: 0, y: 1, w: 120, h: 6,
             // Unqualified — relies on master-detail fallback to resolve `nome`

@@ -18,6 +18,7 @@ public static class Sample14_MapaFiliais
             .Create("Mapa de Filiais")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Filiais", rows ?? DashboardData.Filiais())
+            .DetailDataSet("Filiais")
             .ReportHeader(h => h.Height(120)
                 .Text("Distribuição de Filiais")
                     .At(0, 0).Size(174, 10).Font("Arial", 15, FontStyle.Bold).Center()

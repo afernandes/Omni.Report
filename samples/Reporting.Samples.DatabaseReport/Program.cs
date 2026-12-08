@@ -94,6 +94,7 @@ var report = ReportBuilder
         .Add<DateTime>("DataFim",    prompt: "Data final",   defaultValue: dataFim))
     // DataSource overload that takes any IReportDataSource — the SQLite streams here.
     .DataSource("Vendas", vendasDataSource)
+    .DetailDataSet("Vendas")
     .ReportHeader(h => h.Height(30)
         .Text("Relatório de Vendas (origem: SQLite)")
             .At(0, 0).Size(170, 10).Font("Arial", 16, FontStyle.Bold).Center()

@@ -101,7 +101,7 @@
       </Footer>
     </Group>
   </Groups>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum pedido encontrado para os filtros aplicados.">
+  <Detail DataSetName="Pedidos" Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum pedido encontrado para os filtros aplicados.">
     <Elements>
       <TextBox Id="6a00d03811c6466c9dfc4dc7caeaef58" Bounds="0,0,3150,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />

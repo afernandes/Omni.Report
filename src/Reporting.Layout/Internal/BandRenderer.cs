@@ -24,6 +24,7 @@ internal sealed class BandRenderer
     private readonly ITextMeasurer _measurer;
     private readonly IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> _dataSources;
     private readonly string? _primarySource;
+    private readonly MasterMatrixScope? _masterMatrices;
 
     /// <summary>Renders a <see cref="SubreportElement"/> at the given absolute bounds into a list of
     /// primitives. Supplied by the paginator (which can recurse into a child report); null in
@@ -49,7 +50,8 @@ internal sealed class BandRenderer
         Func<SubreportElement, Rectangle, IReportExpressionContext, IReadOnlyList<LayoutPrimitive>>? renderSubreport = null,
         Func<MapTileRequest, byte[]?>? mapTileResolver = null,
         IReadOnlyDictionary<string, Style>? namedStyles = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        MasterMatrixScope? masterMatrices = null)
     {
         _evaluator = evaluator;
         _cancellationToken = cancellationToken;
@@ -57,6 +59,7 @@ internal sealed class BandRenderer
         _measurer = measurer;
         _dataSources = dataSources ?? new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>();
         _primarySource = primarySource;
+        _masterMatrices = masterMatrices;
         _renderSubreport = renderSubreport;
         _mapTileResolver = mapTileResolver;
         _namedStyles = namedStyles;
@@ -107,7 +110,7 @@ internal sealed class BandRenderer
 
     /// <summary>True when the Tablix is a crosstab/matrix (a grouped row axis AND a grouped column axis), as
     /// opposed to a flat table — selects the slice renderer.</summary>
-    private static bool IsMatrix(TablixElement t)
+    internal static bool IsMatrix(TablixElement t)
         => t.RowGroups.Any(g => !string.IsNullOrWhiteSpace(g.GroupExpression))
            && t.ColumnGroups.Any(g => !string.IsNullOrWhiteSpace(g.GroupExpression));
 
@@ -129,7 +132,7 @@ internal sealed class BandRenderer
             origin.Y + tablix.Bounds.Y,
             widthBudget,
             maxHeight);
-        var (template, rows) = ResolveTablix(tablix);
+        var (template, rows) = ResolveTablix(tablix, tablix, ctx);
         int nextRow = -1, nextCol = -1;
         Unit height;
         List<LayoutPrimitive> prims;
@@ -217,13 +220,13 @@ internal sealed class BandRenderer
             Unit gridHeight;
             if (IsMatrix(tablix))
             {
-                var (template, rows) = ResolveTablix(tablix);
+                var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var plan = GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans);
                 gridHeight = plan?.GridHeight(tablix.Bounds.Height) ?? tablix.Bounds.Height;
             }
             else if (!_flatGridHeights.TryGetValue(rawElement, out gridHeight))
             {
-                var (template, rows) = ResolveTablix(tablix);
+                var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 if (template.HasCustomFlatRows && (rows.Count > 0 || string.IsNullOrEmpty(template.NoRowsMessage)))
                 {
                     var flat = new FlatTablixTemplate(template);
@@ -488,7 +491,7 @@ internal sealed class BandRenderer
                 break;
 
             case TablixElement tablix:
-                var (template, rows) = ResolveTablix(tablix);
+                var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var matrix = IsMatrix(template) ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
                 var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
                                                         _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix);
@@ -738,8 +741,14 @@ internal sealed class BandRenderer
         => ResolveSourceName(dataSetName) is { } name ? _dataSources[name] : [];
 
     private (TablixElement Template, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> Rows)
-        ResolveTablix(TablixElement tablix)
+        ResolveTablix(TablixElement tablix, ReportElement original, IReportExpressionContext context)
     {
+        if (!string.IsNullOrWhiteSpace(tablix.MasterRelation))
+        {
+            if (_masterMatrices is null) return (tablix, []);
+            var rows = _masterMatrices.GetRows(original, context, out var childSource);
+            return (tablix.DataSetName == childSource ? tablix : tablix with { DataSetName = childSource }, rows);
+        }
         var sourceName = ResolveSourceName(tablix.DataSetName);
         var template = sourceName == tablix.DataSetName ? tablix : tablix with { DataSetName = sourceName };
         return (template, sourceName is null ? [] : _dataSources[sourceName]);

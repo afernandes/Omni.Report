@@ -22,7 +22,7 @@ public sealed class AuditPaginationTests
         var parent = child with
         {
             Detail = new DetailBand(30.Mm(), EquatableArray.Create<ReportElement>(new SubreportElement
-            { Bounds = new Rectangle(0.Mm(), 0.Mm(), 100.Mm(), 30.Mm()), InlineDefinition = child }))
+            { Bounds = new Rectangle(0.Mm(), 0.Mm(), 100.Mm(), 30.Mm()), InlineDefinition = child }), DataSetName: "Vendas")
         };
         var rendered = await new ReportPaginator().PaginateAsync(new PaginationRequest { Definition = parent, DataSources = registry });
         source.Reads.Should().Be(1);
@@ -36,7 +36,7 @@ public sealed class AuditPaginationTests
         {
             Groups = EquatableArray<GroupBand>.Empty,
             Variables = EquatableArray.Create(new ReportVariable("Final", "Variables.Base + Fields.Total"), new ReportVariable("Base", "1.25", VariableScope.Report)),
-            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Variables.Final:F2}")))
+            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Variables.Final:F2}")), DataSetName: "Vendas")
         };
         var rendered = await new ReportPaginator().PaginateAsync(TestData.BuildRequest(definition, TestData.ThreeRows()));
         Texts(rendered).Should().Equal("11,25", "26,25", "6,25");
@@ -54,7 +54,7 @@ public sealed class AuditPaginationTests
         var definition = TestData.GroupedReport() with
         {
             Groups = EquatableArray<GroupBand>.Empty,
-            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Fields.Produto}")))
+            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Fields.Produto}")), DataSetName: "Vendas")
             { SortExpressions = EquatableArray.Create(new Reporting.Data.SortDescriptor("Fields.Total")) }
         };
         var rows = Enumerable.Range(0, 40).Select(i => new Venda("A", "P" + i, 1m)).ToArray();
@@ -68,7 +68,7 @@ public sealed class AuditPaginationTests
         {
             Groups = EquatableArray<GroupBand>.Empty,
             Detail = new DetailBand(100.Mm(), EquatableArray.Create<ReportElement>(new RectangleElement
-            { Bounds = new Rectangle(0.Mm(), 0.Mm(), 100.Mm(), 100.Mm()), Children = EquatableArray.Create<ReportElement>(Text("{Page.Total}")) }))
+            { Bounds = new Rectangle(0.Mm(), 0.Mm(), 100.Mm(), 100.Mm()), Children = EquatableArray.Create<ReportElement>(Text("{Page.Total}")) }), DataSetName: "Vendas")
         };
         var rendered = await new ReportPaginator().PaginateAsync(TestData.BuildRequest(definition, TestData.ManyRows(8)));
         rendered.PageCount.Should().BeGreaterThan(1);
@@ -113,7 +113,7 @@ public sealed class AuditPaginationTests
     public async Task PaginateAsync_CancelaDuranteExpressao_InterrompeProcessamento()
     {
         using var cancellation = new CancellationTokenSource();
-        var definition = TestData.GroupedReport() with { Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("Code.Cancelar()"))) };
+        var definition = TestData.GroupedReport() with { Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("Code.Cancelar()")), DataSetName: "Vendas") };
         var sourceRequest = TestData.BuildRequest(definition, TestData.ThreeRows());
         var request = new PaginationRequest
         {
@@ -135,7 +135,7 @@ public sealed class AuditPaginationTests
         var definition = TestData.GroupedReport() with
         {
             Groups = EquatableArray<GroupBand>.Empty,
-            Detail = new DetailBand(1.Mm(), EquatableArray<ReportElement>.Empty, SubDetails: EquatableArray.Create(sub))
+            Detail = new DetailBand(1.Mm(), EquatableArray<ReportElement>.Empty, SubDetails: EquatableArray.Create(sub), DataSetName: "Vendas")
         };
         var request = TestData.BuildRequest(definition, [new Venda("Pai", "Pai", 0m)]);
         request.DataSources.Register(new EnumerableDataSource<Venda>("Filhos", TestData.ThreeRows()));
@@ -149,7 +149,7 @@ public sealed class AuditPaginationTests
         {
             Groups = EquatableArray<GroupBand>.Empty,
             Variables = EquatableArray.Create(new ReportVariable("Texto", "'Variables.Texto'", VariableScope.Report)),
-            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Variables.Texto}")))
+            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("{Variables.Texto}")), DataSetName: "Vendas")
         };
         var rendered = await new ReportPaginator().PaginateAsync(TestData.BuildRequest(definition, TestData.ThreeRows()));
         Texts(rendered).Should().OnlyContain(text => text == "Variables.Texto");
@@ -161,7 +161,7 @@ public sealed class AuditPaginationTests
         var definition = TestData.GroupedReport() with
         {
             Groups = EquatableArray<GroupBand>.Empty,
-            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("Code.Objeto()")))
+            Detail = new DetailBand(6.Mm(), EquatableArray.Create<ReportElement>(Text("Code.Objeto()")), DataSetName: "Vendas")
         };
         var source = TestData.BuildRequest(definition, TestData.ThreeRows());
         var rendered = await new ReportPaginator().PaginateAsync(new PaginationRequest { Definition = definition, DataSources = source.DataSources, CodeFunctionResolver = (_, _) => graph });

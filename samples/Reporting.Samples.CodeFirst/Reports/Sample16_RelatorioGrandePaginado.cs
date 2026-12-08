@@ -17,6 +17,7 @@ public static class Sample16_RelatorioGrandePaginado
             .Create("Relatório Grande Paginado")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Vendas", rows ?? Data())
+            .DetailDataSet("Vendas")
             .ReportHeader(h => h.Height(18)
                 .Text("Relatório de Vendas — grande e paginado")
                     .At(0, 0).Size(180, 12).Font("Arial", 16, FontStyle.Bold).Center()

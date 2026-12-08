@@ -177,6 +177,7 @@
     ]
   },
   "detail": {
+    "dataSetName": "Filiais",
     "height": "236",
     "visible": true,
     "canGrow": false,

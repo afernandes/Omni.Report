@@ -275,6 +275,7 @@
     }
   ],
   "detail": {
+    "dataSetName": "Pedidos",
     "height": "236",
     "visible": true,
     "canGrow": false,

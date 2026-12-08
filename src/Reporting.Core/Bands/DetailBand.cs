@@ -5,7 +5,7 @@ using Reporting.Geometry;
 
 namespace Reporting.Bands;
 
-/// <summary>The detail band — repeated once per data row.</summary>
+/// <summary>The detail band prints once when unbound, or once per available row when bound.</summary>
 /// <remarks>
 /// <para>RDL-compatible additions:
 /// <list type="bullet">
@@ -31,10 +31,7 @@ public sealed record DetailBand(
     string? FilterExpression = null,
     EquatableArray<SortDescriptor> SortExpressions = default,
     PageBreak PageBreak = PageBreak.None,
-    // Dataset that drives the detail loop. null (default) → falls back to PrimaryDataSource then the first
-    // declared source (historical behaviour unchanged). Unlike SubDetailBand.DataMember (relation-or-source),
-    // this is a plain dataset name; if it matches no DataSourceDefinition the loop still iterates that
-    // registered source, just without its relations/calculated fields/filter.
+    // A named dataset drives detail iteration. An unbound detail has one virtual row with no fields.
     string? DataSetName = null)
     : IBand
 {

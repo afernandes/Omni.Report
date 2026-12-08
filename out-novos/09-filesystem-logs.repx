@@ -102,7 +102,7 @@
       </Header>
     </Group>
   </Groups>
-  <Detail Height="197" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum arquivo encontrado no diretório.">
+  <Detail DataSetName="Files" Height="197" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum arquivo encontrado no diretório.">
     <Elements>
       <TextBox Id="dd6c3e8b0fd2459e9ea99a82e5c20210" Bounds="0,0,5512,197" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">

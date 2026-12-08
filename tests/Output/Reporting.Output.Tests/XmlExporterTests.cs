@@ -21,6 +21,7 @@ public class XmlExporterTests
         var report = await ReportBuilder.Create("Relatório XML")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", new[] { new XLinha("Açaí & Cia", "1200") })
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(8)
                 .Text("{Fields.Nome}").At(0, 0).Size(60, 6)
                 .Line().At(0, 7).Size(60, 0))
