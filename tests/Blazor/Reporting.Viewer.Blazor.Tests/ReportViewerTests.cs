@@ -122,20 +122,16 @@ public partial class ReportViewerTests : Bunit.BunitContext
         var cut = Render<ReportViewer>(p => p
             .Add(v => v.Report, report)
             .Add(v => v.Options, new ReportViewerOptions { InitialZoomPercent = 75 }));
-        cut.Markup.Should().Contain("scale(0.75)");
+        AssertManualZoom(cut, 75);
     }
 
     [Fact]
-    public void Zoom_in_button_applies_css_transform_change()
+    public void ZoomIn_ManualMode_IncreasesPageWidth()
     {
         var report = BuildSampleReport();
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
-        var initialScale = ExtractScale(cut.Markup);
-
         cut.Find("button[title='Zoom in']").Click();
-
-        var afterScale = ExtractScale(cut.Markup);
-        afterScale.Should().BeGreaterThan(initialScale);
+        AssertManualZoom(cut, 125);
     }
 
     [Fact]
@@ -148,7 +144,7 @@ public partial class ReportViewerTests : Bunit.BunitContext
         cut.Find("button[title='Zoom out']").Click();
         cut.Find("button[title='Zoom out']").Click();
         // Stays at 25%.
-        ExtractScale(cut.Markup).Should().Be(0.25);
+        AssertManualZoom(cut, 25);
     }
 
     [Fact]
@@ -272,13 +268,11 @@ public partial class ReportViewerTests : Bunit.BunitContext
         cut.Markup.Should().Contain("/ " + report2.Pages.Count);
     }
 
-    private static double ExtractScale(string markup)
+    private static void AssertManualZoom(IRenderedComponent<ReportViewer> cut, int percent)
     {
-        var marker = "scale(";
-        var i = markup.IndexOf(marker, StringComparison.Ordinal);
-        if (i < 0) return -1;
-        var j = markup.IndexOf(')', i);
-        var inside = markup[(i + marker.Length)..j];
-        return double.Parse(inside, System.Globalization.CultureInfo.InvariantCulture);
+        var width = int.Parse(cut.Find(".page-image").GetAttribute("width")!, System.Globalization.CultureInfo.InvariantCulture);
+        var page = cut.Find(".page-wrap");
+        page.GetAttribute("data-sizing").Should().Be("Manual");
+        page.GetAttribute("style").Should().Contain(FormattableString.Invariant($"--manual-width:{width * percent / 100.0}px"));
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,11 +56,15 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private bool _focusSection;
     private string? _pageImage;
     private int _displayWidth;
+    private double _pageAspectRatio;
+    private ElementReference _pageWrap;
     private string? _pageError;
     private bool _disposed;
     private float _renderDpi;
     private int _currentPageIndex;
     private int _zoomPercent = 100;
+    private ReportViewerZoomMode _zoomMode;
+    private bool _zoomMeasurementFailed;
     private bool _busy;
     private string? _lastError;
     private object? _source;
@@ -76,17 +81,23 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private string Text(string key, params object[] arguments) =>
         _localizer?[key, arguments].Value ?? string.Format(System.Globalization.CultureInfo.CurrentCulture, key, arguments);
 
-    private int ZoomBinding
+    private string ZoomSelection
     {
-        get => _zoomPercent;
+        get => _zoomMode == ReportViewerZoomMode.Manual ? _zoomPercent.ToString(CultureInfo.InvariantCulture) : _zoomMode.ToString();
         set
         {
-            int zoom = Clamp(value);
-            if (_zoomPercent == zoom) return;
-            _zoomPercent = zoom;
-            if (_images?.SetScale(zoom / 100.0) == true)
+            _zoomMeasurementFailed = false;
+            if (value == nameof(ReportViewerZoomMode.FitWidth))
             {
-                LoadPage();
+                _zoomMode = ReportViewerZoomMode.FitWidth;
+            }
+            else if (value == nameof(ReportViewerZoomMode.FitPage))
+            {
+                _zoomMode = ReportViewerZoomMode.FitPage;
+            }
+            else if (int.TryParse(value, CultureInfo.InvariantCulture, out int percent))
+            {
+                SetManualZoom(percent);
             }
         }
     }
@@ -97,6 +108,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         _localizer = Services.GetService<IStringLocalizer<ReportViewer>>();
         _zoomPercent = Clamp(ResolvedOptions.InitialZoomPercent);
+        _zoomMode = ResolvedOptions.InitialZoomMode;
     }
 
     protected override void OnParametersSet()
@@ -108,6 +120,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         if (changed)
         {
             _source = source;
+            _zoomMeasurementFailed = false;
             _currentPageIndex = 0;
             _lastError = null;
             _sections = PreparedReport?.Sections ?? Report?.GetSections() ?? [];
@@ -184,8 +197,14 @@ public partial class ReportViewer : ComponentBase, IDisposable
         }
     }
 
-    private string SectionPosition(ReportSection section) => FormattableString.Invariant(
-        $"left:{section.Position.X.ToPixels(_renderDpi)}px;top:{section.Position.Y.ToPixels(_renderDpi)}px");
+    private string SectionPosition(ReportSection section)
+    {
+        double width = _displayWidth;
+        double height = width / _pageAspectRatio;
+        double left = 100 * section.Position.X.ToPixels(_renderDpi) / width;
+        double top = 100 * section.Position.Y.ToPixels(_renderDpi) / height;
+        return FormattableString.Invariant($"left:{left}%;top:{top}%");
+    }
 
     private void UpdateSelectedSection()
     {
@@ -200,8 +219,42 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     // ── Zoom ────────────────────────────────────────────────────────────────────
 
-    private void ZoomIn() => ZoomBinding = _zoomPercent + 25;
-    private void ZoomOut() => ZoomBinding = _zoomPercent - 25;
+    private void SetManualZoom(int percent)
+    {
+        _zoomMeasurementFailed = false;
+        _zoomMode = ReportViewerZoomMode.Manual;
+        _zoomPercent = Clamp(percent);
+        if (_images?.SetScale(_zoomPercent / 100.0) == true)
+        {
+            LoadPage();
+        }
+    }
+
+    private async Task StepZoomAsync(int step)
+    {
+        if (_zoomMode == ReportViewerZoomMode.Manual)
+        {
+            SetManualZoom(_zoomPercent + step);
+            return;
+        }
+
+        if (_pageImage is null) return;
+        var mode = _zoomMode;
+        var image = _pageImage;
+        try
+        {
+            double fitted = await ViewerPageMeasurement.GetZoomPercentAsync(Js, _pageWrap, _displayWidth);
+            if (_disposed || mode != _zoomMode || !ReferenceEquals(image, _pageImage) || fitted <= 0) return;
+            if ((step > 0 && fitted >= 400) || (step < 0 && fitted <= 25)) return;
+            SetManualZoom((int)Math.Clamp(Math.Round(fitted) + step, 25, 400));
+        }
+        catch (JSDisconnectedException) { }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Could not measure the fitted page.");
+            _zoomMeasurementFailed = !_disposed && mode == _zoomMode && ReferenceEquals(image, _pageImage);
+        }
+    }
 
     private static int Clamp(int z) => Math.Clamp(z, 25, 400);
 
@@ -229,12 +282,10 @@ public partial class ReportViewer : ComponentBase, IDisposable
                 break;
             case "+":
             case "=":
-                ZoomIn();
-                StateHasChanged();
+                await StepZoomAsync(25);
                 break;
             case "-":
-                ZoomOut();
-                StateHasChanged();
+                await StepZoomAsync(-25);
                 break;
         }
     }
@@ -426,6 +477,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         {
             var image = _images.GetImage(_currentPageIndex);
             _displayWidth = image.DisplayWidth;
+            _pageAspectRatio = image.AspectRatio;
             _pageImage = "data:image/png;base64," + Convert.ToBase64String(image.Png);
         }
         catch (Exception ex)

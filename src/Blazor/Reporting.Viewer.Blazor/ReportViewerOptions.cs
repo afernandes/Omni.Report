@@ -11,6 +11,9 @@ public sealed record ReportViewerOptions
     /// <summary>Initial zoom level in percent (100 = 1:1 pixels). Min 25, max 400.</summary>
     public int InitialZoomPercent { get; init; } = 100;
 
+    /// <summary>Initial page sizing mode. Manual preserves the configured initial percentage.</summary>
+    public ReportViewerZoomMode InitialZoomMode { get; init; } = ReportViewerZoomMode.Manual;
+
     /// <summary>Allowed zoom presets shown on the toolbar dropdown.</summary>
     public int[] ZoomPresets { get; init; } = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 

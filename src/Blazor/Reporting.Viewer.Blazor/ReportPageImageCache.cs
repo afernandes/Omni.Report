@@ -31,7 +31,7 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
     private static float ValidateDpi(float dpi) => float.IsFinite(dpi) && dpi > 0
         ? dpi : throw new ArgumentOutOfRangeException(nameof(dpi));
 
-    private readonly Dictionary<int, (byte[] Png, int DisplayWidth)> _images = [];
+    private readonly Dictionary<int, (byte[] Png, int DisplayWidth, double AspectRatio)> _images = [];
     private readonly Queue<int> _order = [];
     private readonly object _gate = new();
 
@@ -71,7 +71,7 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
     /// <summary>Gets the PNG for a zero-based page index.</summary>
     public byte[] this[int index] => GetImage(index).Png;
 
-    internal (byte[] Png, int DisplayWidth) GetImage(int index)
+    internal (byte[] Png, int DisplayWidth, double AspectRatio) GetImage(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
@@ -82,7 +82,9 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
             var page = _getPage(index);
             using var renderer = new SkiaRenderingContext(FittingDpi(page, _baseDpi, Scale));
             RenderedReportPlayer.PlayPage(page, renderer);
-            image = (renderer.GetPagePng(0), (int)Math.Ceiling(page.PageSetup.PageWidth.ToPixels(_baseDpi)));
+            var surface = renderer.Pages[0];
+            image = (surface.PngBytes, (int)Math.Ceiling(page.PageSetup.PageWidth.ToPixels(_baseDpi)),
+                (double)surface.WidthPx / surface.HeightPx);
             _images.Add(index, image);
             _order.Enqueue(index);
             return image;

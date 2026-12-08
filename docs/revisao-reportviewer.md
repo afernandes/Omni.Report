@@ -4,6 +4,19 @@
 
 Quem conhece a seção do relatório já consegue chegar diretamente a ela. Quem conhece apenas o número de um pedido precisa percorrer páginas visualmente. A melhoria de maior impacto é permitir **encontrar um valor, chegar à ocorrência e copiá-la**. O primeiro incremento pode corrigir os controles e o encaixe da página em telas estreitas enquanto se prepara essa capacidade.
 
+### Entrega da etapa 1A
+
+O seletor de zoom oferece **Fit width** e **Fit page**. O navegador recalcula o tamanho da folha quando a área de leitura muda, inclusive quando só o painel é redimensionado. As seções acompanham a escala da folha. O modo manual continua sendo o padrão. [Como usar e configurar o modo inicial](user-guide.md#11-visualizador-blazor)
+
+| Cenário verificado no Chromium | Resultado |
+|---|---|
+| Janela de 390 px, registro de despachos com 100 páginas preparadas | O Viewer ocupou os 390 px. A folha ocupou os 372 px úteis em **Fit width**, com as colunas de despacho e parada visíveis juntas. A segunda página conservou o ajuste. |
+| Janela fixa, painel ampliado de 390 para 650 px | Em **Fit width**, a folha passou de 372 para aproximadamente 622 px de largura, sem rolagem horizontal. |
+| Painel de 650 px, altura alterada de 300 para 600 px | Em **Fit page**, a folha passou de aproximadamente 367 × 195 para 622 × 331 px. A página inteira permaneceu visível nos dois tamanhos. |
+| Botão **+** após o ajuste, seguido de redimensionamento | O zoom partiu de aproximadamente 61% e passou a 86%. A largura da folha permaneceu em 520 px ao aumentar o painel. A seleção manual de 150% também funcionou. |
+
+Para reproduzir, abra `/report/dispatch-register` na aplicação Blazor de exemplo, selecione o modo em **Zoom** e varie a largura e a altura de `.viewer-host` nas ferramentas do navegador. Os cenários com `Report` também foram conferidos em `/report/vendas` e `/report/nfce`.
+
 ## Comparação por tarefa
 
 | Tarefa do leitor | Omni.Report observado | FastReport e edição avaliada | Decisão sugerida para o Omni |

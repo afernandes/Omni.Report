@@ -50,15 +50,17 @@
             }
 
             <div class="tb-group zoom">
-                <button class="tb-btn" type="button" @onclick="ZoomOut" disabled="@(PageCount == 0 || _zoomPercent == 25)"
+                <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(-25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 25))"
                         title="@Text("Zoom out")" aria-label="@Text("Zoom out")">−</button>
-                <select class="zoom-select" @bind="ZoomBinding" disabled="@(PageCount == 0)" aria-label="@Text("Zoom")">
+                <select class="zoom-select" @bind="ZoomSelection" disabled="@(PageCount == 0)" aria-label="@Text("Zoom")">
+                    <option value="@nameof(ReportViewerZoomMode.FitWidth)">@Text("Fit width")</option>
+                    <option value="@nameof(ReportViewerZoomMode.FitPage)">@Text("Fit page")</option>
                     @foreach (var preset in ZoomLevels)
                     {
                         <option value="@preset">@preset%</option>
                     }
                 </select>
-                <button class="tb-btn" type="button" @onclick="ZoomIn" disabled="@(PageCount == 0 || _zoomPercent == 400)"
+                <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 400))"
                         title="@Text("Zoom in")" aria-label="@Text("Zoom in")">+</button>
             </div>
 
@@ -103,9 +105,8 @@
         }
         else
         {
-            var scale = (_zoomPercent / 100.0)
-                .ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
-            <div class="page-wrap" style="transform: scale(@scale);">
+            var pageStyle = FormattableString.Invariant($"--manual-width:{_displayWidth * _zoomPercent / 100.0}px;--page-ratio:{_pageAspectRatio}");
+            <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" style="@pageStyle">
                 <img class="page-image" src="@_pageImage" width="@_displayWidth"
                      alt="@PageDescription" />
                 @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
@@ -118,8 +119,8 @@
         }
     </div>
 
-    @if (_lastError is not null)
+    @if (_lastError is not null || _zoomMeasurementFailed)
     {
-        <div class="omni-viewer-error" role="alert">@_lastError</div>
+        <div class="omni-viewer-error" role="alert">@(_lastError ?? Text("Could not measure the fitted page. Select a zoom percentage to continue."))</div>
     }
 </div>
