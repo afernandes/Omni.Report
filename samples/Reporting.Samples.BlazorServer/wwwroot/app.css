@@ -10,7 +10,7 @@ html, body {
 
 .app-shell {
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 260px minmax(0, 1fr);
     height: 100vh;
 }
 
@@ -21,7 +21,7 @@ html, body {
     overflow-y: auto;
 }
 
-.sidebar .brand {
+.sidebar .sample-brand {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -29,7 +29,7 @@ html, body {
     margin-bottom: 24px;
 }
 
-.sidebar .brand-mark {
+.sidebar .sample-brand-mark {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -97,7 +97,7 @@ h1 {
 
 .viewer-host {
     height: calc(100vh - 140px);
-    min-height: 480px;
+    min-height: 0;
 }
 
 code {
@@ -105,4 +105,26 @@ code {
     background: #ece9e0;
     padding: 1px 4px;
     border-radius: 3px;
+}
+
+@media (max-width: 700px) {
+    .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100dvh;
+    }
+
+    .sidebar { padding: 8px 12px; }
+    .sidebar .sample-brand { margin-bottom: 4px; }
+    .nav-list { display: flex; overflow-x: auto; }
+    .nav-list li { flex: none; }
+    .nav-list :is(.sidebar-section, .sidebar-divider) { display: none; }
+    .content { padding: 12px; }
+    .content:has(> .viewer-host) {
+        display: flex;
+        flex-direction: column;
+        padding-inline: 0;
+    }
+    .content:has(> .viewer-host) > h1 { margin-inline: 12px; }
+    .viewer-host { flex: 1; height: auto; min-height: 0; }
 }

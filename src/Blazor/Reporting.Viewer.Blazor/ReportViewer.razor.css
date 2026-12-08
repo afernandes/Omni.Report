@@ -2,7 +2,9 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    min-height: 480px;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
     background: #f4f2ec;
     color: #1a1a1a;
     font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
@@ -115,8 +117,12 @@
 
 .omni-viewer-stage {
     flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    container-type: size;
+    contain-intrinsic-height: 420px;
     overflow: auto;
-    padding: 24px;
+    padding: clamp(8px, 2%, 24px);
 }
 
 .omni-viewer :is(button, input, select, .omni-viewer-stage):focus-visible {
@@ -146,11 +152,19 @@
 
 .page-wrap {
     position: relative;
-    transform-origin: top left;
-    display: inline-block;
+    width: var(--manual-width);
+    overflow: clip;
     box-shadow: 0 1px 0 rgba(20,18,14,0.04), 0 4px 18px rgba(20,18,14,0.06);
     background: #ffffff;
     margin: 0 auto;
+}
+
+.page-wrap[data-sizing="FitWidth"] {
+    width: 100%;
+}
+
+.page-wrap[data-sizing="FitPage"] {
+    width: min(100%, calc(100cqh * var(--page-ratio)));
 }
 
 .section-target {
@@ -166,7 +180,8 @@
 
 .page-image {
     display: block;
-    max-width: none;
+    width: 100%;
+    height: auto;
 }
 
 .omni-viewer-error {

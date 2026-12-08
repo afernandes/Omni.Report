@@ -154,7 +154,12 @@ public partial class ReportViewerTests
         cut.Find(".section-select").Change("1");
         var target = cut.Find(".section-target");
         target.GetAttribute("aria-label").Should().Be("Second");
-        target.GetAttribute("style").Should().Contain("left:96px;top:480px");
+        var width = int.Parse(cut.Find(".page-image").GetAttribute("width")!, System.Globalization.CultureInfo.InvariantCulture);
+        var height = Math.Ceiling(PageSetup.A4Portrait.PageHeight.ToPixels(96));
+        var coordinates = target.GetAttribute("style")!.Split(';')
+            .Select(part => double.Parse(part.Split(':')[1].TrimEnd('%'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        coordinates[0].Should().BeApproximately(96d * 100 / width, 0.001);
+        coordinates[1].Should().BeApproximately(480d * 100 / height, 0.001);
         cut.Find(".page-image").GetAttribute("src").Should().Be(image);
         JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Should().ContainSingle();
         cut.Find("button[title='Go to the start of the selected section']").Click();

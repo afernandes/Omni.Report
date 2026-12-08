@@ -2,6 +2,8 @@
 
 4 de dezembro de 2026 · Base de análise `main` em `c37a2d3` · Proposta para decisão de produto
 
+Após o merge do PR #316, a [comparação por tarefa e a proposta para o próximo ciclo](proximas-funcionalidades-pos-tablix.md) detalham as próximas entregas do Viewer e do Designer.
+
 ## Qual ferramenta mais se parece com o Omni?
 
 **FastReport .NET é o paralelo mais próximo no conjunto.** Nos dois, uma aplicação .NET fornece dados, monta um modelo por bandas, prepara páginas e as usa para visualização, exportação ou impressão. Matrizes, grupos e relatórios mestre-detalhe atendem a tarefas parecidas. O FastReport também distingue modelo FRX de documento preparado e permite herdar um modelo-base. No Omni, o Designer e a API C# produzem a mesma definição imutável, que hoje tem uma configuração principal de página e uma banda de detalhe. [Definição do Omni](../src/Reporting.Core/ReportDefinition.cs#L9) · [FastReport .NET](https://www.fast-report.com/products/fast-report-net) · [Modelos e páginas preparadas](https://www.fast-report.com/public_download/docs/FRNet/online/en/ProgrammerManual/en-US/UsingWebReport/AspReportInFile.html) · [Herança](https://www.fast-report.com/public_download/docs/FRNet/online/en/UserManual/en-US/DataBand/ReportInheritance.html)

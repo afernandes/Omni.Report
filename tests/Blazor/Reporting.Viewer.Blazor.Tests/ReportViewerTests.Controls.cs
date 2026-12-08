@@ -42,7 +42,7 @@ public partial class ReportViewerTests
             .Add(v => v.Options, new ReportViewerOptions { InitialZoomPercent = 150, ZoomPresets = [25, 150, 400] }));
         cut.Find("button[aria-label='Zoom in']").Click();
         ((IHtmlSelectElement)cut.Find(".zoom-select")).Value.Should().Be("175");
-        cut.Find(".page-wrap").GetAttribute("style").Should().Contain("scale(1.75)");
+        AssertManualZoom(cut, 175);
         cut.Find(".omni-viewer-stage").KeyDown(new KeyboardEventArgs { Key = "-" });
         ((IHtmlSelectElement)cut.Find(".zoom-select")).Value.Should().Be("150");
         cut.Find(".zoom-select").Change("400");

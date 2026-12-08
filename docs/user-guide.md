@@ -304,6 +304,12 @@ new ExcelExporter().ExportToFile(rendered, "vendas.xlsx");
 `<ReportViewer />` (`Reporting.Viewer.Blazor`): navegação de páginas, zoom, toolbar de export/print. Roda em
 Blazor Server e WASM. Veja o quickstart no [README](../README.md#hospedando-em-aspnet-core--blazor--maui).
 
+No seletor **Zoom**, **Fit width** encaixa a largura da folha e permite rolar na vertical. **Fit page** mostra a folha inteira, respeitando a largura e a altura disponíveis abaixo da barra de ferramentas. Ambos acompanham o redimensionamento do painel e a troca de página. Para controlar a altura da área de leitura, dê uma altura ao contêiner do Viewer.
+
+Escolher um percentual volta ao zoom manual. Os botões **+** e **−** e os mesmos atalhos, com foco na área de leitura, partem do tamanho exibido e variam o zoom em 25 pontos percentuais, entre 25% e 400%. No modo manual, redimensionar o painel preserva o percentual escolhido.
+
+O padrão continua sendo o zoom manual de 100%. Para abrir um relatório já ajustado, use `ReportViewerOptions.InitialZoomMode` com `ReportViewerZoomMode.FitWidth` ou `ReportViewerZoomMode.FitPage`. A configuração vale tanto para `Report` quanto para `PreparedReport`.
+
 ## 12. Importar do SSRS (.rdl)
 
 ```csharp
