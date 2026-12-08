@@ -5,6 +5,27 @@ e pode ser embedded em qualquer Blazor Web App ou MAUI Blazor Hybrid. O visual s
 design system **Print Studio** (paleta ferrugem `#C2410C`, IBM Plex Sans/Mono, Bootstrap
 5.3.3, ícones Lucide).
 
+## Criar uma matriz na banda de detalhe
+
+1. Cadastre a fonte `Sales` com os campos `Store`, `Month` e `Amount`.
+2. Abra as propriedades da banda **Detail** e deixe **Detail dataset** em branco. Isso gera uma ocorrência, mesmo quando há fontes cadastradas.
+3. Insira **Table** nessa banda. Nas propriedades do Tablix, selecione `Sales` como fonte e ative **Matrix**.
+4. Configure `Fields.Store` nas linhas, `Fields.Month` nas colunas e `Sum(Fields.Amount)` na célula de valor. Confira os totais na prévia.
+5. Para repetir a matriz consolidada por loja, selecione a fonte de lojas em **Detail dataset**. Limpar o campo volta a produzir uma matriz. Uma fonte selecionada e vazia gera zero ocorrências do detalhe.
+
+Na aplicação de exemplo, abra **Designer → 20 · Sales matrix** para experimentar uma matriz com duas medidas e conferir o resultado em **Preview (F5)**.
+
+O Designer salva essas duas escolhas em `.repx` e `.repjson`. Em listagens anteriores que repetiam pela fonte implícita, selecione a fonte de registros nas propriedades do detalhe. [Exemplo equivalente em Code First](user-guide.md#matriz-consolidada-na-banda-de-detalhe)
+
+### Exibir apenas as vendas da loja atual
+
+1. No editor da fonte filha `Sales`, abra a aba de relações. Crie `StoreSales`, com `Stores` como fonte pai, `Id` como campo do pai e `StoreId` como campo da filha.
+2. Selecione `Stores` em **Detail dataset**. Insira um texto com `{Fields.Name}` no detalhe para identificar a loja inclusive quando não houver vendas.
+3. Insira **Table** no detalhe, ative **Matrix** e escolha `Sales` em **Dataset**. Em **Master relation**, selecione `StoreSales (Stores → Sales)`. Configure as linhas, as colunas e a medida.
+4. Confira a prévia. **None (all rows)** volta a exibir todas as vendas em cada ocorrência. Para imprimir um consolidado apenas uma vez, coloque uma segunda matriz sem relação no rodapé do relatório.
+
+O seletor oferece as relações da fonte mestre compatíveis com o conjunto da matriz. Uma seleção que ficou indisponível continua visível para correção. O vínculo é salvo em `.repx` e `.repjson`. No exemplo **23 · Sales by store**, confira as lojas Central, North e West e o total geral. [Exemplo equivalente em Code First](user-guide.md#matriz-com-as-vendas-do-registro-mestre)
+
 ## Setup
 
 ### Blazor Web App

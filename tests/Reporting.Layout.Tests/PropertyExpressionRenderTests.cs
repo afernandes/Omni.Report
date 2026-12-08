@@ -37,7 +37,7 @@ public class PropertyExpressionRenderTests
             Style = Style.Default with { ForeColor = Color.Black, Font = new Font("Arial", 10) },
             PropertyExpressions = pe,
         };
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
 
         var registry = new DataSourceRegistry();
@@ -56,7 +56,7 @@ public class PropertyExpressionRenderTests
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 60.Mm(), 8.Mm()),
             Style = Style.Default with { ForeColor = Color.Black, Font = new Font("Arial", 10) },
         };
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         if (language is not null)
         {
@@ -231,7 +231,7 @@ public class PropertyExpressionRenderTests
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 16.Mm()),
             Cells = new EquatableArray<TablixCell>(new[] { new TablixCell(1, 0, detailCell) }),
         };
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("A", "#000000", 1234.5)]));
@@ -256,7 +256,7 @@ public class PropertyExpressionRenderTests
                 new TablixCell(1, 1, new TextBoxElement { Id = "b", Expression = "Fields.Cor" }),
             }),
         };
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("A", "azul", 1)]));
@@ -282,7 +282,7 @@ public class PropertyExpressionRenderTests
             MaximumExpression = "2000",
             Style = Style.Default with { Format = "C" },
         };
-        var detail = new DetailBand(45.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { gauge }));
+        var detail = new DetailBand(45.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { gauge }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("A", "#000000", 1234.5)]));
@@ -303,7 +303,7 @@ public class PropertyExpressionRenderTests
             Series = new EquatableArray<ChartSeries>(new[] { new ChartSeries("S", "Fields.Nome", "Fields.Tamanho") }),
             Style = Style.Default with { Format = "C" },
         };
-        var detail = new DetailBand(55.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { chart }));
+        var detail = new DetailBand(55.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { chart }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("A", "#000000", 1000)]));
@@ -328,7 +328,7 @@ public class PropertyExpressionRenderTests
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 16.Mm()),
             Cells = new EquatableArray<TablixCell>(new[] { new TablixCell(1, 0, detailCell) }),
         };
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("Ana", "#000000", 1)]));
@@ -358,7 +358,7 @@ public class PropertyExpressionRenderTests
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 16.Mm()),
             Cells = new EquatableArray<TablixCell>(new[] { new TablixCell(1, 0, detailCell) }),
         };
-        var detail2 = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }));
+        var detail2 = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tablix }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail2);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [new StyledRow("Ana", "#000000", 9)]));
@@ -373,7 +373,7 @@ public class PropertyExpressionRenderTests
 
     private static async Task<DrawTextPrimitive> RenderCustom(TextBoxElement tb, StyledRow row)
     {
-        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }));
+        var detail = new DetailBand(20.Mm(), new EquatableArray<ReportElement>(new ReportElement[] { tb }), DataSetName: "Dados");
         var def = new ReportDefinition("e", PageSetup.A4Portrait, detail);
         var registry = new DataSourceRegistry();
         registry.Register(new EnumerableDataSource<StyledRow>("Dados", [row]));

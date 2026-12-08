@@ -104,7 +104,7 @@ public sealed class PreparedReportTests
             {
                 Bounds = new(0.Mm(), 0.Mm(), 100.Mm(), 6.Mm()),
                 Expression = "Fields.Valor"
-            }))
+            }), DataSetName: "Medicoes")
         };
         var registry = new Reporting.DataSources.DataSourceRegistry();
         registry.Register(new Reporting.DataSources.Enumerable.EnumerableDataSource<Medicao>("Medicoes",

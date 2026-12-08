@@ -71,7 +71,7 @@
       </Line>
     </Elements>
   </ReportHeader>
-  <Detail Height="354" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Itens" Height="354" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="312ea73d11a34c1bb6093a62ecd6afde" Bounds="0,0,2992,157" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">

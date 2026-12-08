@@ -72,7 +72,7 @@
       </Footer>
     </Group>
   </Groups>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Caixa" Height="236" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="dba99fef5281489d9d3166cecb15ec15" Bounds="79,0,787,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">

@@ -54,6 +54,7 @@ var samples = new (string Name, Func<Report> Build)[]
     ("19-crosstab-largo",      () => Sample19_CrosstabLargo.Build()),
     ("20-sales-matrix",         () => Sample20_SalesMatrix.Build()),
     ("21-order-schedule",       Sample21_OrderSchedule.Build),
+    ("23-store-sales-matrix",   Sample23_StoreSalesMatrix.Build),
 };
 
 foreach (var (name, build) in samples)

@@ -42,6 +42,9 @@ internal static partial class RdlWriter
                 new XElement(Rdl + "TablixCornerRow", new XElement(Rdl + "TablixCornerCell", contents)),
                 Enumerable.Range(1, headerRows - 1).Select(_ => new XElement(Rdl + "TablixCornerRow")))));
         }
+        tablix.Add(new XElement(Rdl + "RepeatColumnHeaders", matrix.RepeatColumnHeaders),
+            new XElement(Rdl + "RepeatRowHeaders", true));
+        if (matrix.KeepTogether) tablix.Add(new XElement(Rdl + "KeepTogether", true));
         if (matrix.DataSetName is not null) tablix.Add(new XElement(Rdl + "DataSetName", matrix.DataSetName));
         if (matrix.NoRowsMessage is not null) tablix.Add(new XElement(Rdl + "NoRowsMessage", matrix.NoRowsMessage));
         return tablix;

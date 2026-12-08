@@ -6,6 +6,9 @@ namespace Reporting.Layout.Tabular;
 /// <summary>One row in a <see cref="LayoutPrimitiveGrid"/>, addressed by column index.</summary>
 public sealed class GridRow
 {
+    /// <summary>Zero-based source page within the exported report.</summary>
+    public int PageIndex { get; internal init; }
+
     /// <summary>Cell text keyed by column index. Sparse — missing keys = blank cells.</summary>
     public Dictionary<int, string> Cells { get; } = new();
 

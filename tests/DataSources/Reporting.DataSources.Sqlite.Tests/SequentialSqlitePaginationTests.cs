@@ -29,6 +29,7 @@ public sealed class SequentialSqlitePaginationTests
             """));
         var report = ReportBuilder.Create("Orders").Page(p => p.A4().Margins(15))
             .DataSource("Orders", source)
+            .DetailDataSet("Orders")
             .Detail(d => d.Height(180).Text("{Fields.Id}").At(0, 0).Size(30, 6)).Build();
         var request = new PaginationRequest { Definition = report.Definition, DataSources = report.DataSources };
 

@@ -190,6 +190,7 @@
     ]
   },
   "detail": {
+    "dataSetName": "Produtos",
     "height": "276",
     "visible": true,
     "canGrow": false,

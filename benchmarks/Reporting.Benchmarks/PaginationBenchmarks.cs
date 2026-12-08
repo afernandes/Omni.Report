@@ -35,6 +35,7 @@ public class PaginationBenchmarks
         _report = ReportBuilder.Create("Bench")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Vendas", data)
+            .DetailDataSet("Vendas")
             .Detail(d => d.Height(6)
                 .Text("{Fields.Cliente}").At(0, 0).Size(60, 5)
                 .Text("{Fields.Produto}").At(62, 0).Size(50, 5)
@@ -82,6 +83,7 @@ public class TwoPassBenchmarks
         var b = ReportBuilder.Create("Bench")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Itens", data)
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(6).Text("{Fields.Nome}").At(0, 0).Size(80, 5));
 
         return withPageTotal

@@ -129,6 +129,7 @@ public sealed class TablixMeasurePaginationTests
     {
         var report = ReportBuilder.Create("Scaled sales")
             .DataSource("Parents", new[] { new { Factor = 0 }, new { Factor = 2 } })
+            .DetailDataSet("Parents")
             .DataSource("Sales", new[] { new { Month = "Jan", Amount = 10m }, new { Month = "Jan", Amount = 20m } })
             .Detail(d => d.Height(10).Tablix(m => m.DataSet("Sales").RowGroup("Fields.Amount * Fields.Parents.Factor").ColumnGroup("Fields.Month")
                 .Measure("Adjusted", "Fields.Amount * Fields.Parents.Factor")

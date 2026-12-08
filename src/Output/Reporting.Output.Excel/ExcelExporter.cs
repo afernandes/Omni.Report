@@ -118,6 +118,10 @@ public sealed class ExcelExporter : IReportExporter
             cancellationToken.ThrowIfCancellationRequested();
             var gridRow = grid.Rows[r];
             int xlRow = r + 1;
+            if (r > 0 && gridRow.PageIndex != grid.Rows[r - 1].PageIndex)
+            {
+                ws.PageSetup.AddHorizontalPageBreak(r);
+            }
             foreach (var kv in gridRow.Cells)
             {
                 int xlCol = kv.Key + 1;

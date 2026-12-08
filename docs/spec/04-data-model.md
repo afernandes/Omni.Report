@@ -337,7 +337,7 @@ public sealed class DataSourceRegistry
 | `Definition` | `ReportDefinition` (required) | O AST a paginar. |
 | `DataSources` | `DataSourceRegistry` (required) | Fontes vivas keyed por `DataSourceDefinition.Name`. |
 | `Parameters` | `IReadOnlyDictionary<string, object?>` | Valores de parâmetro fornecidos; ausentes caem para `ReportParameter.DefaultValue`. Default = dicionário vazio. |
-| `PrimaryDataSource` | `string?` | Dataset que dirige a banda de detalhe. `null` ⇒ a **primeira fonte registrada** é usada (`PaginationRequest.cs:23-24`). |
+| `PrimaryDataSource` | `string?` | Fonte padrão das regiões de dados quando o componente e a banda não especificam fonte. A repetição da banda depende de `Detail.DataSetName`. |
 
 Resolução da fonte primária: o paginador calcula `primarySourceName` (via `ResolvePrimaryName`) e busca a `DataSourceDefinition` correspondente por nome com `StringComparison.Ordinal` (`ReportPaginator.cs:472-478`). Cada dataset materializado é exposto ao contexto de expressão via `ctx.RegisterDataset(sourceName, sourceRows)` para `Lookup`/`LookupSet` cross-dataset estilo SSRS (`ReportPaginator.cs:463-467`).
 

@@ -452,6 +452,12 @@ public sealed partial class ElementViewModel : Notifying
         => Mutate<IndicatorElement>(e => e with { States = ReplaceAt(e.States, index, s => new IndicatorState(start ?? s.StartExpression, end ?? s.EndExpression, icon ?? s.IconName)) });
 
     // Tablix (columns derived from Cells: row 0 = header label, row 1 = detail expression)
+    public string TablixMasterRelation
+    {
+        get => Src<TablixElement>()?.MasterRelation ?? string.Empty;
+        set => Mutate<TablixElement>(e => e with { MasterRelation = string.IsNullOrWhiteSpace(value) ? null : value });
+    }
+
     public string TablixDataSet { get => Src<TablixElement>()?.DataSetName ?? string.Empty; set => Mutate<TablixElement>(e => e with { DataSetName = string.IsNullOrWhiteSpace(value) ? null : value }); }
 
     // ── Tablix matrix / crosstab ─────────────────────────────────────────────────
@@ -604,6 +610,7 @@ public sealed partial class ElementViewModel : Notifying
         {
             Mutate<TablixElement>(e => e with
             {
+                MasterRelation = null,
                 RowGroups = Reporting.Common.EquatableArray<TablixGroup>.Empty,
                 ColumnGroups = Reporting.Common.EquatableArray<TablixGroup>.Empty,
             });

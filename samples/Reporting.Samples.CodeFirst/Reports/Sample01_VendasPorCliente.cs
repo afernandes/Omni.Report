@@ -18,6 +18,7 @@ public static class Sample01_VendasPorCliente
                 .Add<DateTime>("DataInicio", prompt: "Data inicial", defaultValue: new DateTime(2026, 5, 1))
                 .Add<DateTime>("DataFim",    prompt: "Data final",   defaultValue: new DateTime(2026, 5, 31)))
             .DataSource("Vendas", rows ?? SampleData.Vendas())
+            .DetailDataSet("Vendas")
             .ReportHeader(h => h.Height(40)
                 .Text("Relatório de Vendas")
                     .At(0, 0).Size(170, 12)

@@ -18,6 +18,7 @@ public class ReportItemsRenderTests
         var report = ReportBuilder.Create("RI")
             .Page(p => p.A4().Portrait().Margins(10))
             .DataSource("Vendas", new[] { new VendaRegional("Sul", "Jan", 100m) })
+            .DetailDataSet("Vendas")
             .ReportHeader(h => h.Height(20)
                 .Text("'Capítulo 1'").Name("Titulo").At(0, 0).Size(80, 8))
             .ReportFooter(f => f.Height(20)

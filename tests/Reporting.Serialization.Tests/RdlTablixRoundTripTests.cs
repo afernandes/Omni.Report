@@ -422,7 +422,7 @@ public class RdlTablixRoundTripTests
 
         xml.Should().Contain("<PageHeader>").And.Contain("Empresa XYZ"); // genuine chrome preserved, not folded
         xml.Should().Contain("=Fields!Total.Value");                     // data NOT dropped — emitted as a Body item
-        rdl.Warnings.Should().Contain(w => w.Contains("itens estáticos")); // partial round-trip, warned (not silent)
+        rdl.Warnings.Should().Contain(w => w.StartsWith("RDL_DETAIL_SCOPE")); // partial round-trip, warned (not silent)
     }
 
     [Fact]
@@ -434,7 +434,7 @@ public class RdlTablixRoundTripTests
 
         var xml = Encoding.UTF8.GetString(rdl.SaveToBytes(filtered));
         xml.Should().Contain("=Fields!Cliente.Value");                 // detail elements still emitted, not dropped
-        rdl.Warnings.Should().Contain(w => w.Contains("itens estáticos"));
+        rdl.Warnings.Should().Contain(w => w.StartsWith("RDL_DETAIL_SCOPE"));
     }
 
     // A header that tiles the same columns as the detail but leaves the MIDDLE column uncovered (no ColSpan):
@@ -509,7 +509,7 @@ public class RdlTablixRoundTripTests
         var xml = Encoding.UTF8.GetString(rdl.SaveToBytes(def));
 
         xml.Should().Contain("=Fields!A.Value").And.Contain("=Fields!B.Value"); // both survive (not folded, no drop)
-        rdl.Warnings.Should().Contain(w => w.Contains("itens estáticos"));
+        rdl.Warnings.Should().Contain(w => w.StartsWith("RDL_DETAIL_SCOPE"));
     }
 
     // A header cell merged across all three data columns (<ColSpan>3</ColSpan>). The importer turns it into one

@@ -26,6 +26,7 @@ public static class Sample15_CodigoCustomizado
             .Create("Tributos (Code / Roslyn)")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Itens", rows ?? DashboardData.ItensTributo())
+            .DetailDataSet("Itens")
             .ReportHeader(h => h.Height(22)
                 .Text("Cálculo de Tributos com Code customizado (C#)")
                     .At(0, 0).Size(174, 10).Font("Arial", 14, FontStyle.Bold).Center()

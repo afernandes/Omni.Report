@@ -17,6 +17,7 @@ public static class Sample12_Dashboard
             .Create("Dashboard de Vendas")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Mensal", rows ?? DashboardData.Mensal())
+            .DetailDataSet("Mensal")
             .ReportHeader(h => h.Height(182)
                 .Text("Dashboard de Vendas — 1º semestre")
                     .At(0, 0).Size(174, 10).Font("Arial", 15, FontStyle.Bold).Center()

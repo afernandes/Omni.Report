@@ -20,7 +20,7 @@ public sealed class SequentialPaginationTests
 
     private static ReportDefinition Listing => ReportDefinition.Empty("Orders") with
     {
-        Detail = new DetailBand(180.Mm(), new([Field]), NoRowsMessage: "No orders"),
+        Detail = new DetailBand(180.Mm(), new([Field]), NoRowsMessage: "No orders", DataSetName: "Orders"),
         DataSources = new([new DataSourceDefinition("Orders")])
     };
 

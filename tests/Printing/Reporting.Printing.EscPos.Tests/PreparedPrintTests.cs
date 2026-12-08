@@ -14,6 +14,7 @@ public sealed class PreparedPrintTests
     {
         var report = ReportBuilder.Create("Orders").Page(p => p.A4().Margins(15))
             .DataSource("Orders", Enumerable.Range(1, 4).Select(id => new { Id = id }))
+            .DetailDataSet("Orders")
             .Detail(d => d.Height(180).Text("{Fields.Id}").At(0, 0).Size(30, 6)).Build();
         using var prepared = await new ReportPaginator().PrepareAsync(new()
         {

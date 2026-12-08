@@ -50,10 +50,11 @@ public sealed partial class LayoutPrimitiveGrid
         var grid = new LayoutPrimitiveGrid();
 
         // Phase 1: collect all non-empty text primitives with absolute Y (across pages).
-        var entries = new List<(Unit Y, Unit X, string Text, DrawTextPrimitive Source)>();
+        var entries = new List<(int PageIndex, Unit Y, Unit X, string Text, DrawTextPrimitive Source)>();
         Unit pageOffset = Unit.Zero;
-        foreach (var page in report.Pages)
+        for (int pageIndex = 0; pageIndex < report.PageCount; pageIndex++)
         {
+            var page = report.Pages[pageIndex];
             foreach (var p in page.Primitives)
             {
                 if (p is not DrawTextPrimitive text)
@@ -67,25 +68,20 @@ public sealed partial class LayoutPrimitiveGrid
                 {
                     continue;
                 }
-                entries.Add((text.Bounds.Y + pageOffset, text.Bounds.X, text.Text, text));
+                entries.Add((pageIndex, text.Bounds.Y + pageOffset, text.Bounds.X, text.Text, text));
             }
             pageOffset += page.PageSetup.PageHeight;
         }
 
         // Phase 2: cluster into rows by Y (tolerance ≈ 2.5mm), and columns by X (≈ 3.8mm).
         const int yToleranceMils = 100;
-        foreach (var entry in entries.OrderBy(e => e.Y.Mils).ThenBy(e => e.X.Mils))
+        foreach (var entry in entries.OrderBy(e => e.PageIndex).ThenBy(e => e.Y.Mils).ThenBy(e => e.X.Mils))
         {
-            var existing = grid.Rows.LastOrDefault(r => Math.Abs(r.Y.Mils - entry.Y.Mils) <= yToleranceMils);
-            GridRow row;
-            if (existing is null)
+            var row = grid.Rows.LastOrDefault();
+            if (row is null || row.PageIndex != entry.PageIndex || entry.Y.Mils - row.Y.Mils > yToleranceMils)
             {
-                row = new GridRow { Y = entry.Y };
+                row = new GridRow { PageIndex = entry.PageIndex, Y = entry.Y };
                 grid.Rows.Add(row);
-            }
-            else
-            {
-                row = existing;
             }
             int colIndex = AssignColumn(grid, entry.X);
             row.Cells[colIndex] = entry.Text;

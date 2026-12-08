@@ -16,6 +16,7 @@ public sealed class PreviewDocumentIsolationTests : BunitContext
         var state = new DesignerState();
         state.Parameters.Clear(); state.DataSources.Clear();
         state.DataSources.Add(new DesignerDataSource("Dados", []));
+        state.Report.FindBand(DesignerBandKind.Detail)!.DataSetName = "Dados";
         var source = new GatedPreviewSource(new EnumerableDataSource<string>("Dados", ["A"]));
         state.PreviewDataRegistry = new DataSourceRegistry(); state.PreviewDataRegistry.Register(source);
         var component = Render<ReportDesigner>(parameters => parameters.Add(d => d.InitialState, state));

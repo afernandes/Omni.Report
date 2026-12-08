@@ -12,8 +12,7 @@ public sealed class PaginationRequest
     /// <summary>The report to render. Required.</summary>
     public required ReportDefinition Definition { get; init; }
 
-    /// <summary>Named data sources keyed by <c>DataSourceDefinition.Name</c>. The first entry
-    /// (or the one whose name matches the report's primary data source) drives the detail band.</summary>
+    /// <summary>Named data sources available to bound bands and data regions.</summary>
     public required DataSourceRegistry DataSources { get; init; }
 
     /// <summary>Parameter values supplied by the caller. Missing parameters fall back to
@@ -24,7 +23,8 @@ public sealed class PaginationRequest
     /// <see cref="AverageWidthTextMeasurer"/>.</summary>
     public ITextMeasurer? Measurer { get; init; }
 
-    /// <summary>If set, drives the detail band. When null, the first registered data source is used.</summary>
+    /// <summary>Default dataset for data regions without an explicit binding in an unbound detail report.
+    /// Only the detail band's own dataset controls its repetition.</summary>
     public string? PrimaryDataSource { get; init; }
 
     /// <summary>Optional resolver for RDL <c>Code.MethodName(...)</c> calls (the report's Code

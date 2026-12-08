@@ -203,6 +203,7 @@
     }
   ],
   "detail": {
+    "dataSetName": "Caixa",
     "height": "236",
     "visible": true,
     "canGrow": false,

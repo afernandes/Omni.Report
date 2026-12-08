@@ -23,6 +23,7 @@ public class LookupEndToEndTests
         var report = ReportBuilder.Create("Lookup")
             .Page(p => p.A4().Portrait().Margins(10))
             .DataSource("Pedidos", pedidos)   // primary — the Detail iterates this
+            .DetailDataSet("Pedidos")
             .DataSource("Clientes", clientes) // lookup target
             .Detail(d => d.Height(6)
                 .Text("{Lookup(Fields.ClienteId, Fields.Id, Fields.Nome, 'Clientes')}").At(0, 0).Size(60, 6))

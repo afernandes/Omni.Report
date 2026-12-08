@@ -20,6 +20,9 @@ public sealed class RdlExporter : IReportSerializer
     public string Format => "rdl";
     public string FileExtension => ".rdl";
 
+    /// <summary>Reject migration warnings on load and before writing on save.</summary>
+    public bool StrictMode { get; init; }
+
     /// <summary>Aspects of the last <see cref="Save"/> that don't yet map to RDL (data regions, embedded
     /// images, unsupported items) — mirrors the importer's <c>ImportWarnings</c> so loss is never silent.
     /// Reset on each <see cref="Save"/> call.</summary>
@@ -30,8 +33,19 @@ public sealed class RdlExporter : IReportSerializer
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(stream);
         var warnings = new List<string>();
+        if (definition.Metadata.TryGetValue("ImportWarnings", out var previous)
+            && !string.IsNullOrWhiteSpace(previous))
+        {
+            warnings.Add($"Unresolved import warnings: {previous}");
+        }
+        if (!string.IsNullOrWhiteSpace(definition.Detail.FilterExpression)
+            || definition.Detail.SubDetails.Any(s => !string.IsNullOrWhiteSpace(s.FilterExpression)))
+        {
+            warnings.Add("RDL_FILTER_SCOPE: Detail and sub-detail filters cannot be exported to RDL.");
+        }
         var document = RdlWriter.Write(definition, warnings);
         Warnings = warnings;
+        if (StrictMode && warnings.Count > 0) throw new RdlMigrationException(warnings);
         var settings = new XmlWriterSettings { Indent = true, Encoding = new UTF8Encoding(false) };
         using var writer = XmlWriter.Create(stream, settings);
         document.Save(writer);
@@ -42,6 +56,6 @@ public sealed class RdlExporter : IReportSerializer
     public ReportDefinition Load(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        return new RdlImporter().Import(stream);
+        return new RdlImporter { StrictMode = StrictMode }.Import(stream);
     }
 }

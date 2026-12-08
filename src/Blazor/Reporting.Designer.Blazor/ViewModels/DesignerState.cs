@@ -11,7 +11,6 @@ namespace Reporting.Designer.Blazor.ViewModels;
 public sealed class DesignerState : Notifying
 {
     private static readonly RepxSerializer _serializer = new();
-    private static readonly RdlExporter _rdl = new(); // RDL (.rdl) import/export — IReportSerializer, Format "rdl"
 
     public DesignerState()
         : this(new ReportDefinitionViewModel("Untitled")) { }
@@ -253,10 +252,14 @@ public sealed class DesignerState : Notifying
 
     /// <summary>Loads an RDL (<c>.rdl</c>) blob via the RDL importer and replaces the active tab's report
     /// (same restore path as <see cref="Load"/> — data sources, relations, parameters, variables).</summary>
-    public void LoadRdl(byte[] rdlBytes)
+    public void LoadRdl(byte[] rdlBytes) => LoadRdl(rdlBytes, false);
+
+    public string? LoadRdl(byte[] rdlBytes, bool strictMode)
     {
         ArgumentNullException.ThrowIfNull(rdlBytes);
-        LoadDefinition(_rdl.LoadFromBytes(rdlBytes));
+        var definition = new RdlExporter { StrictMode = strictMode }.LoadFromBytes(rdlBytes);
+        LoadDefinition(definition);
+        return definition.Metadata.TryGetValue("ImportWarnings", out var warnings) ? warnings : null;
     }
 
     /// <summary>Loads a complete immutable definition and restores its document catalogs.</summary>
@@ -315,7 +318,15 @@ public sealed class DesignerState : Notifying
 
     /// <summary>Serializes the active tab's report definition to an RDL (<c>.rdl</c>) byte array via the RDL
     /// exporter (the native model is the source of truth; RDL is an interop projection — see docs/spec §8).</summary>
-    public byte[] SaveRdl() => _rdl.SaveToBytes(BuildDefinition());
+    public byte[] SaveRdl() => SaveRdl(false, out _);
+
+    public byte[] SaveRdl(bool strictMode, out IReadOnlyList<string> warnings)
+    {
+        var exporter = new RdlExporter { StrictMode = strictMode };
+        var bytes = exporter.SaveToBytes(BuildDefinition());
+        warnings = exporter.Warnings;
+        return bytes;
+    }
 
     /// <summary>Builds the immutable <see cref="ReportDefinition"/> with the designer's
     /// current data sources and master-detail relations attached.</summary>

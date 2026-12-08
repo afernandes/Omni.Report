@@ -26,6 +26,7 @@ public class DesignerPreviewDataBindingTests
         var report = ReportBuilder.Create("Mini")
             .Page(p => p.A4().Portrait().Margins(10))
             .DataSource("Itens", data)
+            .DetailDataSet("Itens")
             .Detail(d => d.Height(8)
                 .Text("Fields.Produto").Bounds(0, 0, 60, 6)
                 .Text("{Fields.Preco:C}").Bounds(60, 0, 40, 6))

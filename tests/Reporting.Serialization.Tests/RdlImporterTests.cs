@@ -965,15 +965,18 @@ public class RdlImporterTests
         gauge.Ranges[1].ColorHex.Should().Be(Reporting.Styling.Color.FromHex("#FFFF00").ToHex(), "hex passes through");
     }
 
-    [Fact]
-    public void Tablix_flat_table_is_imported_with_header_and_detail_cells()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ImportXml_FlatTableWithOneDataSet_BindsTheDetailAndPreservesItsCells(bool explicitBinding)
     {
-        var rdl = """
+        var rdl = $$"""
             <Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
+              <DataSets><DataSet Name="Vendas" /></DataSets>
               <Body><Height>3cm</Height><ReportItems>
                 <Tablix Name="Tabela1">
                   <Top>0cm</Top><Left>0cm</Left><Width>6cm</Width><Height>2cm</Height>
-                  <DataSetName>Vendas</DataSetName>
+                  {{(explicitBinding ? "<DataSetName>Vendas</DataSetName>" : "")}}
                   <TablixBody>
                     <TablixColumns><TablixColumn><Width>4cm</Width></TablixColumn><TablixColumn><Width>2cm</Width></TablixColumn></TablixColumns>
                     <TablixRows>
@@ -1341,7 +1344,7 @@ public class RdlImporterTests
     }
 
     [Fact]
-    public void DataSet_filters_combine_and_skip_unsupported_or_valueless()
+    public void ImportXml_MixedFilters_PreservesSupportedClausesAndReportsMissingValues()
     {
         var rdl = """
             <Report xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
@@ -1353,9 +1356,9 @@ public class RdlImporterTests
               </Filters></DataSet></DataSets>
             </Report>
             """;
-        var ds = new RdlImporter().ImportXml(rdl).DataSources[0];
-        // A >= 10 AND B <> "x"; the unsupported In and the valueless GreaterThan are dropped, not fabricated.
-        ds.FilterExpression.Should().Be("Fields.A >= 10 && Fields.B <> \"x\"");
+        var definition = new RdlImporter().ImportXml(rdl);
+        definition.DataSources[0].FilterExpression.Should().Be("Fields.A >= 10 && Fields.B <> \"x\" && FilterIn(Fields.C, 1)");
+        definition.Metadata["ImportWarnings"].Should().Contain("filter #4");
     }
 
     [Fact]

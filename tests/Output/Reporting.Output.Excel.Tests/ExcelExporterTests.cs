@@ -135,6 +135,7 @@ public class ExcelExporterTests
         // Build a sample with a deliberately long name to test sheet-name truncation.
         var report = ReportBuilder.Create("This name has more than thirty-one characters in it")
             .DataSource("X", new[] { new { A = 1 } })
+            .DetailDataSet("X")
             .Detail(d => d.Height(5).Text("{Fields.A}").At(0, 0).Size(20, 5))
             .Build();
         var rendered = await report.PaginateAsync();

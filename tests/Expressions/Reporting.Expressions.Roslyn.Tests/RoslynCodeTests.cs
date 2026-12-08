@@ -60,6 +60,7 @@ public class RoslynCodeTests
         var report = ReportBuilder.Create("Tributos")
             .Page(p => p.A4().Portrait().Margins(15))
             .DataSource("Vendas", new[] { new Venda(100m) })
+            .DetailDataSet("Vendas")
             .Detail(d => d.Height(6)
                 .Text("{Code.Imposto(Fields.total):C}").At(0, 0).Size(60, 6))
             .Build();

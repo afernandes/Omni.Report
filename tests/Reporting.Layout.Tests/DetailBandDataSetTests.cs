@@ -13,31 +13,24 @@ using Xunit;
 
 namespace Reporting.Layout.Tests;
 
-/// <summary>Covers <see cref="DetailBand.DataSetName"/>: the band can pin which dataset drives the detail
-/// loop. The default (null) is purely additive — the engine keeps the historical
-/// <c>PrimaryDataSource ?? first-declared</c> resolution.</summary>
 public class DetailBandDataSetTests
 {
-    private sealed record Fruta(string nome);
-    private sealed record Cor(string nome);
-
     private static async Task<List<string>> RenderNames(string? dataSetName, string? primaryDataSource)
     {
         var registry = new DataSourceRegistry();
-        // "Frutas" is declared FIRST (the historical default driver), "Cores" second.
-        registry.Register(new EnumerableDataSource<Fruta>("Frutas", [new Fruta("maçã"), new Fruta("uva")]));
-        registry.Register(new EnumerableDataSource<Cor>("Cores", [new Cor("azul"), new Cor("verde"), new Cor("rosa")]));
+        registry.Register(new EnumerableDataSource<KeyValuePair<string, int>>("Fruits", [new("apple", 1), new("grape", 2)]));
+        registry.Register(new EnumerableDataSource<KeyValuePair<string, int>>("Colors", [new("blue", 1), new("green", 2), new("pink", 3)]));
 
         var detail = new DetailBand(Unit.FromMm(6),
             new EquatableArray<ReportElement>([
-                new TextBoxElement { Id = "t", Expression = "Fields.nome", Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(50), Unit.FromMm(6)) },
+                new TextBoxElement { Id = "t", Expression = "Item {Fields.Key}", Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(50), Unit.FromMm(6)) },
             ]),
             DataSetName: dataSetName);
         var def = new ReportDefinition("DS", PageSetup.A4Portrait, detail)
         {
             DataSources = new EquatableArray<DataSourceDefinition>([
-                new DataSourceDefinition("Frutas"),
-                new DataSourceDefinition("Cores"),
+                new DataSourceDefinition("Fruits"),
+                new DataSourceDefinition("Colors"),
             ]),
         };
         var report = await new ReportPaginator().PaginateAsync(
@@ -46,33 +39,51 @@ public class DetailBandDataSetTests
     }
 
     [Fact]
-    public async Task Null_DataSetName_keeps_the_first_declared_source_as_driver()
+    public async Task PaginateAsync_UnboundDetail_DoesNotReadAnUnusedDeclaredSource()
     {
-        // Regression: the additive default must behave exactly as before — first declared source ("Frutas").
+        var unused = new AuditCountingSource(new EnumerableDataSource<int>("Sales", []), failOnRead: true);
+        var registry = new DataSourceRegistry();
+        registry.Register(unused);
+        var definition = new ReportDefinition("Sales", PageSetup.A4Portrait, DetailBand.Empty)
+        {
+            DataSources = new EquatableArray<DataSourceDefinition>([new DataSourceDefinition("Sales")])
+        };
+
+        await new ReportPaginator().PaginateAsync(new PaginationRequest
+        {
+            Definition = definition,
+            DataSources = registry,
+            PrimaryDataSource = "Sales"
+        });
+
+        Assert.Equal(0, unused.Reads);
+    }
+
+    [Fact]
+    public async Task PaginateAsync_UnboundDetail_PrintsOneVirtualRow()
+    {
         var names = await RenderNames(dataSetName: null, primaryDataSource: null);
-        names.Should().BeEquivalentTo("maçã", "uva");
+        names.Should().Equal("Item ");
     }
 
     [Fact]
-    public async Task DataSetName_pins_a_non_first_source_as_the_detail_driver()
+    public async Task PaginateAsync_ExplicitDataSet_IteratesOnlyItsRows()
     {
-        var names = await RenderNames(dataSetName: "Cores", primaryDataSource: null);
-        names.Should().BeEquivalentTo("azul", "verde", "rosa");
+        var names = await RenderNames(dataSetName: "Colors", primaryDataSource: null);
+        names.Should().Equal("Item blue", "Item green", "Item pink");
     }
 
     [Fact]
-    public async Task DataSetName_wins_over_the_request_PrimaryDataSource()
+    public async Task PaginateAsync_ExplicitDataSet_TakesPrecedenceOverRegionDefault()
     {
-        // Band is more specific than the host request: even with PrimaryDataSource=Frutas, the band drives Cores.
-        var names = await RenderNames(dataSetName: "Cores", primaryDataSource: "Frutas");
-        names.Should().BeEquivalentTo("azul", "verde", "rosa");
+        var names = await RenderNames(dataSetName: "Colors", primaryDataSource: "Fruits");
+        names.Should().Equal("Item blue", "Item green", "Item pink");
     }
 
     [Fact]
-    public async Task Null_DataSetName_still_honours_the_request_PrimaryDataSource()
+    public async Task PaginateAsync_RegionDefault_DoesNotBindTheDetail()
     {
-        // Without a band dataset, the request's primary wins over first-declared — unchanged behaviour.
-        var names = await RenderNames(dataSetName: null, primaryDataSource: "Cores");
-        names.Should().BeEquivalentTo("azul", "verde", "rosa");
+        var names = await RenderNames(dataSetName: null, primaryDataSource: "Colors");
+        names.Should().Equal("Item ");
     }
 }

@@ -208,7 +208,7 @@ para não confundir gaps de *shape* com perda de valor:
   `!Nullable && sem DefaultValue` (RDL não tem `<Required>`, `:1265-1268`; o writer avisa se o modelo
   diverge dessa derivação, `RdlWriter.cs:186-192`).
 - **DataSets:** `Fields` (+ `rd:TypeName`), `CalculatedFields` (`<Field><Value>`), `Filters` (dobrados em
-  uma expressão booleana, `:203-241`), `SortExpressions`, `Query` (`_sql`/`_storedProc`/`param:*` —
+  predicados e operações de conjunto, conforme o [guia de migração](../rdl-import.md)), `SortExpressions`, `Query` (`_sql`/`_storedProc`/`param:*` —
   convenção viva do designer, `:168-189`).
 - **Variáveis:** `<Variables>` de escopo Report → `ReportVariable` (`:316-324`).
 - **Estilo/comportamento por item:** Font, ForeColor, BackColor, Border (4 lados), Padding, Align H/V,

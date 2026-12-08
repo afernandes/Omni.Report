@@ -71,13 +71,19 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="database" Size="14" CssClass="icon icon-14" />
-                        <span>Dados</span>
+                        <span>Data</span>
                     </div>
                     <div class="bp-row">
-                        <label title="Nome do dataset que dirige o loop de Detail. Vazio = primário do request / primeira fonte declarada.">Dataset</label>
-                        <input type="text" value="@(Band.DataSetName ?? "")"
+                        <label for="@_detailSourceId">Detail dataset</label>
+                        <input type="text" id="@_detailSourceId" list="@(_detailSourceId + "-options")" value="@(Band.DataSetName ?? "")"
                                @onchange="@(e => Band.DataSetName = AsNullable(e.Value?.ToString()))"
-                               placeholder="(primeira fonte declarada)" />
+                               placeholder="None (one occurrence)" />
+                        <datalist id="@(_detailSourceId + "-options")">
+                            @foreach (var name in DataSetNames)
+                            {
+                                <option value="@name"></option>
+                            }
+                        </datalist>
                     </div>
                 </div>
             }

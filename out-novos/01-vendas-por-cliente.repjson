@@ -300,6 +300,7 @@
     }
   ],
   "detail": {
+    "dataSetName": "Vendas",
     "height": "236",
     "visible": true,
     "canGrow": false,

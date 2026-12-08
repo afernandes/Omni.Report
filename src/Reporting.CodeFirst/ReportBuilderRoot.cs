@@ -158,10 +158,13 @@ public sealed class ReportBuilderRoot
     /// when the bound data source produces zero rows (after filter).</summary>
     public ReportBuilderRoot DetailNoRows(string message) { _detailNoRows = message; return this; }
 
-    /// <summary>Binds the Detail band to a specific dataset by name (drives the detail loop). When not set,
-    /// the engine uses the request's primary source, then the first declared data source — the default.
-    /// Lets a report iterate a dataset other than the first declared one.</summary>
-    public ReportBuilderRoot DetailDataSet(string name) { _detailDataSet = name; return this; }
+    /// <summary>Binds the detail band to dataset rows. An omitted or blank binding prints the band once.
+    /// Data regions inside the band can bind to their own datasets.</summary>
+    public ReportBuilderRoot DetailDataSet(string? name)
+    {
+        _detailDataSet = string.IsNullOrWhiteSpace(name) ? null : name;
+        return this;
+    }
 
     /// <summary>RDL <c>&lt;Filters&gt;</c> at the Detail data region: boolean expression
     /// evaluated per row; non-matching rows are skipped.</summary>

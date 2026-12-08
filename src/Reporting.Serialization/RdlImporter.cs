@@ -27,9 +27,7 @@ namespace Reporting.Serialization;
 /// <c>GaugePanel</c>, <c>Subreport</c>, and <c>CustomReportItem</c> (DataBar/Sparkline/Indicator).
 /// VB expressions (<c>=Fields!X.Value</c>, …) are translated by <see cref="RdlExpression"/>.</para>
 /// <para>Not yet imported (follow-ups): <c>Map</c> (skipped with a warning) and shared (non-embedded)
-/// datasets. Unknown items are skipped, not errored — the structural import always succeeds.</para>
-/// <para>Not thread-safe: an instance carries per-import state (the resolved embedded-image map). Use
-/// one instance per import, or guard external concurrency.</para>
+/// datasets. Strict mode rejects reported migration losses.</para>
 /// </remarks>
 public sealed partial class RdlImporter
 {
@@ -42,6 +40,10 @@ public sealed partial class RdlImporter
     // Non-fatal import warnings (e.g. partially-mapped Tablix) collected per Import and surfaced in
     // Metadata["ImportWarnings"] — import never fails silently.
     private readonly List<string> _warnings = new();
+    private readonly Dictionary<string, string> _filterMetadata = new(StringComparer.Ordinal);
+
+    /// <summary>Reject the import if any migration warning is reported.</summary>
+    public bool StrictMode { get; init; }
 
     public ReportDefinition Import(Stream stream, string? reportName = null)
     {
@@ -56,6 +58,9 @@ public sealed partial class RdlImporter
     }
 
     public ReportDefinition Import(XDocument document, string? reportName = null)
+        => new RdlImporter { StrictMode = StrictMode }.ReadDocument(document, reportName);
+
+    private ReportDefinition ReadDocument(XDocument document, string? reportName)
     {
         ArgumentNullException.ThrowIfNull(document);
         var report = document.Root ?? throw new FormatException("Empty RDL document.");
@@ -65,7 +70,28 @@ public sealed partial class RdlImporter
         }
 
         _embeddedImages = ReadEmbeddedImages(report);
-        _warnings.Clear();
+        foreach (var nested in report.Descendants().Where(e => e.Name.LocalName == "Tablix"
+                     && e.Ancestors().Any(parent => parent.Name.LocalName == "Tablix")))
+        {
+            _warnings.Add($"RDL_NESTED_SCOPE: Nested Tablix '{(string?)nested.Attribute("Name")}' cannot retain its containing data region's scope.");
+        }
+        foreach (var filters in report.Descendants().Where(e => e.Name.LocalName == "Filters"))
+        {
+            var owner = filters.Parent!;
+            if (owner.Name.LocalName != "DataSet" || owner.Parent != El(report, "DataSets")
+                || string.IsNullOrWhiteSpace((string?)owner.Attribute("Name")) || filters != El(owner, "Filters"))
+            {
+                _warnings.Add($"RDL_FILTER_SCOPE: Filters on {owner.Name.LocalName} '{(string?)owner.Attribute("Name")}' were not imported.");
+            }
+        }
+        if (El(report, "ReportSections")?.Elements().Count(e => e.Name.LocalName == "ReportSection") > 1)
+        {
+            _warnings.Add("Only the first ReportSection was imported.");
+        }
+        if (report.Descendants().Any(e => e.Name.LocalName == "SharedDataSet"))
+        {
+            _warnings.Add("SharedDataSet references are unsupported.");
+        }
 
         // RDL 2016 nests <Body>/<Width>/<Page> in <ReportSections><ReportSection>; legacy RDL (2010 and earlier)
         // puts them directly under <Report>. This "section scope" reads both (first section, or the report itself).
@@ -122,6 +148,19 @@ public sealed partial class RdlImporter
         // warnings.
         var variables = ReadVariables(report);
         var dataSources = ReadDataSets(report);
+        // RDL permits a data region to omit DataSetName when the report declares a single dataset.
+        if (flatDetail is not null && detail.DataSetName is null && dataSources.Length == 1)
+        {
+            detail = detail with { DataSetName = dataSources[0].Name };
+        }
+        foreach (var group in dataSources.GroupBy(source => source.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (group.Count() > 1) _warnings.Add($"Duplicate DataSet name '{group.Key}'.");
+        }
+        if (StrictMode && _warnings.Count > 0)
+        {
+            throw new RdlMigrationException(_warnings);
+        }
         return new ReportDefinition(reportName ?? "RdlReport", pageSetup, detail)
         {
             Parameters = new EquatableArray<ReportParameter>(parameters),
@@ -136,7 +175,7 @@ public sealed partial class RdlImporter
 
     // RDL <DataSets><DataSet Name> → DataSourceDefinition (the binding metadata; query execution stays
     // delegated to the host's IReportDataSource). Maps Fields/CalculatedFields, structured <Filters> to a
-    // boolean FilterExpression, <SortExpressions>, and preserves CommandText/QueryParameters in Parameters
+    // native FilterExpression, <SortExpressions>, and preserves CommandText/QueryParameters in Parameters
     // (a dedicated Query record is a follow-up — PR-8).
     private DataSourceDefinition[] ReadDataSets(XElement report)
         => El(report, "DataSets")?.Elements().Where(e => e.Name.LocalName == "DataSet")
@@ -196,70 +235,27 @@ public sealed partial class RdlImporter
         {
             Fields = new EquatableArray<DataField>(fields),
             CalculatedFields = new EquatableArray<CalculatedField>(calculated),
-            FilterExpression = ReadFilters(El(ds, "Filters")),
+            FilterExpression = ReadFilters(ds, name),
             SortExpressions = new EquatableArray<SortDescriptor>(ReadDataSetSorts(El(ds, "SortExpressions"))),
             Parameters = new EquatableDictionary<string, string>(ps),
         };
     }
 
-    // RDL <Filters> is structured (expression + operator + values); fold into one boolean expression
-    // (multiple filters AND together) the engine can evaluate per row.
-    private static string? ReadFilters(XElement? filters)
+    private string? ReadFilters(XElement dataSet, string name)
     {
-        if (filters is null)
+        if (El(dataSet, "Filters") is not { } filters) return null;
+        foreach (var setting in dataSet.Elements().Where(e => e.Name.LocalName is "Collation"
+            or "CaseSensitivity" or "AccentSensitivity" or "KanaTypeSensitivity" or "WidthSensitivity"))
         {
-            return null;
+            if (!string.IsNullOrWhiteSpace(setting.Value) && setting.Value != "Auto")
+                _warnings.Add($"RDL_FILTER: DataSet '{name}' comparison setting {setting.Name.LocalName} is unsupported.");
         }
-        var clauses = new List<string>();
-        foreach (var f in filters.Elements().Where(e => e.Name.LocalName == "Filter"))
+        var expression = RdlDataSetFilters.Read(filters, name, _warnings, out var mapped);
+        if (expression is not null)
         {
-            var left = RdlExpression.Convert(Val(f, "FilterExpression"));
-            if (string.IsNullOrEmpty(left))
-            {
-                continue;
-            }
-            var value = FilterValue(El(f, "FilterValues"));
-            if (value is null)
-            {
-                continue; // no comparison value → skip rather than emit a malformed clause
-            }
-            var op = Val(f, "Operator") ?? "Equal";
-            var clause = op switch
-            {
-                "Equal" => $"{left} == {value}",
-                "NotEqual" => $"{left} <> {value}",
-                "GreaterThan" => $"{left} > {value}",
-                "GreaterThanOrEqual" => $"{left} >= {value}",
-                "LessThan" => $"{left} < {value}",
-                "LessThanOrEqual" => $"{left} <= {value}",
-                "Like" => $"Like({left}, {value})",
-                // Unsupported (In/Between/TopN/…) → skip, never fabricate a wrong equality predicate.
-                _ => null,
-            };
-            if (clause is not null)
-            {
-                clauses.Add(clause);
-            }
+            _filterMetadata[RdlDataSetFilters.Key(name)] = mapped.ToString(SaveOptions.DisableFormatting);
         }
-        return clauses.Count == 0 ? null : string.Join(" && ", clauses);
-    }
-
-    private static string? FilterValue(XElement? filterValues)
-    {
-        var raw = filterValues?.Elements().FirstOrDefault(e => e.Name.LocalName == "FilterValue")?.Value;
-        if (string.IsNullOrEmpty(raw))
-        {
-            return null; // no value supplied — caller skips the clause
-        }
-        if (RdlExpression.IsExpression(raw))
-        {
-            return RdlExpression.Convert(raw);
-        }
-        // Literal: only a genuine bare number stays unquoted (no thousands/currency, which would tokenize
-        // wrong); anything else becomes a quoted string.
-        return double.TryParse(raw, NumberStyles.Float | NumberStyles.AllowLeadingSign, Inv, out _)
-            ? raw
-            : $"\"{raw}\"";
+        return expression;
     }
 
     // Encodes an RDL <QueryParameter><Value> into the designer's "reportParam|literal" form. A pure
@@ -331,6 +327,7 @@ public sealed partial class RdlImporter
     private Dictionary<string, string> MetadataWithWarnings(XElement report)
     {
         var meta = ReadMetadata(report);
+        foreach (var pair in _filterMetadata) meta[pair.Key] = pair.Value;
         if (_warnings.Count > 0)
         {
             meta["ImportWarnings"] = string.Join(" | ", _warnings);
@@ -475,7 +472,9 @@ public sealed partial class RdlImporter
                     _warnings.Add($"CustomReportItem '{criType}': tipo não suportado (mapeados: DataBar/Sparkline/Indicator/Gauge).");
                 }
                 break;
-            // Other report items — skipped, not errored.
+            default:
+                _warnings.Add($"Unsupported report item {item.Name.LocalName} '{item.Attribute("Name")?.Value}'.");
+                break;
         }
     }
 
@@ -676,6 +675,26 @@ public sealed partial class RdlImporter
         if (custom.Count > 0)
         {
             withCommon = ApplyCustomProperties(withCommon, custom);
+        }
+        if (withCommon is TablixElement matrix && matrix.RowGroups.Count > 0 && matrix.ColumnGroups.Count > 0)
+        {
+            // Older Omni matrices used custom properties and omitted the native flag when repeat was enabled.
+            bool legacyOmni = El(item, "RepeatColumnHeaders") is null &&
+                (((string?)item.Attribute("Name"))?.StartsWith(RdlWriter.SyntheticNamePrefix, StringComparison.Ordinal) == true
+                || item.Descendants(item.Name.Namespace + "CustomProperty")
+                    .Any(property => Val(property, "Name")?.StartsWith("omni:", StringComparison.Ordinal) == true));
+            withCommon = matrix with
+            {
+                RepeatColumnHeaders = MatrixFlag("RepeatColumnHeaders", legacyOmni && matrix.RepeatColumnHeaders),
+                KeepTogether = MatrixFlag("KeepTogether", matrix.KeepTogether)
+            };
+
+            bool MatrixFlag(string property, bool fallback) => Val(item, property)?.Trim() switch
+            {
+                "true" or "1" => true,
+                "false" or "0" => false,
+                _ => fallback
+            };
         }
         return string.IsNullOrEmpty(name) ? withCommon : withCommon with { Name = name };
     }

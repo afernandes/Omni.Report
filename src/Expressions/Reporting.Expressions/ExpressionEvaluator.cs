@@ -10,7 +10,7 @@ namespace Reporting.Expressions;
 /// <summary>High-level evaluator that wires a compiled <see cref="Expression"/> to an
 /// <see cref="IReportExpressionContext"/>, exposing report fields, parameters, variables,
 /// aggregates and built-in functions.</summary>
-public sealed class ExpressionEvaluator
+public sealed partial class ExpressionEvaluator
 {
     private readonly ExpressionCompiler _compiler;
 
@@ -33,6 +33,12 @@ public sealed class ExpressionEvaluator
         var cancellationToken = (context as ReportExpressionContext)?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
         var expr = _compiler.Compile(expression);
+        return EvaluateBound(expr, expression, context, cancellationToken);
+    }
+
+    private object? EvaluateBound(Expression expr, string expression, IReportExpressionContext context,
+        CancellationToken cancellationToken)
+    {
         Bind(expr, context);
         try
         {
@@ -185,6 +191,28 @@ public sealed class ExpressionEvaluator
 
         expression.EvaluateFunction += (name, args) =>
         {
+            if (name.Equals("FilterEqual", StringComparison.OrdinalIgnoreCase))
+            {
+                args.Result = CompareFilterValues(args.Parameters.Evaluate(0), args.Parameters.Evaluate(1), context.Culture) == 0;
+                return;
+            }
+            if (name.Equals("FilterIn", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = args.Parameters.Evaluate(0);
+                args.Result = Enumerable.Range(1, args.Parameters.Count - 1)
+                    .Any(i => MatchesFilterValue(value, args.Parameters.Evaluate(i), context.Culture));
+                return;
+            }
+            if (name.Equals("FilterBetween", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = args.Parameters.Evaluate(0);
+                var lower = args.Parameters.Evaluate(1);
+                var upper = args.Parameters.Evaluate(2);
+                args.Result = value is not (null or DBNull) && lower is not (null or DBNull) && upper is not (null or DBNull)
+                    && CompareFilterValues(value, lower, context.Culture) >= 0
+                    && CompareFilterValues(value, upper, context.Culture) <= 0;
+                return;
+            }
             if (TryEvaluateAggregate(name, args, context, out var aggregate))
             {
                 args.Result = aggregate;

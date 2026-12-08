@@ -73,6 +73,15 @@ public class RdlXsdValidationTests
     private static Rectangle R(double x, double y, double w, double h)
         => new(Unit.FromMm(x), Unit.FromMm(y), Unit.FromMm(w), Unit.FromMm(h));
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Save_PaginatedSalesMatrix_ConformsToRdl2016(bool byStore)
+    {
+        var report = Reporting.Samples.CodeFirst.Reports.Sample24_PaginatedSalesMatrix.Build(byStore);
+        Assert.Empty(ValidationErrors(new RdlExporter().SaveToBytes(report.Definition)));
+    }
+
     [Fact]
     public void Vendored_schema_compiles()
     {

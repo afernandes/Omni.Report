@@ -20,6 +20,7 @@ namespace Reporting.Designer.Blazor;
 public partial class ReportDesigner
 {
     [Parameter] public DesignerState? InitialState { get; set; }
+    [Parameter] public bool StrictRdlMigration { get; set; }
     [Parameter] public EventCallback<byte[]> OnSaved { get; set; }
     /// <summary>Work budget for interactive previews; hosts can replace it for their workloads.</summary>
     [Parameter]
@@ -967,10 +968,15 @@ public partial class ReportDesigner
         using var ms = new MemoryStream();
         await using var src = e.File.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
         await src.CopyToAsync(ms);
-        try { State.LoadRdl(ms.ToArray()); State.ActiveTab.FileName = e.File.Name; }
+        try
+        {
+            var warnings = State.LoadRdl(ms.ToArray(), StrictRdlMigration);
+            State.ActiveTab.FileName = e.File.Name;
+            if (warnings is not null) _alert = new("RDL import warnings", warnings);
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _alert = new("Falha ao importar o RDL", $"Não foi possível importar {e.File.Name}: {ex.Message}");
+            _alert = new("RDL import failed", $"Could not import {e.File.Name}: {ex.Message}");
             Reporting.Designer.Blazor.Services.DesignerLog.RdlImportFailed(Logger, ex);
         }
     }
@@ -979,7 +985,17 @@ public partial class ReportDesigner
     // goes straight through the RDL serializer, not the IExporterRegistry (which renders to PDF/XLSX/…).
     private async Task OnExportRdl()
     {
-        var bytes = State.SaveRdl();
+        byte[] bytes;
+        try
+        {
+            bytes = State.SaveRdl(StrictRdlMigration, out var warnings);
+            if (warnings.Count > 0) _alert = new("RDL export warnings", string.Join(" | ", warnings));
+        }
+        catch (Reporting.Serialization.RdlMigrationException ex)
+        {
+            _alert = new("RDL export failed", ex.Message);
+            return;
+        }
         var fileName = (State.Report.Name ?? "report") + ".rdl";
         try { await Js.InvokeVoidAsync("omniViewer.download", fileName, "application/xml", bytes); }
         catch (JSException) { }

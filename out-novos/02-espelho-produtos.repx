@@ -69,7 +69,7 @@
       </Label>
     </Elements>
   </PageHeader>
-  <Detail Height="276" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Produtos" Height="276" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="46148df68edd48d39980739649ce7262" Bounds="79,0,591,276" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Middle" WordWrap="true" />

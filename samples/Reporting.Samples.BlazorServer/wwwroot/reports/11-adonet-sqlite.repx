@@ -98,7 +98,7 @@
       </Footer>
     </Group>
   </Groups>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum pedido no período selecionado.">
+  <Detail DataSetName="Pedidos" Height="236" Visible="true" CanGrow="false" CanShrink="false" NoRowsMessage="Nenhum pedido no período selecionado.">
     <Elements>
       <TextBox Id="1a834d5220d9482cb66b15f88d65b6da" Bounds="0,0,3150,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />

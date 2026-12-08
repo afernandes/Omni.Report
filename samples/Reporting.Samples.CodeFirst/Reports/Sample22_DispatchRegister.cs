@@ -18,6 +18,7 @@ public static class Sample22_DispatchRegister
         return ReportBuilder.Create("Dispatch register")
             .Page(p => p.CustomPaper("Dispatch slip", 160, 85).Margins(8))
             .DataSource("Dispatches", dispatches)
+            .DetailDataSet("Dispatches")
             .Detail(d => d.Height(60)
                 .Label("DISPATCH REGISTER").At(0, 0).Size(120, 5).Bold().Color(Color.FromHex("#36596D"))
                 .Text("{Fields.Route} route").At(0, 8).Size(120, 11).Font("Arial", 19, FontStyle.Bold)

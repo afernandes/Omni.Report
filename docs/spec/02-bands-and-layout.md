@@ -55,7 +55,7 @@ Fábrica: `ReportBand.Empty(BandKind kind)` → banda de altura zero e sem eleme
 
 ### 2.1.4. `DetailBand`
 
-`sealed record` — a banda de detalhe, repetida uma vez por linha da iteração primária (`Bands.cs:63`). É a única banda **obrigatória** de um `ReportDefinition` (parâmetro posicional do construtor).
+`sealed record` — a banda de detalhe, emitida uma vez quando sua fonte está em branco ou pelas linhas da iteração quando vinculada (`Bands.cs:63`). É a única banda **obrigatória** de um `ReportDefinition` (parâmetro posicional do construtor).
 
 | Campo | Tipo | Default | Semântica |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Fábrica: `ReportBand.Empty(BandKind kind)` → banda de altura zero e sem eleme
 | `FilterExpression` | `string?` | `null` | Expressão booleana por linha; linhas falsas são descartadas (§2.2.2). Espelha RDL `<Filters>`. |
 | `SortExpressions` | `EquatableArray<SortDescriptor>` | `default` (vazio) | Ordenação estável aplicada antes da iteração (§2.2.2). |
 | `PageBreak` | `PageBreak` | `PageBreak.None` | Quebra antes/depois da emissão do detalhe (§2.3.5). |
-| `DataSetName` | `string?` | `null` | Dataset que dirige o loop de detalhe. Quando `null`, cai para `PrimaryDataSource` → primeira fonte declarada → primeira registrada (§2.2.1). |
+| `DataSetName` | `string?` | `null` | Fonte explícita da banda. Em branco, gera uma ocorrência com campos vazios (§2.2.1). |
 
 Constante: `DetailBand.Empty` = `new(Unit.Zero, EquatableArray<ReportElement>.Empty)`.
 
@@ -171,16 +171,13 @@ O `ReportDefinition` (`src/Reporting.Core/ReportDefinition.cs:16`) expõe os slo
 
 Antes de qualquer banda ser emitida, o paginador materializa dados (`ReportPaginator.MaterializeAsync` / `MaterializeRowsAsync`, `ReportPaginator.cs:57`).
 
-### 2.2.1. Resolução da fonte primária
+### 2.2.1. Fonte da banda e fonte do componente
 
-`ResolvePrimaryName` (`ReportPaginator.cs:189`) é o **único** ponto de verdade — compartilhado por materialização e render, para que nunca divirjam:
+`Detail.DataSetName` determina a repetição da banda. Sem vínculo, o paginador cria uma linha virtual com campos vazios. Com vínculo, utiliza as linhas da fonte selecionada e aplica as regras de filtro, ordenação e relação. Uma fonte vinculada e vazia produz zero linhas.
 
-```
-Detail.DataSetName
-  ?? request.PrimaryDataSource
-  ?? Definition.DataSources.FirstOrDefault()?.Name
-  ?? request.DataSources.Names.FirstOrDefault()
-```
+O Tablix resolve seus dados separadamente. Quando o componente especifica um conjunto, usa esse conjunto em cada ocorrência da banda. Para componentes que utilizam a fonte padrão, a ordem é a fonte explícita do detalhe, `PaginationRequest.PrimaryDataSource`, a primeira fonte declarada e, por fim, a primeira registrada.
+
+Um Tablix em modo matriz no detalhe pode indicar `MasterRelation`. Nesse caso, o motor usa a relação declarada na fonte mestre para selecionar as linhas da fonte filha já filtrada. A associação é local à matriz. Com uma matriz no detalhe, cada registro mestre gera uma ocorrência, inclusive quando nenhuma chave filha corresponde. A medição, o desenho e as páginas de continuação usam a mesma seleção.
 
 ### 2.2.2. Iteração: simples, master-detail e sub-detalhes
 
@@ -190,8 +187,8 @@ A iteração materializa uma `List<IterationRow>`, onde cada `IterationRow` (`Re
 
 Regras (`MaterializeRowsAsync`, `ReportPaginator.cs:85`):
 
-1. **Sem relações** *ou* **com sub-detalhes declarados** → iteração de fonte única: uma `IterationRow` por linha primária. Quando há `SubDetails`, o detalhe-pai dispara **uma vez por linha-pai** (as sub-bandas iteram os filhos no render — `ReportPaginator.cs:114`).
-2. **Com relações e sem sub-detalhes** → iteração master-detail: usa a **primeira** relação (`relations[0]`) como driver; para cada linha-pai, emite uma `IterationRow` por filho casado (`KeysMatch`, com coerção numérica via `decimal` — `ReportPaginator.cs:215`). `Fields` fica ligado ao filho; pai acessível via `Fields.<Parent>.X`. É **inner-join** (pais sem filhos não emitem linha; o ramo outer está comentado — `ReportPaginator.cs:175`).
+1. **Com fonte explícita, sem relações** *ou* **com sub-detalhes declarados** → iteração de fonte única: uma `IterationRow` por linha primária. Quando há `SubDetails`, o detalhe-pai dispara **uma vez por linha-pai** (as sub-bandas iteram os filhos no render — `ReportPaginator.cs:114`).
+2. **Com relações, sem sub-detalhes e sem matriz no detalhe** → iteração master-detail: usa a **primeira** relação (`relations[0]`) como driver; para cada linha-pai, emite uma `IterationRow` por filho casado (`KeysMatch`, com coerção numérica via `decimal` — `ReportPaginator.cs:215`). `Fields` fica ligado ao filho; pai acessível via `Fields.<Parent>.X`. É **inner-join** (pais sem filhos não emitem linha; o ramo outer está comentado — `ReportPaginator.cs:175`).
 
 **Filtro + ordenação** (`ApplyFilterAndSort`, `ReportPaginator.cs:348`) aplicam-se em ordem, dentro do contexto de expressão (veem `Parameters`/`Variables`):
 
@@ -382,7 +379,7 @@ var def = new ReportDefinition("Clientes", PageSetup.A4Portrait, detail)
 
 1. **Measure ≡ Render** — `BandRenderer.Measure` e `BandRenderer.Render` produzem a mesma altura (compartilham `EffectiveElementBottom` + `EffectiveBandHeight`). Pré-check de quebra nunca diverge da emissão.
 2. **Altura declarada é piso** — `EffectiveBandHeight = Max(Height, conteúdo)`, exceto banda `DetailBand{CanShrink:true}` shrink-safe com conteúdo > 0, onde vira `conteúdo`.
-3. **Fonte única de resolução** — `ResolvePrimaryName` é idêntico em materialização e render; divergir faria iterar uma fonte e publicar/filtrar outra.
+3. **Repetição do detalhe** — somente o vínculo da banda determina a fonte de iteração. Um Tablix com fonte própria lê esse conjunto em cada ocorrência.
 4. **Quebra "antes" não cria página em branco** — só dispara se `CurrentY > Margins.Top + pageHeaderHeight`.
 5. **Enum vence bools** — `GroupBand.EffectivePageBreak()`: `PageBreak != None` ignora `NewPageBefore`/`NewPageAfter`.
 6. **2 passes ⇔ `Page.Total` ou last-page gating** — o segundo pass só ocorre se alguma expressão referencia `Page.Total`/`Page.TotalPages` **ou** algum `PageHeader`/`PageFooter` tem `PrintOnLastPage = false` (`UsesTotalPages`/`UsesLastPageGating`, `ReportPaginator.cs:998,1003`); suprimir a última página nunca altera a contagem.

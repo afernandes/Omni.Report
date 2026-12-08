@@ -66,7 +66,7 @@
       </Line>
     </Elements>
   </PageHeader>
-  <Detail Height="236" Visible="true" CanGrow="false" CanShrink="false">
+  <Detail DataSetName="Filiais" Height="236" Visible="true" CanGrow="false" CanShrink="false">
     <Elements>
       <TextBox Id="70ecd225230b4229955c5b92c18bacd0" Bounds="0,0,3622,236" Visible="true">
         <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />

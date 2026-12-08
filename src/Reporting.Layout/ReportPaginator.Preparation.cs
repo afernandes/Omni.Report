@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Reporting.Bands;
+using Reporting.Data;
 using Reporting.Elements;
 using Reporting.Layout.Internal;
 
@@ -24,24 +26,26 @@ public sealed partial class ReportPaginator
         var definitions = new Queue<(ReportDefinition Definition, int Depth)>();
         var seen = new HashSet<ReportDefinition>(ReferenceEqualityComparer.Instance);
         definitions.Enqueue((request.Definition, 0));
-        if (ResolvePrimaryName(request) is { } primary) required.Add(primary);
         while (definitions.TryDequeue(out var entry))
         {
             _cancellationToken.ThrowIfCancellationRequested();
             if (!seen.Add(entry.Definition)) continue;
-            var values = DefinitionInspection.Walk(entry.Definition, _cancellationToken).ToArray();
-            var strings = values.OfType<string>().ToArray();
-            foreach (var name in names)
+            // A declaration alone does not consume data. Walk the bands first, then the
+            // definitions of their sources to capture relation and lookup dependencies.
+            var values = DefinitionInspection.Walk(entry.Definition with { DataSources = [] }, _cancellationToken,
+                includeNestedReports: false).ToArray();
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var regionDefault = ResolveDefaultRegionSource(entry.Definition,
+                entry.Depth == 0 ? request.PrimaryDataSource : null, names);
+            if (!names.Contains(regionDefault, StringComparer.OrdinalIgnoreCase)) regionDefault = names.FirstOrDefault();
+            AddReferencedSources(values, names, used, regionDefault);
+            var inspected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (entry.Definition.DataSources.FirstOrDefault(s => used.Contains(s.Name) && !inspected.Contains(s.Name)) is { } source)
             {
-                string pattern = @"(?:Fields[!.])" + Regex.Escape(name) + @"[!.]|['" + "\"" + "]" + Regex.Escape(name) + "['\"]";
-                if (strings.Any(value => string.Equals(value, name, StringComparison.OrdinalIgnoreCase) ||
-                    Regex.IsMatch(value, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
-                {
-                    required.Add(name);
-                }
+                inspected.Add(source.Name);
+                AddReferencedSources(DefinitionInspection.Walk(source, _cancellationToken), names, used);
             }
-            if (entry.Depth > 0 && ResolvePrimaryName(new PaginationRequest { Definition = entry.Definition, DataSources = request.DataSources }) is { } childPrimary)
-                required.Add(childPrimary);
+            required.UnionWith(used);
             if (entry.Depth >= MaxSubreportDepth) continue;
             foreach (var sub in values.OfType<SubreportElement>())
             {
@@ -50,5 +54,57 @@ public sealed partial class ReportPaginator
             }
         }
         return names.Where(required.Contains);
+    }
+
+    private static void AddReferencedSources(IEnumerable<object> values, string[] names, HashSet<string> required,
+        string? regionDefault = null)
+    {
+        var strings = new List<string>();
+        foreach (var value in values)
+        {
+            switch (value)
+            {
+                case ChartElement:
+                    AddRegion(null);
+                    break;
+                case TablixElement table:
+                    AddRegion(table.DataSetName);
+                    break;
+                case SparklineElement sparkline:
+                    AddRegion(sparkline.DataSetName);
+                    break;
+                case MapElement map:
+                    AddRegion(map.DataSetName);
+                    break;
+                case DetailBand { DataSetName: { } name }:
+                    required.Add(name);
+                    break;
+                case SubDetailBand sub:
+                    required.Add(sub.DataMember);
+                    break;
+                case DataRelation relation:
+                    required.Add(relation.ParentSource);
+                    required.Add(relation.ChildSource);
+                    break;
+                case string expression:
+                    strings.Add(expression);
+                    break;
+            }
+        }
+        foreach (var name in names)
+        {
+            string escaped = Regex.Escape(name);
+            string pattern = $"(?:Fields[!.]){escaped}[!.]|['\"]{escaped}['\"]";
+            if (strings.Any(s => Regex.IsMatch(s, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
+            {
+                required.Add(name);
+            }
+        }
+
+        void AddRegion(string? binding)
+        {
+            var source = names.Contains(binding, StringComparer.OrdinalIgnoreCase) ? binding : regionDefault;
+            if (source is not null) required.Add(source);
+        }
     }
 }

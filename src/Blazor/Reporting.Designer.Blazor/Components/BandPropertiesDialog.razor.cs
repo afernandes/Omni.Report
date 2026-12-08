@@ -20,6 +20,8 @@ public partial class BandPropertiesDialog
 {
     [Parameter] public bool Visible { get; set; }
     [Parameter] public BandViewModel? Band { get; set; }
+    [Parameter] public IEnumerable<string> DataSetNames { get; set; } = [];
+    private readonly string _detailSourceId = $"detail-source-{Guid.NewGuid():N}";
     [Parameter] public EventCallback OnClose { get; set; }
 
     /// <summary>True when the band is a region that consumes rows — Detail and SubDetail.

@@ -95,26 +95,27 @@ public sealed partial class ReportPaginator : IReportPaginator
             return report;
         }
 
-        var (iterationRows, allSources) = await MaterializeAsync(request, ct).ConfigureAwait(false);
+        var allSources = await MaterializeAsync(request, ct).ConfigureAwait(false);
 
         ct.ThrowIfCancellationRequested();
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
-        var result = ExecutePrepared(request, allSources, ct, iterationRows);
+        var result = ExecutePrepared(request, allSources, ct);
         operation.Complete();
         return result;
     }
 
     private RenderedReport ExecutePrepared(PaginationRequest request,
         Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources,
-        CancellationToken ct, List<IterationRow>? iterationRows = null)
+        CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         ValidatePageSetup(request.Definition);
         _cancellationToken = ct;
-        _preparedSources = allSources;
         _evaluator.CodeFunctionResolver = request.CodeFunctionResolver;
+        allSources = PrepareDataSets(request, allSources);
+        _preparedSources = allSources;
         var measurer = request.Measurer ?? new AverageWidthTextMeasurer();
-        iterationRows ??= BuildIterationRows(request, allSources);
+        var iterationRows = BuildIterationRows(request, allSources);
         // The root run already walks every inline and resolved subreport, and RenderSubreport discards a child run's
         // diagnostics; inspecting again per subreport instance would repeat the reflection walk for every row.
         var diagnostics = request.SubreportDepth == 0
@@ -139,13 +140,12 @@ public sealed partial class ReportPaginator : IReportPaginator
     }
 
     /// <summary>Pre-materializes the required data sources' rows (so sub-detail bands can
-    /// iterate them in-memory) and builds the iteration list for the main Detail band.
+    /// iterate them in-memory).
     /// <para>Every source is read EXACTLY ONCE here; <see cref="BuildIterationRows"/> then works off that
     /// snapshot. It used to re-read the primary (and, in master-detail, the child) on its own, which meant a
     /// SQL-backed report issued the same query twice — four times for master-detail — and held two copies of
     /// the same rows in memory.</para></summary>
-    private async Task<(List<IterationRow> iter,
-        Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources)>
+    private async Task<Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>>
         MaterializeAsync(PaginationRequest request, CancellationToken ct)
     {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("data", ct);
@@ -165,9 +165,8 @@ public sealed partial class ReportPaginator : IReportPaginator
             }
             allSources[name] = rows;
         }
-        var iteration = BuildIterationRows(request, allSources);
         operation.Complete();
-        return (iteration, allSources);
+        return allSources;
     }
 
     /// <summary>Builds the Detail band's iteration list from the already-read <paramref name="allSources"/>
@@ -176,10 +175,13 @@ public sealed partial class ReportPaginator : IReportPaginator
         PaginationRequest request,
         Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources)
     {
-        // Resolve the primary source name once. It drives the unqualified Fields.X scope.
-        var primaryName = ResolvePrimaryName(request);
+        var primaryName = request.Definition.Detail.DataSetName;
+        if (string.IsNullOrWhiteSpace(primaryName))
+        {
+            _budget.IterationRow();
+            return [new IterationRow([])];
+        }
         var iteration = new List<IterationRow>();
-        if (primaryName is null) return iteration;
         if (!allSources.TryGetValue(primaryName, out var primaryRows)) return iteration;
 
         // Pick up master-detail relations declared on the primary source. When at least one
@@ -197,7 +199,9 @@ public sealed partial class ReportPaginator : IReportPaginator
         // parent multiple times, which is rarely desired.
         bool hasSubDetails = request.Definition.Detail.SubDetails.Count > 0;
 
-        if (relations.Count == 0 || hasSubDetails)
+        // A matrix owns its child iteration. Keep one enclosing occurrence for every master,
+        // including masters with no children and details containing only consolidated matrices.
+        if (relations.Count == 0 || hasSubDetails || MasterMatrixScope.DetailMatrices(request.Definition.Detail.Elements).Any())
         {
             // No relations — single-source iteration. Wrap each row in an IterationRow with
             // the primary source's snapshot so qualified Fields.<primary>.X still resolves.
@@ -269,15 +273,13 @@ public sealed partial class ReportPaginator : IReportPaginator
         return iteration;
     }
 
-    // Resolves the dataset that drives the detail loop. Shared by MaterializeRowsAsync and ExecutePass so the
-    // two never drift (a drift would make materialization iterate one source while the render publishes/filters
-    // another). The DetailBand's explicit DataSetName wins (it's more specific than the host's request); when
-    // null the chain is the historical one — PrimaryDataSource, then first declared source, then any registered.
-    private static string? ResolvePrimaryName(PaginationRequest request)
-        => request.Definition.Detail.DataSetName
-           ?? request.PrimaryDataSource
-           ?? request.Definition.DataSources.FirstOrDefault()?.Name
-           ?? request.DataSources.Names.FirstOrDefault();
+    // Data regions may use a default dataset even when their containing detail is unbound.
+    private static string? ResolveDefaultRegionSource(ReportDefinition definition, string? primaryDataSource,
+        IEnumerable<string> registeredNames)
+    {
+        if (!string.IsNullOrWhiteSpace(definition.Detail.DataSetName)) return definition.Detail.DataSetName;
+        return primaryDataSource ?? definition.DataSources.FirstOrDefault()?.Name ?? registeredNames.FirstOrDefault();
+    }
 
     private static object? ValueOf(IReadOnlyList<KeyValuePair<string, object?>> row, string fieldName)
     {
@@ -599,10 +601,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             ctx.RegisterDataset(sourceName, sourceRows);
         }
 
-        // Resolve the primary-source name so we can also expose its current row via the
-        // qualified-source lookup ({Fields.SourceName.X}). Same resolution as MaterializeRowsAsync
-        // (shared ResolvePrimaryName) — must stay identical or materialization and render diverge.
-        var primarySourceName = ResolvePrimaryName(request);
+        var primarySourceName = def.Detail.DataSetName;
         // Look up the parent's DataSourceDefinition so EmitSubDetails can resolve relations
         // by name (e.g. "PedidosDeCliente" → ChildSource=Pedidos, ChildField=cliente_id).
         var primaryDef = primarySourceName is null
@@ -610,16 +609,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             : request.Definition.DataSources.FirstOrDefault(d =>
                 string.Equals(d.Name, primarySourceName, StringComparison.Ordinal));
 
-        // RDL-style filter+sort, applied in the correct order:
-        //   1. Data source level (defined on the DataSourceDefinition)
-        //   2. Detail data region level (defined on the DetailBand)
-        // Both run per row inside the report's expression context so they see Parameters
-        // and Variables. Group-level filters/sorts run later, around the group transition.
-        if (primaryDef is not null)
-        {
-            rows = ApplyFilterAndSort(rows, primaryDef.FilterExpression, primaryDef.SortExpressions,
-                                       ctx, primarySourceName);
-        }
+        // Dataset filters already ran before building relationships. Detail filters stay local.
         rows = ApplyFilterAndSort(rows, def.Detail.FilterExpression, def.Detail.SortExpressions,
                                    ctx, primarySourceName);
 
@@ -638,10 +628,12 @@ public sealed partial class ReportPaginator : IReportPaginator
 
         // Pre-flatten the named-style BasedOn chains once (independent of row data) so per-element resolution is O(1).
         var namedStyles = def.NamedStyles.Count > 0 ? StyleResolver.FlattenNamedStyles(def.NamedStyles) : null;
-        var bandRenderer = new BandRenderer(_evaluator, _templates, measurer, allSources, primarySourceName,
+        var bandRenderer = new BandRenderer(_evaluator, _templates, measurer, allSources,
+            ResolveDefaultRegionSource(def, request.PrimaryDataSource, request.DataSources.Names),
             renderSubreport: (sub, subBounds, subCtx) => RenderSubreport(sub, subBounds, subCtx, request, measurer),
             mapTileResolver: request.MapTileResolver,
-            namedStyles: namedStyles, cancellationToken: _cancellationToken);
+            namedStyles: namedStyles, cancellationToken: _cancellationToken,
+            masterMatrices: new MasterMatrixScope(def, allSources, _cancellationToken));
         var page = new PageAccumulator(def.PageSetup, _budget, _cancellationToken, _pageSink, _measurementLimit);
 
         var pageHeaderHeight = def.PageHeader?.Height ?? Unit.Zero;
@@ -794,19 +786,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             // RDL CalculatedFields: evaluate each expression with the row in scope and
             // inject the result into Fields under the calculated field's name. Earlier
             // calcs are visible to later ones (sequential evaluation).
-            if (primaryDef is { CalculatedFields.Count: > 0 })
-            {
-                foreach (var calc in primaryDef.CalculatedFields)
-                {
-                    _cancellationToken.ThrowIfCancellationRequested();
-                    object? value;
-                    // Resilient by design: a bad calculated-field expression nulls the field, never aborts the
-                    // render. Filtered by type so a genuine defect surfaces instead of silently nulling.
-                    try { value = _evaluator.Evaluate(calc.Expression, ctx); }
-                    catch (Exception ex) when (ex is ExpressionParseException or ExpressionEvaluationException) { value = null; }
-                    ctx.SetCalculatedField(calc.Name, value);
-                }
-            }
+            if (primaryDef is not null) BindCalculatedFields(ctx, primaryDef);
             lastCommittedRow = row;
 
             // Phase 4: open groups that aren't yet open.
@@ -857,17 +837,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             // page, so it is split element-by-element across pages/columns (each element stays whole — text is
             // not cut mid-line in this static engine); otherwise it's placed as one unit on the page it fits.
             var detail = def.Detail;
-            var detailHeight = bandRenderer.MeasureAndPrepareMatrices(detail, ctx, out var detailPlans);
-            if (detailHeight > page.FullColumnHeight || detail.Elements.Any(IsColumnTilingMatrix))
-            {
-                EmitBandSplit(detail, page, bandRenderer, ctx, def, detailHeight, detailPlans);
-            }
-            else
-            {
-                EnsureRoom(page, detailHeight, def, bandRenderer, ctx);
-                var detailLayout = bandRenderer.Render(detail, page.Origin, ctx, detailPlans);
-                page.Emit(detailLayout.Primitives, detailLayout.Height);
-            }
+            EmitFlowBand(detail, page, bandRenderer, ctx, def);
 
             // Phase 6: emit every declared sub-detail band — each one runs a nested loop over
             // its own DataMember (relation name or registered source). The parent context
@@ -920,9 +890,7 @@ public sealed partial class ReportPaginator : IReportPaginator
             {
                 BreakPage(def, page, bandRenderer, ctx);
             }
-            EnsureRoom(page, reportFooter.Height, def, bandRenderer, ctx);
-            var layout = bandRenderer.Render(reportFooter, page.Origin, ctx);
-            page.Emit(layout.Primitives, layout.Height);
+            EmitFlowBand(reportFooter, page, bandRenderer, ctx, def);
         }
 
         EmitPageFooter(def, page, bandRenderer, ctx);
@@ -993,11 +961,20 @@ public sealed partial class ReportPaginator : IReportPaginator
         }
     }
 
-    /// <summary>Emits a band taller than a full column by splitting it ELEMENT-BY-ELEMENT across pages/columns:
-    /// each element is placed whole on the page where it fits (never cut mid-element — text is not line-split in
-    /// this static engine, which keeps VerticalAlignment well-defined). Elements are cut on a clean horizontal
-    /// line (top-to-bottom order). A single element taller than a whole column is emitted alone on its own page
-    /// so pagination always makes progress and terminates.</summary>
+    private void EmitFlowBand(IBand band, PageAccumulator page, BandRenderer renderer,
+        ReportExpressionContext ctx, ReportDefinition definition)
+    {
+        var height = renderer.MeasureAndPrepareMatrices(band, ctx, out var plans);
+        if (height > page.FullColumnHeight || band.Elements.Any(IsColumnTilingMatrix))
+        {
+            EmitBandSplit(band, page, renderer, ctx, definition, height, plans);
+            return;
+        }
+        EnsureRoom(page, height, definition, renderer, ctx);
+        var layout = renderer.Render(band, page.Origin, ctx, plans);
+        page.Emit(layout.Primitives, layout.Height);
+    }
+
     /// <summary>A matrix that opts into horizontal column tiling (<see cref="Elements.TablixElement.MinColumnWidth"/>
     /// set, and not KeepTogether). Such a matrix is always routed through the splitting path so
     /// <see cref="EmitTablixSliced"/> can tile its columns — even when it fits the page vertically — since a
@@ -1005,6 +982,11 @@ public sealed partial class ReportPaginator : IReportPaginator
     private static bool IsColumnTilingMatrix(Elements.ReportElement el)
         => el is Elements.TablixElement t && t.MinColumnWidth > Unit.Zero && BandRenderer.CanPaginateTablix(t);
 
+    /// <summary>Emits a band taller than a full column by splitting it ELEMENT-BY-ELEMENT across pages/columns:
+    /// each element is placed whole on the page where it fits (never cut mid-element — text is not line-split in
+    /// this static engine, which keeps VerticalAlignment well-defined). Elements are cut on a clean horizontal
+    /// line (top-to-bottom order). A single element taller than a whole column is emitted alone on its own page
+    /// so pagination always makes progress and terminates.</summary>
     private void EmitBandSplit(IBand band, PageAccumulator page, BandRenderer renderer,
         ReportExpressionContext ctx, ReportDefinition def, Unit bandTarget, MatrixPlans? matrixPlans)
     {

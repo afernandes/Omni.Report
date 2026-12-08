@@ -62,6 +62,7 @@ public static class Sample11_AdoNetSqlite
                 .Add<DateTime>("DataFim", prompt: "Data final",
                     defaultValue: new DateTime(2026, 5, 31)))
             .DataSource("Pedidos", ds)
+            .DetailDataSet("Pedidos")
             .ReportHeader(h => h.Height(28)
                 .Text("Vendas · Fonte SQLite (ADO.NET)")
                     .At(0, 0).Size(174, 12)
