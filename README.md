@@ -401,6 +401,7 @@ custom recebe via DI: `IRenderingContext`, `IReportPaginator`, `SkiaPdfExporter`
 
 | Sample | Plataforma | O que demonstra |
 |---|---|---|
+| [`samples/Reporting.Samples.Minimal`](samples/Reporting.Samples.Minimal/README.md) | Blazor Web App | Desenha duas notas de expedição no Canvas de baixo nível e as exibe no Viewer com uma única referência direta do OmniReport. |
 | `samples/Reporting.Samples.CodeFirst` | Console | 15 relatórios reais — Vendas, Produtos, Caixa, Cupom NFC-e, conectores (JSON/XML/REST/FileSystem/SQLite) e componentes visuais (Dashboard, Tablix, Mapa, bloco Code) → PDF/PNG/XLSX/HTML/SVG/CSV/JSON/Markdown/.repx/.repjson/.escpos.bin |
 | `samples/Reporting.Samples.DatabaseReport` | Console | Relatório a partir de banco SQLite via AdoNet/SqliteDataSource |
 | `samples/Reporting.Samples.RdlImport` | Console | **Lê um `.rdl` do SSRS** com `RdlImporter`, mostra a estrutura importada + avisos, pagina com dados in-memory e exporta PDF/HTML |
