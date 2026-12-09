@@ -407,7 +407,7 @@ internal static partial class TablixRenderer
                     }
                     list.Add(CellText(FormatNumber(cellVal, cellStyle.Format ?? measure.Format, baseCtx.Culture),
                         cellX, y, colW, bold: sub, sub ? HeaderText : BodyText, tablix.Id,
-                        cellStyle: sub ? null : cellStyle) with { SemanticValue = cellVal });
+                        cellStyle: sub ? null : cellStyle) with { SemanticValue = cellVal, Drillthrough = matrix.DetailAt(i, vIdx) });
                 }
             }
             y += RowHeightMm;

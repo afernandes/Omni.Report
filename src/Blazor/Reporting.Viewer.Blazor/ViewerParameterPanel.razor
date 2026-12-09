@@ -1,0 +1,66 @@
+@namespace Reporting.Viewer.Blazor
+@using Reporting.Parameters
+
+<form class="parameter-panel" aria-label="@Text("Report parameters")" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+    @foreach (var parameter in Source.Parameters.Where(p => !p.Hidden))
+    {
+        var name = parameter.Name;
+        var current = _draft.GetValueOrDefault(name) ?? [];
+        var inputId = $"{_panelId}-{name}";
+        var invalid = !_loading && !ViewerParameterInput.TryRead(parameter, current, out _);
+        <div @key="name" class="parameter-field">
+            <label for="@inputId">@(parameter.Prompt ?? name)</label>
+            @if (parameter.AvailableValues is not null || parameter.ValueType == typeof(bool))
+            {
+                var choices = OptionsFor(parameter);
+                @if (parameter.AllowMultiple)
+                {
+                    <select id="@inputId" multiple disabled="@(choices.Count == 0)" aria-describedby="@(invalid ? inputId + "-hint" : null)"
+                            @bind:get="current" @bind:set="(string[] values) => ChangeAsync(name, values)">
+                        @foreach (var option in choices)
+                        {
+                            <option value="@option.Value">@(option.Label ?? option.Value)</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <select id="@inputId" disabled="@(choices.Count == 0)" aria-describedby="@(invalid ? inputId + "-hint" : null)"
+                            @bind:get="current.FirstOrDefault() ?? string.Empty"
+                            @bind:set="(string? value) => ChangeAsync(name, string.IsNullOrEmpty(value) ? [] : [value])">
+                        <option value="">@Text("Select a value")</option>
+                        @foreach (var option in choices)
+                        {
+                            <option value="@option.Value">@(option.Label ?? option.Value)</option>
+                        }
+                    </select>
+                }
+            }
+            else if (parameter.AllowMultiple)
+            {
+                <textarea id="@inputId" aria-describedby="@(invalid ? inputId + "-hint" : null)"
+                          placeholder="@Text("One value per line")" @bind:get="string.Join('\n', current)"
+                          @bind:set="(string? value) => ChangeAsync(name, ReadLines(value))"></textarea>
+            }
+            else
+            {
+                <input id="@inputId" type="text" aria-describedby="@(invalid ? inputId + "-hint" : null)"
+                       @bind:get="current.FirstOrDefault()" @bind:set="(string? value) => ChangeAsync(name, [value ?? string.Empty])" />
+            }
+            @if (invalid)
+            {
+                <small id="@(inputId + "-hint")">@(current.Length == 0 ? Text("A value is required.") : Text("Enter a valid value."))</small>
+            }
+        </div>
+    }
+    <button type="submit" disabled="@(Busy || _loading || _failed || !TryCollect(_draft, out _))">@Text("Apply")</button>
+    @if (_loading)
+    {
+        <span role="status">@Text("Loading parameter values…")</span>
+    }
+    @if (_failed)
+    {
+        <span role="alert">@Text("Could not load parameter values.")</span>
+        <button type="button" @onclick="RefreshAsync">@Text("Retry")</button>
+    }
+</form>

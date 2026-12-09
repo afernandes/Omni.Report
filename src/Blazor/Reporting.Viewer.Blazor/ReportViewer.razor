@@ -2,6 +2,23 @@
 
 <div class="omni-viewer" data-testid="omni-viewer">
 
+    @if (Source is not null)
+    {
+        <div hidden="@(_history.Count > 0)">
+            <ViewerParameterPanel Source="Source" Busy="InteractionBusy" OnApply="ApplyAsync" />
+        </div>
+    }
+    @if (_history.Count > 0)
+    {
+        <div class="detail-navigation">
+            <button @ref="_backButton" type="button" class="tb-btn" disabled="@InteractionBusy" @onclick="GoBack">@Text("Back to report")</button>
+            <span>@ActivePreparedReport?.Name</span>
+        </div>
+    }
+    @if (_execution is not null)
+    {
+        <span role="status">@Text("Preparing report…")</span>
+    }
     @if (ResolvedOptions.ShowToolbar)
     {
         <div class="omni-viewer-toolbar" role="group" aria-label="@Text("Report controls")">
@@ -72,17 +89,17 @@
                     @if (ResolvedOptions.ShowExport)
                     {
                         <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                disabled="@(_busy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
+                                disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
                         @if (XlsxExporter is not null)
                         {
                             <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
-                                    disabled="@(_busy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
+                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
                         }
                     }
                     @if (ResolvedOptions.ShowPrint)
                     {
                         <button class="tb-btn" type="button" @onclick="PrintAsync"
-                                disabled="@(_busy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
+                                disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
                     }
                 </div>
             }
@@ -90,7 +107,7 @@
     }
 
     <span class="page-status" role="status" aria-atomic="true">@PageDescription</span>
-    <div class="omni-viewer-stage" role="region" aria-label="@Text("Report pages")" tabindex="0" @onkeydown="OnKeyDown">
+    <div @ref="_readingArea" class="omni-viewer-stage" role="region" aria-label="@Text("Report pages")" tabindex="0" @onkeydown="OnKeyDown">
         @if (_pageError is not null)
         {
             <div class="omni-viewer-error" role="alert">@_pageError</div>
@@ -101,7 +118,8 @@
         }
         else if (_pageImage is null)
         {
-            <div class="omni-viewer-empty">@(_source is null ? Text("No report loaded.") : Text("This report has no pages."))</div>
+            <div class="omni-viewer-empty">@(_source is not null ? Text("This report has no pages.") :
+                Source is not null ? Text("Apply the parameters to view the report.") : Text("No report loaded."))</div>
         }
         else
         {
@@ -109,6 +127,18 @@
             <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" style="@pageStyle">
                 <img class="page-image" src="@_pageImage" width="@_displayWidth"
                      alt="@PageDescription" />
+                @if (OpenDetailAsync is not null)
+                {
+                    @foreach (var cell in _detailCells)
+                    {
+                        if (CellPosition(cell) is { } position && cell.Drillthrough is { } target)
+                        {
+                            var label = Text("Open {0}: {1} ({2})", target.ReportName, cell.Text, string.Join(", ", target.Parameters.Values));
+                            <button type="button" class="detail-cell" style="@position" aria-label="@label" title="@label"
+                                    disabled="@InteractionBusy" @onkeydown:stopPropagation @onclick="() => OpenCellAsync(target)"></button>
+                        }
+                    }
+                }
                 @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
                 {
                     var target = _sections[_selectedSection];

@@ -1,5 +1,6 @@
 using System.Collections;
 using Reporting.Layout;
+using Reporting.Layout.Primitives;
 using Reporting.Rendering.Skia;
 
 namespace Reporting.Viewer.Blazor;
@@ -31,7 +32,7 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
     private static float ValidateDpi(float dpi) => float.IsFinite(dpi) && dpi > 0
         ? dpi : throw new ArgumentOutOfRangeException(nameof(dpi));
 
-    private readonly Dictionary<int, (byte[] Png, int DisplayWidth, double AspectRatio)> _images = [];
+    private readonly Dictionary<int, ViewerPageImage> _images = [];
     private readonly Queue<int> _order = [];
     private readonly object _gate = new();
 
@@ -71,7 +72,7 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
     /// <summary>Gets the PNG for a zero-based page index.</summary>
     public byte[] this[int index] => GetImage(index).Png;
 
-    internal (byte[] Png, int DisplayWidth, double AspectRatio) GetImage(int index)
+    internal ViewerPageImage GetImage(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
@@ -83,8 +84,9 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
             using var renderer = new SkiaRenderingContext(FittingDpi(page, _baseDpi, Scale));
             RenderedReportPlayer.PlayPage(page, renderer);
             var surface = renderer.Pages[0];
-            image = (surface.PngBytes, (int)Math.Ceiling(page.PageSetup.PageWidth.ToPixels(_baseDpi)),
-                (double)surface.WidthPx / surface.HeightPx);
+            image = new ViewerPageImage(surface.PngBytes, (int)Math.Ceiling(page.PageSetup.PageWidth.ToPixels(_baseDpi)),
+                (double)surface.WidthPx / surface.HeightPx,
+                page.Primitives.OfType<DrawTextPrimitive>().Where(p => p.Drillthrough is not null).ToArray());
             _images.Add(index, image);
             _order.Enqueue(index);
             return image;

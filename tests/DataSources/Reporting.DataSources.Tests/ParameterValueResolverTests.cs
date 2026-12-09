@@ -118,6 +118,18 @@ public class ParameterValueResolverTests
     }
 
     [Fact]
+    public async Task ResolveAsync_MultipleParentValues_OffersEachMatchingStoreOnce()
+    {
+        KeyValuePair<int, string>[] stores = [new(1, "Harbor"), new(2, "Hill"), new(3, "Lake"), new(1, "Harbor")];
+        var reportSources = new DataSourceRegistry();
+        reportSources.Register(new EnumerableDataSource<KeyValuePair<int, string>>("Stores", stores));
+        var domain = ParameterAvailableValues.FromCascadingQuery("Stores", "Value", "Key", "Region");
+        var options = await ParameterValueResolver.ResolveAsync(domain, reportSources,
+            new Dictionary<string, object?> { ["Region"] = new[] { 1, 3 } });
+        options.Select(option => option.Value).Should().Equal("Harbor", "Lake");
+    }
+
+    [Fact]
     public async Task Cascading_with_no_parent_value_yields_nothing()
     {
         var available = ParameterAvailableValues.FromCascadingQuery("Cidades", "Nome", "Estado", "Estado");

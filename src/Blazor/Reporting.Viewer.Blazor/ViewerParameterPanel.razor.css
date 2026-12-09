@@ -1,0 +1,55 @@
+.parameter-panel {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+    padding: .65rem .85rem;
+    background: white;
+    border-bottom: 1px solid #d5d1c7;
+}
+
+.parameter-field {
+    display: grid;
+    gap: .25rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.parameter-field label {
+    font-weight: 600;
+}
+
+.parameter-panel :is(input, select, textarea, button) {
+    font: inherit;
+    line-height: 1.35;
+    padding: .4rem .55rem;
+    max-width: 100%;
+    border: 1px solid #aba79f;
+    border-radius: 4px;
+    background: white;
+    color: inherit;
+}
+
+.parameter-panel button {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.parameter-panel button:not(:disabled):hover {
+    border-color: #914009;
+}
+
+.parameter-panel button:disabled {
+    cursor: default;
+    color: #68645e;
+    background: #f4f2ec;
+}
+
+.parameter-panel :focus-visible {
+    outline: 2px solid #914009;
+    outline-offset: 2px;
+}
+
+.parameter-panel [role="alert"], .parameter-field small {
+    color: #8b2818;
+}

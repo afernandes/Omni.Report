@@ -310,6 +310,16 @@ Escolher um percentual volta ao zoom manual. Os botões **+** e **−** e os mes
 
 O padrão continua sendo o zoom manual de 100%. Para abrir um relatório já ajustado, use `ReportViewerOptions.InitialZoomMode` com `ReportViewerZoomMode.FitWidth` ou `ReportViewerZoomMode.FitPage`. A configuração vale tanto para `Report` quanto para `PreparedReport`.
 
+### Filtrar um relatório e abrir os lançamentos de uma célula
+
+Na aplicação de exemplo, abra **25 · Interactive sales**. Selecione uma região, escolha uma das lojas oferecidas e clique em **Apply**. A troca de região limpa a loja se ela tiver saído da lista. Até a conclusão da nova execução, a matriz e o PDF continuam representando a última seleção aplicada.
+
+Na matriz, clique no valor de um produto em determinado período ou use **Tab** e **Enter**. O detalhe recebe região, loja, produto e período daquela célula. **PDF** e **Print** operam sobre o documento aberto. Use **Back to report** para voltar à página, seção e zoom da matriz, inclusive quando existirem alterações nos parâmetros ainda em edição.
+
+Para habilitar o painel em uma aplicação Blazor, passe uma instância estável de `ReportViewerSource` em `Source`. Use `Parameters` para os metadados do relatório e `InitialValues` para valores fornecidos pela aplicação, inclusive os ocultos. `ResolveValuesAsync` resolve as opções por consulta e recebe os valores em edição. `PrepareAsync` recebe os valores tipados após **Apply** e devolve um novo `PreparedReport`. Expressões de valor padrão são avaliadas pelo motor quando o operador deixa o campo em branco. Também é possível fornecer um `Report` ou `PreparedReport` inicial para leitura imediata. [Integração completa em Blazor](../samples/Reporting.Samples.BlazorServer/Components/Pages/InteractiveSalesPage.razor.cs)
+
+Para habilitar o detalhe, declare no Tablix uma ação de relatório com os mapeamentos de parâmetros. O Viewer oferece a ação em interseções com registros quando os valores mapeados são definidos e coincidem em todos os lançamentos da célula. A aplicação recebe o destino em `OpenDetailAsync`, autoriza o acesso e aplica os parâmetros ao preparar o relatório de destino. O Viewer descarta os documentos devolvidos pelos callbacks ao substituí-los ou fechar o componente. Um documento passado pela propriedade `PreparedReport` continua sob responsabilidade da aplicação. [Exemplo em Code First](../samples/Reporting.Samples.CodeFirst/Reports/Sample25_InteractiveSales.cs)
+
 ## 12. Importar do SSRS (.rdl)
 
 ```csharp

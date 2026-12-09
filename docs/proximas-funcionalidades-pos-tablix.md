@@ -33,6 +33,8 @@ FastReport .NET é a referência principal de autoria por bandas e matriz, e Dev
 
 A etapa 1 retoma a P1 do roadmap. A etapa 2 desenvolve a frente de autoria da P2. Se o piloto exigir cadastrar a própria fonte de dados, encaixar a etapa **5A** de autoria visual de JSON junto ao assistente. A etapa **5B** de blocos compartilhados ganha prioridade se duas famílias de relatórios mantiverem cópias do mesmo cabeçalho. [Roadmap anterior](posicionamento-e-roadmap.md#roadmap-proposto) · [Etapas 5A e 5B](plano-evolucao-tablix-viewer-exportacao-designer.md#5--fonte-json-e-reuso-de-modelos)
 
+A etapa 1A de ajuste à largura e à página foi integrada no [PR #317](https://github.com/afernandes/Omni.Report/pull/317). O exemplo **25 · Interactive sales** demonstra a etapa 3, com parâmetros dependentes, PDF da execução aplicada e retorno do detalhe à página de origem. [Guia do Viewer](user-guide.md#filtrar-um-relatório-e-abrir-os-lançamentos-de-uma-célula)
+
 ## O que pode mudar a ordem
 
 - **Migração como condição de adoção.** Se um cliente depender de um acervo RDL, comparar um lote autorizado com as saídas do ambiente de origem. Medir documentos aproveitáveis, divergências de linhas e totais e tempo de ajuste. A perda frequente de escopo por mestre justificaria antecipar esse trabalho. O XSD e a reabertura pelo Omni já cobrem parte da validação. A execução comparativa em SSRS continua pendente. [Limites conhecidos](rdl-import.md)
