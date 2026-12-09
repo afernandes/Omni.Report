@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using Reporting.Parameters;
 
@@ -35,9 +36,21 @@ public static class ParameterValueResolver
         // When the parent value is absent, no rows match — the dependent list is empty until the parent is chosen.
         var cascadeActive = available.IsCascading;
         var cascadeField = available.FilterField;
-        var cascadeValue = cascadeActive && parameterValues is not null && parameterValues.TryGetValue(available.DependsOn!, out var pv)
-            ? Convert.ToString(pv, CultureInfo.InvariantCulture)
-            : null;
+        HashSet<string>? parentKeys = null;
+        if (cascadeActive)
+        {
+            if (parameterValues is null || !parameterValues.TryGetValue(available.DependsOn!, out var parent) || parent is null)
+            {
+                return result;
+            }
+            parentKeys = new(StringComparer.Ordinal);
+            IEnumerable<object?> selected = parent is IEnumerable items && parent is not string ? items.Cast<object?>() : [parent];
+            foreach (var item in selected.OfType<object>())
+            {
+                parentKeys.Add(Convert.ToString(item, CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+            if (parentKeys.Count == 0) return result;
+        }
 
         if (available.IsQuery
             && !string.IsNullOrWhiteSpace(available.ValueField)
@@ -45,8 +58,8 @@ public static class ParameterValueResolver
         {
             await foreach (var record in ds.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (cascadeActive && !string.Equals(
-                        Convert.ToString(record[cascadeField!], CultureInfo.InvariantCulture), cascadeValue, StringComparison.Ordinal))
+                if (parentKeys is not null && (record[cascadeField!] is not { } parentKey ||
+                    !parentKeys.Contains(Convert.ToString(parentKey, CultureInfo.InvariantCulture) ?? string.Empty)))
                 {
                     continue; // row's parent-key doesn't match the selected parent value
                 }

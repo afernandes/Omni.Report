@@ -24,6 +24,14 @@ internal static partial class TablixRenderer
         public int ColumnLevels { get; }
         public int HeaderRows => ColumnLevels + (Measures.Length > 1 ? 1 : 0);
 
+        private readonly MatrixDrillthroughIndex? _details;
+
+        public ReportDrillthrough? DetailAt(int row, int physicalColumn)
+        {
+            var column = GetColumn(physicalColumn);
+            return _details is null || column.IsSubtotal ? null : _details.Get(RowLeaves[row], ColumnLeaves[column.Leaf]);
+        }
+
         public MatrixPlan(TablixElement tablix, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
             ExpressionEvaluator evaluator, TemplateRenderer templates, IReportExpressionContext context,
             IReadOnlyDictionary<string, Style>? namedStyles, CancellationToken cancellationToken)
@@ -35,12 +43,15 @@ internal static partial class TablixRenderer
             Measures = tablix.GetMeasureCells().DefaultIfEmpty().Select(cell => new MatrixMeasure(cell, evaluator, namedStyles)).ToArray();
             var rowTree = new GroupNode();
             var columnTree = new GroupNode();
+            if (tablix.Action is { Kind: ActionKind.DrillthroughReport, DrillthroughReportName.Length: > 0 } action)
+                _details = new MatrixDrillthroughIndex(action);
             foreach (var row in rows)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var rowContext = new RowScopedContext(context, row, tablix.DataSetName);
                 var rowPath = rowTree.Add(EvaluatePath(rowGroups, rowContext), rowContext);
                 var columnPath = columnTree.Add(EvaluatePath(columnGroups, rowContext), rowContext);
+                _details?.Include(rowPath, columnPath, evaluator, rowContext);
                 if (!_intersections.TryGetValue((rowPath, columnPath), out var values))
                 {
                     values = new decimal[Measures.Length];

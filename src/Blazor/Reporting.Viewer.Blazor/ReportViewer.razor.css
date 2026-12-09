@@ -1,4 +1,5 @@
 .omni-viewer {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -183,6 +184,18 @@
     width: 100%;
     height: auto;
 }
+
+.detail-navigation { display: flex; align-items: center; gap: .65rem; padding: .45rem .65rem; background: white; }
+.detail-cell {
+    position: absolute;
+    box-sizing: border-box;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px dotted #914009;
+    background: transparent;
+    cursor: pointer;
+}
+.detail-cell:hover, .detail-cell:focus-visible { background: rgb(194 65 12 / 12%); }
 
 .omni-viewer-error {
     padding: 8px 12px;

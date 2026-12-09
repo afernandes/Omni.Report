@@ -1,0 +1,8 @@
+@page "/report/interactive-sales"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Interactive sales · OmniReport</PageTitle>
+<h1>Interactive sales</h1>
+<div class="viewer-host">
+    <ReportViewer Source="_source" OpenDetailAsync="OpenDetailAsync" />
+</div>

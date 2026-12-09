@@ -10,6 +10,8 @@ internal sealed class PreparedScalarConverter : JsonConverter<object>
         typeof(decimal), typeof(double), typeof(float), typeof(DateTime), typeof(DateTimeOffset),
         typeof(Guid), typeof(DateOnly), typeof(TimeOnly), typeof(TimeSpan), typeof(char)];
 
+    internal static bool Supports(object value) => Array.IndexOf(Types, value.GetType()) >= 0;
+
     public override object? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
         using var document = JsonDocument.ParseValue(ref reader);

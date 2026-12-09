@@ -52,36 +52,29 @@
                     }
                     else
                     {
-                    @switch (captured.Type)
-                    {
-                        case DesignerFieldType.Number:
-                        case DesignerFieldType.Money:
-                            <input id="@($"{_inputPrefix}-{captured.Name}")" type="number" step="any"
-                                   value="@_values.GetValueOrDefault(captured.Name)"
-                                   @oninput="@(e => _values[captured.Name] = e.Value?.ToString() ?? string.Empty)"
-                                   @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))" />
-                            break;
-                        case DesignerFieldType.Date:
-                            <input id="@($"{_inputPrefix}-{captured.Name}")" type="date"
-                                   value="@_values.GetValueOrDefault(captured.Name)"
-                                   @oninput="@(e => _values[captured.Name] = e.Value?.ToString() ?? string.Empty)"
-                                   @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))" />
-                            break;
-                        case DesignerFieldType.Bool:
+                        @if (captured.Type == DesignerFieldType.Bool)
+                        {
                             <select id="@($"{_inputPrefix}-{captured.Name}")"
                                     value="@_values.GetValueOrDefault(captured.Name)"
                                     @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))">
                                 <option value="true">true</option>
                                 <option value="false">false</option>
                             </select>
-                            break;
-                        default:
-                            <input id="@($"{_inputPrefix}-{captured.Name}")" type="text"
-                                   value="@_values.GetValueOrDefault(captured.Name)"
-                                   @oninput="@(e => _values[captured.Name] = e.Value?.ToString() ?? string.Empty)"
-                                   @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))" />
-                            break;
-                    }
+                        }
+                        else
+                        {
+                            var type = captured.Type switch
+                            {
+                                DesignerFieldType.Date => "date",
+                                DesignerFieldType.Number => "number",
+                                _ => "text"
+                            };
+                            <Reporting.Viewer.Blazor.ReportParameterEditor Id="@($"{_inputPrefix}-{captured.Name}")" InputType="@type"
+                                InputMode="@(captured.Type == DesignerFieldType.Money ? "decimal" : null)"
+                                Step="@(type == "number" ? "any" : null)" Value="@_values.GetValueOrDefault(captured.Name)"
+                                ValueChanged="value => _values[captured.Name] = value"
+                                OnCommit="value => OnParamValueChanged(captured.Name, value)" />
+                        }
                     }
                 </div>
             }

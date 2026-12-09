@@ -111,9 +111,26 @@ public partial class ReportViewer : ComponentBase, IDisposable
         _zoomMode = ResolvedOptions.InitialZoomMode;
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        object? source = (object?)PreparedReport ?? Report;
+        object? input = (object?)PreparedReport ?? Report;
+        bool changed = !ReferenceEquals(_inputDocument, input) || !ReferenceEquals(_inputSource, Source);
+        if (changed)
+        {
+            ResetExecution();
+            _inputDocument = input;
+            _inputSource = Source;
+        }
+        RefreshDocument();
+        if (changed && input is null && Source is not null && !HasEditableParameters)
+        {
+            await ApplyAsync(Source.StartingValues());
+        }
+    }
+
+    private void RefreshDocument(ViewerNavigationEntry? restore = null)
+    {
+        object? source = (object?)ActivePreparedReport ?? Report;
         bool changed = !ReferenceEquals(_source, source);
         if (!changed && _renderDpi.Equals(ResolvedOptions.RenderDpi)) return;
 
@@ -121,10 +138,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
         {
             _source = source;
             _zoomMeasurementFailed = false;
-            _currentPageIndex = 0;
+            _currentPageIndex = restore?.PageIndex ?? 0;
             _lastError = null;
-            _sections = PreparedReport?.Sections ?? Report?.GetSections() ?? [];
+            _sections = ActivePreparedReport?.Sections ?? Report?.GetSections() ?? [];
             UpdateSelectedSection();
+            if (restore is not null) _selectedSection = restore.Section;
         }
         _renderDpi = ResolvedOptions.RenderDpi;
         _images = null;
@@ -189,6 +207,16 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusParameterButton)
+        {
+            _focusParameterButton = false;
+            await _parameterButton.FocusAsync();
+        }
+        if (_focusNavigation)
+        {
+            _focusNavigation = false;
+            await (_history.Count > 0 ? _backButton : _readingArea).FocusAsync();
+        }
         if (!_focusSection) return;
         _focusSection = false;
         if (_pageImage is not null)
@@ -294,11 +322,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportPdfAsync()
     {
-        if (PageCount == 0 || _busy)
+        if (PageCount == 0 || InteractionBusy)
         {
             return;
         }
-        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = PreparedReport?.Name ?? Report?.Name });
+        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = ActivePreparedReport?.Name ?? Report?.Name });
         await RunExportAsync("pdf", exporter);
     }
 
@@ -312,7 +340,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportXlsxAsync()
     {
-        if (PageCount == 0 || _busy || XlsxExporter is not { } exporter)
+        if (PageCount == 0 || InteractionBusy || XlsxExporter is not { } exporter)
         {
             return;
         }
@@ -321,7 +349,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task PrintAsync()
     {
-        if (PageCount == 0 || _busy)
+        if (PageCount == 0 || InteractionBusy)
         {
             return;
         }
@@ -333,7 +361,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             if (printer is not null)
             {
                 var options = PrintOptions ?? new PrintOptions("Microsoft Print to PDF");
-                var result = PreparedReport is { } prepared
+                var result = ActivePreparedReport is { } prepared
                     ? await printer.PrintPreparedAsync(prepared, options)
                     : await printer.PrintAsync(GetOutputReport(), options);
                 if (!result.Succeeded)
@@ -366,11 +394,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task PrintInBrowserAsync()
     {
-        var title = PrintOptions?.DocumentName ?? PreparedReport?.Name ?? GetOutputReport().Name;
+        var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
         var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = title });
         PageRange? range = PrintOptions?.PageRange is { } pages ? new PageRange(pages.From, pages.To) : null;
         using var pdf = new MemoryStream();
-        if (PreparedReport is { } prepared)
+        if (ActivePreparedReport is { } prepared)
         {
             await exporter.ExportAsync(prepared, pdf, range);
         }
@@ -401,9 +429,9 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _lastError = null;
             StateHasChanged();
             // An async exporter can yield while the host replaces or clears the displayed report.
-            var fileName = SafeFileName(PreparedReport?.Name ?? Report?.Name ?? "report") + "." + extension;
+            var fileName = SafeFileName(ActivePreparedReport?.Name ?? Report?.Name ?? "report") + "." + extension;
             using var output = new MemoryStream();
-            if (PreparedReport is { } prepared)
+            if (ActivePreparedReport is { } prepared)
             {
                 await exporter.ExportAsync(prepared, output);
             }
@@ -470,6 +498,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private void LoadPage()
     {
+        _detailCells = [];
         _pageImage = null;
         _pageError = null;
         if (_images is null || _images.Count == 0) return;
@@ -478,6 +507,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             var image = _images.GetImage(_currentPageIndex);
             _displayWidth = image.DisplayWidth;
             _pageAspectRatio = image.AspectRatio;
+            _detailCells = image.DetailCells;
             _pageImage = "data:image/png;base64," + Convert.ToBase64String(image.Png);
         }
         catch (Exception ex)
@@ -490,6 +520,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        ResetExecution();
         _images = null;
         _sections = [];
         _source = null;

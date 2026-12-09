@@ -5,6 +5,10 @@ namespace Reporting.Layout.Primitives;
 /// <summary>Draws a run of text within <see cref="LayoutPrimitive.Bounds"/> using the given style.</summary>
 public sealed record DrawTextPrimitive : LayoutPrimitive
 {
+    /// <summary>Optional detail action resolved for this occurrence of a report cell.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReportDrillthrough? Drillthrough { get; init; }
+
     /// <summary>The literal text to draw. Already resolved — expressions and formatting ran during layout,
     /// so a backend never evaluates anything.</summary>
     public required string Text { get; init; }
