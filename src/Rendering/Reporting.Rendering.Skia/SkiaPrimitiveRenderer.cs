@@ -455,8 +455,16 @@ public static partial class SkiaPrimitiveRenderer
             return null;
         }
         int saved = canvas.Save();
-        ApplyClip(canvas, c, cornerRadius, dpi);
-        return saved;
+        try
+        {
+            ApplyClip(canvas, c, cornerRadius, dpi);
+            return saved;
+        }
+        catch
+        {
+            canvas.RestoreToCount(saved);
+            throw;
+        }
     }
 
     /// <summary>Clips the canvas to <paramref name="bounds"/>, rounding the corners by
@@ -478,7 +486,7 @@ public static partial class SkiaPrimitiveRenderer
         }
     }
 
-    /// <summary>Restores the canvas to the count returned by <see cref="BeginClip"/> (no-op when null).</summary>
+    /// <summary>Restores the canvas to the saved clip count (no-op when null).</summary>
     public static void EndClip(SKCanvas canvas, int? saved)
     {
         ArgumentNullException.ThrowIfNull(canvas);

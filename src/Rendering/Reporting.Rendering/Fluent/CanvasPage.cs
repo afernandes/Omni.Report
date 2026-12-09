@@ -1,0 +1,107 @@
+using Reporting.Geometry;
+using Reporting.Paper;
+
+namespace Reporting.Rendering.Fluent;
+
+/// <summary>Draws on the current page in call order. Each configuration callback completes
+/// before its primitive is emitted.</summary>
+public sealed class CanvasPage
+{
+    private IRenderingContext? _context;
+
+    internal CanvasPage(IRenderingContext context, PageSetup setup)
+    {
+        _context = context;
+        Setup = setup;
+    }
+
+    /// <summary>The original, caller-owned rendering context, available during the page callback.</summary>
+    public IRenderingContext Context => _context ?? throw new InvalidOperationException("The page has ended.");
+
+    /// <summary>The physical dimensions and margins supplied when opening this page.</summary>
+    public PageSetup Setup { get; }
+
+    internal void Close() => _context = null;
+
+    /// <summary>Measures text using the current rendering context and optional wrapping width.</summary>
+    public Size MeasureText(string text, TextStyle style, Unit? maxWidth = null) =>
+        Context.MeasureText(text, style, maxWidth);
+
+    /// <summary>Draws text immediately using an existing rectangle and text style.</summary>
+    public void Text(string text, Rectangle bounds, TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(style);
+        Context.DrawText(text, bounds, style);
+    }
+
+    /// <summary>Draws text with the configured bounds and style.</summary>
+    public void Text(string text, Action<CanvasTextBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasTextBuilder();
+        configure(builder);
+        Context.DrawText(text, builder.DrawingBounds, builder.TextStyle);
+    }
+
+    /// <summary>Draws a line between the configured absolute points, using the default pen if omitted.</summary>
+    public void Line(Action<CanvasLineBuilder> configure, PenStyle? pen = null)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasLineBuilder();
+        configure(builder);
+        Context.DrawLine(builder.Start, builder.End, pen ?? PenStyle.Default);
+    }
+
+    /// <summary>Draws a rectangle with the specified stroke, fill, or both.</summary>
+    public void Rectangle(Action<CanvasShapeBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasShapeBuilder();
+        configure(builder);
+        Context.DrawRectangle(builder.DrawingBounds, builder.Pen, builder.Brush);
+    }
+
+    /// <summary>Draws an ellipse inscribed in the configured bounds.</summary>
+    public void Ellipse(Action<CanvasShapeBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasShapeBuilder();
+        configure(builder);
+        Context.DrawEllipse(builder.DrawingBounds, builder.Pen, builder.Brush);
+    }
+
+    /// <summary>Draws the encoded image immediately with the configured position and sizing.</summary>
+    public void Image(ReadOnlySpan<byte> data, Action<CanvasImageBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasImageBuilder();
+        configure(builder);
+        Context.DrawImage(data, builder.DrawingBounds, builder.ImageSizing);
+    }
+
+    /// <summary>Draws a vector path using the backend's path builder, stroke and fill.</summary>
+    public void Path(Action<IPathBuilder> build, PenStyle? pen = null, BrushStyle? fill = null)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        Context.DrawPath(build, pen, fill);
+    }
+
+    /// <summary>Clips drawing to absolute page bounds until the callback ends. Nested clips
+    /// follow the supplied backend's clipping semantics.</summary>
+    public void Clip(Rectangle bounds, Action<CanvasPage> draw, Unit cornerRadius = default)
+    {
+        ArgumentNullException.ThrowIfNull(draw);
+        var context = Context;
+        context.PushClip(bounds, cornerRadius);
+        try
+        {
+            draw(this);
+        }
+        finally
+        {
+            context.PopClip();
+        }
+    }
+}

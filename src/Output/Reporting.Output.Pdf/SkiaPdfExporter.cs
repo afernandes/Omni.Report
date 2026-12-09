@@ -86,10 +86,9 @@ public sealed class SkiaPdfExporter : IReportExporter
 
             using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
             canvas.Clear(SKColors.White);
-            foreach (var primitive in page.Primitives)
-            {
-                Replay(canvas, primitive, substituteTypeface);
-            }
+            RenderedReportPlayer.DrawWithClips(page.Primitives,
+                (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, PdfDpi), canvas.Restore,
+                primitive => Replay(canvas, primitive, substituteTypeface));
             document.EndPage();
         }
         document.Close();
@@ -97,7 +96,6 @@ public sealed class SkiaPdfExporter : IReportExporter
 
     private static void Replay(SKCanvas canvas, LayoutPrimitive primitive, Func<SKTypeface, SKTypeface>? substituteTypeface)
     {
-        var clip = SkiaPrimitiveRenderer.BeginClip(canvas, primitive.ClipBounds, primitive.ClipCornerRadius, PdfDpi);
         switch (primitive)
         {
             case DrawTextPrimitive t:
@@ -123,11 +121,13 @@ public sealed class SkiaPdfExporter : IReportExporter
                     SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, PdfDpi, i.Sizing);
                 }
                 break;
+            case DrawPathPrimitive path:
+                SkiaPrimitiveRenderer.DrawPath(canvas, path.BuildPath, path.Pen, path.Fill, PdfDpi);
+                break;
             case DrawPolygonPrimitive poly:
                 SkiaPrimitiveRenderer.DrawPath(canvas, poly.BuildPath, poly.Pen, poly.Fill, PdfDpi);
                 break;
         }
-        SkiaPrimitiveRenderer.EndClip(canvas, clip);
     }
 
     /// <summary>For thermal-receipt-style continuous paper, the effective page height equals

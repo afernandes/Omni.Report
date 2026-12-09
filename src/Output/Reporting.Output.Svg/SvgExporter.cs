@@ -148,10 +148,9 @@ public sealed class SvgExporter : IReportExporter
             using var bg = new SKPaint { Color = bgColor, Style = SKPaintStyle.Fill };
             canvas.DrawRect(0, 0, widthPt, heightPt, bg);
         }
-        foreach (var primitive in page.Primitives)
-        {
-            Replay(canvas, primitive, textWriter);
-        }
+        RenderedReportPlayer.DrawWithClips(page.Primitives,
+            (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, SvgDpi), canvas.Restore,
+            primitive => Replay(canvas, primitive, textWriter));
     }
 
     private static SKColor ParseHexColor(string value)
@@ -166,7 +165,6 @@ public sealed class SvgExporter : IReportExporter
 
     private static void Replay(SKCanvas canvas, LayoutPrimitive primitive, SvgTextWriter textWriter)
     {
-        var clip = SkiaPrimitiveRenderer.BeginClip(canvas, primitive.ClipBounds, primitive.ClipCornerRadius, SvgDpi);
         switch (primitive)
         {
             case DrawTextPrimitive t:
@@ -192,11 +190,13 @@ public sealed class SvgExporter : IReportExporter
                     SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, SvgDpi, i.Sizing);
                 }
                 break;
+            case DrawPathPrimitive path:
+                SkiaPrimitiveRenderer.DrawPath(canvas, path.BuildPath, path.Pen, path.Fill, SvgDpi);
+                break;
             case DrawPolygonPrimitive poly:
                 SkiaPrimitiveRenderer.DrawPath(canvas, poly.BuildPath, poly.Pen, poly.Fill, SvgDpi);
                 break;
         }
-        SkiaPrimitiveRenderer.EndClip(canvas, clip);
     }
 
     /// <summary>Removes the leading <c>&lt;?xml …?&gt;</c> declaration. Required when embedding

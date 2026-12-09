@@ -159,12 +159,10 @@ foreach (var (name, build) in samples)
 }
 // ─── Sample 05: canvas low-level ─────────────────────────────────────────────
 // Different code path from the others — it doesn't build a `Report` domain model
-// nor run the paginator. The sample drives the renderer's IRenderingContext /
-// ITextMeasurer interfaces directly, drawing each primitive (text, line, path,
-// rectangle) with explicit coordinates. See Sample05_CanvasLowLevel.cs for the why.
+// nor run the paginator. The fluent page and the direct ornament routine draw
+// on the same renderer with explicit coordinates.
 //
-// The exact same Render(ctx, measurer) call is issued twice against two different
-// IRenderingContext implementations:
+// The same Render call works with multiple implementations:
 //   • SkiaRenderingContext       → raster bitmaps → PNG snapshots per page.
 //   • SkiaPdfRenderingContext    → SKDocument-backed → vector PDF with selectable text.
 {
@@ -173,7 +171,7 @@ foreach (var (name, build) in samples)
 
     // PNGs (raster snapshot of each page, handy for visual diffs / READMEs).
     using var raster = new SkiaRenderingContext();
-    Sample05_CanvasLowLevel.Render(raster, raster);  // same instance is ITextMeasurer
+    Sample05_CanvasLowLevel.Render(raster);
     var png1Path = Path.Combine(outputDir, name + "-page1.png");
     var png2Path = Path.Combine(outputDir, name + "-page2.png");
     File.WriteAllBytes(png1Path, raster.GetPagePng(0));
@@ -191,7 +189,7 @@ foreach (var (name, build) in samples)
         Creator = "OmniReport Samples",
     }, leaveOpen: true))
     {
-        Sample05_CanvasLowLevel.Render(pdf, pdf);
+        Sample05_CanvasLowLevel.Render(pdf);
     }
 
     // XLSX via RecordingRenderingContext: a third backend that buffers each draw
@@ -199,9 +197,7 @@ foreach (var (name, build) in samples)
     // grid (and auto-detects subtotal/total rows for live =SUM() formulas).
     // Text measurement is delegated to the raster context already at hand.
     var xlsxPath = Path.Combine(outputDir, name + ".xlsx");
-    var recorder = new Reporting.Layout.RecordingRenderingContext(raster);
-    Sample05_CanvasLowLevel.Render(recorder, recorder);
-    var renderedFromCanvas = recorder.ToRenderedReport("canvas-low-level");
+    var renderedFromCanvas = Sample05_CanvasLowLevel.Record(raster);
     new ExcelExporter(new ExcelExportOptions
     {
         Author = "OmniReport",

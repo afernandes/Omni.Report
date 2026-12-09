@@ -1,5 +1,6 @@
 using Reporting.Common;
 using Reporting.Geometry;
+using Reporting.Layout.Internal;
 using Reporting.Layout.Primitives;
 using Reporting.Paper;
 using Reporting.Rendering;
@@ -24,16 +25,15 @@ namespace Reporting.Layout;
 /// the constructor (typically a <c>SkiaRenderingContext</c>) — recording can't fabricate
 /// font metrics, but it also doesn't need its own rendering backend.</para>
 ///
-/// <para><b>Paths</b> have no equivalent <c>LayoutPrimitive</c> today, so
-/// <see cref="DrawPath"/> calls are silently dropped from the recording. If you need paths
-/// in the rendered output, draw to <c>SkiaPdfRenderingContext</c> or <c>SkiaRenderingContext</c>
-/// directly — this recorder is for the cell-grid / spreadsheet flow, where paths wouldn't
-/// survive anyway.</para>
+/// <para>Paths retain their original commands. Each primitive captures the active clip stack
+/// in page coordinates, so it can be replayed independently.</para>
 /// </remarks>
 public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
 {
     private readonly ITextMeasurer _measurer;
     private readonly List<RenderedPage> _pages = [];
+    private readonly List<CanvasClip> _clips = [];
+    private EquatableArray<CanvasClip>? _innerClips;
     private List<LayoutPrimitive>? _current;
     private PageSetup? _currentSetup;
     private int _pageNumber;
@@ -89,13 +89,15 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
             new EquatableArray<LayoutPrimitive>([.. _current])));
         _current = null;
         _currentSetup = null;
+        _clips.Clear();
+        _innerClips = null;
     }
 
     /// <summary>Records a text run.</summary>
     public void DrawText(string text, Rectangle bounds, TextStyle style)
     {
         EnsurePage();
-        _current!.Add(new DrawTextPrimitive
+        Record(new DrawTextPrimitive
         {
             Bounds = bounds,
             Text = text,
@@ -114,7 +116,7 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
         var y = from.Y < to.Y ? from.Y : to.Y;
         var w = (from.X > to.X ? from.X : to.X) - x;
         var h = (from.Y > to.Y ? from.Y : to.Y) - y;
-        _current!.Add(new DrawLinePrimitive
+        Record(new DrawLinePrimitive
         {
             Bounds = new Rectangle(x, y, w, h),
             From = from,
@@ -127,7 +129,7 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
     public void DrawRectangle(Rectangle bounds, PenStyle? pen, BrushStyle? fill)
     {
         EnsurePage();
-        _current!.Add(new DrawRectanglePrimitive
+        Record(new DrawRectanglePrimitive
         {
             Bounds = bounds,
             Pen = pen,
@@ -139,7 +141,7 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
     public void DrawEllipse(Rectangle bounds, PenStyle? pen, BrushStyle? fill)
     {
         EnsurePage();
-        _current!.Add(new DrawEllipsePrimitive
+        Record(new DrawEllipsePrimitive
         {
             Bounds = bounds,
             Pen = pen,
@@ -154,7 +156,7 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
     {
         EnsurePage();
         var copy = imageData.ToArray();
-        _current!.Add(new DrawImagePrimitive
+        Record(new DrawImagePrimitive
         {
             Bounds = bounds,
             Data = new EquatableArray<byte>(copy),
@@ -162,12 +164,46 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
         });
     }
 
-    /// <summary>Path primitives have no <see cref="LayoutPrimitive"/> equivalent — the call
-    /// is silently dropped. See class-level remarks.</summary>
+    /// <summary>Invokes the callback once and records the completed path as one drawing operation.</summary>
     public void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill)
     {
         EnsurePage();
-        // intentionally no-op
+        ArgumentNullException.ThrowIfNull(build);
+        var builder = new RecordingPathBuilder();
+        build(builder);
+        Record(builder.Snapshot(pen, fill));
+    }
+
+    /// <summary>Intersects the current clip with a rectangle until the matching pop or end of page.</summary>
+    public void PushClip(Rectangle bounds, Unit cornerRadius)
+    {
+        EnsurePage();
+        _clips.Add(new CanvasClip(bounds, cornerRadius));
+        _innerClips = null;
+    }
+
+    /// <summary>Restores the enclosing clip. Popping the page's default clip has no effect.</summary>
+    public void PopClip()
+    {
+        EnsurePage();
+        if (_clips.Count == 0) return;
+        _clips.RemoveAt(_clips.Count - 1);
+        _innerClips = null;
+    }
+
+    private void Record(LayoutPrimitive primitive)
+    {
+        if (_clips.Count > 0)
+        {
+            primitive = primitive with
+            {
+                ClipBounds = _clips[0].Bounds,
+                ClipCornerRadius = _clips[0].CornerRadius,
+                AdditionalClips = _clips.Count == 1 ? default
+                    : (_innerClips ??= new EquatableArray<CanvasClip>(_clips.Skip(1)))
+            };
+        }
+        _current!.Add(primitive);
     }
 
     /// <summary>Delegates to the injected measurer.</summary>

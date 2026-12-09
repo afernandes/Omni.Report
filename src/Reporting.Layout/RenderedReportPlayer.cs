@@ -37,10 +37,7 @@ public static class RenderedReportPlayer
         context.BeginPage(pageSetup);
         try
         {
-            foreach (var primitive in page.Primitives)
-            {
-                Dispatch(primitive, context);
-            }
+            DrawWithClips(page.Primitives, context.PushClip, context.PopClip, primitive => Dispatch(primitive, context));
         }
         finally
         {
@@ -71,67 +68,104 @@ public static class RenderedReportPlayer
         return page.PageSetup with { Paper = paper };
     }
 
-    private static void Dispatch(LayoutPrimitive primitive, IRenderingContext context)
+    /// <summary>Draws ordered primitives, keeping shared clip scopes open between consecutive draws.
+    /// Restores all pushed clips before returning, including when a drawing callback fails.</summary>
+    public static void DrawWithClips(IEnumerable<LayoutPrimitive> primitives, Action<Rectangle, Unit> pushClip,
+        Action popClip, Action<LayoutPrimitive> draw)
     {
-        // Container clip: constrain this primitive to its rectangle (set for container-rect children).
-        // Push/Pop are no-ops on backends that don't clip, so unclipped output is unchanged.
-        bool clipped = primitive.ClipBounds is not null;
-        if (clipped)
+        ArgumentNullException.ThrowIfNull(primitives);
+        ArgumentNullException.ThrowIfNull(pushClip);
+        ArgumentNullException.ThrowIfNull(popClip);
+        ArgumentNullException.ThrowIfNull(draw);
+
+        var active = new List<CanvasClip>();
+        void RestoreTo(int depth)
         {
-            context.PushClip(primitive.ClipBounds!.Value, primitive.ClipCornerRadius);
+            while (active.Count > depth)
+            {
+                active.RemoveAt(active.Count - 1);
+                popClip();
+            }
         }
+
         try
         {
-            switch (primitive)
+            foreach (var primitive in primitives)
             {
-                case DrawTextPrimitive t:
-                    context.DrawText(t.Text, t.Bounds, t.Style);
-                    break;
-                case DrawLinePrimitive l:
-                    context.DrawLine(l.From, l.To, l.Pen);
-                    break;
-                case DrawRectanglePrimitive { CornerRadius.Mils: > 0 } r:
-                    // IRenderingContext has no rounded-rectangle call; a path keeps every backend (GDI, ESC/POS
-                    // raster, host implementations) honouring the radius without widening the public contract.
-                    context.DrawPath(builder => BuildRoundedRectangle(builder, r.Bounds, r.CornerRadius), r.Pen, r.Fill);
-                    break;
-                case DrawRectanglePrimitive r:
-                    context.DrawRectangle(r.Bounds, r.Pen, r.Fill);
-                    break;
-                case DrawEllipsePrimitive e:
-                    context.DrawEllipse(e.Bounds, e.Pen, e.Fill);
-                    break;
-                case DrawImagePrimitive i:
-                    ReadOnlySpan<byte> span;
-                    if (i.Data.Count == 0)
-                    {
-                        span = ReadOnlySpan<byte>.Empty;
-                    }
-                    else
-                    {
-                        var copy = new byte[i.Data.Count];
-                        for (int k = 0; k < copy.Length; k++)
-                        {
-                            copy[k] = i.Data[k];
-                        }
-                        span = copy;
-                    }
-                    context.DrawImage(span, i.Bounds, i.Sizing);
-                    break;
-                case DrawPolygonPrimitive poly:
-                    context.DrawPath(poly.BuildPath, poly.Pen, poly.Fill);
-                    break;
-                default:
-                    throw new NotSupportedException($"Primitiva de layout não suportada: {primitive.GetType().FullName}.");
+                int depth = primitive.AdditionalClips.Count + (primitive.ClipBounds.HasValue ? 1 : 0);
+                int shared = 0;
+                while (shared < depth && shared < active.Count && active[shared] == ClipAt(primitive, shared))
+                {
+                    shared++;
+                }
+                RestoreTo(shared);
+                for (int i = shared; i < depth; i++)
+                {
+                    var clip = ClipAt(primitive, i);
+                    pushClip(clip.Bounds, clip.CornerRadius);
+                    active.Add(clip);
+                }
+                draw(primitive);
             }
         }
         finally
         {
-            // Always balance the clip — a draw that throws must not leak the clip onto later primitives.
-            if (clipped)
-            {
-                context.PopClip();
-            }
+            RestoreTo(0);
+        }
+    }
+
+    private static CanvasClip ClipAt(LayoutPrimitive primitive, int index)
+    {
+        if (primitive.ClipBounds is not { } outer) return primitive.AdditionalClips[index];
+        return index == 0 ? new CanvasClip(outer, primitive.ClipCornerRadius) : primitive.AdditionalClips[index - 1];
+    }
+
+    private static void Dispatch(LayoutPrimitive primitive, IRenderingContext context)
+    {
+        switch (primitive)
+        {
+            case DrawTextPrimitive t:
+                context.DrawText(t.Text, t.Bounds, t.Style);
+                break;
+            case DrawLinePrimitive l:
+                context.DrawLine(l.From, l.To, l.Pen);
+                break;
+            case DrawRectanglePrimitive { CornerRadius.Mils: > 0 } r:
+                // IRenderingContext has no rounded-rectangle call; a path keeps every backend (GDI, ESC/POS
+                // raster, host implementations) honouring the radius without widening the public contract.
+                context.DrawPath(builder => BuildRoundedRectangle(builder, r.Bounds, r.CornerRadius), r.Pen, r.Fill);
+                break;
+            case DrawRectanglePrimitive r:
+                context.DrawRectangle(r.Bounds, r.Pen, r.Fill);
+                break;
+            case DrawEllipsePrimitive e:
+                context.DrawEllipse(e.Bounds, e.Pen, e.Fill);
+                break;
+            case DrawImagePrimitive i:
+                ReadOnlySpan<byte> span;
+                if (i.Data.Count == 0)
+                {
+                    span = ReadOnlySpan<byte>.Empty;
+                }
+                else
+                {
+                    var copy = new byte[i.Data.Count];
+                    for (int k = 0; k < copy.Length; k++)
+                    {
+                        copy[k] = i.Data[k];
+                    }
+                    span = copy;
+                }
+                context.DrawImage(span, i.Bounds, i.Sizing);
+                break;
+            case DrawPolygonPrimitive poly:
+                context.DrawPath(poly.BuildPath, poly.Pen, poly.Fill);
+                break;
+            case DrawPathPrimitive path:
+                context.DrawPath(path.BuildPath, path.Pen, path.Fill);
+                break;
+            default:
+                throw new NotSupportedException($"Primitiva de layout não suportada: {primitive.GetType().FullName}.");
         }
     }
 

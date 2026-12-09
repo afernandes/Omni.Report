@@ -72,11 +72,7 @@ internal sealed class ImageRasterizer
     {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("render", cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        foreach (var primitive in page.Primitives)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            RegionRasterizer.Replay(canvas, primitive, Dpi);
-        }
+        RegionRasterizer.DrawPrimitives(canvas, page.Primitives, Dpi, cancellationToken);
         operation.Complete();
     }
 }
