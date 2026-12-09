@@ -11,7 +11,7 @@ namespace Reporting.Designer.Blazor.Services;
 /// <param name="Exporter">The underlying exporter — does the actual byte conversion.</param>
 /// <param name="Label">Short human label shown on the button (e.g. <c>"PDF"</c>,
 /// <c>"Excel"</c>, <c>"HTML"</c>). Localizable by the host.</param>
-/// <param name="Description">Tooltip / longer description (e.g. "Exportar como Portable
+/// <param name="Description">Tooltip / longer description (e.g. "Export as Portable
 /// Document Format — preserva fontes e vetores").</param>
 /// <param name="IconName">Lucide icon name registered in <c>IconCatalog</c> — drawn
 /// next to the label. Reserved names: <c>file-text</c>, <c>file-spreadsheet</c>,
@@ -28,6 +28,8 @@ public sealed record ExporterDescriptor(
     int Order = 100,
     bool IsPrimary = false)
 {
+    internal bool UsesDefaultDescription { get; init; }
+
     /// <summary>Mime type for HTTP responses / data URIs.</summary>
     public string ContentType => Exporter.ContentType;
 

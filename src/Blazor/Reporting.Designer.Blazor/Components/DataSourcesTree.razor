@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Collections.ObjectModel
 @using Reporting.Designer.Blazor.ViewModels
@@ -9,7 +10,7 @@
     Master-detail relationships are NOT a separate sidebar panel; instead, child
     sources nest under their parent (just like FastReport's "Data" window or Crystal's
     "Database Expert" tree). The "↳ via <fk>" badge surfaces the join key at a glance.
-    Editing the relation itself happens in the Data Source Editor dialog ("Relações" tab).
+    Editing the relation itself happens in the Data Source Editor dialog ("Relations" tab).
 
     Implementation note: instead of a recursive RenderFragment (which Blazor handles
     inconsistently when self-referenced), we flatten the tree into a list of "row"
@@ -37,8 +38,8 @@
                         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
                         <Icon Name="database" Size="14" CssClass="icon" />
                         <span class="field-name">@capturedDs.Name</span>
-                        <span class="field-tail">@capturedDs.Fields.Count campos</span>
-                        <button class="ds-row-btn" type="button" title="Editar data source"
+                        <span class="field-tail">@capturedDs.Fields.Count fields</span>
+                        <button class="ds-row-btn" type="button" title="@T("Edit data source")"
                                 @onclick="@(() => OnEdit.InvokeAsync(capturedDs))"
                                 @onclick:stopPropagation="true">
                             <Icon Name="settings" Size="12" CssClass="icon icon-12" />
@@ -58,14 +59,14 @@
                          data-source-name="@capturedSource.Name"
                          data-ambiguous="@(ambiguous ? "1" : "0")"
                          title="@(ambiguous
-                                  ? $"Arraste — {capturedSource.Name}.{capturedField.Name} (qualificará por causa de ambiguidade entre fontes)"
-                                  : $"Arraste para o canvas — {capturedField.Name}")">
+                                  ? T("Drag {0}.{1} (the source name resolves an ambiguous field)", capturedSource.Name, capturedField.Name)
+                                  : T("Drag to the canvas — {0}", capturedField.Name))">
                         <span></span>
                         <span class="type-icon @capturedField.TypeCssClass">@capturedField.TypeIndicator</span>
                         <span class="field-name">@capturedField.Name</span>
                         @if (ambiguous)
                         {
-                            <span class="field-amb" title="Existe em mais de uma fonte — será qualificado como Fields.@(capturedSource.Name).@(capturedField.Name)">⚠</span>
+                            <span class="field-amb" title="@T("Found in multiple sources. Uses Fields.{0}.{1}", capturedSource.Name, capturedField.Name)">⚠</span>
                         }
                         @if (!string.IsNullOrEmpty(capturedField.Sample))
                         {

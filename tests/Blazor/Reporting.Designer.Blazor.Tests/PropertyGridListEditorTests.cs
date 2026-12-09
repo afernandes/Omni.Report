@@ -45,7 +45,7 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
             .Add(x => x.Element, vm)
             .Add(x => x.Descriptor, desc));
 
-        cut.Markup.Should().Contain("Adicionar");
+        cut.Markup.Should().Contain("Add");
         cut.FindAll("input[type=color]").Count.Should().Be(2, "one colour field rendered per GaugeRange item");
     }
 
@@ -57,7 +57,7 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
             .Add(x => x.Element, vm)
             .Add(x => x.Descriptor, desc));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Adicionar")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Add")).Click();
         ((GaugeElement)vm.ToElement()).Ranges.Count.Should().Be(3, "add appends a fresh GaugeRange");
 
         cut.FindAll("button").First(b => b.TextContent.Trim() == "×").Click();
@@ -127,7 +127,7 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
         var desc = PropertyGridDescriptors.For(typeof(ChartElement)).Single(d => d.Name == "Series");
         var cut = Render<PropertyGridListEditor>(p => p.Add(x => x.Element, vm).Add(x => x.Descriptor, desc));
 
-        cut.FindAll("button").First(b => (b.GetAttribute("title") ?? "").Contains("Limpar")).Click();
+        cut.FindAll("button").First(b => (b.GetAttribute("title") ?? "").Contains("Clear")).Click();
 
         ((ChartElement)vm.ToElement()).Series[0].Color.Should().BeNull("clearing reverts the series to the auto palette");
     }

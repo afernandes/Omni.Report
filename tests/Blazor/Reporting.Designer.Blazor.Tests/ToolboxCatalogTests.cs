@@ -34,16 +34,16 @@ public class ToolboxCatalogTests
     public void Groups_follow_the_canonical_order_and_basics_are_draggable()
     {
         ToolboxCatalog.Groups.Select(g => g.Name)
-            .Should().ContainInOrder("Básicos", "Dados", "Gráficos", "Avançados");
+            .Should().ContainInOrder("Basic", "Data", "Charts", "Advanced");
 
-        var basics = ToolboxCatalog.Groups.Single(g => g.Name == "Básicos");
+        var basics = ToolboxCatalog.Groups.Single(g => g.Name == "Basic");
         basics.Items.Should().OnlyContain(i => i.Draggable, "the basic shapes are the draggable ones");
         basics.Items.Should().HaveCount(8);
         basics.Items[0].Kind.Should().Be(DesignerElementKind.Label, "component tests address the basic group by index");
         basics.Items[1].Kind.Should().Be(DesignerElementKind.TextBox);
 
         // Non-basic groups are click-to-add, not draggable.
-        ToolboxCatalog.Groups.Where(g => g.Name != "Básicos")
+        ToolboxCatalog.Groups.Where(g => g.Name != "Basic")
             .SelectMany(g => g.Items)
             .Should().OnlyContain(i => !i.Draggable);
     }

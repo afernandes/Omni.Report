@@ -70,7 +70,7 @@ public static class PropertyGridDescriptors
                 Placeholder: attr.Placeholder,
                 Type: prop.PropertyType,
                 Editor: editor,
-                Category: attr.Category ?? "Geral",
+                Category: attr.Category ?? "General",
                 Order: attr.Order,
                 Get: BuildGetter(nextChain),
                 Set: BuildSetter(nextChain),

@@ -1,13 +1,14 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 
 <div class="toolbar no-select">
     <div class="tb-group">
-        <button class="tb-btn" type="button" title="Desfazer (Ctrl+Z)"
+        <button class="tb-btn" type="button" title="@T("Undo (Ctrl+Z)")"
                 disabled="@(!CanUndo)" @onclick="OnUndoClicked">
             <Icon Name="undo-2" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Refazer (Ctrl+Y)"
+        <button class="tb-btn" type="button" title="@T("Redo (Ctrl+Y)")"
                 disabled="@(!CanRedo)" @onclick="OnRedoClicked">
             <Icon Name="redo-2" Size="16" CssClass="icon icon-16" />
         </button>
@@ -15,84 +16,84 @@
     <div class="tb-sep"></div>
 
     <div class="tb-group">
-        <button class="tb-btn" type="button" title="Recortar (Ctrl+X)"
+        <button class="tb-btn" type="button" title="@T("Cut (Ctrl+X)")"
                 disabled="@(!HasSelection)" @onclick="OnCutClicked">
             <Icon Name="scissors" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Copiar (Ctrl+C)"
+        <button class="tb-btn" type="button" title="@T("Copy (Ctrl+C)")"
                 disabled="@(!HasSelection)" @onclick="OnCopyClicked">
             <Icon Name="copy" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Colar (Ctrl+V)"
+        <button class="tb-btn" type="button" title="@T("Paste (Ctrl+V)")"
                 disabled="@(!HasClipboard)" @onclick="OnPasteClicked">
             <Icon Name="clipboard-paste" Size="16" CssClass="icon icon-16" />
         </button>
     </div>
     <div class="tb-sep"></div>
 
-    <div class="tb-group" aria-label="Inserir">
-        <button class="tb-btn" type="button" title="Texto"
+    <div class="tb-group" aria-label="@T("Insert")">
+        <button class="tb-btn" type="button" title="@T("Text")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.TextBox))">
             <Icon Name="type" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Retângulo"
+        <button class="tb-btn" type="button" title="@T("Rectangle")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.Rectangle))">
             <Icon Name="square" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Linha"
+        <button class="tb-btn" type="button" title="@T("Line")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.Line))">
             <Icon Name="minus" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Imagem"
+        <button class="tb-btn" type="button" title="@T("Image")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.Image))">
             <Icon Name="image" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Código de barras"
+        <button class="tb-btn" type="button" title="@T("Barcode")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.Barcode))">
             <Icon Name="barcode" Size="16" CssClass="icon icon-16" />
         </button>
     </div>
 
     <div class="tb-sep"></div>
-    <button class="tb-btn" type="button" title="Excluir (Del)"
+    <button class="tb-btn" type="button" title="@T("Delete (Del)")"
             disabled="@(!HasSelection)" @onclick="OnDeleteClicked">
         <Icon Name="trash-2" Size="16" CssClass="icon icon-16" />
     </button>
 
     @* Alignment group — only enabled when multi-select *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="Alinhar">
-        <button class="tb-btn" type="button" title="Alinhar à esquerda"
+    <div class="tb-group" aria-label="@T("Align")">
+        <button class="tb-btn" type="button" title="@T("Align left")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignLeft.InvokeAsync())">
             <Icon Name="align-start-vertical" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Centralizar horizontal"
+        <button class="tb-btn" type="button" title="@T("Center horizontally")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignCenterH.InvokeAsync())">
             <Icon Name="align-center-vertical" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Alinhar à direita"
+        <button class="tb-btn" type="button" title="@T("Align right")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignRight.InvokeAsync())">
             <Icon Name="align-end-vertical" Size="16" CssClass="icon icon-16" />
         </button>
         <span class="tb-sep"></span>
-        <button class="tb-btn" type="button" title="Alinhar topo"
+        <button class="tb-btn" type="button" title="@T("Align top")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignTop.InvokeAsync())">
             <Icon Name="align-start-horizontal" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Centralizar vertical"
+        <button class="tb-btn" type="button" title="@T("Center vertically")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignMiddleV.InvokeAsync())">
             <Icon Name="align-center-horizontal" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Alinhar base"
+        <button class="tb-btn" type="button" title="@T("Align bottom")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignBottom.InvokeAsync())">
             <Icon Name="align-end-horizontal" Size="16" CssClass="icon icon-16" />
         </button>
         <span class="tb-sep"></span>
-        <button class="tb-btn" type="button" title="Distribuir horizontalmente (3+ elementos)"
+        <button class="tb-btn" type="button" title="@T("Distribute horizontally (3+ elements)")"
                 disabled="@(!CanDistribute)" @onclick="@(() => OnDistributeH.InvokeAsync())">
             <Icon Name="columns-3" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Distribuir verticalmente (3+ elementos)"
+        <button class="tb-btn" type="button" title="@T("Distribute vertically (3+ elements)")"
                 disabled="@(!CanDistribute)" @onclick="@(() => OnDistributeV.InvokeAsync())">
             <Icon Name="rows-3" Size="16" CssClass="icon icon-16" />
         </button>
@@ -100,16 +101,16 @@
 
     @* Same-size operations — Visual Studio / DevExpress style *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="Igualar tamanho">
-        <button class="tb-btn" type="button" title="Mesma largura (referência: 1º selecionado)"
+    <div class="tb-group" aria-label="@T("Match size")">
+        <button class="tb-btn" type="button" title="@T("Match width of first selected element")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnSameWidth.InvokeAsync())">
             <Icon Name="move-horizontal" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Mesma altura (referência: 1º selecionado)"
+        <button class="tb-btn" type="button" title="@T("Match height of first selected element")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnSameHeight.InvokeAsync())">
             <Icon Name="move-vertical" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Mesmo tamanho (largura e altura)"
+        <button class="tb-btn" type="button" title="@T("Match width and height")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnSameBoth.InvokeAsync())">
             <Icon Name="square" Size="16" CssClass="icon icon-16" />
         </button>
@@ -117,20 +118,20 @@
 
     @* Z-order *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="Ordem">
-        <button class="tb-btn" type="button" title="Trazer para a frente (topo do Z-order)"
+    <div class="tb-group" aria-label="@T("Order")">
+        <button class="tb-btn" type="button" title="@T("Bring to front")"
                 disabled="@(!HasSelection)" @onclick="@(() => OnBringToFront.InvokeAsync())">
             <Icon Name="chevrons-up" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Avançar uma camada"
+        <button class="tb-btn" type="button" title="@T("Bring forward")"
                 disabled="@(!HasSelection)" @onclick="@(() => OnBringForward.InvokeAsync())">
             <Icon Name="chevron-up" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Recuar uma camada"
+        <button class="tb-btn" type="button" title="@T("Send backward")"
                 disabled="@(!HasSelection)" @onclick="@(() => OnSendBackward.InvokeAsync())">
             <Icon Name="chevron-down" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn" type="button" title="Enviar para trás (fundo do Z-order)"
+        <button class="tb-btn" type="button" title="@T("Send to back")"
                 disabled="@(!HasSelection)" @onclick="@(() => OnSendToBack.InvokeAsync())">
             <Icon Name="chevrons-down" Size="16" CssClass="icon icon-16" />
         </button>
@@ -139,15 +140,15 @@
     <div class="tb-spacer"></div>
 
     <div class="tb-group">
-        <button class="tb-btn @(GridVisible ? "is-toggled" : null)" type="button" title="Grade"
+        <button class="tb-btn @(GridVisible ? "is-toggled" : null)" type="button" title="@T("Grid")"
                 @onclick="@(() => OnToggleGrid.InvokeAsync(!GridVisible))">
             <Icon Name="grid-3x3" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn @(SnapEnabled ? "is-toggled" : null)" type="button" title="Snap"
+        <button class="tb-btn @(SnapEnabled ? "is-toggled" : null)" type="button" title="@T("Snap")"
                 @onclick="@(() => OnToggleSnap.InvokeAsync(!SnapEnabled))">
             <Icon Name="magnet" Size="16" CssClass="icon icon-16" />
         </button>
-        <button class="tb-btn @(RulersVisible ? "is-toggled" : null)" type="button" title="Régua"
+        <button class="tb-btn @(RulersVisible ? "is-toggled" : null)" type="button" title="@T("Ruler")"
                 @onclick="@(() => OnToggleRulers.InvokeAsync(!RulersVisible))">
             <Icon Name="ruler" Size="16" CssClass="icon icon-16" />
         </button>
@@ -155,20 +156,20 @@
     <div class="tb-sep"></div>
 
     <div class="tb-zoom">
-        <button class="zoom-btn" type="button" @onclick="@(() => OnZoomChange.InvokeAsync(Math.Max(0.25, Zoom - 0.1)))">
+        <button class="zoom-btn" type="button" title="@T("Zoom out")" @onclick="@(() => OnZoomChange.InvokeAsync(Math.Max(0.25, Zoom - 0.1)))">
             <Icon Name="minus" Size="12" CssClass="icon icon-12" />
         </button>
         <span class="zoom-val">@($"{Zoom * 100:F0}%")</span>
-        <button class="zoom-btn" type="button" @onclick="@(() => OnZoomChange.InvokeAsync(Math.Min(4.0, Zoom + 0.1)))">
+        <button class="zoom-btn" type="button" title="@T("Zoom in")" @onclick="@(() => OnZoomChange.InvokeAsync(Math.Min(4.0, Zoom + 0.1)))">
             <Icon Name="plus" Size="12" CssClass="icon icon-12" />
         </button>
     </div>
 
-    <button class="tb-btn" type="button" title="Configuração de página" style="margin-left:6px;"
+    <button class="tb-btn" type="button" title="@T("Page setup")" style="margin-left:6px;"
             @onclick="OnPageSetupClicked">
         <Icon Name="file-cog" Size="16" CssClass="icon icon-16" />
     </button>
-    <button class="tb-btn primary" type="button" title="Preview (F5)" @onclick="OnPreviewClicked">
-        <Icon Name="play" Size="16" CssClass="icon icon-16" /> Preview
+    <button class="tb-btn primary" type="button" title="@T("Preview (F5)")" @onclick="OnPreviewClicked">
+        <Icon Name="play" Size="16" CssClass="icon icon-16" /> @T("Preview")
     </button>
 </div>

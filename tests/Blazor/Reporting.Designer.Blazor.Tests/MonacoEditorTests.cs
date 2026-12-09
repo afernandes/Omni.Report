@@ -16,7 +16,7 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class MonacoEditorTests : BunitContext
 {
     [Fact]
-    public void Mount_SemOpcoes_DeixaOJsUsarACopiaEmpacotada()
+    public void Mount_DefaultOptions_UsesBundledEditor()
     {
         var mount = JSInterop.SetupVoid("omniMonaco.mount", _ => true);
         mount.SetVoidResult();
@@ -27,7 +27,7 @@ public sealed class MonacoEditorTests : BunitContext
     }
 
     [Fact]
-    public void Mount_ComBaseUrlConfigurada_PassaAUrlAoJs()
+    public void Mount_ConfiguredBaseUrl_PassesUrlToJavaScript()
     {
         Services.AddOmniReportMonaco(o => o.BaseUrl = "/lib/monaco/vs");
         var mount = JSInterop.SetupVoid("omniMonaco.mount", _ => true);
@@ -39,22 +39,22 @@ public sealed class MonacoEditorTests : BunitContext
     }
 
     [Fact]
-    public void Mount_ComRotulo_PassaORotuloParaOEditorDoMonaco()
+    public void Mount_AccessibleLabel_PassesLabelToEditor()
     {
         var mount = JSInterop.SetupVoid("omniMonaco.mount", _ => true);
         mount.SetVoidResult();
 
-        Render<MonacoEditor>(p => p.Add(x => x.Label, "Consulta SQL"));
+        Render<MonacoEditor>(p => p.Add(x => x.Label, "SQL query"));
 
         var options = mount.Invocations.Single().Arguments[0]!;
-        options.GetType().GetProperty("ariaLabel")!.GetValue(options).Should().Be("Consulta SQL",
+        options.GetType().GetProperty("ariaLabel")!.GetValue(options).Should().Be("SQL query",
             "screen readers name Monaco's own textarea, not the wrapper div");
     }
 
     [Fact]
-    public async Task Fallback_EscritaProgramaticaSemAssinante_AtualizaACaixaDeTexto()
+    public async Task Fallback_ProgrammaticWrite_UpdatesTextArea()
     {
-        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco não carregou"));
+        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco did not load"));
         var editor = Render<MonacoEditor>(p => p.Add(x => x.InitialValue, "=1"));
         editor.WaitForElement("textarea");
 
@@ -66,31 +66,31 @@ public sealed class MonacoEditorTests : BunitContext
     }
 
     [Fact]
-    public void AddOmniReportMonaco_BaseUrlVazia_FalhaExplicando()
+    public void AddOmniReportMonaco_EmptyBaseUrl_ExplainsError()
     {
         var services = new ServiceCollection();
 
         var act = () => services.AddOmniReportMonaco(o => o.BaseUrl = " ");
 
-        act.Should().Throw<ArgumentException>().WithMessage("*deixe null*");
+        act.Should().Throw<ArgumentException>().WithMessage("*leave it null*");
     }
 
     [Fact]
-    public void Mount_MonacoNaoCarrega_ViraCaixaDeTextoComOValorInicial()
+    public void Mount_EditorUnavailable_PreservesInitialValue()
     {
-        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco não carregou"));
+        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco did not load"));
 
-        var editor = Render<MonacoEditor>(p => p.Add(x => x.InitialValue, "{Fields.Total}").Add(x => x.Label, "Expressão"));
+        var editor = Render<MonacoEditor>(p => p.Add(x => x.InitialValue, "{Fields.Total}").Add(x => x.Label, "Expression"));
 
         editor.WaitForAssertion(() => editor.Find("textarea").GetAttribute("value").Should().Be("{Fields.Total}"));
-        editor.Find("textarea").GetAttribute("aria-label").Should().Be("Expressão");
-        editor.Find(".monaco-fallback-note").TextContent.Should().Contain("indisponível");
+        editor.Find("textarea").GetAttribute("aria-label").Should().Be("Expression");
+        editor.Find(".monaco-fallback-note").TextContent.Should().Contain("unavailable");
     }
 
     [Fact]
-    public async Task Fallback_EdicaoEInsercao_NotificamEDevolvemOValor()
+    public async Task Fallback_EditAndInsert_NotifiesAndReturnsValue()
     {
-        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco não carregou"));
+        JSInterop.SetupVoid("omniMonaco.mount", _ => true).SetException(new JSException("Monaco did not load"));
         var notified = new List<string>();
         var editor = Render<MonacoEditor>(p => p
             .Add(x => x.InitialValue, "=1")

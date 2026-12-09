@@ -30,7 +30,7 @@ public class MultiSelectionArrangeTests : Bunit.BunitContext
         var sel = new[] { El(100, 0, 50, 10), El(40, 20, 30, 10), El(200, 40, 20, 10) };
         var cut = Render<MultiSelectionPanel>(p => p.Add(x => x.Selection, sel));
 
-        cut.FindAll("button[aria-label='Alinhar à esquerda']")[0].Click();
+        cut.FindAll("button[aria-label='Align left']")[0].Click();
 
         sel.Select(e => e.X.Mils).Should().AllBeEquivalentTo(40, "all left edges snap to the leftmost");
         sel.Select(e => e.Y.Mils).Should().Equal(0, 20, 40); // Y untouched
@@ -42,7 +42,7 @@ public class MultiSelectionArrangeTests : Bunit.BunitContext
         var sel = new[] { El(0, 0, 10, 10), El(0, 50, 10, 30) }; // bottoms 10, 80 → 80
         var cut = Render<MultiSelectionPanel>(p => p.Add(x => x.Selection, sel));
 
-        cut.FindAll("button[aria-label='Alinhar à base']")[0].Click();
+        cut.FindAll("button[aria-label='Align bottom']")[0].Click();
 
         (sel[0].Y.Mils + sel[0].Height.Mils).Should().Be(80);
         (sel[1].Y.Mils + sel[1].Height.Mils).Should().Be(80);
@@ -53,11 +53,11 @@ public class MultiSelectionArrangeTests : Bunit.BunitContext
     {
         var two = new[] { El(0, 0, 10, 10), El(50, 0, 10, 10) };
         Render<MultiSelectionPanel>(p => p.Add(x => x.Selection, two))
-            .FindAll("button[aria-label='Distribuir horizontalmente']").Should().BeEmpty("distribute needs 3+");
+            .FindAll("button[aria-label='Distribute horizontally']").Should().BeEmpty("distribute needs 3+");
 
         var three = new[] { El(0, 0, 10, 10), El(30, 0, 10, 10), El(100, 0, 10, 10) };
         var cut = Render<MultiSelectionPanel>(p => p.Add(x => x.Selection, three));
-        var btn = cut.FindAll("button[aria-label='Distribuir horizontalmente']");
+        var btn = cut.FindAll("button[aria-label='Distribute horizontally']");
         btn.Should().HaveCount(1);
         btn[0].Click();
 

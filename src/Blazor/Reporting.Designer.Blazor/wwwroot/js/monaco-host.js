@@ -178,7 +178,7 @@
                 reject(error);
             };
             const timer = setTimeout(
-                () => fail(new Error(`Monaco não carregou em ${LOAD_TIMEOUT_MS / 1000}s a partir de ${MONACO_BASE}.`)),
+                () => fail(new Error(`Monaco did not load within ${LOAD_TIMEOUT_MS / 1000}s from ${MONACO_BASE}.`)),
                 LOAD_TIMEOUT_MS);
             const loadEditor = () => {
                 window.require.config({ paths: { vs: MONACO_BASE } });
@@ -201,7 +201,7 @@
                     clearTimeout(timer);
                     registerOmniReportLanguage();
                     resolve();
-                }, (error) => fail(new Error(`Falha ao carregar o Monaco de ${MONACO_BASE}: ${error}`)));
+                }, (error) => fail(new Error(`Failed to load Monaco from ${MONACO_BASE}: ${error}`)));
             };
             // The AMD loader survives a failed attempt (its script loaded, the editor did not): reuse it.
             if (window.require?.config) {
@@ -215,7 +215,7 @@
             script.onerror = () => {
                 script.remove();
                 ownsLoader = false;
-                fail(new Error(`Falha ao carregar o Monaco de ${MONACO_BASE}.`));
+                fail(new Error(`Failed to load Monaco from ${MONACO_BASE}.`));
             };
             document.head.appendChild(script);
         });

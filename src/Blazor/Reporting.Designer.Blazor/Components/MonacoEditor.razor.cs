@@ -42,8 +42,10 @@ public partial class MonacoEditor
     /// back via SetValue — Monaco owns the source of truth while mounted.</summary>
     [Parameter] public EventCallback<string> OnValueChanged { get; set; }
 
-    /// <summary>Accessible name of the editor, read by screen readers (e.g. "Expressão", "Consulta SQL").</summary>
-    [Parameter] public string Label { get; set; } = "Editor de código";
+    /// <summary>Accessible name of the editor, read by screen readers (e.g. "Expressão", "SQL query").</summary>
+    [Parameter] public string Label { get; set; } = "Code editor";
+
+    private string AccessibleLabel => Label == "Code editor" ? T("Code editor") : Label;
 
     private DotNetObjectReference<MonacoEditor>? _selfRef;
     private bool _mounted;
@@ -71,7 +73,7 @@ public partial class MonacoEditor
                     dotnetRef = _selfRef,
                     // null = the copy packaged with the Designer (resolved by monaco-host.js).
                     baseUrl = (Services.GetService(typeof(MonacoOptions)) as MonacoOptions)?.BaseUrl,
-                    ariaLabel = Label,
+                    ariaLabel = AccessibleLabel,
                 });
             }
             catch (JSException ex)

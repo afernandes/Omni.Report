@@ -1,18 +1,19 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
 @if (Visible)
 {
     <div class="overlay cmd-overlay" style="display:flex;" @onclick="OnCloseClicked">
-        <div class="cmdp" role="dialog" aria-label="Command palette" @onclick:stopPropagation="true">
+        <div class="cmdp" role="dialog" aria-label="@T("Command palette")" @onclick:stopPropagation="true">
             <div class="cmdp-input">
                 <Icon Name="search" Size="16" CssClass="icon icon-16" />
-                <input type="text" @ref="_input" aria-label="Buscar comando"
+                <input type="text" @ref="_input" aria-label="@T("Search commands")"
                        value="@_query"
-                       placeholder="Buscar comando ou propriedade…"
+                       placeholder="@T("Search commands or properties…")"
                        @oninput="@(e => _query = e.Value?.ToString() ?? string.Empty)"
                        @onkeydown="HandleKey"
                        @onkeydown:stopPropagation="true" />
-                <span class="esc-hint">Esc <kbd>Esc</kbd></span>
+                <span class="esc-hint">@T("Esc") <kbd>@T("Esc")</kbd></span>
             </div>
             <div class="cmdp-list">
                 @{
@@ -20,14 +21,14 @@
                 }
                 @foreach (var g in groups)
                 {
-                    <div class="cmdp-group">@g.Key</div>
+                    <div class="cmdp-group">@T(g.Key)</div>
                     @foreach (var cmd in g)
                     {
                         <div class="cmdp-item @(cmd == _highlight ? "is-hl" : null)" data-command-id="@cmd.Id"
                              @onclick="@(() => Execute(cmd))">
                             <Icon Name="@cmd.Icon" Size="16" CssClass="icon icon-16 ic" />
                             <span>@cmd.Title</span>
-                            <span class="crumb">@cmd.Menu</span>
+                            <span class="crumb">@T(cmd.Menu)</span>
                             @if (cmd.Shortcut is { } shortcut)
                             {
                                 <span class="kbd-line">
@@ -42,8 +43,8 @@
                 }
             </div>
             <div class="cmdp-foot">
-                <span class="ft-item"><kbd>↑</kbd><kbd>↓</kbd> navegar</span>
-                <span class="ft-item"><kbd>↵</kbd> executar</span>
+                <span class="ft-item"><kbd>↑</kbd><kbd>↓</kbd> @T("navigate")</span>
+                <span class="ft-item"><kbd>↵</kbd> @T("run")</span>
                 <span style="margin-left:auto;">@Filter().Count() resultados</span>
             </div>
         </div>

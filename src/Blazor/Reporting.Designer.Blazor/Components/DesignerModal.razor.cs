@@ -20,7 +20,7 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class DesignerModal
 {
     [Parameter] public bool Visible { get; set; }
-    [Parameter] public string Title { get; set; } = "Diálogo";
+    [Parameter] public string Title { get; set; } = "Dialog";
     [Parameter] public string HeadIcon { get; set; } = "settings";
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }

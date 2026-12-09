@@ -78,7 +78,7 @@ public partial class PropertyGrid
     {
         for (var i = 1; ; i++)
         {
-            var n = $"Estilo {i}";
+            var n = $"Style {i}";
             if (!existing.Contains(n))
             {
                 return n;

@@ -1,3 +1,5 @@
+using Omni.Localization;
+using Reporting.Localization;
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
@@ -28,10 +30,18 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
 {
     private readonly ISecretResolver _secretResolver;
 
-    public DesignerDataConnect(ISecretResolver? secretResolver = null)
+    private readonly IOmniLocalizer<ReportResource>? _localizer;
+
+    public DesignerDataConnect(ISecretResolver? secretResolver = null) : this(secretResolver, null) { }
+
+    public DesignerDataConnect(ISecretResolver? secretResolver, IOmniLocalizer<ReportResource>? localizer)
     {
+        _localizer = localizer;
         _secretResolver = secretResolver ?? new DeniedSecretResolver();
     }
+
+    private string T(string key, params object?[] arguments) =>
+        _localizer?.Format(key, arguments: arguments) ?? string.Format(System.Globalization.CultureInfo.CurrentCulture, key, arguments);
 
     public async Task<TestConnectionResult> TestConnectionAsync(
         DataConnectionKind kind,
@@ -40,11 +50,11 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
     {
         if (kind == DataConnectionKind.InMemory)
         {
-            return new TestConnectionResult(true, "Conexão in-memory (nenhum banco real).", TimeSpan.Zero);
+            return new TestConnectionResult(true, T("In-memory connection (no external database)."), TimeSpan.Zero);
         }
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            return new TestConnectionResult(false, "Connection string vazia.", TimeSpan.Zero);
+            return new TestConnectionResult(false, T("The connection string is empty."), TimeSpan.Zero);
         }
 
         var sw = Stopwatch.StartNew();
@@ -54,12 +64,12 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
             await using var connection = CreateConnection(kind, expanded);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             sw.Stop();
-            return new TestConnectionResult(true, $"Conectado em {sw.ElapsedMilliseconds} ms.", sw.Elapsed);
+            return new TestConnectionResult(true, T("Connected in {0} ms.", sw.ElapsedMilliseconds), sw.Elapsed);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             sw.Stop();
-            return new TestConnectionResult(false, "Não foi possível executar a operação de dados. Verifique a configuração e a autorização da conexão.", sw.Elapsed);
+            return new TestConnectionResult(false, T("The data operation failed. Check the connection settings and authorization."), sw.Elapsed);
         }
     }
 
@@ -73,11 +83,11 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         if (kind == DataConnectionKind.InMemory)
         {
             return new SchemaDiscoveryResult(Array.Empty<DiscoveredField>(), TimeSpan.Zero,
-                "InMemory: defina os campos manualmente ou via JSON.");
+                T("For in-memory data, define fields manually or import JSON."));
         }
         if (string.IsNullOrWhiteSpace(sql))
         {
-            return new SchemaDiscoveryResult(Array.Empty<DiscoveredField>(), TimeSpan.Zero, "SQL vazio.");
+            return new SchemaDiscoveryResult(Array.Empty<DiscoveredField>(), TimeSpan.Zero, T("The SQL query is empty."));
         }
 
         var sw = Stopwatch.StartNew();
@@ -102,7 +112,7 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             sw.Stop();
-            return new SchemaDiscoveryResult(Array.Empty<DiscoveredField>(), sw.Elapsed, "Não foi possível executar a operação de dados. Verifique a configuração e a autorização da conexão.");
+            return new SchemaDiscoveryResult(Array.Empty<DiscoveredField>(), sw.Elapsed, T("The data operation failed. Check the connection settings and authorization."));
         }
     }
 
@@ -119,13 +129,13 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
             return new DataPreviewResult(Array.Empty<DiscoveredField>(),
                 Array.Empty<IReadOnlyDictionary<string, object?>>(),
                 TimeSpan.Zero,
-                "InMemory: preview indisponível (sem banco).");
+                T("Preview is unavailable for in-memory data."));
         }
         if (string.IsNullOrWhiteSpace(sql))
         {
             return new DataPreviewResult(Array.Empty<DiscoveredField>(),
                 Array.Empty<IReadOnlyDictionary<string, object?>>(),
-                TimeSpan.Zero, "SQL vazio.");
+                TimeSpan.Zero, T("The SQL query is empty."));
         }
         if (maxRows <= 0) maxRows = 50;
 
@@ -163,7 +173,7 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
             sw.Stop();
             return new DataPreviewResult(Array.Empty<DiscoveredField>(),
                 Array.Empty<IReadOnlyDictionary<string, object?>>(),
-                sw.Elapsed, "Não foi possível executar a operação de dados. Verifique a configuração e a autorização da conexão.");
+                sw.Elapsed, T("The data operation failed. Check the connection settings and authorization."));
         }
     }
 
@@ -175,7 +185,7 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         if (kind == DataConnectionKind.InMemory)
         {
             return new SchemaExplorerResult(Array.Empty<DatabaseTable>(), TimeSpan.Zero,
-                "InMemory: nenhum banco para explorar.");
+                T("In-memory data has no database schema to explore."));
         }
         var sw = Stopwatch.StartNew();
         try
@@ -191,7 +201,7 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             sw.Stop();
-            return new SchemaExplorerResult(Array.Empty<DatabaseTable>(), sw.Elapsed, "Não foi possível executar a operação de dados. Verifique a configuração e a autorização da conexão.");
+            return new SchemaExplorerResult(Array.Empty<DatabaseTable>(), sw.Elapsed, T("The data operation failed. Check the connection settings and authorization."));
         }
     }
 
@@ -204,12 +214,12 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         if (kind == DataConnectionKind.InMemory || kind == DataConnectionKind.Sqlite)
         {
             return new StoredProcedureSignatureResult(Array.Empty<StoredProcedureParameter>(), TimeSpan.Zero,
-                kind == DataConnectionKind.Sqlite ? "SQLite não suporta stored procedures." : "InMemory: indisponível.");
+                kind == DataConnectionKind.Sqlite ? T("SQLite does not support stored procedures.") : T("Unavailable for in-memory data."));
         }
         if (string.IsNullOrWhiteSpace(procedureName))
         {
             return new StoredProcedureSignatureResult(Array.Empty<StoredProcedureParameter>(), TimeSpan.Zero,
-                "Nome do procedure vazio.");
+                T("Enter a procedure name."));
         }
 
         var sw = Stopwatch.StartNew();
@@ -226,7 +236,7 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             sw.Stop();
-            return new StoredProcedureSignatureResult(Array.Empty<StoredProcedureParameter>(), sw.Elapsed, "Não foi possível executar a operação de dados. Verifique a configuração e a autorização da conexão.");
+            return new StoredProcedureSignatureResult(Array.Empty<StoredProcedureParameter>(), sw.Elapsed, T("The data operation failed. Check the connection settings and authorization."));
         }
     }
 
@@ -471,7 +481,7 @@ ORDER BY t.table_schema, t.table_name, c.ordinal_position";
             DataConnectionKind.PostgreSql => new NpgsqlConnection(connectionString),
             DataConnectionKind.SqlServer  => new SqlConnection(connectionString),
             DataConnectionKind.MySql      => new MySqlConnection(connectionString),
-            _ => throw new NotSupportedException($"Provider '{kind}' não é suportado por esta build do designer."),
+            _ => throw new NotSupportedException($"This build of the designer does not support the '{kind}' provider."),
         };
 
     private static void BindParameters(DbCommand cmd, IReadOnlyDictionary<string, object?>? parameters)

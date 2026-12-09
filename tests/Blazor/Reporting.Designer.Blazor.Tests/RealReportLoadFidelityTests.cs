@@ -168,7 +168,7 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
         var cut = Render<ReportDesigner>(p => p.Add(d => d.InitialState, state));
 
         var el = cut.Find("[data-element-id='bad-expr']");
-        el.GetAttribute("title").Should().Contain("Campo desconhecido");
+        el.GetAttribute("title").Should().Contain("Unknown field");
         el.GetAttribute("class").Should().Contain("has-expr-error");
     }
 

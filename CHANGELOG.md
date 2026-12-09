@@ -7,6 +7,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Migração do Hosting.** `AddReporting()` passou a registrar apenas os serviços básicos e o renderizador padrão. PDF, Excel e DOCX oferecem extensões fluentes nos próprios pacotes. Aplicações existentes devem selecionar os formatos e recompilar. [Guia de migração](docs/migracao-hosting-p1.md)
+- **Roslyn.** A ativação explícita do C# embutido emite um evento de aviso. A autorização é por origem e execução. [Decisão de segurança](docs/adr/0001-confianca-na-execucao-de-csharp.md)
+- **Interface.** Designer e Viewer usam Omni Localization com catálogos em inglês e pt-BR, fallback em inglês e traduções adicionais pelo host. [Guia de localização](docs/localizacao.md)
+
 Desde a 0.1.1, a linha condutora foi **interoperabilidade com SSRS/RDL** — ler, editar e
 gravar `.rdl` — e a regra de que toda feature chega igual nos **três modos de autoria** (code-first,
 API de baixo nível e Designer), com serialização e testes junto. As entradas abaixo são agrupadas por

@@ -9,6 +9,6 @@ namespace Reporting.Elements;
 /// <param name="EndExpression">Expression for where the band ends.</param>
 /// <param name="ColorHex">Fill colour of the band, as <c>#RRGGBB</c>.</param>
 public sealed record GaugeRange(
-    [property: PropertyGrid(Order = 1, Label = "Início")] string StartExpression,
-    [property: PropertyGrid(Order = 2, Label = "Fim")] string EndExpression,
-    [property: PropertyGrid(Order = 3, Label = "Cor", Editor = "color-hex")] string ColorHex);
+    [property: PropertyGrid(Order = 1, Label = "Start")] string StartExpression,
+    [property: PropertyGrid(Order = 2, Label = "End")] string EndExpression,
+    [property: PropertyGrid(Order = 3, Label = "Color", Editor = "color-hex")] string ColorHex);

@@ -18,14 +18,14 @@ internal static class DesignViz
 
     /// <summary>Returns the design-time preview markup (SVG for data-viz, an HTML table for Tablix), or null when
     /// the kind has no viz preview.</summary>
-    public static string? Markup(ElementViewModel e) => e.Kind switch
+    public static string? Markup(ElementViewModel e, Func<string, string> translate) => e.Kind switch
     {
         DesignerElementKind.Chart => Chart(e),
         DesignerElementKind.Gauge => Gauge(e),
         DesignerElementKind.DataBar => DataBar(e),
         DesignerElementKind.Sparkline => Sparkline(e),
         DesignerElementKind.Indicator => Indicator(),
-        DesignerElementKind.Tablix => Tablix(e),
+        DesignerElementKind.Tablix => Tablix(e, translate),
         DesignerElementKind.Barcode => Barcode(),
         DesignerElementKind.QrCode => QrCode(),
         DesignerElementKind.Map => Map(),
@@ -85,7 +85,7 @@ internal static class DesignViz
         "<path d=\"M70,24 L67.6,20 L72.4,20 Z\" fill=\"#C2410C\"/></svg>";
 
     // ── Tablix: structural grid (HTML table). Matrix → corner/row-group/col-group/body; else flat columns. ──
-    private static string Tablix(ElementViewModel e)
+    private static string Tablix(ElementViewModel e, Func<string, string> translate)
     {
         const string t = "border-collapse:collapse;width:100%;height:100%;font-size:9px;background:#fff;table-layout:fixed;font-family:sans-serif;";
         const string th = "border:1px solid #d4d4d4;background:#f5f4f0;padding:1px 3px;text-align:left;overflow:hidden;white-space:nowrap;color:#555;font-weight:600;";
@@ -96,15 +96,15 @@ internal static class DesignViz
         {
             string Cell(string s, string st) => $"<td style=\"{st}\">{Esc(s)}</td>";
             return $"<table style=\"{t}\">" +
-                $"<tr>{Cell(e.TablixCorner, th)}{Cell(Strip(e.TablixColumnGroup), th)}{Cell("…", faded)}</tr>" +
-                $"<tr>{Cell(Strip(e.TablixRowGroup), th)}{Cell(e.TablixCellExpr, td)}{Cell("…", faded)}</tr>" +
+                $"<tr>{Cell(e.TablixCorner, th)}{Cell(GroupLabel(e.TablixColumnGroup, translate), th)}{Cell("…", faded)}</tr>" +
+                $"<tr>{Cell(GroupLabel(e.TablixRowGroup, translate), th)}{Cell(e.TablixCellExpr, td)}{Cell("…", faded)}</tr>" +
                 $"<tr>{Cell("…", faded)}{Cell("…", faded)}{Cell("…", faded)}</tr></table>";
         }
 
         var cols = e.TablixColumns;
         if (cols.Count == 0)
         {
-            return $"<table style=\"{t}\"><tr><th style=\"{th}\">Coluna</th></tr><tr><td style=\"{td}\">Fields.Valor</td></tr></table>";
+            return $"<table style=\"{t}\"><tr><th style=\"{th}\">{Esc(translate("Column"))}</th></tr><tr><td style=\"{td}\">Fields.Value</td></tr></table>";
         }
         var head = string.Concat(cols.Select(c => $"<th style=\"{th}\">{Esc(string.IsNullOrWhiteSpace(c.Header) ? c.Expression : c.Header)}</th>"));
         var detail = string.Concat(cols.Select(c => $"<td style=\"{td}\">{Esc(c.Expression)}</td>"));
@@ -112,7 +112,8 @@ internal static class DesignViz
         return $"<table style=\"{t}\"><thead><tr>{head}</tr></thead><tbody><tr>{detail}</tr><tr>{dots}</tr></tbody></table>";
     }
 
-    private static string Strip(string s) => string.IsNullOrWhiteSpace(s) ? "Grupo" : s;
+    private static string GroupLabel(string expression, Func<string, string> translate) =>
+        string.IsNullOrWhiteSpace(expression) ? translate("Group") : expression;
 
     private static string Frame(string inner, string aspect = "none") =>
         $"<svg viewBox=\"0 0 100 60\" preserveAspectRatio=\"x{aspect}\" width=\"100%\" height=\"100%\" " +

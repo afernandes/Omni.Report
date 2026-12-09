@@ -11,7 +11,7 @@ namespace Reporting.Designer.Blazor.Tests;
 
 /// <summary>
 /// The Tablix pagination properties (<c>MinColumnWidth</c> / <c>RepeatColumnHeaders</c> / <c>KeepTogether</c>)
-/// surface in the metadata-driven "Paginação" section of the PropertyGrid (via their <c>[PropertyGrid]</c>
+/// surface in the metadata-driven "Pagination" section of the PropertyGrid (via their <c>[PropertyGrid]</c>
 /// annotations) and round-trip through the opaque Tablix model.
 /// </summary>
 public class TablixPaginationPropertyGridTests : Bunit.BunitContext
@@ -28,10 +28,10 @@ public class TablixPaginationPropertyGridTests : Bunit.BunitContext
 
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, vm));
 
-        cut.Markup.Should().Contain("Paginação", "the metadata category header");
-        cut.Markup.Should().Contain("Largura mín. de coluna", "the MinColumnWidth editor row");
-        cut.Markup.Should().Contain("Repetir cabeçalho de coluna", "the RepeatColumnHeaders editor row");
-        cut.Markup.Should().Contain("Manter junto", "the KeepTogether editor row");
+        cut.Markup.Should().Contain("Pagination", "the metadata category header");
+        cut.Markup.Should().Contain("Minimum column width", "the MinColumnWidth editor row");
+        cut.Markup.Should().Contain("Repeat column headers", "the RepeatColumnHeaders editor row");
+        cut.Markup.Should().Contain("Keep together", "the KeepTogether editor row");
     }
 
     [Fact]

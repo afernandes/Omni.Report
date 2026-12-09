@@ -25,9 +25,9 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         var cut = Render<PropertyGridMetaSection>(p =>
             p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Rectangle, "r1")));
 
-        cut.Markup.Should().Contain("Forma", "descriptors are grouped under their category header");
-        cut.Markup.Should().Contain("Preenchimento");
-        cut.Markup.Should().Contain("Raio do canto");
+        cut.Markup.Should().Contain("Shape", "descriptors are grouped under their category header");
+        cut.Markup.Should().Contain("Fill");
+        cut.Markup.Should().Contain("Corner radius");
         cut.Markup.Should().Contain(">fx<", "every bindable property gets an fx toggle");
     }
 
@@ -37,7 +37,7 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         var cut = Render<PropertyGridMetaSection>(p =>
             p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Line, "l1")));
 
-        cut.Markup.Should().Contain("Orientação");
+        cut.Markup.Should().Contain("Orientation");
         cut.Markup.Should().Contain("TopLeftToBottomRight", "the enum editor lists the LineDirection values");
     }
 
@@ -77,7 +77,7 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         cut.FindAll("select").First(s => s.TextContent.Contains("Custom")).Change("__custom__");
 
         ((TextBoxElement)vm.ToElement()).Style.Format.Should().NotBe("custom", "selecting Custom must not persist a bogus .NET format string");
-        cut.FindAll("input[placeholder='ex: #,##0.00']").Should().NotBeEmpty("the custom format input opens");
+        cut.FindAll("input[placeholder='e.g. #,##0.00']").Should().NotBeEmpty("the custom format input opens");
     }
 
     [Fact]
@@ -111,9 +111,9 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         var cut = Render<PropertyGridMetaSection>(p =>
             p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.TextBox, "t1")));
 
-        cut.Markup.Should().Contain("Fonte", "the flattened Style.Font row");
-        cut.Markup.Should().Contain("Cor do texto", "the flattened Style.ForeColor row");
-        cut.Markup.Should().Contain("Alinhamento H");
+        cut.Markup.Should().Contain("Font", "the flattened Style.Font row");
+        cut.Markup.Should().Contain("Text color", "the flattened Style.ForeColor row");
+        cut.Markup.Should().Contain("Horizontal alignment");
         cut.Markup.Should().Contain(">B<", "the bold toggle of the rich font editor renders (not a generic textbox)");
     }
 
@@ -123,7 +123,7 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         var cut = Render<PropertyGridMetaSection>(p =>
             p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.TextBox, "t1")));
 
-        cut.Markup.Should().Contain("Borda");
+        cut.Markup.Should().Contain("Border");
         cut.Markup.Should().Contain("Padding");
         cut.Markup.Should().Contain("Solid", "the border-style dropdown renders (not a generic editor)");
     }
@@ -134,7 +134,7 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         var cut = Render<PropertyGridMetaSection>(p =>
             p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.TextBox, "t1")));
 
-        cut.Markup.Should().Contain("Formato");
-        cut.Markup.Should().Contain("Moeda", "the rich format preset dropdown renders (not a generic textbox)");
+        cut.Markup.Should().Contain("Format");
+        cut.Markup.Should().Contain("Currency", "the rich format preset dropdown renders (not a generic textbox)");
     }
 }

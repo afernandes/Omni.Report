@@ -6,6 +6,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageVersion Include="AndersonN.Omni.Localization" Version="0.12.0" />
+
     <!-- Expressions -->
     <PackageVersion Include="NCalcSync" Version="7.1.0" />
     <!-- Opt-in Roslyn code evaluation (Reporting.Expressions.Roslyn only) -->

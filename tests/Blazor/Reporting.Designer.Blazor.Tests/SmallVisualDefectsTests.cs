@@ -15,35 +15,38 @@ public sealed class SmallVisualDefectsTests : BunitContext
     public SmallVisualDefectsTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     [Fact]
-    public void ParametersList_PlaceholderDosValoresPermitidos_TemQuebraDeLinhaNaoEntidade()
+    public void ParametersList_AllowedValuesPlaceholder_ContainsLineBreak()
     {
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
             new ObservableCollection<DesignerParameter> { new("Status", DesignerFieldType.Text) }));
 
-        list.Find("textarea").GetAttribute("placeholder").Should().Be("1|Ativo\n0|Inativo");
+        list.Find("textarea").GetAttribute("placeholder").Should().Be("1|Active\n0|Inactive");
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("pt-BR")]
+    public void ParametersList_WithoutLocalizationRegistration_ShowsEnglishTypes(string cultureName)
+    {
+        using var culture = new TestCulture(cultureName);
+        var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
+            new ObservableCollection<DesignerParameter> { new("Inicio", DesignerFieldType.Date) }));
+
+        list.FindAll("option").Select(o => o.TextContent).Should().Equal("Text", "Number", "Date", "Yes/No", "Currency");
     }
 
     [Fact]
-    public void ParametersList_TiposDeParametro_AparecemEmPortugues()
+    public void ParametersList_DateParameter_HidesAllowedValues()
     {
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
             new ObservableCollection<DesignerParameter> { new("Inicio", DesignerFieldType.Date) }));
 
-        list.FindAll("option").Select(o => o.TextContent).Should().Equal("Texto", "Número", "Data", "Sim/Não", "Moeda");
-    }
-
-    [Fact]
-    public void ParametersList_ParametroData_NaoOfereceValoresPermitidos()
-    {
-        var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
-            new ObservableCollection<DesignerParameter> { new("Inicio", DesignerFieldType.Date) }));
-
-        list.Markup.Should().NotContain("Valores permitidos");
+        list.Markup.Should().NotContain("Allowed values");
         list.FindAll("textarea").Should().BeEmpty();
     }
 
     [Fact]
-    public void ParametersList_TextoComValoresViraData_MantemOsValoresEditaveis()
+    public void ParametersList_TextChangedToDate_PreservesEditableValues()
     {
         var parameter = new DesignerParameter("Status", DesignerFieldType.Text) { AvailableValuesText = "1|Ativo" };
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
@@ -57,17 +60,17 @@ public sealed class SmallVisualDefectsTests : BunitContext
     }
 
     [Fact]
-    public void ParameterPrompt_TipoDoParametro_AparecePortugues()
+    public void ParameterPrompt_DateParameter_ShowsEnglishType()
     {
         var prompt = Render<ParameterPromptDialog>(p => p
             .Add(x => x.Visible, true)
             .Add(x => x.Parameters, [new DesignerParameter("Inicio", DesignerFieldType.Date)]));
 
-        prompt.Find(".pp-type").TextContent.Should().Be("Data");
+        prompt.Find(".pp-type").TextContent.Should().Be("Date");
     }
 
     [Fact]
-    public void LoadDefinition_RelatorioComNome_RenomeiaAAba()
+    public void LoadDefinition_NamedReport_UsesAuthoredTitle()
     {
         var state = new DesignerState();
         var definition = new DesignerState(new ReportDefinitionViewModel("Vendas por Cliente")).BuildDefinition();
@@ -78,13 +81,13 @@ public sealed class SmallVisualDefectsTests : BunitContext
     }
 
     [Fact]
-    public void AbrirArquivo_Repx_AbaFicaComONomeDoArquivo()
+    public void OpenFile_Repx_UsesOriginalFileName()
     {
         var state = new DesignerState();
         var bytes = new DesignerState().Save();
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
 
-        designer.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         designer.FindComponents<InputFile>()
             .First(c => c.Instance.AdditionalAttributes?["accept"] as string == ".repx")
             .UploadFiles(InputFileContent.CreateFromBinary(bytes, "folha-mensal.repx"));

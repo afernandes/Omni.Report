@@ -1,8 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Reporting.DataSources;
-using Reporting.Layout;
-using Reporting.Output.Excel;
-using Reporting.Printing;
 using Reporting.Rendering;
 using Reporting.Rendering.Skia;
 using Reporting.Serialization;
@@ -16,7 +12,7 @@ namespace Reporting.Hosting;
 ///     .UsePdfOutput()
 ///     .UseExcelOutput()
 ///     .UsePrinter&lt;WindowsSpoolerPrinter&gt;()
-///     .AddDataSource("Vendas", vendasList));
+///     .AddDataSource("Sales", sales));
 /// </code></summary>
 public static class ServiceCollectionExtensions
 {
@@ -26,10 +22,8 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         var builder = new ReportingBuilder(services);
-        // Sensible defaults: Skia rendering + PDF/XLSX exporters.
+        // Exporters are selected explicitly by the host.
         builder.UseSkiaRendering();
-        builder.UsePdfOutput();
-        builder.UseExcelOutput();
         configure?.Invoke(builder);
         return services;
     }

@@ -21,9 +21,6 @@
     <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Rendering\Reporting.Rendering.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />
-    <ProjectReference Include="..\..\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
-    <ProjectReference Include="..\..\Output\Reporting.Output.Excel\Reporting.Output.Excel.csproj" />
-    <ProjectReference Include="..\..\Output\Reporting.Output.Docx\Reporting.Output.Docx.csproj" />
     <ProjectReference Include="..\..\Printing\Reporting.Printing\Reporting.Printing.csproj" />
     <ProjectReference Include="..\..\Reporting.Serialization\Reporting.Serialization.csproj" />
   </ItemGroup>

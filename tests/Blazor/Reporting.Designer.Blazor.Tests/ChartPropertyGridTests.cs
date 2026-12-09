@@ -25,8 +25,8 @@ public class ChartPropertyGridTests : Bunit.BunitContext
 
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, vm));
 
-        cut.Markup.Should().Contain("Gráfico", "the metadata category header");
-        cut.Markup.Should().Contain("Séries", "the list editor row label");
+        cut.Markup.Should().Contain("Chart", "the metadata category header");
+        cut.Markup.Should().Contain("Series", "the list editor row label");
         cut.Markup.Should().Contain("Receita", "the existing series renders in the list editor");
     }
 
@@ -36,7 +36,7 @@ public class ChartPropertyGridTests : Bunit.BunitContext
         var vm = new ElementViewModel(DesignerElementKind.Chart, "c1");
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, vm));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Adicionar")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Add")).Click();
 
         vm.ChartSeries.Should().ContainSingle("the generic list editor appends a default series");
     }
@@ -48,6 +48,6 @@ public class ChartPropertyGridTests : Bunit.BunitContext
 
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, vm));
 
-        cut.Markup.Should().NotContain("Gráfico", "the Chart category only shows for chart elements");
+        cut.Markup.Should().NotContain("Chart", "the Chart category only shows for chart elements");
     }
 }

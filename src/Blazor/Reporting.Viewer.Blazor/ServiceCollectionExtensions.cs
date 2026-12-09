@@ -1,3 +1,4 @@
+using Reporting.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -14,6 +15,7 @@ public static class ServiceCollectionExtensions
         Action<ReportViewerOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddOmniReportLocalization();
         services.AddLocalization();
         services.AddOptions<ReportViewerOptions>();
         if (configure is not null)

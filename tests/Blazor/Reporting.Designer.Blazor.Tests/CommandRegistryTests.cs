@@ -19,7 +19,7 @@ public sealed class CommandRegistryTests : BunitContext
     public CommandRegistryTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     [Fact]
-    public async Task OnMenuCommand_TodoComandoDoRegistro_ERoteadoPeloDesigner()
+    public async Task OnMenuCommand_RegisteredCommands_ReachDesignerActions()
     {
         var state = new DesignerState();
         state.Parameters.Clear();
@@ -29,7 +29,7 @@ public sealed class CommandRegistryTests : BunitContext
         foreach (var command in DesignerCommandCatalog.Build([]))
         {
             await RunFromPalette(designer, state, command.Id);
-            if (designer.FindAll(".designer-alert").Any(a => a.TextContent.Contains("Comando não reconhecido")))
+            if (designer.FindAll(".designer-alert").Any(a => a.TextContent.Contains("Unknown command")))
             {
                 unrouted.Add(command.Id);
                 designer.Find(".designer-alert button").Click();
@@ -40,7 +40,7 @@ public sealed class CommandRegistryTests : BunitContext
     }
 
     [Fact]
-    public void CommandPalette_AoAbrir_ListaTodosOsComandosEFocaABusca()
+    public void CommandPalette_Opened_ListsAllCommandsAndFocusesSearch()
     {
         var commands = DesignerCommandCatalog.Build([]);
         var palette = Render<CommandPalette>(p => p.Add(x => x.Visible, false).Add(x => x.Commands, commands));
@@ -48,35 +48,35 @@ public sealed class CommandRegistryTests : BunitContext
         palette.Render(p => p.Add(x => x.Visible, true));
 
         palette.FindAll(".cmdp-item").Should().HaveCount(commands.Count);
-        palette.FindAll(".cmdp-item").Select(i => i.TextContent).Should().Contain(t => t.Contains("Alinhar à esquerda"));
+        palette.FindAll(".cmdp-item").Select(i => i.TextContent).Should().Contain(t => t.Contains("Align left"));
         JSInterop.VerifyFocusAsyncInvoke().Arguments[0].Should().NotBeNull("the search box gets focus on open");
     }
 
     [Fact]
-    public void TopBar_MenuInserir_TemUmItemPorTipoDaToolbox()
+    public void TopBar_InsertMenu_ListsEveryToolboxKind()
     {
         var topBar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([]))
             .AddCascadingValue(new DesignerMenuCoordinator()));
 
-        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Inserir").Click();
+        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Insert").Click();
 
         topBar.FindAll(".dropdown-item").Should().HaveCount(ToolboxCatalog.Groups.Sum(g => g.Items.Count));
     }
 
     [Fact]
-    public void TopBar_MenuOrganizar_ExpoeAlinhamentoECamadas()
+    public void TopBar_ArrangeMenu_ExposesAlignmentAndLayerOrder()
     {
         var topBar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([]))
             .AddCascadingValue(new DesignerMenuCoordinator()));
 
-        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Organizar").Click();
+        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Arrange").Click();
 
         var items = topBar.FindAll(".dropdown-item").Select(i => i.TextContent.Trim()).ToList();
-        items.Should().Contain(t => t.Contains("Alinhar à esquerda")).And.Contain(t => t.Contains("Enviar para trás"));
+        items.Should().Contain(t => t.Contains("Align left")).And.Contain(t => t.Contains("Send to back"));
     }
 
     [Fact]
-    public async Task Validar_ExpressaoComCampoInexistente_ListaOElemento()
+    public async Task Validate_UnknownField_ListsAffectedElement()
     {
         var state = new DesignerState();
         var band = state.Report.FindBand(DesignerBandKind.Detail)!;
@@ -89,11 +89,11 @@ public sealed class CommandRegistryTests : BunitContext
 
         await RunFromPalette(designer, state, "report.validate");
 
-        designer.Find(".designer-alert").TextContent.Should().Contain("TotalErrado").And.Contain("1 expressão");
+        designer.Find(".designer-alert").TextContent.Should().Contain("TotalErrado").And.Contain("Invalid expressions (1)");
     }
 
     [Fact]
-    public async Task Validar_RelatorioSemProblemas_InformaSucesso()
+    public async Task Validate_ValidReport_ReportsSuccess()
     {
         var state = new DesignerState();
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
@@ -102,22 +102,22 @@ public sealed class CommandRegistryTests : BunitContext
 
         var alert = designer.Find(".designer-alert");
         alert.ClassList.Should().Contain("is-ok");
-        alert.TextContent.Should().Contain("Nenhum problema");
+        alert.TextContent.Should().Contain("No errors found");
     }
 
     [Fact]
-    public void Teclado_CtrlBarra_AbreOsAtalhosComOsDoRegistro()
+    public void Keyboard_ControlSlash_OpensRegisteredShortcuts()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, new DesignerState()));
 
         designer.Find(".report-designer").KeyDown(new KeyboardEventArgs { Key = "/", CtrlKey = true });
 
         var table = designer.Find(".shortcuts-table").TextContent;
-        table.Should().Contain("Ctrl+Z").And.Contain("Desfazer").And.Contain("Shift+Setas");
+        table.Should().Contain("Ctrl+Z").And.Contain("Undo").And.Contain("Shift+Arrow keys");
     }
 
     [Fact]
-    public void Teclado_CtrlShiftL_AlternaOTema()
+    public void Keyboard_ControlShiftL_TogglesTheme()
     {
         var state = new DesignerState();
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));

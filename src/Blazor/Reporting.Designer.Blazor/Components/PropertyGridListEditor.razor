@@ -26,54 +26,54 @@
                 {
                     case "color-hex":
                         var hex = val as string is { Length: > 0 } s ? s : "#000000";
-                        <input type="color" value="@ColorHexUtil.ToRgbHexString(hex)" title="@field.Label"
+                        <input type="color" value="@ColorHexUtil.ToRgbHexString(hex)" title="@T(field.Label)"
                                @onchange="@(e => EditField(r, field, ColorHexUtil.MergeHexAlpha(hex, e.Value?.ToString())))"
                                style="width:28px;height:18px;padding:0;cursor:pointer;flex:0 0 auto;" />
                         break;
 
                     case "color-picker":
                         var col = val as Color?;
-                        <span title="@field.Label"
+                        <span title="@T(field.Label)"
                               style="width:14px;height:14px;border-radius:2px;border:1px solid var(--border);flex:0 0 auto;background:@(col is { } c ? c.ToHex() : "transparent");@(col is null ? "border-style:dashed;" : null)"></span>
-                        <input type="color" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)" title="@field.Label"
+                        <input type="color" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)" title="@T(field.Label)"
                                @onchange="@(e => EditField(r, field, ColorHexUtil.WithRgb(col ?? Color.Black, e.Value?.ToString())))"
                                style="width:28px;height:18px;padding:0;cursor:pointer;flex:0 0 auto;" />
                         @if (col is not null && field.IsNullable)
                         {
-                            <button class="icon-btn" type="button" title="Limpar (paleta automática)" @onclick="@(() => EditField(r, field, null))"
+                            <button class="icon-btn" type="button" title="@T("Clear (automatic palette)")" @onclick="@(() => EditField(r, field, null))"
                                     style="width:16px;height:16px;color:var(--text-tertiary);flex:0 0 auto;">×</button>
                         }
                         break;
 
                     case "enum":
-                        <select title="@field.Label" style="flex:1;font-size:11px;"
+                        <select title="@T(field.Label)" style="flex:1;font-size:11px;"
                                 @onchange="@(e => EditField(r, field, Enum.Parse(EnumType(field), e.Value?.ToString() ?? string.Empty, ignoreCase: true)))">
                             @foreach (var v in Enum.GetValues(EnumType(field)))
                             {
-                                <option value="@v" selected="@(Equals(val, v))">@v</option>
+                                <option value="@v" selected="@(Equals(val, v))">@T(v.ToString()!)</option>
                             }
                         </select>
                         break;
 
                     case "number":
-                        <input type="number" step="0.1" title="@field.Label"
+                        <input type="number" step="0.1" title="@T(field.Label)"
                                value="@Convert.ToString(val, CultureInfo.InvariantCulture)"
                                @onchange="@(e => EditField(r, field, ConvertNumber(field, e.Value)))"
                                style="width:54px;font-size:11px;" />
                         break;
 
                     default:
-                        <input type="text" placeholder="@field.Label" title="@field.Label"
+                        <input type="text" placeholder="@field.Label" title="@T(field.Label)"
                                value="@Convert.ToString(val)"
                                @onchange="@(e => EditField(r, field, e.Value?.ToString()))"
                                style="flex:1;font-family:var(--font-mono);font-size:11px;" />
                         break;
                 }
             }
-            <button class="icon-btn" type="button" title="Remover" @onclick="@(() => RemoveRow(r))"
+            <button class="icon-btn" type="button" title="@T("Remove")" @onclick="@(() => RemoveRow(r))"
                     style="width:18px;height:18px;color:var(--text-tertiary);flex:0 0 auto;">×</button>
         </div>
     }
     <button class="icon-btn" type="button" @onclick="AddRow"
-            style="align-self:flex-start;font-size:10.5px;padding:2px 8px;">+ Adicionar</button>
+            style="align-self:flex-start;font-size:10.5px;padding:2px 8px;">@T("+ Add")</button>
 </div>

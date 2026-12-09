@@ -1,3 +1,4 @@
+using Reporting.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Reporting.Output;
@@ -27,6 +28,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddOmniReportDesignerPrinting(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddOmniReportLocalization();
         // Lifetime = Scoped because BrowserPrintService depends on IJSRuntime, which is
         // scoped to the Blazor circuit (one per connected user). Singleton would fail DI
         // validation with "Cannot consume scoped service 'IJSRuntime'". Per-circuit also
@@ -97,8 +99,8 @@ public static class ServiceCollectionExtensions
         if (options.BaseUrl is { } baseUrl && string.IsNullOrWhiteSpace(baseUrl))
         {
             throw new ArgumentException(
-                "MonacoOptions.BaseUrl está vazio. Informe a URL da pasta min/vs do Monaco ou deixe null para usar a " +
-                "cópia que acompanha o Designer.", nameof(configure));
+                "MonacoOptions.BaseUrl is empty. Set it to the Monaco min/vs URL or leave it null to use the " +
+                "copy included with the designer.", nameof(configure));
         }
         services.RemoveAll<MonacoOptions>();
         services.AddSingleton(options);

@@ -9,6 +9,6 @@ namespace Reporting.Elements;
 /// <param name="EndExpression">Expression for the high bound.</param>
 /// <param name="IconName">Icon drawn while the value falls in the range.</param>
 public sealed record IndicatorState(
-    [property: PropertyGrid(Order = 1, Label = "Início")] string StartExpression,
-    [property: PropertyGrid(Order = 2, Label = "Fim")] string EndExpression,
-    [property: PropertyGrid(Order = 3, Label = "Ícone")] string IconName);
+    [property: PropertyGrid(Order = 1, Label = "Start")] string StartExpression,
+    [property: PropertyGrid(Order = 2, Label = "End")] string EndExpression,
+    [property: PropertyGrid(Order = 3, Label = "Icon")] string IconName);

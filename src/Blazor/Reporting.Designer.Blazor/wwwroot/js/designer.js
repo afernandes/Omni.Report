@@ -1203,7 +1203,7 @@
     const RULER_UNITS = {
         cm: { majorMm: 10,   minorMm: 2,        label: mm => trimNum(mm / 10),   abbr: "cm"  },
         mm: { majorMm: 10,   minorMm: 2,        label: mm => trimNum(mm),        abbr: "mm"  },
-        in: { majorMm: 25.4, minorMm: 25.4 / 8, label: mm => trimNum(mm / 25.4), abbr: "pol" },
+        in: { majorMm: 25.4, minorMm: 25.4 / 8, label: mm => trimNum(mm / 25.4), abbr: "in" },
     };
     function trimNum(v) { return String(Math.round(v * 100) / 100); }
 

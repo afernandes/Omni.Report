@@ -1,16 +1,15 @@
 namespace Reporting.Designer.Blazor.ViewModels;
 
-/// <summary>The pt-BR name of a <see cref="DesignerFieldType"/> for the UI. The enum names are identifiers, and a
-/// prompt that shows "DATE" under a Portuguese label reads as an untranslated leftover.</summary>
+/// <summary>The reference label for a parameter type, independent of its serialized identifier.</summary>
 internal static class DesignerFieldTypeLabel
 {
     internal static string Of(DesignerFieldType type) => type switch
     {
-        DesignerFieldType.Text => "Texto",
-        DesignerFieldType.Number => "Número",
-        DesignerFieldType.Date => "Data",
-        DesignerFieldType.Bool => "Sim/Não",
-        DesignerFieldType.Money => "Moeda",
+        DesignerFieldType.Text => "Text",
+        DesignerFieldType.Number => "Number",
+        DesignerFieldType.Date => "Date",
+        DesignerFieldType.Bool => "Yes/No",
+        DesignerFieldType.Money => "Currency",
         _ => type.ToString(),
     };
 }

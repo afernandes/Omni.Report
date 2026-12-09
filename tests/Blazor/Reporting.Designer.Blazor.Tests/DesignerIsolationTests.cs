@@ -10,9 +10,9 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class DesignerIsolationTests : BunitContext
 {
     [Theory]
-    [InlineData("Bloquear")]
-    [InlineData("Ocultar")]
-    public async Task MenuContextual_AlteraPropriedade_DesfazERefazSemAfetarOutroDesigner(string command)
+    [InlineData("Lock")]
+    [InlineData("Hide")]
+    public async Task ContextMenu_ChangesProperty_UndoAndRedoAreIsolated(string command)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var first = new DesignerState();
@@ -23,7 +23,7 @@ public sealed class DesignerIsolationTests : BunitContext
         using var other = Render<ReportDesigner>(parameters => parameters.Add(p => p.InitialState, second));
         await component.InvokeAsync(() => component.Instance.OpenElementContextMenu(element, 100, 100));
         component.FindAll(".ctx-item").Single(button => button.TextContent.Trim() == command).Click();
-        bool Actual() => command == "Bloquear" ? element.IsLocked : !element.IsVisible;
+        bool Actual() => command == "Lock" ? element.IsLocked : !element.IsVisible;
         Actual().Should().BeTrue();
         second.History.CanUndo.Should().BeFalse();
         await component.InvokeAsync(() => first.History.Undo());

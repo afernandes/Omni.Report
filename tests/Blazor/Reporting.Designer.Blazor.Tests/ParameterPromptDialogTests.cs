@@ -64,9 +64,9 @@ public class ParameterPromptDialogTests : Bunit.BunitContext
     public void A_required_blank_parameter_disables_executar()
     {
         var cut = Open(new[] { new DesignerParameter("obrig", DesignerFieldType.Text) { Required = true } }); // no default
-        var executar = cut.FindAll("button").First(b => b.TextContent.Contains("Executar"));
+        var executar = cut.FindAll("button").First(b => b.TextContent.Contains("Run"));
         executar.HasAttribute("disabled").Should().BeTrue("a required parameter with no value blocks the run");
-        cut.Markup.Should().Contain("obrigatórios");
+        cut.Markup.Should().Contain("required");
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class ParameterPromptDialogTests : Bunit.BunitContext
             new[] { new DesignerParameter("obrig", DesignerFieldType.Text, "preenchido") { Required = true } },
             onConfirmed: r => got = r);
 
-        var executar = cut.FindAll("button").First(b => b.TextContent.Contains("Executar"));
+        var executar = cut.FindAll("button").First(b => b.TextContent.Contains("Run"));
         executar.HasAttribute("disabled").Should().BeFalse();
         executar.Click();
 
@@ -177,7 +177,7 @@ public class ParameterPromptDialogTests : Bunit.BunitContext
 
         // Switch to PR → "Porto Alegre" is no longer a valid option, so the child pick is dropped.
         cut.Find("select[id$='-estado']").Change("PR");
-        cut.FindAll("button").First(b => b.TextContent.Contains("Executar")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Run")).Click();
 
         got.Should().NotBeNull();
         got!.Value.Values["estado"].Should().Be("PR");
@@ -197,7 +197,7 @@ public class ParameterPromptDialogTests : Bunit.BunitContext
         // It must still be a validated <select> (not a free-text <input> that would accept arbitrary values).
         cut.FindAll("select[id$='-cidade']").Should().HaveCount(1, "a query-driven param always renders a dropdown");
         cut.FindAll("input[id$='-cidade']").Should().BeEmpty();
-        cut.Markup.Should().Contain("defina \"estado\" primeiro");
+        cut.Markup.Should().Contain("Choose estado first");
     }
 
     [Fact]

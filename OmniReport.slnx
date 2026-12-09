@@ -14,6 +14,7 @@
     <Project Path="src/Reporting.CodeFirst/Reporting.CodeFirst.csproj" />
     <Project Path="src/Reporting.Core/Reporting.Core.csproj" />
     <Project Path="src/Reporting.Layout/Reporting.Layout.csproj" />
+    <Project Path="src/Reporting.Localization/Reporting.Localization.csproj" />
     <Project Path="src/Reporting.Maps/Reporting.Maps.csproj" />
     <Project Path="src/Reporting.Serialization/Reporting.Serialization.csproj" />
   </Folder>

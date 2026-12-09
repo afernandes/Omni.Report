@@ -35,10 +35,10 @@ public partial class BandCanvas
 
     private string BandStripTitle(BandViewModel band)
     {
-        var baseTitle = $"Banda {band.DisplayLabel} — clique para focar";
+        var baseTitle = T("{0} band — click to focus", GetBandLabel(band));
         if (!string.IsNullOrEmpty(band.GroupExpression))
         {
-            return baseTitle + $"\nAgrupada por: {band.GroupExpression}";
+            return baseTitle + "\n" + T("Grouped by: {0}", band.GroupExpression);
         }
         return baseTitle;
     }
@@ -49,20 +49,19 @@ public partial class BandCanvas
     {
         if (string.IsNullOrEmpty(band.DataMember))
         {
-            return "Escolha uma relação (master-detail) ou uma fonte (iteração solta).";
+            return T("Select a master-detail relation or a data source.");
         }
         var rel = Relations?.FirstOrDefault(r => r.Name == band.DataMember);
         if (rel is not null)
         {
-            return $"Relação '{rel.Name}': filtra {rel.ChildSource} pelo campo {rel.ChildField} " +
-                           $"= linha atual de {rel.ParentSource}.{rel.ParentField}.";
+            return T("Relation '{0}': filter {1} where {2} matches the current {3}.{4}.",
+                rel.Name, rel.ChildSource, rel.ChildField, rel.ParentSource, rel.ParentField);
         }
         if (DataSources.Any(d => d.Name == band.DataMember))
         {
-            return $"Fonte '{band.DataMember}': itera todas as linhas (sem filtro de pai).";
+            return T("Source '{0}': repeat for every row (no parent filter).", band.DataMember);
         }
-        return $"⚠ '{band.DataMember}' não foi encontrado nas relações nem nas fontes — " +
-                       "verifique se foi renomeado/excluído.";
+        return T("⚠ {0} was not found. Check whether it was renamed or removed.", band.DataMember);
     }
 
     /// <summary>Returns the inline expression error for <paramref name="el"/> or null when
@@ -75,7 +74,7 @@ public partial class BandCanvas
         {
             return null;
         }
-        return ExpressionValidator.Validate(el.Expression, DataSources, Parameters);
+        return ExpressionValidator.Validate(el.Expression, DataSources, Parameters, T);
     }
 
     /// <summary>Pixels per mm — chosen so that A4 (210mm) prints at the canonical 720px.</summary>
@@ -370,7 +369,7 @@ public partial class BandCanvas
         builder.CloseElement();
     }
 
-    private static RenderFragment ElementInner(ElementViewModel e) => builder =>
+    private RenderFragment ElementInner(ElementViewModel e) => builder =>
     {
         switch (e.Kind)
         {
@@ -379,7 +378,7 @@ public partial class BandCanvas
                 break;
 
             case DesignerElementKind.TextBox:
-                var expr = string.IsNullOrEmpty(e.Expression) ? "{expressão}" : e.Expression;
+                var expr = string.IsNullOrEmpty(e.Expression) ? "{expression}" : e.Expression;
                 builder.OpenElement(0, "span");
                 builder.AddAttribute(1, "style", "color:var(--data-bound);font-family:var(--font-mono);");
                 builder.AddContent(2, expr);
@@ -427,7 +426,7 @@ public partial class BandCanvas
                 {
                     builder.OpenElement(0, "span");
                     builder.AddAttribute(1, "style", "display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:var(--bg-panel);border:1px dashed var(--text-tertiary);color:var(--text-tertiary);font-size:11px;");
-                    builder.AddContent(2, e.ImagePath is { Length: > 0 } ? "🖼 " + e.ImagePath : "Imagem");
+                    builder.AddContent(2, e.ImagePath is { Length: > 0 } ? "🖼 " + e.ImagePath : T("Image"));
                     builder.CloseElement();
                 }
                 break;
@@ -443,7 +442,7 @@ public partial class BandCanvas
             case DesignerElementKind.Map:
                 // Representative design-time markup (stylised SVG / structural HTML grid, like SSRS/DevExpress) —
                 // real data only in Preview.
-                builder.AddMarkupContent(0, DesignViz.Markup(e) ?? "");
+                builder.AddMarkupContent(0, DesignViz.Markup(e, key => T(key)) ?? "");
                 break;
 
             case DesignerElementKind.Subreport:
@@ -451,7 +450,7 @@ public partial class BandCanvas
                 builder.OpenElement(0, "span");
                 builder.AddAttribute(1, "style", "display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:var(--bg-panel);border:1px dashed var(--text-tertiary);color:var(--text-tertiary);font-size:11px;");
                 // Placeholder caption from the single per-element source ([ToolboxElement] via ToolboxCatalog).
-                builder.AddContent(2, ToolboxCatalog.For(e.Kind).PreviewLabel ?? "Elemento");
+                builder.AddContent(2, T(ToolboxCatalog.For(e.Kind).PreviewLabel ?? "Element"));
                 builder.CloseElement();
                 break;
         }

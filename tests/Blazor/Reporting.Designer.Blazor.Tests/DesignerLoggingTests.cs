@@ -25,7 +25,7 @@ public sealed class DesignerLoggingTests : BunitContext
     }
 
     [Fact]
-    public async Task Export_ExportadorQueFalha_RegistraEventoEstruturadoComOFormato()
+    public async Task Export_FailingExporter_LogsStructuredFormat()
     {
         Services.AddSingleton<IExporterRegistry>(new ExporterRegistry(
             [new ExporterDescriptor(new FailingExporter(), "Quebrado", "Sempre falha", "file")], []));
@@ -34,9 +34,9 @@ public sealed class DesignerLoggingTests : BunitContext
         state.Report.Name = "Folha de Pagamento - Maria Souza";
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
 
-        designer.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         await designer.InvokeAsync(() => designer.FindAll(".dropdown-item")
-            .Single(i => i.TextContent.Contains("Exportar Quebrado")).Click());
+            .Single(i => i.TextContent.Contains("Export Quebrado")).Click());
 
         designer.WaitForAssertion(() => _logs.Entries.Should().ContainSingle(e => e.EventId == 4),
             TimeSpan.FromSeconds(10));
@@ -52,11 +52,11 @@ public sealed class DesignerLoggingTests : BunitContext
     }
 
     [Fact]
-    public void Abrir_RepxInvalido_MostraAlertaERegistraEvento()
+    public void Open_InvalidRepx_ShowsAlertAndLogsEvent()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, new DesignerState()));
 
-        designer.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         designer.FindComponents<InputFile>()
             .First(c => c.Instance.AdditionalAttributes?["accept"] as string == ".repx")
             .UploadFiles(InputFileContent.CreateFromText("isto não é um repx", "corrompido.repx"));

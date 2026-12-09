@@ -1,3 +1,4 @@
+using Reporting.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Reporting.Designer.Blazor.ViewModels;
@@ -33,6 +34,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddOmniReportDesignerDataConnect(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddOmniReportLocalization();
         services.TryAddScoped<ISecretResolver, DeniedSecretResolver>();
         services.TryAddScoped<IDesignerDataConnect, DesignerDataConnect>();
         return services;

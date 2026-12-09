@@ -1,26 +1,25 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Designer.Blazor.ViewModels
 
 <DesignerModal Visible="@(Visible && Band is not null)"
-               Title="Agrupar por…"
+               Title="@T("Group by…")"
                HeadIcon="indent-increase"
                OnClose="OnClosed">
     <ChildContent>
         <p style="color:var(--text-secondary);font-size:var(--fs-sm);margin:0 0 12px 0;">
-            Quebras de grupo (GH/GF) precisam de uma expressão que retorne o valor de
-            agrupamento. Quando o valor muda entre linhas, o GroupFooter da quebra anterior
-            é emitido e o GroupHeader da nova abre — exatamente como em Crystal / SSRS.
+            @T("A group expression determines which rows belong together. When its value changes, the report prints the previous group's footer and the next group's header.")
         </p>
 
         <div class="form-row">
-            <label>Banda</label>
-            <span class="mono" style="color:var(--text-tertiary);">@Band?.DisplayLabel</span>
+            <label>@T("Band")</label>
+            <span class="mono" style="color:var(--text-tertiary);">@(Band is null ? null : GetBandLabel(Band))</span>
         </div>
 
         <div class="form-row">
-            <label>Campo</label>
+            <label>@T("Field")</label>
             <select @bind="_selectedField" @bind:after="OnFieldPicked">
-                <option value="">— escolher campo —</option>
+                <option value="">@T("— choose a field —")</option>
                 @foreach (var ds in DataSources)
                 {
                     <optgroup label="@ds.Name">
@@ -34,27 +33,27 @@
         </div>
 
         <div class="form-row">
-            <label>Expressão</label>
+            <label>@T("Expression")</label>
             <input type="text" value="@_expression"
                    @oninput="@(e => _expression = e.Value?.ToString() ?? string.Empty)"
-                   placeholder="Fields.Cliente.Nome ou Substring(Fields.CNPJ, 0, 8)"
+                   placeholder="@T("Fields.Customer.Name or Substring(Fields.TaxId, 0, 8)")"
                    style="font-family:var(--font-mono);font-size:11.5px;" />
         </div>
 
         <div style="background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--r-2);padding:8px 10px;margin-top:8px;font-size:var(--fs-xs);color:var(--text-tertiary);">
-            <strong>Exemplos comuns:</strong><br/>
-            • <code>Fields.Cliente</code> — agrupa por cliente<br/>
-            • <code>Fields.Data.Month</code> — agrupa por mês<br/>
-            • <code>Fields.Total &gt; 1000 ? "Alto" : "Baixo"</code> — agrupa por faixa
+            <strong>@T("Common examples:")</strong><br/>
+            • <code>Fields.Customer</code> @T("— group by customer")<br/>
+            • <code>Fields.Date.Month</code> @T("— group by month")<br/>
+            • <code>Fields.Total &gt; 1000 ? "High" : "Low"</code> @T("— group by range")
         </div>
     </ChildContent>
     <Footer>
         @if (Band is not null && !string.IsNullOrEmpty(Band.GroupExpression))
         {
-            <button class="btn ds-danger" type="button" @onclick="HandleClear">Remover agrupamento</button>
+            <button class="btn ds-danger" type="button" @onclick="HandleClear">@T("Remove grouping")</button>
         }
         <span style="flex:1"></span>
-        <button class="btn" type="button" @onclick="OnClosed">Cancelar</button>
-        <button class="btn primary" type="button" @onclick="HandleApply">Aplicar</button>
+        <button class="btn" type="button" @onclick="OnClosed">@T("Cancel")</button>
+        <button class="btn primary" type="button" @onclick="HandleApply">@T("Apply")</button>
     </Footer>
 </DesignerModal>

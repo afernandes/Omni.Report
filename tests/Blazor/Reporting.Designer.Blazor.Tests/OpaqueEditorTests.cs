@@ -26,7 +26,7 @@ public class OpaqueEditorTests : Bunit.BunitContext
     public void DataBar_editor_section_renders()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.DataBar, "d1")));
-        cut.Markup.Should().Contain("Barra de dados");
+        cut.Markup.Should().Contain("Data bar");
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class OpaqueEditorTests : Bunit.BunitContext
     public void Sparkline_editor_section_renders()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Sparkline, "s1")));
-        cut.Markup.Should().Contain("Mini-gráfico");
+        cut.Markup.Should().Contain("Sparkline");
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public class OpaqueEditorTests : Bunit.BunitContext
     public void Map_editor_section_renders()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Map, "m1")));
-        cut.Markup.Should().Contain("Mapa");
+        cut.Markup.Should().Contain("Map");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class OpaqueEditorTests : Bunit.BunitContext
     public void Gauge_editor_section_renders()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Gauge, "g1")));
-        cut.Markup.Should().Contain("Medidor");
+        cut.Markup.Should().Contain("Gauge");
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class OpaqueEditorTests : Bunit.BunitContext
     public void Indicator_editor_section_renders()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Indicator, "i1")));
-        cut.Markup.Should().Contain("Indicador");
+        cut.Markup.Should().Contain("Indicator");
     }
 
     [Fact]
@@ -160,15 +160,15 @@ public class OpaqueEditorTests : Bunit.BunitContext
         // Regression: the only fill-colour editor lived in the "Appearance" section, which is gated to
         // text elements (HasTextContent), so a rectangle had no way to set its background in the designer.
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Rectangle, "r1")));
-        cut.Markup.Should().Contain("Forma");
-        cut.Markup.Should().Contain("Preenchimento", "a rectangle's fill colour must be editable in the designer");
+        cut.Markup.Should().Contain("Shape");
+        cut.Markup.Should().Contain("Fill", "a rectangle's fill colour must be editable in the designer");
     }
 
     [Fact]
     public void Ellipse_exposes_a_fill_colour_editor()
     {
         var cut = Render<PropertyGrid>(p => p.Add(x => x.Element, new ElementViewModel(DesignerElementKind.Ellipse, "e1")));
-        cut.Markup.Should().Contain("Preenchimento");
+        cut.Markup.Should().Contain("Fill");
     }
 
     [Fact]

@@ -15,6 +15,8 @@ public partial class ReportViewerTests : Bunit.BunitContext
 {
     public ReportViewerTests()
     {
+        // These interaction tests locate controls by their English accessible names.
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
         // The viewer pulls ReportViewerOptions from DI.
         Services.AddOmniReportViewer();
         // bUnit's JSInterop module — calls to omniViewer.download are catched and treated as

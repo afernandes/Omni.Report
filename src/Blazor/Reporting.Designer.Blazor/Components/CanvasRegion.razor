@@ -1,15 +1,16 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section class="canvas-region" aria-label="Canvas">
+<section class="canvas-region" aria-label="@T("Canvas")">
     @* 2×2 grid — [corner | régua-h] sobre [régua-v | canvas]. O grid garante que a célula do
        canvas (1fr × 1fr) preencha TODO o espaço vertical/horizontal restante, sem depender do
        "stretch" de flexbox (que era frágil com o <canvas> da régua-v ao lado). *@
     <div class="standard-canvas @(RulersVisible ? null : "rulers-hidden")" style="@(IsPreviewing ? "display:none;" : null)">
-        @* Corner cycles the ruler unit (cm → mm → pol), the classic top-left ruler control. *@
-        <button type="button" class="corner" title="Alternar unidade (cm / mm / pol)"
-                @onclick="CycleRulerUnit">@UnitAbbr</button>
+        @* Corner cycles the ruler unit (cm → mm → in), the classic top-left ruler control. *@
+        <button type="button" class="corner" title="@T("Switch units (cm / mm / in)")"
+                @onclick="CycleRulerUnit">@_rulerUnit</button>
         @* Régua horizontal: canvas redesenhado pelo JS a cada scroll/zoom/resize/mouse, medindo
            a página real (#designerPage) — "0" cai na borda do papel em qualquer zoom/scroll. *@
         <canvas class="ruler-h-canvas" @ref="_hRuler" aria-hidden="true"></canvas>

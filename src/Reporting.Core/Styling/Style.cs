@@ -10,32 +10,32 @@ namespace Reporting.Styling;
 /// <c>[PropertyGrid(Nested = true)]</c>. Font/Border/Padding are complex records edited by dedicated
 /// editors, so they're not flattened here.</remarks>
 public sealed record Style(
-    [property: PropertyGrid(Category = "Aparência", Order = 0, Label = "Fonte", Editor = "font")]
+    [property: PropertyGrid(Category = "Appearance", Order = 0, Label = "Font", Editor = "font")]
     Font? Font = null,
-    [property: PropertyGrid(Category = "Aparência", Order = 1, Label = "Cor do texto", Bindable = true)]
+    [property: PropertyGrid(Category = "Appearance", Order = 1, Label = "Text color", Bindable = true)]
     Color? ForeColor = null,
-    [property: PropertyGrid(Category = "Aparência", Order = 2, Label = "Cor de fundo", Bindable = true)]
+    [property: PropertyGrid(Category = "Appearance", Order = 2, Label = "Background color", Bindable = true)]
     Color? BackColor = null,
-    [property: PropertyGrid(Category = "Borda", Order = 10, Label = "Borda", Editor = "border")]
+    [property: PropertyGrid(Category = "Border", Order = 10, Label = "Border", Editor = "border")]
     Border? Border = null,
-    [property: PropertyGrid(Category = "Borda", Order = 11, Label = "Padding", Editor = "padding")]
+    [property: PropertyGrid(Category = "Border", Order = 11, Label = "Padding", Editor = "padding")]
     Thickness? Padding = null,
-    [property: PropertyGrid(Category = "Aparência", Order = 5, Label = "Alinhamento H", Editor = "h-align")]
+    [property: PropertyGrid(Category = "Appearance", Order = 5, Label = "Horizontal alignment", Editor = "h-align")]
     HorizontalAlignment HorizontalAlignment = HorizontalAlignment.Left,
-    [property: PropertyGrid(Category = "Aparência", Order = 6, Label = "Alinhamento V", Editor = "v-align")]
+    [property: PropertyGrid(Category = "Appearance", Order = 6, Label = "Vertical alignment", Editor = "v-align")]
     VerticalAlignment VerticalAlignment = VerticalAlignment.Top,
-    [property: PropertyGrid(Category = "Aparência", Order = 7, Label = "Quebra de linha", Bindable = true)]
+    [property: PropertyGrid(Category = "Appearance", Order = 7, Label = "Word wrap", Bindable = true)]
     bool WordWrap = true,
-    [property: PropertyGrid(Category = "Aparência", Order = 9, Label = "Formato", Editor = "format-preset", Bindable = true)]
+    [property: PropertyGrid(Category = "Appearance", Order = 9, Label = "Format", Editor = "format-preset", Bindable = true)]
     string? Format = null,
     // Complex record (like Font/Border) — edited by a dedicated editor, NOT flattened into the metadata grid.
     BackgroundImage? BackgroundImage = null,
     // Gradient fill (RDL-aligned): when BackgroundGradient != None, the fill blends BackColor (start) → BackColorEnd
     // (end) along the direction. These are flattened scalar/enum props so the metadata grid edits them with the
     // existing color-picker + enum editors (no dedicated editor needed). Kept at the END to preserve positional ctor compat.
-    [property: PropertyGrid(Category = "Aparência", Order = 3, Label = "Cor de fundo (fim)", Bindable = true)]
+    [property: PropertyGrid(Category = "Appearance", Order = 3, Label = "Background color (end)", Bindable = true)]
     Color? BackColorEnd = null,
-    [property: PropertyGrid(Category = "Aparência", Order = 4, Label = "Gradiente")]
+    [property: PropertyGrid(Category = "Appearance", Order = 4, Label = "Gradient")]
     BackgroundGradientType BackgroundGradient = BackgroundGradientType.None,
     // Name of a report-level named style this one inherits from (SSRS Style[@Name] reuse). The named style is the
     // base; this Style's own set members overlay it. Resolved at render via the report's NamedStyles table. Not a

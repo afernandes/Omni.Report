@@ -51,6 +51,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRequestLocalization(options => options.SetDefaultCulture("en")
+    .AddSupportedCultures("en", "en-US", "pt-BR")
+    .AddSupportedUICultures("en", "en-US", "pt-BR"));
 app.UseAntiforgery();
 
 // .NET 9+: MapStaticAssets serve os static assets — incluindo o bundle de CSS scoped do

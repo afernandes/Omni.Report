@@ -1,28 +1,29 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Designer.Blazor.ViewModels
 @inject IServiceProvider Services
 
 <DesignerModal Visible="@(Visible && Source is not null)"
-               Title="@($"Data Source · {_name}")"
+               Title="@T("Data source · {0}", _name)"
                HeadIcon="database"
                OnClose="OnClosed">
     <ChildContent>
         @* ── Header row: name + global Kind picker ───────────────────────────── *@
         <div class="ds-head-row">
             <div class="ds-head-cell ds-head-name">
-                <label>Nome</label>
+                <label>@T("Name")</label>
                 <input type="text" value="@_name"
                        @oninput="@(e => _name = e.Value?.ToString() ?? string.Empty)"
-                       placeholder="Vendas, Clientes, Pedidos…" />
+                       placeholder="@T("Sales, Customers, Orders…")" />
             </div>
             <div class="ds-head-cell ds-head-kind">
-                <label>Provedor</label>
+                <label>@T("Provider")</label>
                 <select value="@_kind" @onchange="@(e => OnKindChanged(Enum.Parse<DataConnectionKind>(e.Value!.ToString()!)))">
-                    <option value="@DataConnectionKind.InMemory">In-memory (host fornece dados)</option>
-                    <option value="@DataConnectionKind.Sqlite">SQLite</option>
-                    <option value="@DataConnectionKind.PostgreSql">PostgreSQL</option>
-                    <option value="@DataConnectionKind.SqlServer">SQL Server</option>
-                    <option value="@DataConnectionKind.MySql">MySQL / MariaDB</option>
+                    <option value="@DataConnectionKind.InMemory">@T("In memory (data supplied by host)")</option>
+                    <option value="@DataConnectionKind.Sqlite">@T("SQLite")</option>
+                    <option value="@DataConnectionKind.PostgreSql">@T("PostgreSQL")</option>
+                    <option value="@DataConnectionKind.SqlServer">@T("SQL Server")</option>
+                    <option value="@DataConnectionKind.MySql">@T("MySQL / MariaDB")</option>
                 </select>
             </div>
         </div>
@@ -30,40 +31,40 @@
         @* ── Tab strip ───────────────────────────────────────────────────────── *@
         <nav class="ds-tabs" role="tablist">
             <button type="button" role="tab" class="@TabCss(DsTab.Connection)"
-                    @onclick="() => _tab = DsTab.Connection">Conexão</button>
+                    @onclick="() => _tab = DsTab.Connection">@T("Connection")</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Schema)"
                     @onclick="() => OnSchemaTabOpened()"
-                    disabled="@(_kind == DataConnectionKind.InMemory)">Schema</button>
+                    disabled="@(_kind == DataConnectionKind.InMemory)">@T("Schema")</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Query)"
                     @onclick="() => _tab = DsTab.Query"
-                    disabled="@(_kind == DataConnectionKind.InMemory)">Query SQL</button>
+                    disabled="@(_kind == DataConnectionKind.InMemory)">@T("SQL query")</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Fields)"
-                    @onclick="() => _tab = DsTab.Fields">Campos (@_fields.Count)</button>
+                    @onclick="() => _tab = DsTab.Fields">@T("Fields ({0})", _fields.Count)</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Preview)"
                     @onclick="() => _tab = DsTab.Preview"
-                    disabled="@(_kind == DataConnectionKind.InMemory)">Preview</button>
+                    disabled="@(_kind == DataConnectionKind.InMemory)">@T("Preview")</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Relations)"
                     @onclick="() => _tab = DsTab.Relations"
                     disabled="@(Relations is null || AvailableParents().Count == 0)"
                     title="@(Relations is null
-                              ? "Relações não disponíveis neste contexto"
+                              ? T("Relations are unavailable here")
                               : AvailableParents().Count == 0
-                                ? "Crie ao menos uma outra fonte para definir uma relação master-detail"
-                                : "Editar relações master-detail (esta fonte como filha)")">
-                Relações@(MyAsChildCount() > 0 ? $" ({MyAsChildCount()})" : string.Empty)
+                                ? T("Create another source to define a master-detail relation")
+                                : T("Edit master-detail relations for this child source"))">
+                @T("Relations")@(MyAsChildCount() > 0 ? $" ({MyAsChildCount()})" : string.Empty)
             </button>
             @* RDL-style data source extensions. Calculated fields are virtual columns
                computed per row; FilterSort applies a global filter + sort BEFORE any
                region consumes the data. *@
             <button type="button" role="tab" class="@TabCss(DsTab.Calculated)"
                     @onclick="() => _tab = DsTab.Calculated"
-                    title="RDL <CalculatedField>: campos virtuais calculados por linha (Fields.Nome).">
-                Calculadas@(Source is { CalculatedFields.Count: > 0 } cs ? $" ({cs.CalculatedFields.Count})" : string.Empty)
+                    title="@T("Calculated fields are evaluated for each row.")">
+                @T("Calculated fields")@(Source is { CalculatedFields.Count: > 0 } cs ? $" ({cs.CalculatedFields.Count})" : string.Empty)
             </button>
             <button type="button" role="tab" class="@TabCss(DsTab.FilterSort)"
                     @onclick="() => _tab = DsTab.FilterSort"
-                    title="RDL <Filters> + <SortExpressions>: filtra e ordena globalmente antes de qualquer região consumir.">
-                Filtro &amp; Ordem
+                    title="@T("Filter and sort rows before the report reads them.")">
+                @T("Filter and sort")
             </button>
         </nav>
 
@@ -74,29 +75,29 @@
                 @if (_kind == DataConnectionKind.InMemory)
                 {
                     <div class="ds-hint">
-                        <strong>Modo in-memory.</strong> Os campos são definidos manualmente ou via JSON.
-                        Em runtime, o host registra a fonte de dados pelo nome <em>"@_name"</em>.
+                        <strong>@T("In-memory mode.")</strong> @T("Define fields manually or import them from JSON.")
+                        @T("At runtime the host registers the data source named {0}.", _name)
                     </div>
                 }
                 else
                 {
                     <div class="form-row form-row-stacked">
-                        <label>Connection string</label>
+                        <label>@T("Connection string")</label>
                         <textarea rows="3" placeholder="@PlaceholderFor(_kind)"
                                   value="@_connectionString"
                                   @oninput="@(e => _connectionString = e.Value?.ToString() ?? string.Empty)"></textarea>
-                        <span class="ds-hint-sm">Senhas são persistidas no <code>.repx</code>. Para produção use referências de segredo resolvidas no boot do host.</span>
+                        <span class="ds-hint-sm">@T("Passwords are saved in the") <code>.repx</code>. @T("In production, use secret references resolved by the host at startup.")</span>
                     </div>
                     <div class="ds-actions-row">
                         <button type="button" class="btn"
                                 disabled="@(_busy || _dataConnect is null)"
                                 @onclick="OnTestConnection">
-                            @(_busy ? "Testando…" : "Testar conexão")
+                            @(_busy ? T("Testing…") : T("Test connection"))
                         </button>
                         @if (_dataConnect is null)
                         {
                             <span class="ds-warn-inline">
-                                <strong>IDesignerDataConnect</strong> não registrado — registre no DI para Test/Discover/Preview.
+                                <strong>@T("IDesignerDataConnect")</strong> @T("is unavailable. Register the provider to test connections, discover fields and preview data.")
                             </span>
                         }
                         @if (_testResult is not null)
@@ -130,18 +131,18 @@
                         <label class="ds-checkbox">
                             <input type="checkbox" checked="@_isStoredProcedure"
                                    @onchange="@(e => OnStoredProcedureToggled((bool)e.Value!))" />
-                            Stored procedure
+                            @T("Stored procedure")
                         </label>
                         @if (_isStoredProcedure)
                         {
                             <button type="button" class="btn"
                                     disabled="@(_busy || _dataConnect is null || string.IsNullOrWhiteSpace(_sql))"
                                     @onclick="OnDiscoverProcSignature">
-                                ↻ Detectar parâmetros do procedure
+                                @T("↻ Discover procedure parameters")
                             </button>
                         }
                         <label class="ds-inline-field">
-                            Timeout (s)
+                            @T("Timeout (s)")
                             <input type="number" min="1" max="3600" style="width:80px;"
                                    value="@(_commandTimeoutSeconds?.ToString() ?? string.Empty)"
                                    @onchange="@(e => _commandTimeoutSeconds = int.TryParse(e.Value?.ToString(), out var v) ? v : null)" />
@@ -150,7 +151,7 @@
                         <button type="button" class="btn"
                                 disabled="@(_busy || _dataConnect is null || string.IsNullOrWhiteSpace(_sql))"
                                 @onclick="OnDiscoverFields">
-                            @(_busy ? "Buscando…" : "↻ Buscar campos da query")
+                            @(_busy ? T("Loading…") : T("↻ Get query fields"))
                         </button>
                     </div>
                     @if (Visible)
@@ -159,7 +160,7 @@
                                       DomId="@_sqlEditorId"
                                       InitialValue="@_sql"
                                       Language="sql"
-                                      Label="Consulta SQL"
+                                      Label="@T("SQL query")"
                                       Height="220px"
                                       Theme="@Theme"
                                       OnValueChanged="@(v => _sql = v)" />
@@ -168,14 +169,14 @@
 
                 <div class="ds-params-section">
                     <div class="ds-fields-head">
-                        <span>Parâmetros SQL (@_sqlParameters.Count)</span>
-                        <button type="button" class="ds-link" @onclick="AddSqlParameter">+ Parâmetro</button>
+                        <span>@T("SQL parameters ({0})", _sqlParameters.Count)</span>
+                        <button type="button" class="ds-link" @onclick="AddSqlParameter">@T("+ Parameter")</button>
                     </div>
                     <div class="ds-params-grid">
                         <div class="ds-params-row ds-params-head">
-                            <span>SQL</span>
-                            <span>Vincular ao parâmetro do relatório</span>
-                            <span>Valor literal (preview / fallback)</span>
+                            <span>@T("SQL")</span>
+                            <span>@T("Bind to report parameter")</span>
+                            <span>@T("Literal value (preview / fallback)")</span>
                             <span></span>
                         </div>
                         @foreach (var p in _sqlParameters)
@@ -187,22 +188,22 @@
                                        @onchange="@(e => captured.SqlName = e.Value?.ToString() ?? string.Empty)" />
                                 <select value="@(captured.ReportParameter ?? string.Empty)"
                                         @onchange="@(e => captured.ReportParameter = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString())">
-                                    <option value="">— (literal)</option>
+                                    <option value="">@T("— (literal)")</option>
                                     @foreach (var rp in Parameters)
                                     {
                                         <option value="@rp.Name">@rp.Name</option>
                                     }
                                 </select>
                                 <input type="text" value="@captured.Literal"
-                                       placeholder="ex.: 2026-01-01"
+                                       placeholder="@T("e.g. 2026-01-01")"
                                        @onchange="@(e => captured.Literal = e.Value?.ToString())" />
-                                <button type="button" class="ds-field-remove" title="Remover"
+                                <button type="button" class="ds-field-remove" title="@T("Remove")"
                                         @onclick="() => _sqlParameters.Remove(captured)">×</button>
                             </div>
                         }
                         @if (_sqlParameters.Count == 0)
                         {
-                            <div class="ds-field-empty">Nenhum parâmetro. Use <code>@SqlParamPlaceholder()</code> no SQL.</div>
+                            <div class="ds-field-empty">@T("No parameters. Use") <code>@SqlParamPlaceholder()</code> @T("in the SQL query.")</div>
                         }
                     </div>
                 </div>
@@ -210,26 +211,26 @@
             else if (_tab == DsTab.Fields)
             {
                 <div class="ds-fields-head">
-                    <span>Campos (@_fields.Count)</span>
-                    <button type="button" class="ds-link" @onclick="AddBlankField">+ Campo</button>
+                    <span>@T("Fields ({0})", _fields.Count)</span>
+                    <button type="button" class="ds-link" @onclick="AddBlankField">@T("+ Field")</button>
                     @if (_kind == DataConnectionKind.InMemory)
                     {
                         <button type="button" class="ds-link" @onclick="() => _showJsonImport = !_showJsonImport">
-                            @(_showJsonImport ? "× Cancelar JSON" : "↓ Importar JSON")
+                            @(_showJsonImport ? T("× Cancel JSON import") : T("↓ Import JSON"))
                         </button>
                     }
                     else
                     {
                         <button type="button" class="ds-link"
                                 disabled="@(_busy || _dataConnect is null || string.IsNullOrWhiteSpace(_sql))"
-                                @onclick="OnDiscoverFields">↻ Sincronizar com query</button>
+                                @onclick="OnDiscoverFields">@T("↻ Sync with query")</button>
                     }
                 </div>
 
                 @if (_showJsonImport)
                 {
                     <div class="ds-json-import">
-                        <textarea rows="6" placeholder='Cole um JSON: { "Nome": "Padaria", "Total": 148.90 } ou [{...}, ...]'
+                        <textarea rows="6" placeholder='Paste JSON: { "Name": "Bakery", "Total": 148.90 } or [{...}, ...]'
                                   value="@_jsonSample"
                                   @oninput="@(e => _jsonSample = e.Value?.ToString() ?? string.Empty)"></textarea>
                         <div class="ds-json-actions">
@@ -239,9 +240,9 @@
                             }
                             else
                             {
-                                <span class="ds-json-hint">Os campos atuais serão substituídos pelos inferidos da primeira linha.</span>
+                                <span class="ds-json-hint">@T("The fields inferred from the first row will replace the current fields.")</span>
                             }
-                            <button type="button" class="btn" @onclick="ImportJson">Substituir campos</button>
+                            <button type="button" class="btn" @onclick="ImportJson">@T("Replace fields")</button>
                         </div>
                     </div>
                 }
@@ -256,31 +257,31 @@
                 <div class="ds-fields-list">
                     <div class="ds-field-row ds-field-head">
                         <span></span>
-                        <span>Nome</span>
-                        <span>Tipo</span>
-                        <span>Sample</span>
+                        <span>@T("Name")</span>
+                        <span>@T("Type")</span>
+                        <span>@T("Sample")</span>
                         <span></span>
                     </div>
                     @foreach (var f in _fields)
                     {
                         var captured = f;
                         <div class="ds-field-row">
-                            <span class="type-icon @captured.TypeCssClass" title="@captured.Type">@captured.TypeIndicator</span>
+                            <span class="type-icon @captured.TypeCssClass" title="@T(DesignerFieldTypeLabel.Of(captured.Type))">@captured.TypeIndicator</span>
                             <input type="text" value="@captured.Name"
                                    @onchange="@(e => captured.Name = (e.Value?.ToString() ?? string.Empty).Trim())"
-                                   placeholder="Nome do campo" />
+                                   placeholder="@T("Field name")" />
                             <select value="@captured.Type"
                                     @onchange="@(e => captured.Type = Enum.Parse<DesignerFieldType>(e.Value!.ToString()!))">
-                                <option value="@DesignerFieldType.Text">Text</option>
-                                <option value="@DesignerFieldType.Number">Number</option>
-                                <option value="@DesignerFieldType.Date">Date</option>
-                                <option value="@DesignerFieldType.Bool">Bool</option>
-                                <option value="@DesignerFieldType.Money">Money</option>
+                                <option value="@DesignerFieldType.Text">@T("Text")</option>
+                                <option value="@DesignerFieldType.Number">@T("Number")</option>
+                                <option value="@DesignerFieldType.Date">@T("Date")</option>
+                                <option value="@DesignerFieldType.Bool">@T("Bool")</option>
+                                <option value="@DesignerFieldType.Money">@T("Money")</option>
                             </select>
                             <input type="text" value="@captured.Sample"
                                    @onchange="@(e => captured.Sample = e.Value?.ToString())"
-                                   placeholder="Valor de exemplo" />
-                            <button type="button" class="ds-field-remove" title="Remover campo"
+                                   placeholder="@T("Sample value")" />
+                            <button type="button" class="ds-field-remove" title="@T("Remove field")"
                                     @onclick="() => _fields.Remove(captured)">×</button>
                         </div>
                     }
@@ -288,9 +289,9 @@
                     {
                         <div class="ds-field-empty">
                             @if (_kind == DataConnectionKind.InMemory)
-                            { <span>Nenhum campo. Adicione manualmente ou importe um JSON.</span> }
+                            { <span>@T("No fields. Add a field manually or import JSON.")</span> }
                             else
-                            { <span>Nenhum campo. Vá em Query SQL e clique "Buscar campos da query".</span> }
+                            { <span>@T("Open the SQL query tab and select Get query fields.")</span> }
                         </div>
                     }
                 </div>
@@ -301,7 +302,7 @@
                     <button type="button" class="btn"
                             disabled="@(_busy || _dataConnect is null || string.IsNullOrWhiteSpace(_sql))"
                             @onclick="OnPreview">
-                        @(_busy ? "Executando…" : "▶ Executar (50 linhas)")
+                        @(_busy ? T("Running…") : T("▶ Run (50 rows)"))
                     </button>
                     @if (_previewResult is not null && !string.IsNullOrEmpty(_previewResult.Error))
                     {
@@ -309,7 +310,7 @@
                     }
                     else if (_previewResult is not null)
                     {
-                        <span class="ds-ok-inline">✓ @_previewResult.Rows.Count linha(s) · @_previewResult.Elapsed.TotalMilliseconds.ToString("0") ms</span>
+                        <span class="ds-ok-inline">@T("{0} rows in {1:0} ms", _previewResult.Rows.Count, _previewResult.Elapsed.TotalMilliseconds)</span>
                     }
                 </div>
 
@@ -341,7 +342,7 @@
                 }
                 else
                 {
-                    <div class="ds-hint">Clique "Executar" para ver as primeiras 50 linhas do banco.</div>
+                    <div class="ds-hint">@T("Select Run to see the first 50 database rows.")</div>
                 }
             }
             else if (_tab == DsTab.Relations)
@@ -354,28 +355,27 @@
                    The "name" of the relation is auto-derived from the parent source so
                    the user never has to invent identifiers. *@
                 <div class="ds-hint">
-                    Defina <strong>quais fontes-pai</strong> alimentam esta fonte filha.
-                    Em runtime, para cada linha do pai o relatório filtra esta fonte por
-                    <code>@_name.&lt;campo&gt; = pai.&lt;campo&gt;</code>.
+                    @T("Select the parent sources. For each parent row, this source is filtered by")
+                    <code>@_name.&lt;field&gt; = parent.&lt;field&gt;</code>.
                     <br/>
-                    O <strong>Nome</strong> da relação é o identificador que a sub-banda
-                    consome em <code>DataMember</code> — escolha algo legível
-                    (ex.: <code>PedidosDeCliente</code>).
+                    Enter a descriptive relation name, such as <code>@T("CustomerOrders")</code>.
+                    Use this name as the sub-detail band’s <code>@T("DataMember")</code>.
+
                 </div>
 
                 <div class="ds-fields-head" style="margin-top:8px;">
-                    <span>Relações em que <strong>@_name</strong> é filha (@MyAsChildCount())</span>
+                    <span>@T("Relations where") <strong>@_name</strong> @T("is the child ({0})", MyAsChildCount())</span>
                     <button type="button" class="ds-link"
                             disabled="@(AvailableParents().Count == 0)"
-                            @onclick="AddRelationAsChild">+ Adicionar pai</button>
+                            @onclick="AddRelationAsChild">@T("+ Add parent")</button>
                 </div>
 
                 <div class="ds-rel-grid">
                     <div class="ds-rel-row ds-rel-head">
-                        <span>Nome da relação</span>
-                        <span>Fonte pai</span>
-                        <span>Campo do pai</span>
-                        <span>Campo desta fonte</span>
+                        <span>@T("Relation name")</span>
+                        <span>@T("Parent source")</span>
+                        <span>@T("Parent field")</span>
+                        <span>@T("Field in this source")</span>
                         <span></span>
                     </div>
                     @if (Relations is not null)
@@ -386,8 +386,8 @@
                             <div class="ds-rel-row">
                                 <input type="text" class="ds-rel-name"
                                        value="@captured.Name"
-                                       placeholder="ex.: PedidosDeCliente"
-                                       title="Nome da relação — usado em SubDetail.DataMember"
+                                       placeholder="@T("e.g. CustomerOrders")"
+                                       title="@T("Relation name used by SubDetail.DataMember")"
                                        @onchange="@(e => captured.Name = (e.Value?.ToString() ?? string.Empty).Trim())" />
                                 <select value="@captured.ParentSource"
                                         @onchange="@(e => OnParentSourceChanged(captured, e.Value?.ToString()))">
@@ -410,7 +410,7 @@
                                         <option value="@f.Name">@f.Name</option>
                                     }
                                 </select>
-                                <button type="button" class="ds-field-remove" title="Remover relação"
+                                <button type="button" class="ds-field-remove" title="@T("Remove relation")"
                                         @onclick="() => Relations!.Remove(captured)">×</button>
                             </div>
                         }
@@ -418,7 +418,7 @@
                     @if (MyAsChildCount() == 0)
                     {
                         <div class="ds-field-empty">
-                            Sem relações. Use <strong>+ Adicionar pai</strong> para vincular esta fonte a um master.
+                            @T("Use Add parent to link this source to a parent.")
                         </div>
                     }
                 </div>
@@ -429,13 +429,13 @@
                    directly on Source.CalculatedFields (no working-buffer snapshot — matches
                    the Relations tab pattern). *@
                 <div class="ds-section-head">
-                    <strong>Campos calculados</strong>
+                    <strong>@T("Calculated fields")</strong>
                     <span class="ds-hint-sm">
-                        Cada calculada vira <code>Fields.Nome</code>, avaliada por linha. Pode
-                        referenciar outros campos, parâmetros e calculadas declaradas antes.
+                        @T("Use Fields.Name to reference a calculated field.")
+                        @T("Expressions can use other fields, parameters and earlier calculated fields.")
                     </span>
                     <button type="button" class="btn" style="margin-left:auto;"
-                            @onclick="AddCalculatedField">+ Adicionar</button>
+                            @onclick="AddCalculatedField">@T("+ Add")</button>
                 </div>
                 <div class="ds-field-list">
                     @foreach (var calc in Source.CalculatedFields.ToArray())
@@ -444,29 +444,29 @@
                         <div class="ds-field-row">
                             <input type="text" value="@captured.Name"
                                    @onchange="@(e => captured.Name = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="Nome (ex: Imposto)"
+                                   placeholder="@T("Name (e.g. Tax)")"
                                    style="width:140px;" />
                             <input type="text" value="@captured.Expression"
                                    @onchange="@(e => captured.Expression = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="Expressão (ex: Fields.Total * 0.18)"
+                                   placeholder="@T("Expression (e.g. Fields.Total * 0.18)")"
                                    style="flex:1;font-family:var(--font-mono);" />
                             <select value="@captured.ResultType"
                                     @onchange="@(e => captured.ResultType = Enum.Parse<DesignerFieldType>(e.Value!.ToString()!))">
-                                <option value="@DesignerFieldType.Text">Texto</option>
-                                <option value="@DesignerFieldType.Number">Número</option>
-                                <option value="@DesignerFieldType.Money">Moeda</option>
-                                <option value="@DesignerFieldType.Date">Data</option>
-                                <option value="@DesignerFieldType.Bool">Booleano</option>
+                                <option value="@DesignerFieldType.Text">@T("Text")</option>
+                                <option value="@DesignerFieldType.Number">@T("Number")</option>
+                                <option value="@DesignerFieldType.Money">@T("Currency")</option>
+                                <option value="@DesignerFieldType.Date">@T("Date")</option>
+                                <option value="@DesignerFieldType.Bool">@T("Boolean")</option>
                             </select>
-                            <button type="button" class="ds-field-remove" title="Remover"
+                            <button type="button" class="ds-field-remove" title="@T("Remove")"
                                     @onclick="() => Source.CalculatedFields.Remove(captured)">×</button>
                         </div>
                     }
                     @if (Source.CalculatedFields.Count == 0)
                     {
                         <div class="ds-field-empty">
-                            Sem campos calculados. Use <strong>+ Adicionar</strong> para criar
-                            colunas virtuais que aparecem como <code>Fields.Nome</code> nas expressões.
+                            @T("Use Add to create virtual columns.")
+                            @T("Use Fields.Name to reference a calculated field.")
                         </div>
                     }
                 </div>
@@ -477,27 +477,25 @@
                    Group, Tablix) consumes rows — equivalent to a WHERE + ORDER BY at the SQL
                    level but expressed in the report expression language. *@
                 <div class="ds-section-head">
-                    <strong>Filtro global</strong>
+                    <strong>@T("Global filter")</strong>
                     <span class="ds-hint-sm">
-                        Expressão booleana avaliada por linha. Linhas onde resulta falso
-                        são DROPADAS antes de qualquer banda iterar.
+                        @T("Rows that do not match this expression are excluded before any band reads them.")
                     </span>
                 </div>
                 <div class="form-row form-row-stacked" style="padding:0 14px 12px;">
                     <input type="text" value="@(Source.FilterExpression ?? "")"
                            @onchange="@(e => Source.FilterExpression = AsNullableTrim(e.Value?.ToString()))"
-                           placeholder="ex: Fields.Status == 'Pago'"
+                           placeholder="@T("e.g. Fields.Status == 'Paid'")"
                            style="font-family:var(--font-mono);" />
                 </div>
 
                 <div class="ds-section-head">
-                    <strong>Ordenação global</strong>
+                    <strong>@T("Global sort order")</strong>
                     <span class="ds-hint-sm">
-                        Aplicada antes de qualquer ordenação de banda/grupo. Múltiplas chaves
-                        formam ordenação composta (desempate na ordem).
+                        @T("Applied before band or group sorting. Multiple keys break ties in the order shown.")
                     </span>
                     <button type="button" class="btn" style="margin-left:auto;"
-                            @onclick="AddSortKey">+ Adicionar chave</button>
+                            @onclick="AddSortKey">@T("+ Add sort key")</button>
                 </div>
                 <div class="ds-field-list">
                     @foreach (var (rule, i) in Source.SortExpressions.Select((r, i) => (r, i)).ToArray())
@@ -507,30 +505,30 @@
                             <span style="width:24px;font-family:var(--font-mono);color:var(--text-tertiary);">@(i + 1)</span>
                             <input type="text" value="@captured.Expression"
                                    @onchange="@(e => captured.Expression = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="ex: Fields.Data"
+                                   placeholder="@T("e.g. Fields.Date")"
                                    style="flex:1;font-family:var(--font-mono);" />
                             <select value="@captured.Direction"
                                     @onchange="@(e => captured.Direction = Enum.Parse<Reporting.Data.SortDirection>(e.Value!.ToString()!))">
-                                <option value="@Reporting.Data.SortDirection.Ascending">↑ Ascendente</option>
-                                <option value="@Reporting.Data.SortDirection.Descending">↓ Descendente</option>
+                                <option value="@Reporting.Data.SortDirection.Ascending">@T("↑ Ascending")</option>
+                                <option value="@Reporting.Data.SortDirection.Descending">@T("↓ Descending")</option>
                             </select>
-                            <button type="button" class="ds-field-remove" title="Remover"
+                            <button type="button" class="ds-field-remove" title="@T("Remove")"
                                     @onclick="() => Source.SortExpressions.Remove(captured)">×</button>
                         </div>
                     }
                     @if (Source.SortExpressions.Count == 0)
                     {
-                        <div class="ds-field-empty">Sem ordenação global. As linhas vêm na ordem natural da fonte.</div>
+                        <div class="ds-field-empty">@T("No global sort keys. Rows appear in source order.")</div>
                     }
                 </div>
             }
         </div>
     </ChildContent>
     <Footer>
-        <button class="btn ds-danger" type="button" @onclick="HandleDelete">Excluir data source</button>
+        <button class="btn ds-danger" type="button" @onclick="HandleDelete">@T("Delete data source")</button>
         <span style="flex:1"></span>
-        <button class="btn" type="button" @onclick="OnClosed">Cancelar</button>
+        <button class="btn" type="button" @onclick="OnClosed">@T("Cancel")</button>
         <button class="btn primary" type="button" @onclick="HandleApply"
-                disabled="@(string.IsNullOrWhiteSpace(_name))">Aplicar</button>
+                disabled="@(string.IsNullOrWhiteSpace(_name))">@T("Apply")</button>
     </Footer>
 </DesignerModal>

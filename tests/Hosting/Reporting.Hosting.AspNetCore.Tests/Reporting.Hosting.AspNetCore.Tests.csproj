@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Hosting\Reporting.Hosting.AspNetCore\Reporting.Hosting.AspNetCore.csproj" />
+    <ProjectReference Include="../../../src/Output/Reporting.Output.All/Reporting.Output.All.csproj" />
   </ItemGroup>
 
   <ItemGroup>

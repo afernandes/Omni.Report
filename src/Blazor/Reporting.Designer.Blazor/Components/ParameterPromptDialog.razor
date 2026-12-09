@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Designer.Blazor.ViewModels
 
@@ -5,13 +6,12 @@
    Values are cached per session so the user isn't asked again on every preview. *@
 
 <DesignerModal Visible="@(Visible && Prompted.Count > 0)"
-               Title="Parâmetros do relatório"
+               Title="@T("Report parameters")"
                HeadIcon="sliders"
                OnClose="OnCancel">
     <ChildContent>
         <div class="pp-intro">
-            Informe os valores dos parâmetros usados pelo relatório e pelas data sources.
-            Eles ficam guardados durante a sessão para previews seguintes.
+            @T("Enter parameter values for the report and its data sources. The session remembers them for subsequent previews.")
         </div>
         <div class="pp-list">
             @foreach (var p in Prompted)
@@ -20,8 +20,8 @@
                 <div class="pp-row @(IsMissing(captured) ? "pp-missing" : null)">
                     <label class="pp-label" for="@($"{_inputPrefix}-{captured.Name}")">
                         @(string.IsNullOrWhiteSpace(captured.Prompt) ? captured.Name : captured.Prompt)
-                        @if (captured.Required) { <span class="pp-req" title="Obrigatório">*</span> }
-                        <span class="pp-type">@DesignerFieldTypeLabel.Of(captured.Type)</span>
+                        @if (captured.Required) { <span class="pp-req" title="@T("Required")">*</span> }
+                        <span class="pp-type">@T(DesignerFieldTypeLabel.Of(captured.Type))</span>
                     </label>
                     @{ var allowed = OptionsFor(captured); }
                     @{ var isQueryDriven = !string.IsNullOrWhiteSpace(captured.AvailableValuesDataSet) && ResolveOptions is not null; }
@@ -36,13 +36,13 @@
                                 @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))">
                             @if (!captured.Required)
                             {
-                                <option value="">(nenhum)</option>
+                                <option value="">@T("(none)")</option>
                             }
                             @if (allowed.Count == 0)
                             {
                                 <option value="" disabled>@(string.IsNullOrWhiteSpace(captured.AvailableValuesDependsOn)
-                                    ? "(sem opções)"
-                                    : $"(defina \"{captured.AvailableValuesDependsOn}\" primeiro)")</option>
+                                    ? T("(no options)")
+                                    : T("Choose {0} first", captured.AvailableValuesDependsOn))</option>
                             }
                             @foreach (var (val, label) in allowed)
                             {
@@ -57,8 +57,8 @@
                             <select id="@($"{_inputPrefix}-{captured.Name}")"
                                     value="@_values.GetValueOrDefault(captured.Name)"
                                     @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))">
-                                <option value="true">true</option>
-                                <option value="false">false</option>
+                                <option value="true">@T("true")</option>
+                                <option value="false">@T("false")</option>
                             </select>
                         }
                         else
@@ -82,16 +82,16 @@
         <label class="pp-remember">
             <input type="checkbox" checked="@_remember"
                    @onchange="@(e => _remember = (bool)e.Value!)" />
-            Lembrar valores nesta sessão (próximos previews/exports não pedem de novo)
+            @T("Remember values for previews and exports during this session")
         </label>
     </ChildContent>
     <Footer>
         @if (HasMissingRequired)
         {
-            <span class="pp-hint">Preencha os parâmetros obrigatórios (*)</span>
+            <span class="pp-hint">@T("Enter the required parameters (*)")</span>
         }
         <span style="flex:1"></span>
-        <button class="btn" type="button" @onclick="OnCancel">Cancelar</button>
-        <button class="btn primary" type="button" disabled="@HasMissingRequired" @onclick="OnConfirm">Executar</button>
+        <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>
+        <button class="btn primary" type="button" disabled="@HasMissingRequired" @onclick="OnConfirm">@T("Run")</button>
     </Footer>
 </DesignerModal>

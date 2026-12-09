@@ -2,8 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Reporting.DataSources;
 using Reporting.Layout;
 using Reporting.Output;
-using Reporting.Output.Pdf;
-using Reporting.Output.Excel;
 using Reporting.Printing;
 using Reporting.Rendering;
 using Reporting.Rendering.Skia;
@@ -17,7 +15,7 @@ namespace Reporting.Hosting;
 /// <c>UseXyz()</c> / <c>AddDataSource&lt;T&gt;()</c> to register the components their host
 /// actually needs.
 /// </summary>
-public sealed class ReportingBuilder
+public sealed class ReportingBuilder : IReportOutputBuilder
 {
     public ReportingBuilder(IServiceCollection services)
     {
@@ -47,34 +45,49 @@ public sealed class ReportingBuilder
         return this;
     }
 
-    /// <summary>Registers <see cref="SkiaPdfExporter"/> for vector-native PDF export.</summary>
-    public ReportingBuilder UsePdfOutput(PdfExportOptions? options = null)
+    /// <summary>Registers an exporter under its concrete type and format. A later selection
+    /// of the same format replaces the previous selection.</summary>
+    public ReportingBuilder UseOutput(IReportExporter exporter)
     {
-        Services.AddSingleton(options ?? PdfExportOptions.Default);
-        Services.AddSingleton<SkiaPdfExporter>(sp =>
-            new SkiaPdfExporter(sp.GetRequiredService<PdfExportOptions>()));
-        Services.AddSingleton<IReportExporter>(sp => sp.GetRequiredService<SkiaPdfExporter>());
+        RegisterOutput(exporter, options: null);
         return this;
     }
 
-    /// <summary>Registers the ClosedXML-backed <see cref="ExcelExporter"/>.</summary>
-    public ReportingBuilder UseExcelOutput(ExcelExportOptions? options = null)
+    void IReportOutputBuilder.RegisterOutput<TOptions>(IReportExporter exporter, TOptions options)
     {
-        Services.AddSingleton(options ?? ExcelExportOptions.Default);
-        Services.AddSingleton<ExcelExporter>(sp =>
-            new ExcelExporter(sp.GetRequiredService<ExcelExportOptions>()));
-        Services.AddSingleton<IReportExporter>(sp => sp.GetRequiredService<ExcelExporter>());
-        return this;
+        ArgumentNullException.ThrowIfNull(options);
+        RegisterOutput(exporter, ServiceDescriptor.Singleton(options));
     }
 
-    /// <summary>Registers the OpenXML-backed <see cref="Reporting.Output.Docx.DocxExporter"/> for Word output.</summary>
-    public ReportingBuilder UseDocxOutput(Reporting.Output.Docx.DocxExportOptions? options = null)
+    private void RegisterOutput(IReportExporter exporter, ServiceDescriptor? options)
     {
-        Services.AddSingleton(options ?? Reporting.Output.Docx.DocxExportOptions.Default);
-        Services.AddSingleton<Reporting.Output.Docx.DocxExporter>(sp =>
-            new Reporting.Output.Docx.DocxExporter(sp.GetRequiredService<Reporting.Output.Docx.DocxExportOptions>()));
-        Services.AddSingleton<IReportExporter>(sp => sp.GetRequiredService<Reporting.Output.Docx.DocxExporter>());
-        return this;
+        ArgumentNullException.ThrowIfNull(exporter);
+        ArgumentException.ThrowIfNullOrWhiteSpace(exporter.Format);
+
+        // Inspect only instance registrations. Factory lifetimes remain under the host's control.
+        var matches = Services.Where(entry => entry.ServiceType == typeof(IReportExporter) && !entry.IsKeyedService
+            && entry.ImplementationInstance is IReportExporter registered
+            && string.Equals(registered.Format, exporter.Format, StringComparison.OrdinalIgnoreCase)).ToArray();
+        foreach (var match in matches)
+        {
+            Services.Remove(match);
+            if (match is OutputServiceDescriptor previous)
+            {
+                Services.Remove(previous.Concrete);
+                if (previous.Options is not null)
+                {
+                    Services.Remove(previous.Options);
+                }
+            }
+        }
+
+        var registration = new OutputServiceDescriptor(exporter, options);
+        Services.Add(registration.Concrete);
+        if (options is not null)
+        {
+            Services.Add(options);
+        }
+        Services.Add(registration);
     }
 
     /// <summary>Registers a concrete <see cref="IReportPrinter"/> instance. The Windows

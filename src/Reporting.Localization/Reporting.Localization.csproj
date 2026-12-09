@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Match the localization runtime to the .NET 10 shared framework used by Blazor hosts. -->
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+    <Description>Shared Omni Localization resource and UI translations for the OmniReport Designer and Viewer.</Description>
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AndersonN.Omni.Localization" />
+    <EmbeddedResource Include="Catalogs/*.json" WithCulture="false" LogicalName="Reporting.Localization.Catalogs.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

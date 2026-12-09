@@ -507,7 +507,7 @@
    Crystal/SSRS/FastReport pattern: child sources nest under their parent in the
    data tree, and a small "↳ via <fk>" caption documents the join key. The badge
    itself isn't interactive — editing the relation is done in the Data Source
-   Editor dialog's "Relações" tab. */
+   Editor dialog's "Relations" tab. */
 .tree-node.ds-rel-badge {
   cursor: default;
   height: 18px;

@@ -7,7 +7,7 @@
 @if (Element is null)
 {
     <div style="padding:24px 16px; color:var(--text-tertiary); font-size:var(--fs-sm);">
-        Selecione um elemento para editar suas propriedades.
+        @T("Select an element to edit its properties.")
     </div>
 }
 else
@@ -23,15 +23,15 @@ else
                 @BandLabel · #@Element.Id[..Math.Min(6, Element.Id.Length)]
             </div>
         </div>
-        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">1 sel.</span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">@T("1 selected")</span>
     </div>
 
     <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Layout</span><span class="count">4</span></div>
+        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Layout")</span><span class="count">4</span></div>
         @if (Element.ParentElement is not null)
         {
             <div style="font-size:10px;color:var(--text-tertiary);padding:2px 12px 4px;">
-                ↳ X/Y relativos ao retângulo pai
+                @T("↳ X/Y relative to the parent rectangle")
             </div>
         }
         @Row("X",      ToMm(Element.X),      v => Element.X      = ParseMm(v) ?? Element.X)
@@ -46,16 +46,16 @@ else
     @if (Element.IsTextStyled)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Estilo nomeado</span></div>
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Named style")</span></div>
             @if (NamedStyleNames is { Count: > 0 })
             {
                 <div class="prop-row">
-                    <div class="p-label">Estilo base</div>
+                    <div class="p-label">@T("Base style")</div>
                     <div class="p-editor">
                         <select value="@Element.BasedOn"
                                 @onchange="@(e => Element.BasedOn = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString())"
                                 style="flex:1;font-family:var(--font-mono);font-size:11.5px;">
-                            <option value="">(nenhum)</option>
+                            <option value="">@T("(none)")</option>
                             @foreach (var n in NamedStyleNames)
                             {
                                 <option value="@n" selected="@(Element.BasedOn == n)">@n</option>
@@ -65,7 +65,7 @@ else
                 </div>
                 @* Manage the report's named styles: rename (re-points every BasedOn) or delete (clears refs). *@
                 <div class="prop-row">
-                    <div class="p-label">Gerenciar</div>
+                    <div class="p-label">@T("Manage")</div>
                     <div class="p-editor" style="flex-direction:column;gap:2px;align-items:stretch;">
                         @foreach (var n in NamedStyleNames)
                         {
@@ -75,14 +75,14 @@ else
                                 {
                                     <input value="@_renameBuffer" @oninput="@(e => _renameBuffer = e.Value?.ToString() ?? string.Empty)"
                                            style="flex:1;font-family:var(--font-mono);font-size:10.5px;" />
-                                    <button class="icon-btn" type="button" title="Confirmar renomeação" @onclick="CommitRename" style="font-size:10px;padding:1px 5px;">✓</button>
-                                    <button class="icon-btn" type="button" title="Cancelar" @onclick="@(() => _renamingStyle = null)" style="font-size:10px;padding:1px 5px;">✕</button>
+                                    <button class="icon-btn" type="button" title="@T("Confirm rename")" @onclick="CommitRename" style="font-size:10px;padding:1px 5px;">✓</button>
+                                    <button class="icon-btn" type="button" title="@T("Cancel")" @onclick="@(() => _renamingStyle = null)" style="font-size:10px;padding:1px 5px;">✕</button>
                                 }
                                 else
                                 {
                                     <span style="flex:1;font-family:var(--font-mono);font-size:11px;">@captured</span>
-                                    <button class="icon-btn" type="button" title="Renomear" @onclick="@(() => StartRename(captured))" style="font-size:10px;padding:1px 5px;">✎</button>
-                                    <button class="icon-btn" type="button" title="Excluir estilo nomeado" @onclick="@(() => OnDeleteNamedStyle.InvokeAsync(captured))" style="font-size:10px;padding:1px 5px;">×</button>
+                                    <button class="icon-btn" type="button" title="@T("Rename")" @onclick="@(() => StartRename(captured))" style="font-size:10px;padding:1px 5px;">✎</button>
+                                    <button class="icon-btn" type="button" title="@T("Delete named style")" @onclick="@(() => OnDeleteNamedStyle.InvokeAsync(captured))" style="font-size:10px;padding:1px 5px;">×</button>
                                 }
                             </div>
                         }
@@ -93,8 +93,8 @@ else
                 <div class="p-editor">
                     <button class="icon-btn" type="button" @onclick="CreateNamedStyle"
                             style="font-size:10.5px;padding:2px 8px;align-self:flex-start;"
-                            title="Captura o estilo atual deste elemento como um estilo nomeado reutilizável">
-                        + Salvar como estilo nomeado
+                            title="@T("Save this element's current style as a reusable named style")">
+                        @T("+ Save as named style")
                     </button>
                 </div>
             </div>
@@ -109,7 +109,7 @@ else
         <div class="prop-section">
             <div class="prop-section-head" style="background:var(--accent-soft);color:var(--accent);">
                 <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-                <span>Data</span>
+                <span>@T("Data")</span>
                 <span class="count" style="color:var(--accent);background:var(--bg-surface);border:1px solid var(--accent-border);padding:1px 4px;border-radius:2px;">1</span>
             </div>
             <div class="prop-row @(IsBound ? "is-bound is-focused" : null)">
@@ -129,7 +129,7 @@ else
                         <button class="icon-btn" type="button"
                                 @onclick="OpenExpressionEditor"
                                 style="width:18px;height:18px;color:var(--data-bound);background:var(--data-bound-soft);border-radius:3px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;cursor:pointer;"
-                                title="Editor de expressões (F8)">fx</button>
+                                title="@T("Expression editor (F8)")">@T("fx")</button>
                     }
                 </div>
             </div>
@@ -137,63 +137,63 @@ else
     }
 
     <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Behavior</span><span class="count">5</span></div>
+        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Behavior")</span><span class="count">5</span></div>
         <div class="prop-row">
-            <div class="p-label">Visible</div>
+            <div class="p-label">@T("Visible")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(Element!.IsVisible ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsVisible = true)">On</button>
+                            @onclick="@(() => Element.IsVisible = true)">@T("On")</button>
                     <button class="@(!Element.IsVisible ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsVisible = false)">Off</button>
+                            @onclick="@(() => Element.IsVisible = false)">@T("Off")</button>
                 </span>
             </div>
         </div>
-        <div class="prop-row"><div class="p-label">Visível se</div><div class="p-editor">
-            <input type="text" value="@Element.VisibleExpr" placeholder="(opcional) Fields.Total > 0"
+        <div class="prop-row"><div class="p-label">@T("Visible when")</div><div class="p-editor">
+            <input type="text" value="@Element.VisibleExpr" placeholder="@T("(optional) Fields.Total > 0")"
                    @onchange="@(e => Element.VisibleExpr = e.Value?.ToString())"
                    style="flex:1;font-family:var(--font-mono);font-size:11.5px;" /></div></div>
         <div class="prop-row">
-            <div class="p-label">CanGrow</div>
+            <div class="p-label">@T("CanGrow")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(Element.CanGrow ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanGrow = true)">On</button>
+                            @onclick="@(() => Element.CanGrow = true)">@T("On")</button>
                     <button class="@(!Element.CanGrow ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanGrow = false)">Off</button>
+                            @onclick="@(() => Element.CanGrow = false)">@T("Off")</button>
                 </span>
             </div>
         </div>
         <div class="prop-row">
-            <div class="p-label">CanShrink</div>
+            <div class="p-label">@T("CanShrink")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(Element.CanShrink ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanShrink = true)">On</button>
+                            @onclick="@(() => Element.CanShrink = true)">@T("On")</button>
                     <button class="@(!Element.CanShrink ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanShrink = false)">Off</button>
+                            @onclick="@(() => Element.CanShrink = false)">@T("Off")</button>
                 </span>
             </div>
         </div>
         <div class="prop-row">
-            <div class="p-label">KeepTogether</div>
+            <div class="p-label">@T("KeepTogether")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(Element.KeepTogether ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.KeepTogether = true)">On</button>
+                            @onclick="@(() => Element.KeepTogether = true)">@T("On")</button>
                     <button class="@(!Element.KeepTogether ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.KeepTogether = false)">Off</button>
+                            @onclick="@(() => Element.KeepTogether = false)">@T("Off")</button>
                 </span>
             </div>
         </div>
         <div class="prop-row">
-            <div class="p-label">Locked</div>
+            <div class="p-label">@T("Locked")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(Element.IsLocked ? "is-on" : null)" type="button"
-                            title="Bloqueia drag/resize" @onclick="@(() => Element.IsLocked = true)">On</button>
+                            title="@T("Lock dragging and resizing")" @onclick="@(() => Element.IsLocked = true)">@T("On")</button>
                     <button class="@(!Element.IsLocked ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsLocked = false)">Off</button>
+                            @onclick="@(() => Element.IsLocked = false)">@T("Off")</button>
                 </span>
                 @if (Element.IsLocked)
                 {
@@ -207,9 +207,9 @@ else
     @if (Element.Kind == DesignerElementKind.Image)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Image</span></div>
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Image")</span></div>
             <div class="prop-row">
-                <div class="p-label">Source</div>
+                <div class="p-label">@T("Source")</div>
                 <div class="p-editor" style="flex-direction:column;align-items:stretch;gap:6px;">
                     <InputFile OnChange="OnImageSelected" accept="image/png,image/jpeg,image/gif"
                                style="font-size:11.5px;" />
@@ -217,30 +217,30 @@ else
                     {
                         <div style="display:flex;align-items:center;gap:6px;">
                             <img src="@($"data:image/png;base64,{Convert.ToBase64String(Element.InlineImageData)}")"
-                                 alt="thumb" style="max-width:60px;max-height:60px;border:1px solid var(--border);" />
+                                 alt="@T("thumb")" style="max-width:60px;max-height:60px;border:1px solid var(--border);" />
                             <span style="font-size:10.5px;color:var(--text-tertiary);">@(Element.InlineImageData.Length / 1024) KB</span>
-                            <button class="icon-btn" type="button" title="Remover imagem"
+                            <button class="icon-btn" type="button" title="@T("Remove image")"
                                     @onclick="@(() => Element.InlineImageData = null)"
                                     style="width:18px;height:18px;color:var(--text-tertiary);">×</button>
                         </div>
                     }
                 </div>
             </div>
-            <div class="prop-row"><div class="p-label">Caminho/URL</div><div class="p-editor">
-                <input type="text" value="@Element.ImagePath" placeholder="/img/logo.png ou https://…"
+            <div class="prop-row"><div class="p-label">@T("Path/URL")</div><div class="p-editor">
+                <input type="text" value="@Element.ImagePath" placeholder="@T("/img/logo.png or https://…")"
                        @onchange="@(e => Element.ImagePath = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-size:11.5px;" /></div></div>
-            <div class="prop-row"><div class="p-label">Expressão</div><div class="p-editor">
-                <input type="text" value="@Element.ImageExpression" placeholder="(opcional) Fields.Foto"
+            <div class="prop-row"><div class="p-label">@T("Expression")</div><div class="p-editor">
+                <input type="text" value="@Element.ImageExpression" placeholder="@T("(optional) Fields.Photo")"
                        @onchange="@(e => Element.ImageExpression = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-family:var(--font-mono);font-size:11.5px;" /></div></div>
-            <div class="prop-row"><div class="p-label">Ajuste</div><div class="p-editor">
+            <div class="prop-row"><div class="p-label">@T("Sizing")</div><div class="p-editor">
                 <select value="@Element.ImageSizing"
                         @onchange="@(e => Element.ImageSizing = Enum.TryParse<ImageSizing>(e.Value?.ToString(), out var z) ? z : ImageSizing.Fit)"
                         style="flex:1;font-size:11.5px;">
                     @foreach (var z in Enum.GetValues<ImageSizing>())
                     {
-                        <option value="@z">@z</option>
+                        <option value="@z">@T(z.ToString()!)</option>
                     }
                 </select></div></div>
         </div>
@@ -259,10 +259,10 @@ else
     @if (Element.Kind is DesignerElementKind.Barcode or DesignerElementKind.QrCode)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Código de barras</span></div>
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Barcode")</span></div>
             @if (Element.Kind == DesignerElementKind.Barcode)
             {
-                <div class="prop-row"><div class="p-label">Simbologia</div><div class="p-editor">
+                <div class="prop-row"><div class="p-label">@T("Symbology")</div><div class="p-editor">
                     <select value="@Element.Symbology"
                             @onchange="@(e => Element.Symbology = Enum.TryParse<BarcodeSymbology>(e.Value?.ToString(), out var s) ? s : BarcodeSymbology.Code128)"
                             style="flex:1;font-size:11.5px;">
@@ -274,17 +274,17 @@ else
                             }
                         }
                     </select></div></div>
-                <div class="prop-row"><div class="p-label">Texto</div><div class="p-editor">
+                <div class="prop-row"><div class="p-label">@T("Text")</div><div class="p-editor">
                     <span class="editor-toggle">
                         <button class="@(Element.BarcodeShowText ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.BarcodeShowText = true)">On</button>
+                                @onclick="@(() => Element.BarcodeShowText = true)">@T("On")</button>
                         <button class="@(!Element.BarcodeShowText ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.BarcodeShowText = false)">Off</button>
+                                @onclick="@(() => Element.BarcodeShowText = false)">@T("Off")</button>
                     </span></div></div>
             }
             else
             {
-                <div class="prop-row"><div class="p-label">Correção (ECC)</div><div class="p-editor">
+                <div class="prop-row"><div class="p-label">@T("Error correction (ECC)")</div><div class="p-editor">
                     <select value="@Element.QrEcc"
                             @onchange="@(e => Element.QrEcc = Enum.TryParse<QrEccLevel>(e.Value?.ToString(), out var q) ? q : QrEccLevel.Medium)"
                             style="flex:1;font-size:11.5px;">
@@ -301,8 +301,8 @@ else
     @if (Element.Kind == DesignerElementKind.Code)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Código</span></div>
-            <div class="prop-row"><div class="p-label">Linguagem</div><div class="p-editor">
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Code")</span></div>
+            <div class="prop-row"><div class="p-label">@T("Language")</div><div class="p-editor">
                 <select value="@Element.CodeLang"
                         @onchange="@(e => Element.CodeLang = Enum.TryParse<CodeLanguage>(e.Value?.ToString(), out var l) ? l : CodeLanguage.CSharp)"
                         style="flex:1;font-size:11.5px;">
@@ -312,12 +312,12 @@ else
                     }
                 </select></div></div>
             <div class="prop-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-                <div class="p-label">Fonte</div>
-                <textarea value="@Element.CodeSource" placeholder="public static decimal Imposto(decimal v) => v * 0.18m;"
+                <div class="p-label">@T("Font")</div>
+                <textarea value="@Element.CodeSource" placeholder="public static decimal Tax(decimal v) => v * 0.18m;"
                           @onchange="@(e => Element.CodeSource = e.Value?.ToString() ?? string.Empty)"
                           rows="8" style="width:100%;font-family:var(--font-mono);font-size:11px;resize:vertical;"></textarea></div>
             <div style="font-size:10.5px;opacity:.75;padding:4px 8px;line-height:1.4;">
-                ⚠ Executa C# embutido no relatório (pacote Roslyn opt-in). Use apenas com fontes confiáveis.
+                @T("⚠ The optional Roslyn package executes embedded C# with the host's permissions. Enable it only for trusted report sources.")
             </div>
         </div>
     }
@@ -326,25 +326,25 @@ else
     @if (Element.Kind == DesignerElementKind.Tablix)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>Table</span><span class="count">@Element.TablixColumns.Count</span></div>
-            <div class="prop-row"><div class="p-label">Dataset</div><div class="p-editor">
-                <input type="text" aria-label="Table dataset" value="@Element.TablixDataSet" placeholder="Default dataset"
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Table")</span><span class="count">@Element.TablixColumns.Count</span></div>
+            <div class="prop-row"><div class="p-label">@T("Dataset")</div><div class="p-editor">
+                <input type="text" aria-label="@T("Table dataset")" value="@Element.TablixDataSet" placeholder="@T("Default dataset")"
                        @onchange="@(e => Element.TablixDataSet = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-size:11.5px;" /></div></div>
-            <div class="prop-row"><div class="p-label">Matrix</div><div class="p-editor">
-                <label style="font-size:11px;"><input type="checkbox" aria-label="Matrix mode" checked="@Element.TablixIsMatrix" disabled="@(Element.FlatRowTemplate is not null)"
-                       @onchange="@(e => Element.SetTablixMatrix((bool)(e.Value ?? false)))" /> Crosstab (row and column groups)</label></div></div>
+            <div class="prop-row"><div class="p-label">@T("Matrix")</div><div class="p-editor">
+                <label style="font-size:11px;"><input type="checkbox" aria-label="@T("Matrix mode")" checked="@Element.TablixIsMatrix" disabled="@(Element.FlatRowTemplate is not null)"
+                       @onchange="@(e => Element.SetTablixMatrix((bool)(e.Value ?? false)))" /> @T("Crosstab (row and column groups)")</label></div></div>
             @if (Element.TablixIsMatrix)
             {
                 var relations = MatrixRelations.ToArray();
                 var selectedRelation = relations.FirstOrDefault(r => string.Equals(r.Name, Element.TablixMasterRelation, StringComparison.OrdinalIgnoreCase));
-                <div class="prop-row"><div class="p-label">Master relation</div><div class="p-editor">
-                    <select aria-label="Master relation" value="@(selectedRelation?.Name ?? Element.TablixMasterRelation)"
+                <div class="prop-row"><div class="p-label">@T("Master relation")</div><div class="p-editor">
+                    <select aria-label="@T("Master relation")" value="@(selectedRelation?.Name ?? Element.TablixMasterRelation)"
                             @onchange="@(e => Element.TablixMasterRelation = e.Value?.ToString() ?? string.Empty)">
-                        <option value="">None (all rows)</option>
+                        <option value="">@T("None (all rows)")</option>
                         @if (selectedRelation is null && Element.TablixMasterRelation.Length > 0)
                         {
-                            <option value="@Element.TablixMasterRelation">@Element.TablixMasterRelation (unavailable)</option>
+                            <option value="@Element.TablixMasterRelation">@T("{0} (unavailable)", Element.TablixMasterRelation)</option>
                         }
                         @foreach (var relation in relations)
                         {
@@ -354,47 +354,47 @@ else
                 </div></div>
                 @if (relations.Length == 0)
                 {
-                    <p class="prop-hint">Bind the Detail band to the master dataset and define a relation to the matrix dataset in the data source editor.</p>
+                    <p class="prop-hint">@T("Bind the Detail band to the master dataset and define a relation to the matrix dataset in the data source editor.")</p>
                 }
-                <div class="prop-row"><div class="p-label">Row groups</div><div class="p-editor">
-                    <textarea aria-label="Row groups" value="@Element.TablixRowGroupsText" placeholder="Fields.Region&#10;Fields.Store" rows="2"
+                <div class="prop-row"><div class="p-label">@T("Row groups")</div><div class="p-editor">
+                    <textarea aria-label="@T("Row groups")" value="@Element.TablixRowGroupsText" placeholder="Fields.Region&#10;Fields.Store" rows="2"
                               @onchange="@(e => Element.TablixRowGroupsText = e.Value?.ToString() ?? string.Empty)"
                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea></div></div>
-                <div class="prop-row"><div class="p-label">Ordenar linha</div><div class="p-editor" style="gap:4px;">
-                    <input type="text" value="@Element.TablixRowGroupSort" placeholder="(SortExpression do grupo linha)"
+                <div class="prop-row"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
+                    <input type="text" value="@Element.TablixRowGroupSort" placeholder="@T("(row group sort expression)")"
                            @onchange="@(e => Element.TablixRowGroupSort = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" />
                     <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
                            checked="@Element.TablixRowGroupSortDescending"
-                           @onchange="@(e => Element.TablixRowGroupSortDescending = (bool)(e.Value ?? false))" /> desc</label></div></div>
-                <div class="prop-row"><div class="p-label">Column groups</div><div class="p-editor">
-                    <textarea aria-label="Column groups" value="@Element.TablixColumnGroupsText" placeholder="Fields.Year&#10;Fields.Month" rows="2"
+                           @onchange="@(e => Element.TablixRowGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
+                <div class="prop-row"><div class="p-label">@T("Column groups")</div><div class="p-editor">
+                    <textarea aria-label="@T("Column groups")" value="@Element.TablixColumnGroupsText" placeholder="Fields.Year&#10;Fields.Month" rows="2"
                               @onchange="@(e => Element.TablixColumnGroupsText = e.Value?.ToString() ?? string.Empty)"
                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea></div></div>
-                <div class="prop-row"><div class="p-label">Ordenar coluna</div><div class="p-editor" style="gap:4px;">
-                    <input type="text" value="@Element.TablixColumnGroupSort" placeholder="(SortExpression do grupo coluna)"
+                <div class="prop-row"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
+                    <input type="text" value="@Element.TablixColumnGroupSort" placeholder="@T("(column group sort expression)")"
                            @onchange="@(e => Element.TablixColumnGroupSort = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" />
                     <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
                            checked="@Element.TablixColumnGroupSortDescending"
-                           @onchange="@(e => Element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> desc</label></div></div>
-                <div class="prop-row"><div class="p-label">Canto</div><div class="p-editor">
-                    <input type="text" value="@Element.TablixCorner" placeholder="(rótulo do canto)"
+                           @onchange="@(e => Element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
+                <div class="prop-row"><div class="p-label">@T("Corner")</div><div class="p-editor">
+                    <input type="text" value="@Element.TablixCorner" placeholder="@T("(corner label)")"
                            @onchange="@(e => Element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" /></div></div>
                 <MatrixMeasureEditor Element="Element" />
-                <div class="prop-row"><div class="p-label">Subtotais</div><div class="p-editor">
+                <div class="prop-row"><div class="p-label">@T("Subtotals")</div><div class="p-editor">
                     <label style="font-size:11px;"><input type="checkbox" checked="@Element.TablixRowSubtotals"
-                           @onchange="@(e => Element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> Total por grupo + total geral</label></div></div>
-                <div class="prop-row"><div class="p-label">Subtotais (col.)</div><div class="p-editor">
+                           @onchange="@(e => Element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> @T("Group subtotals and grand total")</label></div></div>
+                <div class="prop-row"><div class="p-label">@T("Column subtotals")</div><div class="p-editor">
                     <label style="font-size:11px;"><input type="checkbox" checked="@Element.TablixColumnSubtotals"
-                           @onchange="@(e => Element.TablixColumnSubtotals = (bool)(e.Value ?? false))" /> Total por coluna + total geral</label></div></div>
-                <div class="prop-row"><div class="p-label">Label subtotal</div><div class="p-editor">
+                           @onchange="@(e => Element.TablixColumnSubtotals = (bool)(e.Value ?? false))" /> @T("Column subtotals and grand total")</label></div></div>
+                <div class="prop-row"><div class="p-label">@T("Subtotal label")</div><div class="p-editor">
                     <input type="text" value="@Element.TablixSubtotalLabel" placeholder="Total {0}"
                            @onchange="@(e => Element.TablixSubtotalLabel = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" /></div></div>
-                <div class="prop-row"><div class="p-label">Label total geral</div><div class="p-editor">
-                    <input type="text" value="@Element.TablixGrandTotalLabel" placeholder="Total geral"
+                <div class="prop-row"><div class="p-label">@T("Grand total label")</div><div class="p-editor">
+                    <input type="text" value="@Element.TablixGrandTotalLabel" placeholder="@T("Grand total")"
                            @onchange="@(e => Element.TablixGrandTotalLabel = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" /></div></div>
             }
@@ -405,41 +405,41 @@ else
                 {
                     <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
                         <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-                            <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">Coluna @(i + 1)</span>
-                            <button class="icon-btn" type="button" title="Remover"
+                            <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">@T("Column {0}", i + 1)</span>
+                            <button class="icon-btn" type="button" title="@T("Remove")"
                                     @onclick="@(() => Element.RemoveTablixColumn(i))"
                                     style="width:18px;height:18px;color:var(--danger);">×</button>
                         </div>
-                        <input type="text" value="@col.Header" placeholder="Cabeçalho"
+                        <input type="text" value="@col.Header" placeholder="@T("Header")"
                                @onchange="@(e => Element.SetTablixColumn(i, header: e.Value?.ToString()))"
                                style="width:100%;font-size:11px;margin-bottom:4px;" />
                         <input type="text" value="@col.Expression" placeholder="Fields.X"
                                @onchange="@(e => Element.SetTablixColumn(i, expression: e.Value?.ToString()))"
                                style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
                         <div style="display:flex;align-items:center;gap:6px;">
-                            <span style="font-size:10.5px;color:var(--text-tertiary);white-space:nowrap;">Largura</span>
+                            <span style="font-size:10.5px;color:var(--text-tertiary);white-space:nowrap;">@T("Width")</span>
                             <input type="number" min="0" step="0.1"
                                    value="@(col.Width > 0 ? col.Width.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
-                                   placeholder="auto"
+                                   placeholder="@T("auto")"
                                    @onchange="@(e => Element.SetTablixColumn(i, width: ParseWeight(e.Value?.ToString())))"
-                                   title="Peso relativo da coluna (ex.: 2 = o dobro de uma coluna de peso 1). Vazio/0 = divide igualmente."
+                                   title="@T("Relative column width (2 is twice as wide as 1). Leave blank or enter 0 to divide equally.")"
                                    style="width:64px;font-size:11px;" />
                             <span style="font-size:10px;color:var(--text-tertiary);">peso (0 = igual)</span>
                         </div>
                     </div>
                 }
                 <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
-                        @onclick="@(() => Element.AddTablixColumn())">+ Adicionar coluna</button>
+                        @onclick="@(() => Element.AddTablixColumn())">@T("+ Add column")</button>
             </div>
             }
             @if (!Element.TablixIsMatrix)
             {
                 <FlatTableRowEditor Element="Element" />
             }
-            <div class="prop-row"><div class="p-label">Sem linhas</div><div class="p-editor">
-                <input type="text" value="@Element.TablixNoRowsMessage" placeholder="(mensagem p/ dataset vazio)"
+            <div class="prop-row"><div class="p-label">@T("No rows")</div><div class="p-editor">
+                <input type="text" value="@Element.TablixNoRowsMessage" placeholder="@T("(empty dataset message)")"
                        @onchange="@(e => Element.TablixNoRowsMessage = e.Value?.ToString() ?? string.Empty)"
-                       title="RDL NoRowsMessage — exibida no centro quando o dataset não retorna linhas. Aceita literal ou expressão (=…)."
+                       title="@T("RDL NoRowsMessage: displayed in the center when the dataset returns no rows. Enter text or an expression (=…).")"
                        style="flex:1;font-size:11.5px;" /></div></div>
         </div>
     }
@@ -448,7 +448,7 @@ else
     <div class="prop-section">
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>Conditional Format</span>
+            <span>@T("Conditional Format")</span>
             <span class="count">@Element.ConditionalFormats.Count</span>
         </div>
         <div style="padding:6px 10px;">
@@ -456,8 +456,8 @@ else
             {
                 <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
                     <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-                        <span style="font-size:10.5px;color:var(--text-tertiary);flex:1;">Regra @(i + 1)</span>
-                        <button class="icon-btn" type="button" title="Remover"
+                        <span style="font-size:10.5px;color:var(--text-tertiary);flex:1;">@T("Rule {0}", i + 1)</span>
+                        <button class="icon-btn" type="button" title="@T("Remove")"
                                 @onclick="@(() => Element.ConditionalFormats.Remove(rule))"
                                 style="width:18px;height:18px;color:var(--danger);">×</button>
                     </div>
@@ -466,30 +466,30 @@ else
                            style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
                     <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
                         <label><input type="checkbox" checked="@rule.Bold"
-                                      @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> Bold</label>
+                                      @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> @T("Bold")</label>
                         <label><input type="checkbox" checked="@rule.Italic"
-                                      @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> Italic</label>
+                                      @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> @T("Italic")</label>
                         <input type="color" value="@(rule.ForeColor is null ? "#000000" : ColorHex(rule.ForeColor.Value))"
                                @onchange="@(e => rule.ForeColor = TryColor(e.Value?.ToString()))"
-                               title="Fore" style="width:24px;height:16px;cursor:pointer;" />
+                               title="@T("Fore")" style="width:24px;height:16px;cursor:pointer;" />
                         <input type="color" value="@(rule.BackColor is null ? "#ffffff" : ColorHex(rule.BackColor.Value))"
                                @onchange="@(e => rule.BackColor = TryColor(e.Value?.ToString()))"
-                               title="Back (início)" style="width:24px;height:16px;cursor:pointer;" />
+                               title="@T("Background (start)")" style="width:24px;height:16px;cursor:pointer;" />
                         <input type="color" value="@(rule.BackColorEnd is null ? "#ffffff" : ColorHex(rule.BackColorEnd.Value))"
                                @onchange="@(e => rule.BackColorEnd = TryColor(e.Value?.ToString()))"
-                               title="Back (fim do gradiente)" style="width:24px;height:16px;cursor:pointer;" />
-                        <select title="Gradiente" style="font-size:10px;"
+                               title="@T("Background (gradient end)")" style="width:24px;height:16px;cursor:pointer;" />
+                        <select title="@T("Gradient")" style="font-size:10px;"
                                 @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">
                             @foreach (var g in Enum.GetValues<BackgroundGradientType>())
                             {
-                                <option value="@g" selected="@(rule.BackgroundGradient == g)">@g</option>
+                                <option value="@g" selected="@(rule.BackgroundGradient == g)">@T(g.ToString()!)</option>
                             }
                         </select>
                     </div>
                 </div>
             }
             <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
-                    @onclick="AddConditionalFormat">+ Adicionar regra</button>
+                    @onclick="AddConditionalFormat">@T("+ Add rule")</button>
         </div>
     </div>
 
@@ -497,37 +497,37 @@ else
     <div class="prop-section">
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>Interactions</span>
+            <span>@T("Interactions")</span>
             <span class="count">@InteractionCount(Element)</span>
         </div>
         <div class="prop-row">
-            <div class="p-label" title="RDL <Bookmark>: âncora que outras ações Action.BookmarkLink podem referenciar.">Bookmark</div>
+            <div class="p-label" title="@T("RDL <Bookmark>: anchor for other elements' bookmark links.")">@T("Bookmark")</div>
             <div class="p-editor">
-                <input type="text" value="@(Element.Bookmark ?? "")" placeholder="ex: linha-totais"
+                <input type="text" value="@(Element.Bookmark ?? "")" placeholder="@T("e.g. totals-row")"
                        @onchange="@(e => Element.Bookmark = AsNullable(e.Value?.ToString()))"
                        style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
             </div>
         </div>
         <div class="prop-row">
-            <div class="p-label" title="RDL <Label>: rótulo do elemento no Document Map / sumário lateral.">Doc Map</div>
+            <div class="p-label" title="@T("RDL <Label>: element label in the document map.")">@T("Doc Map")</div>
             <div class="p-editor">
-                <input type="text" value="@(Element.DocumentMapLabel ?? "")" placeholder="ex: Total geral"
+                <input type="text" value="@(Element.DocumentMapLabel ?? "")" placeholder="@T("e.g. Grand total")"
                        @onchange="@(e => Element.DocumentMapLabel = AsNullable(e.Value?.ToString()))"
                        style="flex:1;font-size:11.5px;" />
             </div>
         </div>
         <div class="prop-row">
-            <div class="p-label" title="RDL <Action>: tipo de ação ao clicar no elemento (PDF link, navegação interna, drill-through).">Action</div>
+            <div class="p-label" title="@T("RDL <Action>: action when the element is selected (link, internal navigation or drillthrough).")">@T("Action")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(!Element.HasAction ? "is-on" : null)" type="button"
-                            title="Sem ação" @onclick="@(() => Element.HasAction = false)">—</button>
+                            title="@T("No action")" @onclick="@(() => Element.HasAction = false)">—</button>
                     <button class="@(Element.HasAction && Element.ActionKind == ActionKind.Hyperlink ? "is-on" : null)" type="button"
-                            title="Hyperlink" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.Hyperlink; })">🔗</button>
+                            title="@T("Hyperlink")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.Hyperlink; })">🔗</button>
                     <button class="@(Element.HasAction && Element.ActionKind == ActionKind.BookmarkLink ? "is-on" : null)" type="button"
-                            title="Pular para bookmark" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.BookmarkLink; })">⤵</button>
+                            title="@T("Go to bookmark")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.BookmarkLink; })">⤵</button>
                     <button class="@(Element.HasAction && Element.ActionKind == ActionKind.DrillthroughReport ? "is-on" : null)" type="button"
-                            title="Drillthrough (abrir outro relatório)" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.DrillthroughReport; })">⤴</button>
+                            title="@T("Drillthrough (open another report)")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.DrillthroughReport; })">⤴</button>
                 </span>
             </div>
         </div>
@@ -536,7 +536,7 @@ else
             if (Element.ActionKind == ActionKind.Hyperlink)
             {
                 <div class="prop-row">
-                    <div class="p-label">URL</div>
+                    <div class="p-label">@T("URL")</div>
                     <div class="p-editor">
                         <input type="text" value="@(Element.Hyperlink ?? "")"
                                placeholder="https://example.com/{Fields.Id}"
@@ -548,10 +548,10 @@ else
             else if (Element.ActionKind == ActionKind.BookmarkLink)
             {
                 <div class="prop-row">
-                    <div class="p-label">Bookmark ID</div>
+                    <div class="p-label">@T("Bookmark ID")</div>
                     <div class="p-editor">
                         <input type="text" value="@(Element.BookmarkLinkId ?? "")"
-                               placeholder="id-do-bookmark-alvo"
+                               placeholder="@T("target-bookmark-id")"
                                @onchange="@(e => Element.BookmarkLinkId = AsNullable(e.Value?.ToString()))"
                                style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
                     </div>
@@ -560,35 +560,35 @@ else
             else if (Element.ActionKind == ActionKind.DrillthroughReport)
             {
                 <div class="prop-row">
-                    <div class="p-label">Report</div>
+                    <div class="p-label">@T("Report")</div>
                     <div class="p-editor">
                         <input type="text" value="@(Element.DrillthroughReportName ?? "")"
-                               placeholder="NomeDoRelatorioAlvo"
+                               placeholder="@T("TargetReportName")"
                                @onchange="@(e => Element.DrillthroughReportName = AsNullable(e.Value?.ToString()))"
                                style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
                     </div>
                 </div>
                 <div style="padding:6px 10px;border-top:1px dashed var(--border-soft);">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                        <span style="font-size:10.5px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.04em;">Parâmetros</span>
+                        <span style="font-size:10.5px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.04em;">@T("Parameters")</span>
                         <button class="btn" type="button"
                                 @onclick="AddDrillthroughParameter"
-                                style="font-size:10.5px;padding:1px 6px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-secondary);">+ Adicionar</button>
+                                style="font-size:10.5px;padding:1px 6px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-secondary);">@T("+ Add")</button>
                     </div>
                     @foreach (var (param, i) in Element.DrillthroughParameters.Select((p, i) => (p, i)).ToArray())
                     {
                         <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;">
-                            <input type="text" value="@param.Name" placeholder="Nome"
+                            <input type="text" value="@param.Name" placeholder="@T("Name")"
                                    @onchange="@(e => param.Name = e.Value?.ToString() ?? string.Empty)"
                                    style="width:70px;font-family:var(--font-mono);font-size:11px;" />
                             <span style="color:var(--text-tertiary);">=</span>
                             <input type="text" value="@param.Value" placeholder="{Fields.X}"
                                    @onchange="@(e => param.Value = e.Value?.ToString() ?? string.Empty)"
                                    style="flex:1;font-family:var(--font-mono);font-size:11px;" />
-                            <label title="Omit: não passa o parâmetro" style="font-size:10.5px;">
+                            <label title="@T("Omit this parameter")" style="font-size:10.5px;">
                                 <input type="checkbox" checked="@param.Omit"
                                        @onchange="@(e => param.Omit = (bool)(e.Value ?? false))" />∅</label>
-                            <button class="icon-btn" type="button" title="Remover"
+                            <button class="icon-btn" type="button" title="@T("Remove")"
                                     @onclick="@(() => Element.DrillthroughParameters.Remove(param))"
                                     style="width:18px;height:18px;color:var(--danger);">×</button>
                         </div>
@@ -596,7 +596,7 @@ else
                     @if (Element.DrillthroughParameters.Count == 0)
                     {
                         <div style="font-size:10.5px;color:var(--text-tertiary);font-style:italic;padding:2px 0;">
-                            Nenhum parâmetro. Clique em + para adicionar.
+                            @T("No parameters. Select + to add one.")
                         </div>
                     }
                 </div>
@@ -608,13 +608,13 @@ else
     <div class="prop-section">
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>Drill-down</span>
+            <span>@T("Drill-down")</span>
             <span class="count">@(string.IsNullOrEmpty(Element.ToggleItemId) ? 0 : (Element.InitiallyHidden ? 2 : 1))</span>
         </div>
         <div class="prop-row">
-            <div class="p-label" title="RDL <ToggleItem>: bookmark do elemento que controla o expand/collapse deste.">Toggle by</div>
+            <div class="p-label" title="@T("RDL <ToggleItem>: bookmark of the element that expands or collapses this element.")">@T("Toggle by")</div>
             <div class="p-editor">
-                <input type="text" value="@(Element.ToggleItemId ?? "")" placeholder="bookmark-do-elemento-toggle"
+                <input type="text" value="@(Element.ToggleItemId ?? "")" placeholder="@T("toggle-element-bookmark")"
                        @onchange="@(e => Element.ToggleItemId = AsNullable(e.Value?.ToString()))"
                        style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
             </div>
@@ -622,13 +622,13 @@ else
         @if (!string.IsNullOrEmpty(Element.ToggleItemId))
         {
             <div class="prop-row">
-                <div class="p-label" title="RDL <Hidden>: inicia colapsado, o usuário expande clicando no toggle.">Start hidden</div>
+                <div class="p-label" title="@T("RDL <Hidden>: initially collapsed. Select the toggle to expand it.")">@T("Start hidden")</div>
                 <div class="p-editor">
                     <span class="editor-toggle">
                         <button class="@(Element.InitiallyHidden ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.InitiallyHidden = true)">On</button>
+                                @onclick="@(() => Element.InitiallyHidden = true)">@T("On")</button>
                         <button class="@(!Element.InitiallyHidden ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.InitiallyHidden = false)">Off</button>
+                                @onclick="@(() => Element.InitiallyHidden = false)">@T("Off")</button>
                     </span>
                 </div>
             </div>
@@ -636,9 +636,9 @@ else
     </div>
 
     <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-right" Size="12" CssClass="chev icon icon-12" /><span>Misc</span><span class="count">4</span></div>
+        <div class="prop-section-head"><Icon Name="chevron-right" Size="12" CssClass="chev icon icon-12" /><span>@T("Misc")</span><span class="count">4</span></div>
     </div>
 
     <!-- legacy heading kept for backward-compatible tests (Identidade/Posição/Tipografia). -->
-    <div style="display:none">Identidade · Posição (mm) · Tipografia</div>
+    <div style="display:none">@T("Identity · Position (mm) · Typography")</div>
 }

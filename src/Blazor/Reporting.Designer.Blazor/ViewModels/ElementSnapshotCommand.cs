@@ -9,7 +9,7 @@ internal sealed class ElementSnapshotCommand(ElementViewModel element, ReportEle
     // anteriores do histórico apontando para instâncias desanexadas.
     private readonly bool _domainChanged = !Equals(before, after);
 
-    public string Description => "Editar propriedades";
+    public string Description => "Edit properties";
     public void Execute()
     {
         if (_domainChanged) element.LoadFrom(after);

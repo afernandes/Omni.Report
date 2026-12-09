@@ -41,7 +41,7 @@ Para **estender, integrar ou contribuir** com o OmniReport. Para usar a engine, 
 |---|---|
 | `Reporting.Core` | Modelo de domínio: bandas, elementos, `Style`, charts/KPIs, geometria, paleta de cores |
 | `Reporting.Expressions` | Avaliador (NCalc), agregados, `Lookup`, posicionais, contexto de expressão |
-| `Reporting.Expressions.Roslyn` | **Opt-in** — compila `CodeElement` C#/VB (RCE por design; desabilitado por padrão) |
+| `Reporting.Expressions.Roslyn` | **Opt-in** — compila `CodeElement` C# (RCE por design; desabilitado por padrão) |
 | `Reporting.Data` / `Reporting.DataSources` | `IReportDataSource`, datasets, campos, relações, parâmetros |
 | `Reporting.Layout` | **Paginador** de duas passadas; `BandRenderer`, `TablixRenderer`, `ChartRenderer`, `KpiRenderer`, `MapRenderer`; `LayoutPrimitive` |
 | `Reporting.Rendering` | Abstrações de desenho: `IRenderingContext`, `IPathBuilder` |
@@ -122,7 +122,7 @@ com `RowKind`). Exportadores que precisam rasterizar uma região (ex.: chart no 
 > Exportadores OOXML (XLSX/DOCX) **devem** incluir um teste `OpenXmlValidator` — a ordem dos filhos é fixa no
 > schema e o SDK não reordena.
 
-Registre no `ExporterRegistry` via `AddReporting(o => o.UseXxxOutput())`.
+O Designer descobre `IReportExporter` pela DI. Use `AddReporting(o => o.UseOutput(exporter))` para registrar um exportador próprio.
 
 ### 5.4 Driver de impressão custom
 
@@ -155,7 +155,6 @@ de terminação). Detalhes em [`pagination`](rdl-spec-compliance.md) e nos teste
 
 ```csharp
 builder.Services.AddReporting(o => o
-    .UseSkiaRendering()            // ou .UseGdi() em Windows
     .UsePdfOutput().UseExcelOutput().UseDocxOutput()
     .UsePrinter<WindowsSpoolerPrinter>()
     .AddDataSource("Vendas", data));
@@ -164,6 +163,12 @@ builder.Services.AddReporting(o => o
 Resolva por DI: `IReportPaginator`, `SkiaPdfExporter`, `ExcelExporter`, `DocxExporter`, `IReportPrinter`,
 `DataSourceRegistry`, `RepxSerializer`. Os componentes `<ReportViewer />`/`<ReportDesigner />` consomem o mesmo
 container.
+
+O Hosting oferece renderização e paginação por padrão. Cada atalho de exportação vem do pacote daquele formato. [Guia de migração](migracao-hosting-p1.md)
+
+O host autoriza a origem da definição antes de habilitar Roslyn em uma requisição. [Política para C# embutido](adr/0001-confianca-na-execucao-de-csharp.md)
+
+O Viewer e o Designer usam o recurso `ReportResource` do Omni Localization para inglês e pt-BR. O host configura a cultura e pode fornecer outras traduções. [Configuração e catálogos](localizacao.md)
 
 ## 9. Build, testes e convenções
 

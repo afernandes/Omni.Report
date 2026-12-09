@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 @implements IDisposable
@@ -26,7 +27,7 @@
 <div class="prop-section">
     <div class="prop-section-head">
         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>Layout</span><span class="count">4</span>
+        <span>@T("Layout")</span><span class="count">4</span>
     </div>
     @MixedRow("X", Selection.Select(e => e.X.ToMm()).ToArray(), v => Apply(e => e.X = Unit.FromMm(v)))
     @MixedRow("Y", Selection.Select(e => e.Y.ToMm()).ToArray(), v => Apply(e => e.Y = Unit.FromMm(v)))
@@ -38,36 +39,36 @@
 <div class="prop-section">
     <div class="prop-section-head">
         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>Organizar</span><span class="count">@(Selection.Count >= 3 ? 8 : 6)</span>
+        <span>@T("Arrange")</span><span class="count">@(Selection.Count >= 3 ? 8 : 6)</span>
     </div>
     <div class="prop-row">
-        <div class="p-label">Alinhar</div>
+        <div class="p-label">@T("Align")</div>
         <div class="p-editor">
-            <span class="align-row" aria-label="Alinhar posição">
-                <button type="button" title="Alinhar bordas à esquerda" aria-label="Alinhar à esquerda"
+            <span class="align-row" aria-label="@T("Align position")">
+                <button type="button" title="@T("Align left edges")" aria-label="@T("Align left")"
                         @onclick="@(() => ApplyArrange(Arrange.Op.AlignLeft))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="Centralizar horizontalmente" aria-label="Centralizar horizontal"
+                <button type="button" title="@T("Center horizontally")" aria-label="@T("Center horizontally")"
                         @onclick="@(() => ApplyArrange(Arrange.Op.AlignHCenter))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="Alinhar bordas à direita" aria-label="Alinhar à direita"
+                <button type="button" title="@T("Align right edges")" aria-label="@T("Align right")"
                         @onclick="@(() => ApplyArrange(Arrange.Op.AlignRight))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="Alinhar topos" aria-label="Alinhar ao topo" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">T</button>
-                <button type="button" title="Centralizar verticalmente" aria-label="Centralizar vertical" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">M</button>
-                <button type="button" title="Alinhar bases" aria-label="Alinhar à base" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">B</button>
+                <button type="button" title="@T("Align top edges")" aria-label="@T("Align top")" style="font-size:11px;font-weight:600;"
+                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">@T("T")</button>
+                <button type="button" title="@T("Center vertically")" aria-label="@T("Center vertically")" style="font-size:11px;font-weight:600;"
+                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">@T("M")</button>
+                <button type="button" title="@T("Align bottom edges")" aria-label="@T("Align bottom")" style="font-size:11px;font-weight:600;"
+                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">@T("B")</button>
             </span>
         </div>
     </div>
     @if (Selection.Count >= 3)
     {
         <div class="prop-row">
-            <div class="p-label">Distribuir</div>
+            <div class="p-label">@T("Distribute")</div>
             <div class="p-editor">
-                <span class="align-row" aria-label="Distribuir">
-                    <button type="button" title="Distribuir espaçamento horizontal" aria-label="Distribuir horizontalmente" style="font-size:12px;"
+                <span class="align-row" aria-label="@T("Distribute")">
+                    <button type="button" title="@T("Distribute horizontal spacing")" aria-label="@T("Distribute horizontally")" style="font-size:12px;"
                             @onclick="@(() => ApplyArrange(Arrange.Op.DistributeH))">↔</button>
-                    <button type="button" title="Distribuir espaçamento vertical" aria-label="Distribuir verticalmente" style="font-size:12px;"
+                    <button type="button" title="@T("Distribute vertical spacing")" aria-label="@T("Distribute vertically")" style="font-size:12px;"
                             @onclick="@(() => ApplyArrange(Arrange.Op.DistributeV))">↕</button>
                 </span>
             </div>
@@ -80,11 +81,11 @@
     <div class="prop-section">
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>Aparência</span><span class="count">4</span>
+            <span>@T("Appearance")</span><span class="count">4</span>
         </div>
 
         <div class="prop-row">
-            <div class="p-label">Fonte</div>
+            <div class="p-label">@T("Font")</div>
             <div class="p-editor">
                 <input value="@CommonValue(e => e.FontFamily, "—")"
                        placeholder="—"
@@ -95,24 +96,24 @@
                        placeholder="—"
                        @onchange="@(e => SetFontSize(e.Value?.ToString()))"
                        style="width:46px;font-family:var(--font-mono);font-size:11.5px;text-align:right;" />
-                <span class="p-unit">pt</span>
+                <span class="p-unit">@T("pt")</span>
             </div>
         </div>
 
         <div class="prop-row">
-            <div class="p-label">Estilo</div>
+            <div class="p-label">@T("Style")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
-                    <button class="@(TriState(e => e.IsBold)        == TriBool.AllOn ? "is-on" : TriState(e => e.IsBold)        == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsBold,        (e, v) => e.IsBold = v))">B</button>
-                    <button class="@(TriState(e => e.IsItalic)      == TriBool.AllOn ? "is-on" : TriState(e => e.IsItalic)      == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsItalic,      (e, v) => e.IsItalic = v))">I</button>
-                    <button class="@(TriState(e => e.IsUnderline)   == TriBool.AllOn ? "is-on" : TriState(e => e.IsUnderline)   == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsUnderline,   (e, v) => e.IsUnderline = v))">U</button>
-                    <button class="@(TriState(e => e.IsStrikethrough) == TriBool.AllOn ? "is-on" : TriState(e => e.IsStrikethrough) == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsStrikethrough, (e, v) => e.IsStrikethrough = v))">S</button>
+                    <button class="@(TriState(e => e.IsBold)        == TriBool.AllOn ? "is-on" : TriState(e => e.IsBold)        == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsBold,        (e, v) => e.IsBold = v))">@T("B")</button>
+                    <button class="@(TriState(e => e.IsItalic)      == TriBool.AllOn ? "is-on" : TriState(e => e.IsItalic)      == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsItalic,      (e, v) => e.IsItalic = v))">@T("I")</button>
+                    <button class="@(TriState(e => e.IsUnderline)   == TriBool.AllOn ? "is-on" : TriState(e => e.IsUnderline)   == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsUnderline,   (e, v) => e.IsUnderline = v))">@T("U")</button>
+                    <button class="@(TriState(e => e.IsStrikethrough) == TriBool.AllOn ? "is-on" : TriState(e => e.IsStrikethrough) == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsStrikethrough, (e, v) => e.IsStrikethrough = v))">@T("S")</button>
                 </span>
             </div>
         </div>
 
         <div class="prop-row">
-            <div class="p-label">Cor</div>
+            <div class="p-label">@T("Color")</div>
             <div class="p-editor">
                 @{
                     var fore = CommonColor(e => e.ForeColor);
@@ -121,14 +122,14 @@
                 <input type="color" value="@(fore is null ? "#000000" : ColorHex(fore.Value))"
                        @onchange="@(e => SetForeColor(e.Value?.ToString()))"
                        style="width:36px;height:16px;cursor:pointer;" />
-                <span class="mono" style="font-size:11.5px;">@(fore is null ? "Misturado" : ColorHex(fore.Value))</span>
+                <span class="mono" style="font-size:11.5px;">@(fore is null ? T("Mixed") : ColorHex(fore.Value))</span>
             </div>
         </div>
 
         <div class="prop-row">
-            <div class="p-label">Alinhamento H</div>
+            <div class="p-label">@T("Horizontal alignment")</div>
             <div class="p-editor">
-                <span class="align-row" aria-label="Horizontal">
+                <span class="align-row" aria-label="@T("Horizontal")">
                     @{ var hAlign = CommonValue<HorizontalAlignment>(e => e.HorizontalAlignment, null); }
                     <button class="@(hAlign == HorizontalAlignment.Left   ? "is-on" : null)" type="button"
                             @onclick="@(() => Apply(el => { if (HasTextContent(el)) el.HorizontalAlignment = HorizontalAlignment.Left; }))">
@@ -151,28 +152,28 @@
 <div class="prop-section">
     <div class="prop-section-head">
         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>Comportamento</span><span class="count">2</span>
+        <span>@T("Behavior")</span><span class="count">2</span>
     </div>
     <div class="prop-row">
-        <div class="p-label">Bloqueado</div>
+        <div class="p-label">@T("Locked")</div>
         <div class="p-editor">
             <span class="editor-toggle">
                 <button class="@(TriState(e => e.IsLocked) == TriBool.AllOn ? "is-on" : TriState(e => e.IsLocked) == TriBool.Mixed ? "is-mixed" : null)"
                         type="button"
                         @onclick="@(() => ToggleBool(e => e.IsLocked, (e, v) => e.IsLocked = v))">
-                    @(TriState(e => e.IsLocked) == TriBool.AllOn ? "Sim" : TriState(e => e.IsLocked) == TriBool.Mixed ? "—" : "Não")
+                    @(TriState(e => e.IsLocked) == TriBool.AllOn ? T("Yes") : TriState(e => e.IsLocked) == TriBool.Mixed ? "—" : T("No"))
                 </button>
             </span>
         </div>
     </div>
     <div class="prop-row">
-        <div class="p-label">Visível</div>
+        <div class="p-label">@T("Visible")</div>
         <div class="p-editor">
             <span class="editor-toggle">
                 <button class="@(TriState(e => e.IsVisible) == TriBool.AllOn ? "is-on" : TriState(e => e.IsVisible) == TriBool.Mixed ? "is-mixed" : null)"
                         type="button"
                         @onclick="@(() => ToggleBool(e => e.IsVisible, (e, v) => e.IsVisible = v))">
-                    @(TriState(e => e.IsVisible) == TriBool.AllOn ? "Sim" : TriState(e => e.IsVisible) == TriBool.Mixed ? "—" : "Não")
+                    @(TriState(e => e.IsVisible) == TriBool.AllOn ? T("Yes") : TriState(e => e.IsVisible) == TriBool.Mixed ? "—" : T("No"))
                 </button>
             </span>
         </div>

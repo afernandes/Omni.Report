@@ -1,20 +1,21 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
-<aside class="left-panel" aria-label="Painel esquerdo">
+<aside class="left-panel" aria-label="@T("Left panel")">
     <div class="panel-tabs" role="tablist">
         @* No count badge here: the toolbox is a fixed palette, not a user-managed collection like
            Dados/Parâmetros below, so any number would be static/misleading. *@
         <button class="panel-tab @(_tab == 0 ? "is-active" : null)"
                 role="tab" type="button" @onclick="@(() => _tab = 0)">
-            Toolbox
+            @T("Toolbox")
         </button>
         <button class="panel-tab @(_tab == 1 ? "is-active" : null)"
                 role="tab" type="button" @onclick="@(() => _tab = 1)">
-            Dados <span class="badge-count">@DataSources.Count</span>
+            @T("Data") <span class="badge-count">@DataSources.Count</span>
         </button>
         <button class="panel-tab @(_tab == 2 ? "is-active" : null)"
                 role="tab" type="button" @onclick="@(() => _tab = 2)">
-            Parâmetros <span class="badge-count">@Parameters.Count</span>
+            @T("Parameters") <span class="badge-count">@Parameters.Count</span>
         </button>
     </div>
 
@@ -29,7 +30,7 @@
                 <div style="padding:4px 8px;">
                     <button class="btn" type="button" @onclick="OnAddDataSource"
                             style="width:100%;padding:5px;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:11px;border-radius:var(--r-2);">
-                        + Adicionar Data Source
+                        @T("+ Add data source")
                     </button>
                 </div>
                 break;

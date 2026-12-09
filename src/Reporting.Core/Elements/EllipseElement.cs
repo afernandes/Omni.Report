@@ -9,6 +9,6 @@ namespace Reporting.Elements;
 public sealed record EllipseElement : ReportElement
 {
     /// <summary>Interior fill. Null leaves the ellipse unfilled, showing whatever is beneath it.</summary>
-    [PropertyGrid(Category = "Forma", Order = 1, Label = "Preenchimento", Bindable = true)]
+    [PropertyGrid(Category = "Shape", Order = 1, Label = "Fill", Bindable = true)]
     public Color? FillColor { get; init; }
 }
