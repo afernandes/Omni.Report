@@ -1,7 +1,7 @@
 using Reporting.Layout;
 using Reporting.Viewer.Blazor;
 
-namespace Reporting.Samples.Minimal.Components;
+namespace Reporting.Samples.CanvasViewer.Components;
 
 public partial class PackingSlipViewer
 {

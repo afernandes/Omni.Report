@@ -6,7 +6,7 @@ using Reporting.Rendering;
 using Reporting.Rendering.Fluent;
 using Reporting.Styling;
 
-namespace Reporting.Samples.Minimal;
+namespace Reporting.Samples.CanvasViewer;
 
 internal static class PackingSlipReport
 {

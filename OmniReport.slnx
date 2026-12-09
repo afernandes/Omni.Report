@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/samples/">
     <Project Path="samples/Reporting.Samples.BlazorServer/Reporting.Samples.BlazorServer.csproj" />
+    <Project Path="samples/Reporting.Samples.CanvasViewer/Reporting.Samples.CanvasViewer.csproj" />
     <Project Path="samples/Reporting.Samples.CodeFirst/Reporting.Samples.CodeFirst.csproj" />
     <Project Path="samples/Reporting.Samples.DatabaseReport/Reporting.Samples.DatabaseReport.csproj" />
     <Project Path="samples/Reporting.Samples.MauiHybrid/Reporting.Samples.MauiHybrid.csproj" />

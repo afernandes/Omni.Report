@@ -1,30 +1,35 @@
-# Canvas com Viewer e dependências mínimas
+# Canvas mínimo com impressão e PDF
 
-Este exemplo é uma aplicação Blazor Web App em .NET 10. Ela desenha duas notas de expedição no Canvas de baixo nível e abre o relatório na página inicial. No Viewer, avance até a segunda nota, selecione o texto ou use **PDF** para baixar o documento.
+O console desenha uma nota de expedição A4. [DispatchNote.cs](DispatchNote.cs) recebe um `IRenderingContext` e contém todo o desenho. Para exportar, o programa passa um `SkiaPdfRenderingContext` ligado a um arquivo. Para imprimir no Windows, passa um `GdiRenderingContext` ligado à superfície fornecida pela impressora.
 
-## Executar
+## Gerar o PDF
 
-Na raiz do repositório, execute:
+Na raiz do repositório, com o SDK .NET 10 instalado, execute:
 
 ```console
-dotnet run --project samples/Reporting.Samples.Minimal
+dotnet run --project samples/Reporting.Samples.Minimal -- pdf dispatch-note.pdf
 ```
 
-Abra no navegador o endereço exibido pelo comando.
+A execução sem argumentos gera `dispatch-note.pdf` no diretório atual. O arquivo contém texto selecionável e pode ser aberto ou impresso depois por um leitor de PDF.
+
+O `ReportViewer` do Omni.Report recebe páginas do motor (`RenderedReport` ou `PreparedReport`). Para apresentar o mesmo desenho nele durante a execução, use um `RecordingRenderingContext`, como no [exemplo com Viewer](../Reporting.Samples.CanvasViewer/PackingSlipReport.cs). Hoje o motor oferece armazenamento temporário para páginas preparadas. Uma API pública para salvar essas páginas em arquivo e reabri-las em outra execução ainda está pendente.
+
+## Imprimir pelo Windows
+
+Liste as filas instaladas e passe o nome da impressora desejada. Para testar com uma impressora virtual, informe também o nome do arquivo que o driver deve gravar.
+
+```console
+dotnet run --project samples/Reporting.Samples.Minimal -- printers
+dotnet run --project samples/Reporting.Samples.Minimal -- print "Microsoft Print to PDF" printed-note.pdf
+```
+
+Para uma impressora física, use `print "Nome da impressora"`. A área do relatório é A4.
 
 ## Dependências
 
-O [projeto](Reporting.Samples.Minimal.csproj) tem uma única referência direta do OmniReport, `Reporting.Viewer.Blazor`. O Viewer traz como dependências transitivas o contrato de desenho, o gravador de páginas, os renderizadores e o exportador de PDF. O SDK Web fornece o ASP.NET Core e o Blazor interativo no servidor.
+| Operação | Referência direta | Destino |
+|---|---|---|
+| Exportação de PDF | `Reporting.Rendering.Skia` | Arquivo PDF vetorial |
+| Impressão nativa | `Reporting.Rendering.Gdi`, incluído no build para Windows | Fila do Windows por meio de `PrintDocument` |
 
-Para conferir a referência de projeto e os pacotes NuGet transitivos, execute na raiz do repositório:
-
-```console
-dotnet list samples/Reporting.Samples.Minimal reference
-dotnet list samples/Reporting.Samples.Minimal package --include-transitive
-```
-
-## Do desenho à página
-
-1. [PackingSlipReport.cs](PackingSlipReport.cs) abre uma página A5 para cada nota com `DrawPage`. O texto usa coordenadas explícitas e a linha divisória é desenhada diretamente em `page.Context`.
-2. `RecordingRenderingContext.ToRenderedReport` reúne as páginas na ordem do desenho. Os dados estão no próprio exemplo.
-3. [PackingSlipViewer.razor](Components/PackingSlipViewer.razor) entrega o documento ao `ReportViewer`. [Program.cs](Program.cs) registra os serviços, e [App.razor](Components/App.razor) carrega os estilos e os scripts necessários ao Viewer e à exportação pelo navegador.
+O [projeto](Reporting.Samples.Minimal.csproj) usa o SDK de console. Os dois renderizadores trazem `Reporting.Rendering` e `Reporting.Core` transitivamente. Em outros sistemas, o projeto oferece a exportação de PDF com a referência de Skia. Para exibir o relatório dentro da aplicação, consulte o [exemplo CanvasViewer](../Reporting.Samples.CanvasViewer/README.md).
