@@ -23,7 +23,7 @@ public partial class ParametersList
     [Parameter] public EventCallback<DesignerParameter> OnRemove { get; set; }
 
     // A literal newline: written as "&#10;" in the markup, Razor encodes the ampersand and the box shows the entity.
-    private const string AvailableValuesPlaceholder = "1|Ativo\n0|Inativo";
+    private const string AvailableValuesPlaceholder = "1|Active\n0|Inactive";
 
     private static bool HasAvailableValues(DesignerParameter p)
         => !string.IsNullOrWhiteSpace(p.AvailableValuesText) || !string.IsNullOrWhiteSpace(p.AvailableValuesDataSet);

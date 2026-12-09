@@ -1,8 +1,9 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
 <div class="toolbox-search">
     <Icon Name="search" Size="12" CssClass="icon icon-12" />
-    <input placeholder="Filtrar elementos…" type="text"
+    <input placeholder="@T("Filter elements…")" type="text"
            value="@_filter" @oninput="@(e => _filter = e.Value?.ToString() ?? string.Empty)" />
     <kbd>/</kbd>
 </div>
@@ -13,7 +14,7 @@
 {
     <div class="tb-group-h">
         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>@group.Name</span>
+        <span>@T(group.Name)</span>
     </div>
     <div class="toolbox-list">
         @foreach (var item in Filter(group.Items))
@@ -27,9 +28,9 @@
                      data-kind="@item.Kind"
                      @ondragstart="@(e => OnDragStart(e, item.Kind))"
                      @onclick="@(() => OnAddClicked(item.Kind))"
-                     title="@item.Description">
+                     title="@T(item.Description)">
                     <Icon Name="@item.Icon" Size="14" />
-                    <span>@item.Label</span>
+                    <span>@T(item.Label)</span>
                     @if (!string.IsNullOrEmpty(item.Hotkey))
                     {
                         <span class="meta">@item.Hotkey</span>
@@ -41,9 +42,9 @@
                 <div class="tbx-item"
                      role="button" tabindex="0"
                      @onclick="@(() => OnAddClicked(item.Kind))"
-                     title="@item.Description">
+                     title="@T(item.Description)">
                     <Icon Name="@item.Icon" Size="14" />
-                    <span>@item.Label</span>
+                    <span>@T(item.Label)</span>
                 </div>
             }
         }
@@ -52,7 +53,7 @@
 
 <div class="tb-group-h">
     <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-    <span>Sistema</span>
+    <span>@T("System")</span>
 </div>
 <div class="toolbox-list">
     @foreach (var item in Filter(_system))
@@ -60,10 +61,10 @@
         <div class="tbx-item toolbox-btn"
              role="button"
              tabindex="0"
-             title="@item.Description"
+             title="@T(item.Description)"
              @onclick="@(() => OnSystemFieldClicked(item))">
             <Icon Name="@item.Icon" Size="14" />
-            <span>@item.Label</span>
+            <span>@T(item.Label)</span>
             <span class="meta" style="font-family:var(--font-mono);font-size:10px;">@item.Sample</span>
         </div>
     }

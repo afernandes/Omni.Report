@@ -18,17 +18,17 @@
     {
         var r = row;
         <div @key="r.Id" style="display:flex;align-items:center;gap:3px;">
-            <input type="text" value="@r.Key" placeholder="chave" title="Chave"
+            <input type="text" value="@r.Key" placeholder="@T("key")" title="@T("Key")"
                    @onchange="@(e => EditKey(r, e.Value?.ToString() ?? string.Empty))"
                    style="flex:0 0 36%;font-family:var(--font-mono);font-size:11px;" />
             <span style="color:var(--text-tertiary);">=</span>
-            <input type="text" value="@r.Value" placeholder="valor / expressão" title="Valor"
+            <input type="text" value="@r.Value" placeholder="@T("value / expression")" title="@T("Value")"
                    @onchange="@(e => EditValue(r, e.Value?.ToString() ?? string.Empty))"
                    style="flex:1;font-family:var(--font-mono);font-size:11px;" />
-            <button class="icon-btn" type="button" title="Remover" @onclick="@(() => RemoveRow(r))"
+            <button class="icon-btn" type="button" title="@T("Remove")" @onclick="@(() => RemoveRow(r))"
                     style="width:18px;height:18px;color:var(--text-tertiary);flex:0 0 auto;">×</button>
         </div>
     }
     <button class="icon-btn" type="button" @onclick="AddRow"
-            style="align-self:flex-start;font-size:10.5px;padding:2px 8px;">+ Adicionar</button>
+            style="align-self:flex-start;font-size:10.5px;padding:2px 8px;">@T("+ Add")</button>
 </div>

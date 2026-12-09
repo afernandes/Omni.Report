@@ -49,7 +49,7 @@ public partial class DataSourcesTree
 
         if (viaLabel is not null)
         {
-            rows.Add(new RelationBadge(depthClass, viaLabel + " — editar na aba 'Relações' do data source", viaLabel));
+            rows.Add(new RelationBadge(depthClass, viaLabel + " — edit in the data source's Relations tab", viaLabel));
         }
 
         rows.Add(new SourceRow(depthClass, ds));

@@ -119,7 +119,7 @@ public sealed class AdvancedFeaturesTests : IDisposable
             DataConnectionKind.Sqlite, _connectionString, "any_name");
 
         result.Parameters.Should().BeEmpty();
-        result.Error.Should().Contain("não suporta");
+        result.Error.Should().Contain("does not support");
     }
 
     // ── Master-detail data source ─────────────────────────────────────────────

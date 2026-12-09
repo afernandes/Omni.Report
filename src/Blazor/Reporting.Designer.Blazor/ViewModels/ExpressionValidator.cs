@@ -19,12 +19,19 @@ public static class ExpressionValidator
         @"\bParameters\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)",
         RegexOptions.Compiled);
 
-    /// <summary>Returns <c>null</c> when the template is valid, otherwise a short Portuguese
+    /// <summary>Returns <c>null</c> when the template is valid, otherwise a short
     /// error message ready to render in the property grid / underline tooltip.</summary>
     public static string? Validate(
         string? expression,
         IEnumerable<DesignerDataSource> dataSources,
-        IEnumerable<DesignerParameter> parameters)
+        IEnumerable<DesignerParameter> parameters) => Validate(expression, dataSources, parameters,
+            static (key, arguments) => string.Format(System.Globalization.CultureInfo.CurrentCulture, key, arguments));
+
+    internal static string? Validate(
+        string? expression,
+        IEnumerable<DesignerDataSource> dataSources,
+        IEnumerable<DesignerParameter> parameters,
+        Func<string, object?[], string> translate)
     {
         if (string.IsNullOrEmpty(expression)) return null;
 
@@ -43,13 +50,13 @@ public static class ExpressionValidator
                     continue;
                 }
                 var end = FindClosingBrace(expression, i + 1);
-                if (end < 0) return "Chave '{' sem fechamento correspondente.";
+                if (end < 0) return translate("Unmatched opening brace '{0}'.", ["{"]);
                 var inner = expression.Substring(i + 1, end - i - 1);
-                if (inner.Length == 0) return "Placeholder '{}' vazio.";
+                if (inner.Length == 0) return translate("Empty placeholder '{0}'.", ["{}"]);
 
                 var colon = inner.IndexOf(':');
                 var exprText = (colon >= 0 ? inner[..colon] : inner).Trim();
-                if (exprText.Length == 0) return "Expressão vazia antes do ':'.";
+                if (exprText.Length == 0) return translate("Empty expression before ':'.", []);
 
                 placeholders.Add(exprText);
                 i = end + 1;
@@ -61,7 +68,7 @@ public static class ExpressionValidator
                     i += 2;
                     continue;
                 }
-                return "Fechamento '}' sem abertura correspondente.";
+                return translate("Unmatched closing brace '{0}'.", ["}"]);
             }
             else
             {
@@ -78,14 +85,14 @@ public static class ExpressionValidator
             // (contains a Fields./Parameters. token). Otherwise it's literal text.
             if (FieldRef.IsMatch(expression) || ParamRef.IsMatch(expression))
             {
-                return ValidateReferences(expression, dataSources, parameters);
+                return ValidateReferences(expression, dataSources, parameters, translate);
             }
             return null;
         }
 
         foreach (var ph in placeholders)
         {
-            var err = ValidateReferences(ph, dataSources, parameters);
+            var err = ValidateReferences(ph, dataSources, parameters, translate);
             if (err is not null) return err;
         }
         return null;
@@ -94,7 +101,8 @@ public static class ExpressionValidator
     private static string? ValidateReferences(
         string expr,
         IEnumerable<DesignerDataSource> dataSources,
-        IEnumerable<DesignerParameter> parameters)
+        IEnumerable<DesignerParameter> parameters,
+        Func<string, object?[], string> translate)
     {
         var sourceList = dataSources.ToList();
         var sourceNames = sourceList.Select(ds => ds.Name).ToHashSet(StringComparer.Ordinal);
@@ -129,7 +137,7 @@ public static class ExpressionValidator
                 var tailHead = tail.Contains('.') ? tail[..tail.IndexOf('.')] : tail;
                 if (!ds.Fields.Any(f => f.Name == tailHead))
                 {
-                    return $"Campo '{tailHead}' não existe na fonte '{head}'. Use {{Fields.{head}.<campo>}}.";
+                    return translate("Field '{0}' does not exist in source '{1}'. Use {2}.", [tailHead, head, $"{{Fields.{head}.<field>}}"]);
                 }
                 continue;
             }
@@ -140,8 +148,8 @@ public static class ExpressionValidator
             {
                 if (owners.Count > 1)
                 {
-                    return $"Campo '{head}' existe em {owners.Count} fontes ({string.Join(", ", owners)}). " +
-                           $"Use a forma qualificada {{Fields.<Fonte>.{head}}}.";
+                    return translate("Field '{0}' exists in {1} sources ({2}). Use the qualified name {3}.",
+                        [head, owners.Count, string.Join(", ", owners), $"{{Fields.<Source>.{head}}}"]);
                 }
                 continue;
             }
@@ -151,7 +159,7 @@ public static class ExpressionValidator
             // full path was registered as a field name.
             if (fieldOwners.ContainsKey(path)) continue;
 
-            return $"Campo desconhecido: 'Fields.{path}'.";
+            return translate("Unknown field: 'Fields.{0}'.", [path]);
         }
 
         foreach (Match m in ParamRef.Matches(expr))
@@ -159,7 +167,7 @@ public static class ExpressionValidator
             var name = m.Groups[1].Value;
             if (!paramNames.Contains(name))
             {
-                return $"Parâmetro desconhecido: 'Parameters.{name}'.";
+                return translate("Unknown parameter: 'Parameters.{0}'.", [name]);
             }
         }
         return null;

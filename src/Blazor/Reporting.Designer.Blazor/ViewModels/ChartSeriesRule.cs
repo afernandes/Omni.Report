@@ -14,13 +14,13 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// editor: name + category/value expressions + optional colour.</summary>
 public sealed class ChartSeriesRule : Notifying
 {
-    private string _name = "Série 1";
+    private string _name = "Series 1";
     public string Name { get => _name; set => Set(ref _name, value); }
 
-    private string _categoryExpression = "Fields.Categoria";
+    private string _categoryExpression = "Fields.Category";
     public string CategoryExpression { get => _categoryExpression; set => Set(ref _categoryExpression, value); }
 
-    private string _valueExpression = "Fields.Valor";
+    private string _valueExpression = "Fields.Value";
     public string ValueExpression { get => _valueExpression; set => Set(ref _valueExpression, value); }
 
     private Color? _color;

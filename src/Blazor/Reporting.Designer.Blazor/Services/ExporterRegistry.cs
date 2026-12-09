@@ -52,18 +52,19 @@ public sealed class ExporterRegistry : IExporterRegistry
     /// uppercased as label.</summary>
     private static ExporterDescriptor WrapWithDefaults(IReportExporter exporter)
     {
-        return exporter.Format.ToLowerInvariant() switch
+        ExporterDescriptor descriptor = exporter.Format.ToLowerInvariant() switch
         {
-            "pdf" => new(exporter, "PDF", "Portable Document Format — preserva vetores e fontes", "file-text", Order: 10, IsPrimary: true),
-            "xlsx" => new(exporter, "Excel", "Planilha do Excel (XLSX) com valores preservados e formatação", "file-spreadsheet", Order: 20),
-            "docx" => new(exporter, "Word", "Documento do Word (DOCX) editável", "file-text", Order: 25),
-            "html" => new(exporter, "HTML", "Página HTML estática com SVG vetorial", "file-code", Order: 30),
-            "svg" => new(exporter, "SVG", "Gráfico vetorial escalável — uma página por arquivo", "file-code", Order: 40),
-            "csv" => new(exporter, "CSV", "Valores separados por vírgula (Comma-Separated)", "file", Order: 50),
-            "json" => new(exporter, "JSON", "Estrutura JSON — pronta para consumo por APIs", "file", Order: 60),
-            "markdown" => new(exporter, "Markdown", "Markdown para documentação / GitHub / wiki", "file", Order: 70),
+            "pdf" => new(exporter, "PDF", "Portable Document Format — preserves vectors and fonts", "file-text", Order: 10, IsPrimary: true),
+            "xlsx" => new(exporter, "Excel", "Excel workbook (XLSX) with typed values and formatting", "file-spreadsheet", Order: 20),
+            "docx" => new(exporter, "Word", "Editable Word document (DOCX)", "file-text", Order: 25),
+            "html" => new(exporter, "HTML", "Static HTML page with vector SVG", "file-code", Order: 30),
+            "svg" => new(exporter, "SVG", "Scalable vector graphics, one file per page", "file-code", Order: 40),
+            "csv" => new(exporter, "CSV", "Comma-separated values", "file", Order: 50),
+            "json" => new(exporter, "JSON", "Structured JSON for API consumers", "file", Order: 60),
+            "markdown" => new(exporter, "Markdown", "Markdown for documentation, GitHub and wikis", "file", Order: 70),
             _ => new(exporter, exporter.Format.ToUpperInvariant(),
-                             $"Exportar como {exporter.Format.ToUpperInvariant()}", "file", Order: 1000),
+                             $"Export as {exporter.Format.ToUpperInvariant()}", "file", Order: 1000),
         };
+        return descriptor with { UsesDefaultDescription = true };
     }
 }

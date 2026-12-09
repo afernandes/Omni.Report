@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../Reporting.Localization/Reporting.Localization.csproj" />
     <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
     <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
     <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />

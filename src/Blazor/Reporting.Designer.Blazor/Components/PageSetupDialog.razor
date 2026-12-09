@@ -1,79 +1,80 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 @using Reporting.Paper
 
-<DesignerModal Visible="Visible" Title="Configuração de Página" HeadIcon="file-cog" OnClose="OnCancel">
+<DesignerModal Visible="Visible" Title="@T("Page setup")" HeadIcon="file-cog" OnClose="OnCancel">
     <ChildContent>
     <div class="form-row">
-        <label>Papel</label>
+        <label>@T("Paper")</label>
         <select @onchange="@(e => OnPaperChanged(e.Value?.ToString()))">
             @foreach (var preset in Presets)
             {
                 <option value="@preset.Name" selected="@(_paperName == preset.Name)">@preset.Name (@FormatSize(preset))</option>
             }
-            <option value="Custom" selected="@(_paperName == "Custom")">Custom…</option>
+            <option value="Custom" selected="@(_paperName == "Custom")">@T("Custom…")</option>
         </select>
     </div>
 
     @if (_paperName == "Custom")
     {
         <div class="form-row">
-            <label>Largura (mm)</label>
+            <label>@T("Width (mm)")</label>
             <input type="number" step="1" min="20" max="2000" value="@_widthMm"
                    @onchange="@(e => _widthMm = ParseMm(e.Value?.ToString(), _widthMm))" />
         </div>
         <div class="form-row">
-            <label>Altura (mm)</label>
+            <label>@T("Height (mm)")</label>
             <input type="number" step="1" min="0" max="2000" value="@_heightMm"
                    @onchange="@(e => _heightMm = ParseMm(e.Value?.ToString(), _heightMm))" />
-            <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">0 = papel contínuo (térmico)</span>
+            <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">@T("Use 0 for continuous paper (thermal rolls)")</span>
         </div>
     }
 
     <div class="form-row">
-        <label>Orientação</label>
+        <label>@T("Orientation")</label>
         <div class="form-group">
             <button class="btn @(_orientation == Orientation.Portrait ? "primary" : null)" type="button"
-                    @onclick="@(() => _orientation = Orientation.Portrait)">Retrato</button>
+                    @onclick="@(() => _orientation = Orientation.Portrait)">@T("Portrait")</button>
             <button class="btn @(_orientation == Orientation.Landscape ? "primary" : null)" type="button"
-                    @onclick="@(() => _orientation = Orientation.Landscape)">Paisagem</button>
+                    @onclick="@(() => _orientation = Orientation.Landscape)">@T("Landscape")</button>
         </div>
     </div>
 
     <div class="form-row">
-        <label>Margens (mm)</label>
+        <label>@T("Margins (mm)")</label>
         <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;">
             <input type="number" step="0.5" min="0" value="@_marginTop"
-                   placeholder="Topo" title="Topo"
+                   placeholder="@T("Top")" title="@T("Top")"
                    @onchange="@(e => _marginTop = ParseMm(e.Value?.ToString(), _marginTop))" />
             <input type="number" step="0.5" min="0" value="@_marginRight"
-                   placeholder="Direita" title="Direita"
+                   placeholder="@T("Right")" title="@T("Right")"
                    @onchange="@(e => _marginRight = ParseMm(e.Value?.ToString(), _marginRight))" />
             <input type="number" step="0.5" min="0" value="@_marginBottom"
-                   placeholder="Base" title="Base"
+                   placeholder="@T("Bottom")" title="@T("Bottom")"
                    @onchange="@(e => _marginBottom = ParseMm(e.Value?.ToString(), _marginBottom))" />
             <input type="number" step="0.5" min="0" value="@_marginLeft"
-                   placeholder="Esquerda" title="Esquerda"
+                   placeholder="@T("Left")" title="@T("Left")"
                    @onchange="@(e => _marginLeft = ParseMm(e.Value?.ToString(), _marginLeft))" />
         </div>
-        <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">Topo · Direita · Base · Esquerda</span>
+        <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">@T("Top · Right · Bottom · Left")</span>
     </div>
 
     <div class="form-row">
-        <label>Colunas</label>
+        <label>@T("Columns")</label>
         <div class="form-group">
             <input type="number" step="1" min="1" max="6" value="@_columns"
                    @onchange="@(e => _columns = int.TryParse(e.Value?.ToString(), out var n) ? Math.Clamp(n, 1, 6) : 1)" />
             <input type="number" step="0.5" min="0" value="@_columnSpacing"
-                   placeholder="Espaço (mm)"
+                   placeholder="@T("Spacing (mm)")"
                    @onchange="@(e => _columnSpacing = ParseMm(e.Value?.ToString(), _columnSpacing))" />
-            <span style="font-size:11px;align-self:center;color:var(--text-tertiary);">colunas · espaçamento mm</span>
+            <span style="font-size:11px;align-self:center;color:var(--text-tertiary);">@T("columns · spacing in mm")</span>
         </div>
     </div>
 
     </ChildContent>
     <Footer>
-        <button class="btn" type="button" @onclick="OnCancel">Cancelar</button>
-        <button class="btn primary" type="button" @onclick="OnApply">Aplicar</button>
+        <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>
+        <button class="btn primary" type="button" @onclick="OnApply">@T("Apply")</button>
     </Footer>
 </DesignerModal>

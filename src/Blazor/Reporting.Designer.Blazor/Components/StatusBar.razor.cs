@@ -40,12 +40,12 @@ public partial class StatusBar
     [Parameter] public int DataSourceCount { get; set; }
 
     private string SelectionLabel
-        => SelectionCount == 0 ? "—" : $"{SelectionCount} element{(SelectionCount > 1 ? "os" : "o")}";
+        => SelectionCount == 0 ? "—" : T(SelectionCount == 1 ? "{0} element" : "{0} elements", SelectionCount);
 
     private string DataSourceTitle
         => DataSourceCount > 1
-            ? $"{DataSourceCount} fontes de dados (exibindo a primeira)"
-            : "Fonte de dados";
+            ? T("{0} data sources (showing the first)", DataSourceCount)
+            : T("Data source");
 
     private static string FormatMm(double mm) => mm.ToString("F0", CultureInfo.InvariantCulture);
 }

@@ -132,7 +132,7 @@ public static class DesignerDataSourceFactory
         if (!SecretTemplate.ContainsPlaceholder(connectionString)) return connectionString;
         if (resolver is null)
         {
-            throw new InvalidOperationException("O host deve autorizar a resolução de segredos para esta conexão.");
+            throw new InvalidOperationException("The host must authorize secret resolution for this connection.");
         }
         // Synchronously await the resolver — the factory runs during paginate setup, which
         // is itself async, so blocking here is acceptable. Callers that need a fully async

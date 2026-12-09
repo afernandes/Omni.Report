@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @implements IAsyncDisposable
 @inject IJSRuntime Js
@@ -6,14 +7,14 @@
 {
     <div class="monaco-fallback">
         <textarea id="@DomId" class="monaco-fallback-input" style="@($"height:{Height};")"
-                  aria-label="@Label" spellcheck="false"
+                  aria-label="@AccessibleLabel" spellcheck="false"
                   value="@_fallbackValue" @oninput="OnFallbackInput"></textarea>
         <p class="monaco-fallback-note" role="status">
-            Editor avançado indisponível: realce e autocompletar desativados. A edição continua valendo.
+            @T("Advanced editor unavailable. You can still edit the expression without highlighting or autocomplete.")
         </p>
     </div>
 }
 else
 {
-    <div id="@DomId" aria-label="@Label" style="@($"width:100%;height:{Height};border:1px solid var(--border,#E5E2D9);border-radius:4px;overflow:hidden;background:var(--bg-surface,#fff);")"></div>
+    <div id="@DomId" aria-label="@AccessibleLabel" style="@($"width:100%;height:{Height};border:1px solid var(--border,#E5E2D9);border-radius:4px;overflow:hidden;background:var(--bg-surface,#fff);")"></div>
 }

@@ -1,6 +1,6 @@
 # P1 do Hosting, da execução de C# e da interface
 
-Plano para aprovação dos itens 11, 14 e 15 do [roadmap](../ROADMAP.md). A entrega terá três partes verificáveis em separado.
+Plano aprovado para os itens 11, 14 e 15 do [roadmap](../ROADMAP.md). O complemento de localização acrescentou os catálogos inglês e pt-BR. [Migração do Hosting](migracao-hosting-p1.md) · [ADR do Roslyn](adr/0001-confianca-na-execucao-de-csharp.md) · [Localização da interface](localizacao.md)
 
 ## 1. Formatos escolhidos pela aplicação
 
@@ -17,7 +17,7 @@ flowchart LR
 
 **Mudança proposta.** O Hosting manterá o paginador, o registro de fontes, os serializadores, a impressão e a configuração padrão de renderização Skia. A aplicação referenciará cada pacote de saída de que precisa. O builder terá registro genérico de exportador, com uso como `UseOutput(new SkiaPdfExporter(options))`. O tipo concreto e `IReportExporter` resolverão a mesma instância. Para quem precisa do catálogo completo, já existe `AddOmniReportExporters()`.
 
-**Migração.** A aplicação que depende dos atuais PDF e Excel implícitos passará a registrar os dois. As chamadas públicas `UsePdfOutput`, `UseExcelOutput` e `UseDocxOutput` serão substituídas pelo registro genérico. Chamadores já compilados precisarão recompilar. Documentar no changelog e nos exemplos a migração de cada chamada, inclusive opções personalizadas e resolução de opções por DI. Verificar a compatibilidade de pacote em relação à versão publicada e registrar apenas as quebras aprovadas.
+**Migração.** A aplicação que depende dos atuais PDF e Excel implícitos passará a registrar os dois. A revisão aprovada acrescenta `UsePdfOutput`, `UseExcelOutput` e `UseDocxOutput` como extensões nos pacotes individuais, além do registro genérico. Chamadores já compilados precisarão recompilar. Documentar no changelog e nos exemplos a migração de cada chamada, inclusive opções personalizadas e resolução de opções por DI. Verificar a compatibilidade de pacote em relação à versão publicada e registrar apenas as quebras aprovadas.
 
 **Aceite.** Restaurar consumidores mínimos com Hosting sozinho e com PDF, Excel ou DOCX individualmente. Inspecionar o grafo restaurado e as dependências dos pacotes gerados. O consumidor com PDF deverá gerar um documento legível sem restaurar ClosedXML, Open XML, Excel ou DOCX. Para cada formato, verificar o arquivo produzido, opções personalizadas e descoberta por DI. Testar também registro repetido do mesmo formato e a composição com o catálogo completo, para evitar entradas duplicadas no consumidor.
 
@@ -38,7 +38,7 @@ flowchart LR
 
 O Viewer já usa chaves em inglês e aceita um `IStringLocalizer` fornecido pelo host. No Designer, textos em português chegam tanto do markup quanto de modelos de apresentação e mensagens de operação. Por exemplo, a seleção de provedor, as ações de edição e o diálogo de impressão ainda misturam idiomas. [Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) · [Editor de fontes](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor)
 
-**Entrega.** Revisar menus, comandos, propriedades, diálogos, estados vazios, erros próprios do produto, mensagens JavaScript, dicas e nomes acessíveis no Designer, no Viewer e nas mensagens apresentadas pela integração de dados do Designer. Os rótulos padrão serão em inglês inclusive quando a cultura da aplicação for `pt-BR`. A formatação de datas e números continuará seguindo a cultura aplicável. Textos definidos pelo autor, campos de dados, valores de parâmetros, identificadores serializados e traduções fornecidas pela aplicação conservarão seu significado.
+**Entrega.** Revisar menus, comandos, propriedades, diálogos, estados vazios, erros próprios do produto, mensagens JavaScript, dicas e nomes acessíveis no Designer, no Viewer e nas mensagens apresentadas pela integração de dados do Designer. O complemento aprovado usa o Omni Localization, com inglês como referência e fallback e um catálogo pt-BR selecionado pela cultura de interface. [Plano complementar](plano-localizacao-interface.md) A formatação de datas e números continuará seguindo a cultura aplicável. Textos definidos pelo autor, campos de dados, valores de parâmetros, identificadores serializados e traduções fornecidas pela aplicação conservarão seu significado.
 
 **Aceite.** Conferir no navegador a abertura e edição de um relatório, fonte de dados, parâmetros, prévia, exportação e impressão, com atenção a foco, tooltips e rótulos acessíveis. Executar testes dos componentes em inglês e em cultura `pt-BR`, incluindo um relatório com títulos em português e valores decimais. Nos testes de integração do Viewer, conferir ainda a tradução fornecida pelo host e a saída padrão quando ela estiver ausente.
 

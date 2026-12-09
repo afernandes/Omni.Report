@@ -62,8 +62,8 @@ public class SubDetailCaptionTests : BunitContext
         options.Should().ContainMatch("*PedidosDeCliente*Clientes*Pedidos*",
             "relations must appear with parent → child context so the user picks the right one");
         // And both data sources show under the "iteração solta" group.
-        options.Should().ContainMatch("*Clientes*todas as linhas*");
-        options.Should().ContainMatch("*Pedidos*todas as linhas*");
+        options.Should().ContainMatch("*Clientes*all rows*");
+        options.Should().ContainMatch("*Pedidos*all rows*");
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class SubDetailCaptionTests : BunitContext
             .Add(c => c.DataSources, Array.Empty<DesignerDataSource>())
             .Add(c => c.Relations, new ObservableCollection<DesignerRelation>()));
 
-        cut.Find(".band-caption-warn").TextContent.Should().Contain("não configurado");
+        cut.Find(".band-caption-warn").TextContent.Should().Contain("not configured");
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class SubDetailCaptionTests : BunitContext
             .Add(c => c.DataSources, Array.Empty<DesignerDataSource>())
             .Add(c => c.Relations, new ObservableCollection<DesignerRelation>()));
 
-        cut.Find(".band-caption-hint").TextContent.Should().Contain("sem DataMember");
+        cut.Find(".band-caption-hint").TextContent.Should().Contain("Select a data member");
         // And the full caption-row must NOT be rendered while inactive.
         cut.FindAll(".band-caption-row").Should().BeEmpty();
     }
@@ -112,7 +112,7 @@ public class SubDetailCaptionTests : BunitContext
             .Add(c => c.Relations, new ObservableCollection<DesignerRelation>()));
 
         var options = cut.FindAll(".band-caption-row .band-caption-select option").Select(o => o.TextContent).ToList();
-        options.Should().ContainMatch("*RelacaoFantasma*não encontrado*",
+        options.Should().ContainMatch("*RelacaoFantasma*not found*",
             "stale bindings must stay visible so the user can repair them");
     }
 

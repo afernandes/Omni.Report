@@ -13,19 +13,19 @@ namespace Reporting.Elements;
 public sealed record GaugeElement : ReportElement
 {
     /// <summary>Radial dial or linear track.</summary>
-    [PropertyGrid(Category = "Medidor", Order = 1, Label = "Tipo")]
+    [PropertyGrid(Category = "Gauge", Order = 1, Label = "Type")]
     public GaugeKind Kind { get; init; } = GaugeKind.Radial;
     /// <summary>Expression for the low end of the scale.</summary>
-    [PropertyGrid(Category = "Medidor", Order = 3, Label = "Mínimo")]
+    [PropertyGrid(Category = "Gauge", Order = 3, Label = "Minimum")]
     public string MinimumExpression { get; init; } = "0";
     /// <summary>Expression for the high end of the scale.</summary>
-    [PropertyGrid(Category = "Medidor", Order = 4, Label = "Máximo")]
+    [PropertyGrid(Category = "Gauge", Order = 4, Label = "Maximum")]
     public string MaximumExpression { get; init; } = "100";
     /// <summary>Expression for the value the needle points at. Clamped to the min/max range.</summary>
-    [PropertyGrid(Category = "Medidor", Order = 2, Label = "Valor", Placeholder = "Fields.Velocidade")]
+    [PropertyGrid(Category = "Gauge", Order = 2, Label = "Value", Placeholder = "Fields.Speed")]
     public string ValueExpression { get; init; } = "0";
     /// <summary>Optional banded ranges (red/yellow/green zones). Each entry is
     /// (start expr, end expr, color hex).</summary>
-    [PropertyGrid(Category = "Medidor", Order = 5, Label = "Faixas", Editor = "list")]
+    [PropertyGrid(Category = "Gauge", Order = 5, Label = "Ranges", Editor = "list")]
     public EquatableArray<GaugeRange> Ranges { get; init; } = EquatableArray<GaugeRange>.Empty;
 }

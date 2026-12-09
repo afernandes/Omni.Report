@@ -27,8 +27,8 @@ public partial class FlatTableRowEditor
     private static int ColumnCount(TablixElement table) => Math.Max(table.ColumnWidths.Count,
         table.Cells.Select(c => c.ColumnIndex + c.ColumnSpan).DefaultIfEmpty(0).Max());
 
-    private static string RowName(TablixElement table, int row) => row < table.HeaderRowCount
-        ? $"Header {row + 1}" : $"Detail {row - table.HeaderRowCount + 1}";
+    private string RowName(TablixElement table, int row) => row < table.HeaderRowCount
+        ? T("Header {0}", row + 1) : T("Detail {0}", row - table.HeaderRowCount + 1);
 
     private void LoadCell()
     {
@@ -73,7 +73,7 @@ public partial class FlatTableRowEditor
     {
         if (!Element.AppendTemplateRow(header))
         {
-            _error = "Resolve invalid or overlapping cells before adding rows.";
+            _error = T("Resolve invalid or overlapping cells before adding rows.");
             return;
         }
         if (Element.FlatRowTemplate is { } table)
@@ -87,7 +87,7 @@ public partial class FlatTableRowEditor
     {
         if (!Element.TrySetTemplateCell(_row, _column, _text, _rowSpan, _columnSpan))
         {
-            _error = "Choose an unoccupied cell and positive spans within the same header or detail block.";
+            _error = T("Choose an unoccupied cell and positive spans within the same header or detail block.");
             return;
         }
         LoadCell();

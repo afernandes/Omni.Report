@@ -33,21 +33,21 @@ internal static partial class DesignerLog
         return string.Join(" <- ", types);
     }
 
-    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Falha ao abrir um arquivo .repx ({ExceptionType})")]
+    [LoggerMessage(EventId = 1, Level = LogLevel.Warning, Message = "Failed to open a .repx file ({ExceptionType})")]
     private static partial void RepxLoadFailedCore(ILogger logger, string exceptionType);
 
-    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "Falha ao importar um arquivo .rdl ({ExceptionType})")]
+    [LoggerMessage(EventId = 2, Level = LogLevel.Warning, Message = "Failed to import an .rdl file ({ExceptionType})")]
     private static partial void RdlImportFailedCore(ILogger logger, string exceptionType);
 
-    [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "Falha ao gerar o preview ({ExceptionType})")]
+    [LoggerMessage(EventId = 3, Level = LogLevel.Error, Message = "Failed to generate the preview ({ExceptionType})")]
     private static partial void PreviewFailedCore(ILogger logger, string exceptionType);
 
-    [LoggerMessage(EventId = 4, Level = LogLevel.Error, Message = "Falha ao exportar no formato {Format} ({ExceptionType})")]
+    [LoggerMessage(EventId = 4, Level = LogLevel.Error, Message = "Failed to export to {Format} ({ExceptionType})")]
     private static partial void ExportFailedCore(ILogger logger, string format, string exceptionType);
 
-    [LoggerMessage(EventId = 5, Level = LogLevel.Error, Message = "Falha ao imprimir ({ExceptionType})")]
+    [LoggerMessage(EventId = 5, Level = LogLevel.Error, Message = "Printing failed ({ExceptionType})")]
     private static partial void PrintFailedCore(ILogger logger, string exceptionType);
 
-    [LoggerMessage(EventId = 6, Level = LogLevel.Warning, Message = "Falha ao montar o editor Monaco ({ExceptionType})")]
+    [LoggerMessage(EventId = 6, Level = LogLevel.Warning, Message = "Failed to initialize the Monaco editor ({ExceptionType})")]
     private static partial void MonacoMountFailedCore(ILogger logger, string exceptionType);
 }

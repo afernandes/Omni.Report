@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 @using Reporting.Designer.Blazor.Services
@@ -13,12 +14,12 @@
     The dialog is HOST-AGNOSTIC: works in Blazor Server, Blazor WebAssembly, and MAUI
     Blazor Hybrid. The "destination" section adapts at runtime — when an
     `IDesignerPrintService` with `SupportsDirectPrint == true` is registered, we show
-    the OS printer list; otherwise we collapse it to "Sistema padrão (browser)" and
+    the OS printer list; otherwise we collapse it to "System default (browser)" and
     rely on the browser/OS print sheet that opens after Imprimir.
 *@
 
 <DesignerModal Visible="Visible"
-               Title="Imprimir"
+               Title="@T("Print")"
                HeadIcon="printer"
                OnClose="HandleCancel">
     <ChildContent>
@@ -31,16 +32,16 @@
 
                     @* ── Destination ──────────────────────────────────────────── *@
                     <section class="print-section">
-                        <h4>Destino</h4>
+                        <h4>@T("Destination")</h4>
                         @if (_hasNativeService && _printers.Count > 0)
                         {
                             <div class="form-row">
-                                <label>Impressora</label>
+                                <label>@T("Printer")</label>
                                 <select value="@_request.PrinterName"
                                         @onchange="@(e => OnPrinterChanged(e.Value?.ToString()))">
                                     @foreach (var p in _printers)
                                     {
-                                        <option value="@p.Name">@p.DisplayName@(p.IsDefault ? " (padrão)" : string.Empty)</option>
+                                        <option value="@p.Name">@(p.IsDefault ? T("{0} (default)", p.DisplayName) : p.DisplayName)</option>
                                     }
                                 </select>
                             </div>
@@ -48,30 +49,29 @@
                         else
                         {
                             <div class="print-hint">
-                                <strong>Sistema padrão.</strong> A janela de impressão do navegador/sistema operacional
-                                será aberta após "Imprimir" — selecione a impressora, duplex e outras opções lá.
+                                <strong>@T("System default.")</strong> @T("Select Print to open the system print dialog, where you can choose a printer, duplex mode and other settings.")
                             </div>
                         }
 
                         <div class="form-row">
-                            <label>Saída</label>
+                            <label>@T("Output")</label>
                             <div class="form-group" role="radiogroup">
                                 <button class="btn @(_request.OutputMode == PrintOutputMode.BrowserDialog ? "primary" : null)"
-                                        type="button" title="Abrir diálogo do navegador / sistema operacional"
+                                        type="button" title="@T("Open the system print dialog")"
                                         @onclick="@(() => Mutate(r => r with { OutputMode = PrintOutputMode.BrowserDialog }))">
-                                    🖨 Diálogo
+                                    @T("Print dialog")
                                 </button>
                                 @if (_hasNativeService)
                                 {
                                     <button class="btn @(_request.OutputMode == PrintOutputMode.SystemSpooler ? "primary" : null)"
-                                            type="button" title="Enviar direto ao spooler — sem diálogo"
+                                            type="button" title="@T("Send directly to the print queue")"
                                             disabled="@(_printers.Count == 0)"
                                             @onclick="@(() => Mutate(r => r with { OutputMode = PrintOutputMode.SystemSpooler }))">
-                                        ⚡ Direto
+                                        @T("Direct printing")
                                     </button>
                                 }
                                 <button class="btn @(_request.OutputMode == PrintOutputMode.SaveAsPdf ? "primary" : null)"
-                                        type="button" title="Gerar PDF e baixar"
+                                        type="button" title="@T("Download PDF")"
                                         @onclick="@(() => Mutate(r => r with { OutputMode = PrintOutputMode.SaveAsPdf }))">
                                     💾 PDF
                                 </button>
@@ -81,35 +81,35 @@
 
                     @* ── Pages ────────────────────────────────────────────────── *@
                     <section class="print-section">
-                        <h4>Páginas</h4>
+                        <h4>@T("Pages")</h4>
                         <div class="form-row">
-                            <label>Intervalo</label>
+                            <label>@T("Range")</label>
                             <div class="form-group" role="radiogroup">
                                 <label class="print-radio">
                                     <input type="radio" name="range"
                                            checked="@(_request.RangeMode == PrintPageRangeMode.All)"
                                            @onchange="@(() => Mutate(r => r with { RangeMode = PrintPageRangeMode.All }))" />
-                                    Todas (@TotalPages)
+                                    @T("All ({0})", TotalPages)
                                 </label>
                                 <label class="print-radio">
                                     <input type="radio" name="range"
                                            checked="@(_request.RangeMode == PrintPageRangeMode.Current)"
                                            @onchange="@(() => Mutate(r => r with { RangeMode = PrintPageRangeMode.Current }))" />
-                                    Atual (pág. @(CurrentPage + 1))
+                                    @T("Current (page {0})", CurrentPage + 1)
                                 </label>
                                 <label class="print-radio">
                                     <input type="radio" name="range"
                                            checked="@(_request.RangeMode == PrintPageRangeMode.Range)"
                                            @onchange="@(() => Mutate(r => r with { RangeMode = PrintPageRangeMode.Range }))" />
-                                    Personalizado
+                                    @T("Custom")
                                 </label>
                             </div>
                         </div>
                         @if (_request.RangeMode == PrintPageRangeMode.Range)
                         {
                             <div class="form-row">
-                                <label>Páginas</label>
-                                <input type="text" placeholder="ex.: 1-3, 5, 7-9"
+                                <label>@T("Pages")</label>
+                                <input type="text" placeholder="@T("e.g. 1-3, 5, 7-9")"
                                        value="@_request.RangeText"
                                        @onchange="@(e => Mutate(r => r with { RangeText = e.Value?.ToString() }))" />
                             </div>
@@ -118,37 +118,37 @@
 
                     @* ── Paper / orientation / margins ────────────────────────── *@
                     <section class="print-section">
-                        <h4>Papel</h4>
+                        <h4>@T("Paper")</h4>
                         <div class="form-row">
-                            <label>Tamanho</label>
+                            <label>@T("Size")</label>
                             <select @onchange="@(e => OnPaperChanged(e.Value?.ToString()))">
-                                <option value="" selected="@(_request.PaperSize is null)">Manter do relatório (@DocumentPaper)</option>
-                                <option value="A4"        selected="@(_request.PaperSize?.Name == "A4")">A4 (210 × 297 mm)</option>
-                                <option value="A5"        selected="@(_request.PaperSize?.Name == "A5")">A5 (148 × 210 mm)</option>
-                                <option value="Letter"    selected="@(_request.PaperSize?.Name == "Letter")">Letter (8,5 × 11 in)</option>
-                                <option value="Legal"     selected="@(_request.PaperSize?.Name == "Legal")">Legal (8,5 × 14 in)</option>
-                                <option value="Thermal80" selected="@(_request.PaperSize?.Name == "Thermal80")">Térmica 80 mm (contínua)</option>
-                                <option value="Thermal58" selected="@(_request.PaperSize?.Name == "Thermal58")">Térmica 58 mm (contínua)</option>
+                                <option value="" selected="@(_request.PaperSize is null)">@T("Use report paper ({0})", DocumentPaper)</option>
+                                <option value="A4"        selected="@(_request.PaperSize?.Name == "A4")">@T("A4 (210 × 297 mm)")</option>
+                                <option value="A5"        selected="@(_request.PaperSize?.Name == "A5")">@T("A5 (148 × 210 mm)")</option>
+                                <option value="Letter"    selected="@(_request.PaperSize?.Name == "Letter")">@T("Letter (8.5 × 11 in)")</option>
+                                <option value="Legal"     selected="@(_request.PaperSize?.Name == "Legal")">@T("Legal (8.5 × 14 in)")</option>
+                                <option value="Thermal80" selected="@(_request.PaperSize?.Name == "Thermal80")">@T("Thermal roll, 80 mm (continuous)")</option>
+                                <option value="Thermal58" selected="@(_request.PaperSize?.Name == "Thermal58")">@T("Thermal roll, 58 mm (continuous)")</option>
                             </select>
                         </div>
                         <div class="form-row">
-                            <label>Orientação</label>
+                            <label>@T("Orientation")</label>
                             <div class="form-group" role="radiogroup">
                                 <button class="btn @(EffectiveOrientation == Orientation.Portrait ? "primary" : null)"
                                         type="button"
-                                        @onclick="@(() => Mutate(r => r with { Orientation = Orientation.Portrait }))">Retrato</button>
+                                        @onclick="@(() => Mutate(r => r with { Orientation = Orientation.Portrait }))">@T("Portrait")</button>
                                 <button class="btn @(EffectiveOrientation == Orientation.Landscape ? "primary" : null)"
                                         type="button"
-                                        @onclick="@(() => Mutate(r => r with { Orientation = Orientation.Landscape }))">Paisagem</button>
+                                        @onclick="@(() => Mutate(r => r with { Orientation = Orientation.Landscape }))">@T("Landscape")</button>
                             </div>
                         </div>
                     </section>
 
                     @* ── Copies + color ───────────────────────────────────────── *@
                     <section class="print-section">
-                        <h4>Opções</h4>
+                        <h4>@T("Options")</h4>
                         <div class="form-row">
-                            <label>Cópias</label>
+                            <label>@T("Copies")</label>
                             <div class="form-group">
                                 <input type="number" min="1" max="999" style="width:80px"
                                        value="@_request.Copies"
@@ -158,23 +158,23 @@
                                     <label class="print-checkbox">
                                         <input type="checkbox" checked="@_request.Collate"
                                                @onchange="@(e => Mutate(r => r with { Collate = (bool)(e.Value ?? false) }))" />
-                                        Intercalar
+                                        @T("Collate")
                                     </label>
                                 }
                             </div>
                         </div>
                         <div class="form-row">
-                            <label>Cor</label>
+                            <label>@T("Color")</label>
                             <div class="form-group" role="radiogroup">
                                 <button class="btn @(_request.ColorMode == PrintColorMode.Color ? "primary" : null)"
                                         type="button"
-                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Color }))">Colorido</button>
+                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Color }))">@T("Color")</button>
                                 <button class="btn @(_request.ColorMode == PrintColorMode.Grayscale ? "primary" : null)"
                                         type="button"
-                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Grayscale }))">Escala de cinza</button>
+                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Grayscale }))">@T("Grayscale")</button>
                                 <button class="btn @(_request.ColorMode == PrintColorMode.Monochrome ? "primary" : null)"
-                                        type="button" title="Preto/branco 1-bit — recomendado para impressoras térmicas"
-                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Monochrome }))">P&amp;B</button>
+                                        type="button" title="@T("1-bit black and white (recommended for thermal printers)")"
+                                        @onclick="@(() => Mutate(r => r with { ColorMode = PrintColorMode.Monochrome }))">@T("Black and white")</button>
                             </div>
                         </div>
                     </section>
@@ -182,12 +182,12 @@
 
                 @* ─── RIGHT: preview thumbnail ───────────────────────────────── *@
                 <div class="print-preview-pane">
-                    <h4>Pré-visualização</h4>
+                    <h4>@T("Preview")</h4>
                     @if (PreviewPages is { Count: > 0 })
                     {
                         var idx = Math.Clamp(_previewPageIndex, 0, PreviewPages.Count - 1);
                         <div class="print-preview-frame">
-                            <img alt="Pré-visualização página @(idx + 1)"
+                            <img alt="@T("Preview of page {0}", idx + 1)"
                                  src="data:image/png;base64,@(Convert.ToBase64String(PreviewPages[idx]))" />
                         </div>
                         @if (PreviewPages.Count > 1)
@@ -196,7 +196,7 @@
                                 <button class="btn" type="button"
                                         disabled="@(idx == 0)"
                                         @onclick="@(() => _previewPageIndex = Math.Max(0, _previewPageIndex - 1))">‹</button>
-                                <span>Página @(idx + 1) de @PreviewPages.Count</span>
+                                <span>@T("Page {0} of {1}", idx + 1, PreviewPages.Count)</span>
                                 <button class="btn" type="button"
                                         disabled="@(idx == PreviewPages.Count - 1)"
                                         @onclick="@(() => _previewPageIndex = Math.Min(PreviewPages.Count - 1, _previewPageIndex + 1))">›</button>
@@ -205,7 +205,7 @@
                     }
                     else
                     {
-                        <div class="print-hint">Nenhuma página renderizada para pré-visualizar.</div>
+                        <div class="print-hint">@T("No pages available for preview.")</div>
                     }
                 </div>
             </div>
@@ -214,16 +214,16 @@
     <Footer>
         @if (_busy)
         {
-            <span class="print-busy">Enviando para impressão…</span>
+            <span class="print-busy">@T("Sending to printer…")</span>
         }
         else if (_errorMessage is not null)
         {
             <span class="print-error" title="@_errorMessage">⚠ @_errorMessage</span>
         }
         <span style="flex:1"></span>
-        <button class="btn" type="button" @onclick="HandleCancel" disabled="@_busy">Cancelar</button>
+        <button class="btn" type="button" @onclick="HandleCancel" disabled="@_busy">@T("Cancel")</button>
         <button class="btn primary" type="button" @onclick="HandlePrint" disabled="@(_busy || PreviewPages is null or { Count: 0 })">
-            Imprimir
+            @T("Print")
         </button>
     </Footer>
 </DesignerModal>

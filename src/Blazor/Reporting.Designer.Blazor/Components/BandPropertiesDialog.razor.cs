@@ -33,24 +33,24 @@ public partial class BandPropertiesDialog
 
     private string DialogTitle => Band?.Kind switch
     {
-        DesignerBandKind.Detail => "Propriedades · Detail",
-        DesignerBandKind.SubDetail => $"Propriedades · Sub-Detail · {Band.DataMember ?? "?"}",
-        DesignerBandKind.GroupHeader => $"Propriedades · Grupo · {Band.GroupName ?? "?"}",
-        DesignerBandKind.GroupFooter => "Propriedades · Group Footer",
-        DesignerBandKind.ReportHeader => "Propriedades · Report Header",
-        DesignerBandKind.PageHeader => "Propriedades · Page Header",
-        DesignerBandKind.PageFooter => "Propriedades · Page Footer",
-        DesignerBandKind.ReportFooter => "Propriedades · Report Footer",
-        _ => "Propriedades da banda",
+        DesignerBandKind.Detail => T("Properties · Detail"),
+        DesignerBandKind.SubDetail => T("Properties · Sub-detail · {0}", Band.DataMember ?? "?"),
+        DesignerBandKind.GroupHeader => T("Properties · Group · {0}", Band.GroupName ?? "?"),
+        DesignerBandKind.GroupFooter => T("Properties · Group footer"),
+        DesignerBandKind.ReportHeader => T("Properties · Report header"),
+        DesignerBandKind.PageHeader => T("Properties · Page header"),
+        DesignerBandKind.PageFooter => T("Properties · Page footer"),
+        DesignerBandKind.ReportFooter => T("Properties · Report footer"),
+        _ => T("Band properties"),
     };
 
     private string PageBreakHint => Band?.PageBreak switch
     {
-        PageBreak.Start => "Força quebra de página ANTES desta banda emitir.",
-        PageBreak.End => "Força quebra de página DEPOIS desta banda emitir.",
-        PageBreak.StartAndEnd => "Banda sempre renderiza em página própria.",
-        PageBreak.Between => "Quebra entre cada instância do grupo (group only).",
-        _ => "Banda flui normalmente com o restante do relatório.",
+        PageBreak.Start => T("Start a new page before this band."),
+        PageBreak.End => T("Start a new page after this band."),
+        PageBreak.StartAndEnd => T("Print the band on its own page."),
+        PageBreak.Between => T("Start a new page between group instances."),
+        _ => T("Continue on the current page."),
     };
 
     private static PageBreak ParsePageBreak(string? raw)

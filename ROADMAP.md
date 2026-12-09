@@ -96,11 +96,11 @@ Os problemas que restam são de cinco tipos:
 |---|---|---|---|---|---|
 | 9 | Abstração de exportação mora no pacote PDF → CSV/JSON/XML/Excel arrastam SkiaSharp — **✔ FEITO (#282)** | Arquitetura | M | ✅ | novo |
 | 10 | Contrato de export: `ExportAsync` real, faixa de páginas e consumo de `PreparedReport` — **✔ FEITO (#290, #291)** | API | M | ✅ | R2 #14 + #39 |
-| 11 | Designer, Viewer e Hosting referenciam **todos** os exporters — parte 1 (Designer e Viewer) feita (#292) | Arquitetura | M | ✅ | novo |
+| 11 | Seleção explícita dos exportadores no Designer, Viewer e Hosting — **feito** | Arquitetura | M | ✅ | novo |
 | 12 | Nenhum `ILogger` em `src/`; falhas do Designer vão para `Console.Error` — **✔ FEITO (#283)** | Observabilidade | P | ✅ | novo |
 | 13 | Monaco carregado do CDN em runtime — não funciona offline nem sob CSP — **✔ FEITO (#286)** | Segurança/DX | M | ✅ | novo |
-| 14 | **Decisão:** postura de segurança do Roslyn (só fonte confiável × isolamento real) | Segurança | P/G | 🔍 | R2 #11 |
-| 15 | **Decisão:** i18n — a UI já mistura português e inglês | Produto | P/G | 🧪 | R2 #30 |
+| 14 | Roslyn com origem confiável por execução e evento de ativação — **feito** | Segurança | P | ✅ | R2 #11 |
+| 15 | Interface do Viewer e do Designer com Omni Localization (inglês e pt-BR) — **feito** | Produto | G | ✅ | R2 #30 |
 
 ### P2 — Designer: UI/UX (verificado no navegador)
 
@@ -593,7 +593,7 @@ formatos); o `AddDefaultExporters()` saiu do Designer (quebra registrada no CHAN
 Designer referencia só o exportador PDF — a impressão gera PDF — e deixou de referenciar `CodeFirst`, que não usava;
 o Viewer perdeu XLSX/HTML/SVG/CSV/JSON/Markdown e mostra o botão XLSX só se o host registrar o formato. Critério
 conferido com `dotnet list package --include-transitive`: Designer e Viewer não trazem ClosedXML nem OpenXml.
-Falta a parte 2: `Hosting.AspNetCore` (`UsePdfOutput`/`UseExcelOutput`/`UseDocxOutput` amarram Docx, Excel e PDF).
+**Parte 2 entregue.** O Hosting aceita exportadores por instância. Cada pacote de formato oferece seu próprio atalho fluente. Consumidores isolados do Hosting, PDF, Excel e DOCX foram restaurados com os pacotes de desenvolvimento. O consumidor só de PDF gerou um documento de uma página com texto sem restaurar ClosedXML ou Open XML. [Migração e exemplos](docs/migracao-hosting-p1.md)
 
 ---
 
@@ -644,31 +644,13 @@ inacessível, o fallback aparece e a edição é aplicada — e por `MonacoEdito
 
 ---
 
-### 14. Decisão: postura de segurança do Roslyn 🔍
+### 14. Política do Roslyn ✅
 
-O pacote `Expressions.Roslyn` executa C# arbitrário do relatório. O F17 resolveu a retenção de memória
-(`AssemblyLoadContext` coletável), mas **não** há restrição do que o código pode fazer: não há allowlist de
-namespaces nem timeout (zero ocorrências em `src/Expressions/Reporting.Expressions.Roslyn`). O pacote é opt-in e o README
-avisa "use apenas com fontes confiáveis".
+A aplicação autoriza a origem antes de criar o resolvedor. A ativação emite um aviso sem dados do relatório. Os testes reutilizam o mesmo paginador para execuções com e sem resolvedor e verificam o evento de ativação. [ADR 0001](docs/adr/0001-confianca-na-execucao-de-csharp.md)
 
-**Decisão pendente:** (a) manter "só fontes confiáveis" — barato e honesto — registrando a decisão em ADR e com
-um aviso em runtime quando o resolver for habilitado; ou (b) isolar de verdade (allowlist de assemblies, timeout,
-processo separado) — caro. Em qualquer caso, testar casos hostis (laço infinito, `File`/`Process`, estouro de
-pilha) para documentar o comportamento.
+### 15. Localização do Viewer e do Designer ✅
 
----
-
-### 15. Decisão: i18n — a UI já mistura idiomas 🧪
-
-O roadmap anterior pedia uma decisão de escopo ("há mercado fora do Brasil?"). Enquanto ela não vem, a UI
-degradou para uma **mistura**: no painel de propriedades convivem "Visível se", "Aparência", "Cor do texto" e
-"Layout", "Width", "Height", "Behavior", "Locked", "Bookmark", "Toggle by"; o diálogo de parâmetros mostra
-"Data inicial" com o subtítulo "DATE"; a aba de documento novo chama-se "Untitled.repx" enquanto o título diz
-"Sem título". Zero arquivos `.resx`.
-
-**Ação.** Decidir. Se a resposta for "só pt-BR": uniformizar tudo em português e registrar em ADR. Se for
-"internacional": `IStringLocalizer` + `.resx`, começando pelas strings já em inglês. Os itens 15 e 53 (RTL)
-dependem dessa decisão.
+O recurso `ReportResource` usa Omni Localization com catálogos em inglês e pt-BR. O aplicativo escolhe a cultura, pode oferecer outros idiomas e mantém o controle sobre o conteúdo autoral. A validação no navegador incluiu dois circuitos simultâneos, abertura e edição do mesmo arquivo, fontes, parâmetros, prévia, exportação e impressão para PDF. [Integração e catálogos](docs/localizacao.md)
 
 ---
 

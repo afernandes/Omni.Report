@@ -32,9 +32,9 @@ public class PropertyGridBasedOnTests : Bunit.BunitContext
             .Add(x => x.Element, TextBoxVm())
             .Add(x => x.NamedStyleNames, new[] { "titulo", "destaque" }));
 
-        cut.Markup.Should().Contain("Estilo base");
+        cut.Markup.Should().Contain("Base style");
         var options = cut.FindAll("option").Select(o => o.TextContent).ToList();
-        options.Should().Contain("titulo").And.Contain("destaque").And.Contain("(nenhum)");
+        options.Should().Contain("titulo").And.Contain("destaque").And.Contain("(none)");
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class PropertyGridBasedOnTests : Bunit.BunitContext
             .Add(x => x.Element, TextBoxVm())
             .Add(x => x.NamedStyleNames, Array.Empty<string>()));
 
-        cut.Markup.Should().NotContain("Estilo base", "no named styles → no picker");
+        cut.Markup.Should().NotContain("Base style", "no named styles → no picker");
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class PropertyGridBasedOnTests : Bunit.BunitContext
             .Add(x => x.NamedStyleNames, Array.Empty<string>())
             .Add(x => x.OnCreateNamedStyle, (string n) => captured = n));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Salvar como estilo")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Save as named style")).Click();
 
         captured.Should().Be("cabecalho", "the named style takes the element's name when set");
     }
@@ -87,9 +87,9 @@ public class PropertyGridBasedOnTests : Bunit.BunitContext
             .Add(x => x.NamedStyleNames, Array.Empty<string>())
             .Add(x => x.OnCreateNamedStyle, (string n) => captured = n));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Salvar como estilo")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Save as named style")).Click();
 
-        captured.Should().Be("Estilo 1", "an unnamed element gets a generated style name");
+        captured.Should().Be("Style 1", "an unnamed element gets a generated style name");
     }
 
     [Fact]

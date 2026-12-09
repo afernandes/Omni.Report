@@ -24,8 +24,8 @@ public class PropertyGridDescriptorsTests
 
         var direction = descriptors.Should().ContainSingle(d => d.Name == "Direction").Subject;
         direction.Editor.Should().Be("enum", "a LineDirection enum infers the dropdown editor");
-        direction.Category.Should().Be("Linha");
-        direction.Label.Should().Be("Orientação");
+        direction.Category.Should().Be("Line");
+        direction.Label.Should().Be("Orientation");
     }
 
     [Fact]
@@ -184,8 +184,8 @@ public class PropertyGridDescriptorsTests
         foreColor.Editor.Should().Be("color-picker", "Style.ForeColor's Color? type infers the colour editor");
         foreColor.Path.Should().Be("Look.ForeColor");
         foreColor.Bindable.Should().BeTrue();
-        foreColor.Category.Should().Be("Aparência");
-        foreColor.Label.Should().Be("Cor do texto");
+        foreColor.Category.Should().Be("Appearance");
+        foreColor.Label.Should().Be("Text color");
         // Complex records flatten with their custom editors (font/border).
         descriptors.Should().ContainSingle(d => d.Name == "Look.Font").Which.Editor.Should().Be("font");
         descriptors.Should().ContainSingle(d => d.Name == "Look.Border").Which.Editor.Should().Be("border");

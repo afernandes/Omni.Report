@@ -32,6 +32,7 @@ public sealed class RoslynCodeEvaluator : IDisposable
     public RoslynCodeEvaluator(string source, IEnumerable<Assembly>? additionalReferences = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
+        RoslynEvents.Log.EmbeddedCodeEnabled();
 
         // Wrap the user's method declarations in a class so they become callable members.
         var wrapped =

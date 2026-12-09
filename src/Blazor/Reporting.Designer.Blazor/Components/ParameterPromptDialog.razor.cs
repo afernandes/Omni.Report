@@ -36,7 +36,7 @@ public partial class ParameterPromptDialog
     private IReadOnlyList<DesignerParameter> Prompted => Parameters.Where(p => !p.Hidden).ToList();
 
     // SSRS blocks a run until every required (non-nullable) prompted parameter has a value. We mirror that:
-    // a required field that is blank disables "Executar" and is flagged.
+    // a required field that is blank disables "Run" and is flagged.
     private bool IsMissing(DesignerParameter p) => p.Required && string.IsNullOrWhiteSpace(_values.GetValueOrDefault(p.Name));
     private bool HasMissingRequired => Prompted.Any(IsMissing);
 

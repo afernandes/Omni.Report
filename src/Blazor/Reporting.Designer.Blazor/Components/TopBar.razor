@@ -1,21 +1,22 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
 <header class="topbar no-select">
     <div class="brand">
-        <span class="brand-mark">R</span>
-        <span>Report Designer</span>
+        <span class="brand-mark">@T("R")</span>
+        <span>@T("Report Designer")</span>
         @if (!string.IsNullOrEmpty(DocumentName))
         {
             <span class="crumb">· @DocumentName</span>
         }
     </div>
 
-    <nav class="menu" aria-label="Menu principal">
+    <nav class="menu" aria-label="@T("Main menu")">
         @* Menus come from the Designer's command list (DesignerCommandCatalog) — the same list the command palette and
            the shortcuts dialog use — so a command cannot be missing from one place or advertise a different shortcut.
            Only Arquivo has hand-written items: opening a file needs a real <InputFile> the user clicks. *@
-        <DropdownMenu Label="Arquivo">
-            @if (CommandsOf("Arquivo").FirstOrDefault() is { } first)
+        <DropdownMenu Label="@T("File")">
+            @if (CommandsOf("File").FirstOrDefault() is { } first)
             {
                 <MenuCommandItem Command="first" OnSelect="OnMenuCommand" />
             }
@@ -25,18 +26,18 @@
                wrapped <InputFile> natively. *@
             <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
-                <span>Abrir .repx…</span>
-                <span class="shortcut">Ctrl+O</span>
+                <span>@T("Open .repx…")</span>
+                <span class="shortcut">@T("Ctrl+O")</span>
                 <InputFile OnChange="OnLoadFile" accept=".repx" style="display:none" />
             </label>
             <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
-                <span>Importar RDL…</span>
+                <span>@T("Import RDL…")</span>
                 <span class="shortcut"></span>
                 <InputFile OnChange="OnLoadRdlFile" accept=".rdl" style="display:none" />
             </label>
             @* file.open is the <label> above (a real InputFile); the palette reaches it through the same id. *@
-            @foreach (var command in CommandsOf("Arquivo").Skip(1).Where(c => c.Id != "file.open"))
+            @foreach (var command in CommandsOf("File").Skip(1).Where(c => c.Id != "file.open"))
             {
                 <MenuCommandItem Command="command" OnSelect="OnMenuCommand" Disabled="@(IsBusy && IsOutputCommand(command))" />
             }
@@ -46,7 +47,7 @@
             var items = CommandsOf(menu).ToList();
             @if (items.Count > 0)
             {
-                <DropdownMenu Label="@menu">
+                <DropdownMenu Label="@T(menu)">
                     @foreach (var command in items)
                     {
                         <MenuCommandItem Command="command" OnSelect="OnMenuCommand" />
@@ -56,23 +57,23 @@
         }
     </nav>
 
-    <button class="cmd-trigger" type="button" @onclick="OnOpenPaletteClicked" aria-label="Command palette">
+    <button class="cmd-trigger" type="button" @onclick="OnOpenPaletteClicked" aria-label="@T("Command palette")">
         <Icon Name="search" Size="14" />
-        <span class="cmd-text">Buscar comando ou propriedade…</span>
+        <span class="cmd-text">@T("Search commands or properties…")</span>
         <span class="cmd-kbd">
-            <kbd>Ctrl</kbd><kbd>K</kbd>
+            <kbd>@T("Ctrl")</kbd><kbd>@T("K")</kbd>
         </span>
     </button>
 
     <div class="topbar-right">
-        <label class="icon-btn" type="button" title="Abrir .repx (Ctrl+O)" style="cursor:pointer;">
+        <label class="icon-btn" type="button" title="@T("Open .repx (Ctrl+O)")" style="cursor:pointer;">
             <Icon Name="folder-open" Size="16" />
             <InputFile data-designer-open="true" style="display:none" OnChange="OnLoadFile" accept=".repx" />
         </label>
-        <button class="icon-btn" type="button" title="Salvar (Ctrl+S)" @onclick="OnSaveClicked"><Icon Name="save" Size="16" /></button>
-        <button class="icon-btn" type="button" title="Validar relatório" @onclick="@(() => OnMenuCommand.InvokeAsync("report.validate"))"><Icon Name="shield-check" Size="16" /></button>
+        <button class="icon-btn" type="button" title="@T("Save (Ctrl+S)")" @onclick="OnSaveClicked"><Icon Name="save" Size="16" /></button>
+        <button class="icon-btn" type="button" title="@T("Validate report")" @onclick="@(() => OnMenuCommand.InvokeAsync("report.validate"))"><Icon Name="shield-check" Size="16" /></button>
         <div class="div-v"></div>
-        <button class="icon-btn" type="button" title="Tema (Ctrl+Shift+L)" @onclick="OnToggleThemeClicked">
+        <button class="icon-btn" type="button" title="@T("Theme (Ctrl+Shift+L)")" @onclick="OnToggleThemeClicked">
             @if (IsDarkTheme)
             {
                 <Icon Name="sun" Size="16" />
@@ -82,6 +83,6 @@
                 <Icon Name="moon" Size="16" />
             }
         </button>
-        <button class="icon-btn" type="button" title="Configuração de página" @onclick="@(() => OnMenuCommand.InvokeAsync("report.pagesetup"))"><Icon Name="settings" Size="16" /></button>
+        <button class="icon-btn" type="button" title="@T("Page setup")" @onclick="@(() => OnMenuCommand.InvokeAsync("report.pagesetup"))"><Icon Name="settings" Size="16" /></button>
     </div>
 </header>

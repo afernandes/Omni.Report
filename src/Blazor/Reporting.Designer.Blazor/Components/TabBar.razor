@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
 <div class="tabbar no-select" role="tablist">
@@ -10,17 +11,17 @@
             <span class="tab-name">@tab.FileName</span>
             @if (tab.IsDirty)
             {
-                <span class="dirty-dot" title="Alterações não salvas"></span>
+                <span class="dirty-dot" title="@T("Unsaved changes")"></span>
             }
             <button class="tab-close" type="button"
-                    aria-label="Fechar"
+                    aria-label="@T("Close")"
                     @onclick:stopPropagation="true"
                     @onclick="@(() => Close.InvokeAsync(tab))">
                 <Icon Name="x" Size="12" CssClass="icon icon-12" />
             </button>
         </div>
     }
-    <button class="tab-new" type="button" title="Novo relatório" @onclick="OnNewClicked">
+    <button class="tab-new" type="button" title="@T("New report")" @onclick="OnNewClicked">
         <Icon Name="plus" Size="16" CssClass="icon icon-16" />
     </button>
 </div>

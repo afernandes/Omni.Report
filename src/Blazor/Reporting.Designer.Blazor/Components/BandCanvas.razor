@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 @implements IAsyncDisposable
@@ -41,12 +42,12 @@
                     <span class="band-meta">@FormatMm(band.Height.ToMm())</span>
                     @if (!string.IsNullOrEmpty(band.GroupExpression))
                     {
-                        <span class="band-group-badge" title="@($"Agrupar por: {band.GroupExpression}")">↳</span>
+                        <span class="band-group-badge" title="@T("Group by: {0}", band.GroupExpression)">↳</span>
                     }
                 </div>
                 <div class="band-resize"
                      data-band-kind="@band.Kind"
-                     title="Arrastar para redimensionar (@FormatMm(band.Height.ToMm()))"
+                     title="@T("Drag to resize ({0})", FormatMm(band.Height.ToMm()))"
                      @ref="_bandResizeRefs[band]"></div>
                 <div class="band-content"
                      data-band-kind="@band.Kind"
@@ -99,7 +100,7 @@
                             }
                             @if (IsDataKind(el))
                             {
-                                <span class="fx-badge">fx</span>
+                                <span class="fx-badge">@T("fx")</span>
                             }
                             @if (el.IsSelected)
                             {
@@ -128,14 +129,14 @@
             {
                 <div class="band-caption-row" @onclick:stopPropagation="true"
                      title="@DataMemberTitle(band)">
-                    <span class="band-caption-lbl">⤷ Sub-Detail · Data Member:</span>
+                    <span class="band-caption-lbl">@T("⤷ Sub-Detail · Data Member:")</span>
                     <select class="band-caption-select"
                             value="@band.DataMember"
                             @onchange="@(e => band.DataMember = e.Value?.ToString() ?? string.Empty)">
-                        <option value="">— selecione uma relação ou fonte —</option>
+                        <option value="">@T("— select a relation or data source —")</option>
                         @if (Relations is not null && Relations.Count > 0)
                         {
-                            <optgroup label="Relações (master-detail)">
+                            <optgroup label="@T("Master-detail relations")">
                                 @foreach (var r in Relations)
                                 {
                                     <option value="@r.Name">@r.Name · @r.ParentSource → @r.ChildSource</option>
@@ -144,10 +145,10 @@
                         }
                         @if (DataSources.Count > 0)
                         {
-                            <optgroup label="Fontes (iteração solta)">
+                            <optgroup label="@T("Data sources (all rows)")">
                                 @foreach (var ds in DataSources)
                                 {
-                                    <option value="@ds.Name">@ds.Name (todas as linhas)</option>
+                                    <option value="@ds.Name">@T("{0} (all rows)", ds.Name)</option>
                                 }
                             </optgroup>
                         }
@@ -156,14 +157,14 @@
                              && (Relations is null || !Relations.Any(r => r.Name == band.DataMember))
                              && !DataSources.Any(d => d.Name == band.DataMember))
                         {
-                            <option value="@band.DataMember">⚠ @band.DataMember (não encontrado)</option>
+                            <option value="@band.DataMember">@T("⚠ {0} (not found)", band.DataMember)</option>
                         }
                     </select>
                     @if (string.IsNullOrEmpty(band.DataMember))
                     {
                         <span class="band-caption-warn"
-                              title="Sem DataMember a sub-banda não itera nada — escolha uma relação ou fonte.">
-                            ⚠ não configurado
+                              title="@T("Select a relation or data source to repeat the sub-detail band.")">
+                            @T("⚠ not configured")
                         </span>
                     }
                 </div>
@@ -177,8 +178,8 @@
                 <div class="band-caption-hint"
                      @onclick="@(e => OnBandStripClicked(band))"
                      @onclick:stopPropagation="true"
-                     title="Sub-Detail sem DataMember — clique para configurar.">
-                    ⚠ Sub-Detail sem DataMember — clique para configurar
+                     title="@T("Select a data member for this sub-detail band.")">
+                    @T("⚠ Select a data member for this sub-detail band")
                 </div>
             }
         }

@@ -29,7 +29,7 @@ public class PropertyGridBindingTests
         var fill = rect.Single(d => d.Name == "FillColor");
         fill.Bindable.Should().BeTrue();
         fill.Editor.Should().Be("color-picker");
-        fill.Category.Should().Be("Forma");
+        fill.Category.Should().Be("Shape");
         fill.Path.Should().Be("FillColor");
 
         var radius = rect.Single(d => d.Name == "CornerRadius");

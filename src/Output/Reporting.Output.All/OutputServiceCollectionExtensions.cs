@@ -12,21 +12,31 @@ public static class OutputServiceCollectionExtensions
     /// </summary>
     /// <remarks>
     /// <para>For a host that needs only some formats, skip this package and register the exporters from the
-    /// individual <c>Output.*</c> packages — e.g. <c>services.AddSingleton&lt;IReportExporter, SkiaPdfExporter&gt;()</c>;
+    /// individual <c>Output.*</c> packages, for example <c>services.AddSingleton&lt;IReportExporter, SkiaPdfExporter&gt;()</c>;
     /// then ClosedXML (XLSX) and OpenXml (DOCX) are not restored at all.</para>
     /// </remarks>
     public static IServiceCollection AddOmniReportExporters(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton<IReportExporter>(_ => new Pdf.SkiaPdfExporter());
-        services.AddSingleton<IReportExporter>(_ => new Excel.ExcelExporter());
-        services.AddSingleton<IReportExporter>(_ => new Docx.DocxExporter());
-        services.AddSingleton<IReportExporter>(_ => new Html.SvgHtmlExporter());
-        services.AddSingleton<IReportExporter>(_ => new Svg.SvgExporter());
-        services.AddSingleton<IReportExporter>(_ => new Csv.CsvExporter());
-        services.AddSingleton<IReportExporter>(_ => new Json.JsonExporter());
-        services.AddSingleton<IReportExporter>(_ => new Xml.XmlExporter());
-        services.AddSingleton<IReportExporter>(_ => new Markdown.MarkdownExporter());
+        AddDefault(services, new Pdf.SkiaPdfExporter());
+        AddDefault(services, new Excel.ExcelExporter());
+        AddDefault(services, new Docx.DocxExporter());
+        AddDefault(services, new Html.SvgHtmlExporter());
+        AddDefault(services, new Svg.SvgExporter());
+        AddDefault(services, new Csv.CsvExporter());
+        AddDefault(services, new Json.JsonExporter());
+        AddDefault(services, new Xml.XmlExporter());
+        AddDefault(services, new Markdown.MarkdownExporter());
         return services;
+    }
+
+    private static void AddDefault(IServiceCollection services, IReportExporter exporter)
+    {
+        if (!services.Any(d => d.ServiceType == typeof(IReportExporter) && !d.IsKeyedService
+            && d.ImplementationInstance is IReportExporter registered
+            && string.Equals(registered.Format, exporter.Format, StringComparison.OrdinalIgnoreCase)))
+        {
+            services.AddSingleton(exporter);
+        }
     }
 }

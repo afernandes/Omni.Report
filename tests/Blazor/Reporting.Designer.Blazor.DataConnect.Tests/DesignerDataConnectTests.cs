@@ -43,7 +43,7 @@ public class DesignerDataConnectTests : IDisposable
         var result = await svc.TestConnectionAsync(DataConnectionKind.Sqlite, _connectionString);
 
         result.Success.Should().BeTrue();
-        result.Message.Should().Contain("Conectado");
+        result.Message.Should().Contain("Connected");
         result.Elapsed.Should().BePositive();
     }
 
@@ -135,7 +135,7 @@ public class DesignerDataConnectTests : IDisposable
 
         var schema = await svc.DiscoverSchemaAsync(DataConnectionKind.InMemory, "", "SELECT 1");
         schema.Fields.Should().BeEmpty();
-        schema.Error.Should().Contain("InMemory");
+        schema.Error.Should().Contain("in-memory");
 
         var prev = await svc.PreviewAsync(DataConnectionKind.InMemory, "", "SELECT 1");
         prev.Rows.Should().BeEmpty();

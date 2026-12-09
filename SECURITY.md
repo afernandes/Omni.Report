@@ -30,18 +30,9 @@ Duas áreas merecem atenção explícita de quem hospeda o OmniReport:
 
 ### `Reporting.Expressions.Roslyn` executa C# arbitrário — por design
 
-O elemento `Code` de um relatório pode conter C# que este pacote **compila e executa**. Isso é a feature, não
-um defeito: é o equivalente ao bloco `<Code>` do SSRS.
+Ao criar um resolvedor, o host permite que o código da definição execute com as permissões do próprio processo. Autorize a origem e o conteúdo antes da compilação e atribua o resolvedor apenas à requisição autorizada. Para uploads, use o fluxo padrão sem resolvedor. A importação estrita de RDL verifica compatibilidade e não autoriza execução.
 
-A consequência é que **um relatório é código**. Um `.rdl`/`.repx` de origem não confiável — cenário natural
-num produto que importa arquivos SSRS — equivale a executar um programa enviado por essa origem. **Não há
-sandbox.**
-
-Trate arquivos de relatório com o mesmo cuidado que trataria um plugin ou script:
-
-- o pacote é **opt-in** — não o registre se seus relatórios não usam `Code`;
-- se usar, aceite relatórios apenas de origens em que você confia (autoria interna, storage controlado);
-- não deixe usuário final subir `.rdl`/`.repx` arbitrário para um host que tenha o Roslyn habilitado.
+O provedor de eventos `OmniReport-Roslyn` emite um aviso de ativação sem incluir código, caminhos ou valores do relatório. A decisão, o contrato de confiança e um exemplo de integração estão no [ADR 0001](docs/adr/0001-confianca-na-execucao-de-csharp.md).
 
 ### Fontes de dados e segredos
 

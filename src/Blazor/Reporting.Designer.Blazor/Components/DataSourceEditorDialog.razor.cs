@@ -141,7 +141,7 @@ public partial class DataSourceEditorDialog
         DataConnectionKind.PostgreSql => "@dataInicio",
         DataConnectionKind.SqlServer => "@dataInicio",
         DataConnectionKind.MySql => "@dataInicio",
-        _ => "@nome",
+        _ => "@name",
     };
 
     private void OnKindChanged(DataConnectionKind kind)
@@ -157,7 +157,7 @@ public partial class DataSourceEditorDialog
 
     private void AddBlankField()
     {
-        var n = $"Campo{_fields.Count + 1}";
+        var n = $"Field{_fields.Count + 1}";
         _fields.Add(new DesignerField(n, DesignerFieldType.Text));
     }
 
@@ -172,7 +172,7 @@ public partial class DataSourceEditorDialog
         var inferred = DesignerDataSource.InferFromJson(_jsonSample);
         if (inferred.Count == 0)
         {
-            _jsonError = "JSON inválido ou sem campos no primeiro registro.";
+            _jsonError = T("Invalid JSON or no fields in the first record.");
             return;
         }
         _fields.Clear();
@@ -237,7 +237,7 @@ public partial class DataSourceEditorDialog
             else
             {
                 ReplaceFieldsFromDiscovery(result.Fields);
-                _discoveryMessage = $"✓ {result.Fields.Count} campo(s) sincronizado(s) em {result.Elapsed.TotalMilliseconds:0} ms.";
+                _discoveryMessage = T("✓ Synced {0} fields in {1:0} ms.", result.Fields.Count, result.Elapsed.TotalMilliseconds);
                 _tab = DsTab.Fields;
             }
         }
@@ -293,7 +293,7 @@ public partial class DataSourceEditorDialog
         {
             await _sqlEditor.SetValueAsync(snippet);
         }
-        _schemaInsertHint = $"✓ Query gerada para {table.QualifiedName}";
+        _schemaInsertHint = T("✓ Generated query for {0}", table.QualifiedName);
         _tab = DsTab.Query;
     }
 
@@ -310,7 +310,7 @@ public partial class DataSourceEditorDialog
             // Append to the cached buffer so it surfaces when the user goes back to Query.
             _sql = (_sql ?? string.Empty) + item.Column.Name;
         }
-        _schemaInsertHint = $"✓ Coluna {item.Column.Name} inserida";
+        _schemaInsertHint = T("✓ Inserted column {0}", item.Column.Name);
     }
 
     private void OnStoredProcedureToggled(bool value)
@@ -361,7 +361,7 @@ public partial class DataSourceEditorDialog
                         _sqlParameters.Add(new DesignerSqlParameter(p.Name));
                     }
                 }
-                _discoveryMessage = $"✓ {_sqlParameters.Count} parâmetro(s) detectado(s) em {result.Elapsed.TotalMilliseconds:0} ms.";
+                _discoveryMessage = T("✓ Detected {0} parameters in {1:0} ms.", _sqlParameters.Count, result.Elapsed.TotalMilliseconds);
             }
         }
         finally { _busy = false; }

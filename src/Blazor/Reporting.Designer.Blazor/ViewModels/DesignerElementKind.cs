@@ -14,38 +14,38 @@ namespace Reporting.Designer.Blazor.ViewModels;
 // these (ToolboxCatalog) so a new annotated kind appears in the palette with no markup edits.
 public enum DesignerElementKind
 {
-    [ToolboxElement("Básicos", "Label", "hash", "Texto literal", Hotkey = "L", Draggable = true, DefaultText = "Texto")]
+    [ToolboxElement("Basic", "Label", "hash", "Plain text", Hotkey = "L", Draggable = true, DefaultText = "Text")]
     Label,
-    [ToolboxElement("Básicos", "TextBox", "type", "Expressão / template", Hotkey = "T", Draggable = true, DefaultExpression = "{Fields.X}")]
+    [ToolboxElement("Basic", "TextBox", "type", "Expression / template", Hotkey = "T", Draggable = true, DefaultExpression = "{Fields.X}")]
     TextBox,
-    [ToolboxElement("Básicos", "Line", "minus", "Linha", Draggable = true, DefaultWidthMm = 50, DefaultHeightMm = 0)]
+    [ToolboxElement("Basic", "Line", "minus", "Line", Draggable = true, DefaultWidthMm = 50, DefaultHeightMm = 0)]
     Line,
-    [ToolboxElement("Básicos", "Rectangle", "square", "Retângulo", Draggable = true)]
+    [ToolboxElement("Basic", "Rectangle", "square", "Rectangle", Draggable = true)]
     Rectangle,
-    [ToolboxElement("Básicos", "Ellipse", "circle", "Elipse", Draggable = true)]
+    [ToolboxElement("Basic", "Ellipse", "circle", "Ellipse", Draggable = true)]
     Ellipse,
-    [ToolboxElement("Básicos", "Picture", "image", "Imagem", Draggable = true)]
+    [ToolboxElement("Basic", "Picture", "image", "Image", Draggable = true)]
     Image,
-    [ToolboxElement("Básicos", "Barcode", "barcode", "Código de barras", Draggable = true, DefaultWidthMm = 50, DefaultHeightMm = 15, DefaultExpression = "1234567890")]
+    [ToolboxElement("Basic", "Barcode", "barcode", "Barcode", Draggable = true, DefaultWidthMm = 50, DefaultHeightMm = 15, DefaultExpression = "1234567890")]
     Barcode,
-    [ToolboxElement("Básicos", "QR Code", "qr-code", "QR Code", Draggable = true, DefaultWidthMm = 25, DefaultHeightMm = 25, DefaultExpression = "https://example.com")]
+    [ToolboxElement("Basic", "QR Code", "qr-code", "QR Code", Draggable = true, DefaultWidthMm = 25, DefaultHeightMm = 25, DefaultExpression = "https://example.com")]
     QrCode,
-    [ToolboxElement("Gráficos", "Chart", "bar-chart-2", "Gráfico (barras/linhas/pizza)", DefaultWidthMm = 80, DefaultHeightMm = 55)]
+    [ToolboxElement("Charts", "Chart", "bar-chart-2", "Bar, line or pie chart", DefaultWidthMm = 80, DefaultHeightMm = 55)]
     Chart,
-    [ToolboxElement("Dados", "Table", "table", "Tabela bandada", DefaultWidthMm = 120, DefaultHeightMm = 30, PreviewLabel = "▦ Tabela")]
+    [ToolboxElement("Data", "Table", "table", "Banded table", DefaultWidthMm = 120, DefaultHeightMm = 30, PreviewLabel = "▦ Table")]
     Tablix,
-    [ToolboxElement("Gráficos", "Gauge", "gauge", "Medidor", DefaultWidthMm = 50, DefaultHeightMm = 40, PreviewLabel = "◷ Medidor")]
+    [ToolboxElement("Charts", "Gauge", "gauge", "Gauge", DefaultWidthMm = 50, DefaultHeightMm = 40, PreviewLabel = "◷ Gauge")]
     Gauge,
-    [ToolboxElement("Avançados", "Data Bar", "bar-chart-3", "Barra de dados proporcional", PreviewLabel = "▬ Barra de dados")]
+    [ToolboxElement("Advanced", "Data Bar", "bar-chart-3", "Proportional data bar", PreviewLabel = "▬ Data bar")]
     DataBar,
-    [ToolboxElement("Gráficos", "Sparkline", "trending-up", "Mini-gráfico", DefaultWidthMm = 40, DefaultHeightMm = 15, PreviewLabel = "∿ Mini-gráfico")]
+    [ToolboxElement("Charts", "Sparkline", "trending-up", "Sparkline", DefaultWidthMm = 40, DefaultHeightMm = 15, PreviewLabel = "∿ Sparkline")]
     Sparkline,
-    [ToolboxElement("Avançados", "Indicator", "locate", "Indicador KPI (seta / forma / rating)", DefaultWidthMm = 14, DefaultHeightMm = 14, PreviewLabel = "◆ Indicador")]
+    [ToolboxElement("Advanced", "Indicator", "locate", "KPI indicator (arrow, shape or rating)", DefaultWidthMm = 14, DefaultHeightMm = 14, PreviewLabel = "◆ Indicator")]
     Indicator,
-    [ToolboxElement("Gráficos", "Map", "map", "Mapa", DefaultWidthMm = 80, DefaultHeightMm = 60, PreviewLabel = "🗺 Mapa")]
+    [ToolboxElement("Charts", "Map", "map", "Map", DefaultWidthMm = 80, DefaultHeightMm = 60, PreviewLabel = "🗺 Map")]
     Map,
-    [ToolboxElement("Avançados", "Subreport", "files", "Sub-relatório embutido (referência a outro report)", PreviewLabel = "📄 Sub-relatório")]
+    [ToolboxElement("Advanced", "Subreport", "files", "Embedded subreport", PreviewLabel = "📄 Subreport")]
     Subreport,
-    [ToolboxElement("Avançados", "Code", "code", "Bloco de código C#/VB (Code.Metodo) — via Roslyn opt-in", PreviewLabel = "{ } Código")]
+    [ToolboxElement("Advanced", "Code", "code", "Embedded C# helper methods (Code.Method) for the optional Roslyn evaluator", PreviewLabel = "Code block")]
     Code,
 }

@@ -382,14 +382,20 @@ cabeçalho inicial vê as linhas já processadas, e o rodapé vê todas as linha
 
 ```csharp
 using Reporting.Hosting;
+using Reporting.Output.Pdf;
+using Reporting.Printing.WindowsSpooler;
 
+var sales = await LoadSalesAsync();
 builder.Services.AddReporting(opts => opts
-    .UseSkiaRendering()                                        // padrão; pode chamar UseGdi() em Windows
     .UsePdfOutput(new PdfExportOptions { Author = "Acme" })
     .UseExcelOutput()
-    .UsePrinter<WindowsSpoolerPrinter>()                       // ou EscPosPrinter, AndroidPrintFrameworkPrinter
-    .AddDataSource("Vendas", await LoadVendasAsync()));
+    .UsePrinter<WindowsSpoolerPrinter>()
+    .AddDataSource("Sales", sales));
 ```
+
+Instale o pacote de cada formato que o host oferecer. Os atalhos registram o exportador e suas opções tipadas. [Migração e exemplos de registro](docs/migracao-hosting-p1.md)
+
+O Viewer e o Designer oferecem interface em inglês e pt-BR com Omni Localization. [Configuração de idiomas](docs/localizacao.md)
 
 O ReportViewer exibe a página em SVG com texto selecionável por padrão. O aplicativo pode escolher PNG por instância ou na configuração de serviços. [Modos de exibição do Viewer](docs/viewer-svg.md)
 

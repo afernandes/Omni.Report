@@ -41,7 +41,7 @@ public sealed class ExportConsistencyTests : BunitContext
     }
 
     [Fact]
-    public async Task ExportarPeloMenu_PreparacaoFalhaDepoisDeUmPreviewValido_NaoExportaODocumentoAnterior()
+    public async Task ExportMenu_PreparationFailsAfterPreview_DoesNotExportStaleDocument()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
         await RunCommand(designer, "file.export.registro");
@@ -51,12 +51,12 @@ public sealed class ExportConsistencyTests : BunitContext
         await RunCommand(designer, "file.export.registro");
 
         _exporter.Calls.Should().Be(1, "the previous preview is not the report as it is now");
-        designer.Find(".designer-alert").TextContent.Should().Contain("Falha no preview").And.Contain("banco fora do ar",
+        designer.Find(".designer-alert").TextContent.Should().Contain("Preview failed").And.Contain("banco fora do ar",
             "the preparation failure must stay on screen, not be cleared by the export");
     }
 
     [Fact]
-    public async Task ExportarPeloMenu_SegundoPedidoDuranteAExportacao_NaoPreparaNemExportaDeNovo()
+    public async Task ExportMenu_ConcurrentRequest_DoesNotRepeatPreparationOrExport()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
         _exporter.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -75,7 +75,7 @@ public sealed class ExportConsistencyTests : BunitContext
     }
 
     [Fact]
-    public async Task Exportar_TrocaDeAbaDuranteAExportacao_NomeiaOArquivoPeloRelatorioExportado()
+    public async Task Export_TabChangesDuringExport_UsesOriginalReportName()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
         _exporter.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -116,30 +116,30 @@ public sealed class ExportConsistencyTests : BunitContext
     }
 
     [Fact]
-    public async Task Preview_CancelamentoQueODesignerNaoPediu_MostraAlerta()
+    public async Task Preview_UnexpectedCancellation_ShowsAlert()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
         _source.Failure = new TaskCanceledException("tempo esgotado na fonte de dados");
 
         await RunCommand(designer, "view.preview");
 
-        designer.Find(".designer-alert").TextContent.Should().Contain("Falha no preview").And.Contain("tempo esgotado");
+        designer.Find(".designer-alert").TextContent.Should().Contain("Preview failed").And.Contain("tempo esgotado");
     }
 
     [Fact]
-    public async Task Exportar_ExportadorCancelaPorTempo_MostraAlerta()
+    public async Task Export_ExporterTimesOut_ShowsAlert()
     {
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
         _exporter.Failure = new TaskCanceledException("o exportador desistiu");
 
         await RunCommand(designer, "file.export.registro");
 
-        designer.Find(".designer-alert").TextContent.Should().Contain("Falha na exportação").And.Contain("desistiu");
+        designer.Find(".designer-alert").TextContent.Should().Contain("Export failed").And.Contain("desistiu");
         JSInterop.Invocations.Select(i => i.Identifier).Should().NotContain("omniViewer.download");
     }
 
     [Fact]
-    public void TopBar_ExportacaoEmAndamento_DesabilitaExportarEImprimirMasNaoORdl()
+    public void TopBar_ExportInProgress_DisablesOutputButAllowsRdl()
     {
         var topBar = Render<TopBar>(p => p
             .Add(x => x.Commands, DesignerCommandCatalog.Build(
@@ -147,13 +147,13 @@ public sealed class ExportConsistencyTests : BunitContext
             .Add(x => x.IsBusy, true)
             .AddCascadingValue(new DesignerMenuCoordinator()));
 
-        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        topBar.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
 
         bool Disabled(string title) => topBar.FindAll(".dropdown-item").Single(i => i.TextContent.Contains(title))
             .HasAttribute("disabled");
-        Disabled("Exportar Registro").Should().BeTrue();
-        Disabled("Imprimir").Should().BeTrue();
-        Disabled("Exportar RDL").Should().BeFalse("the RDL export serializes the definition and does not touch the preview");
+        Disabled("Export Registro").Should().BeTrue();
+        Disabled("Print").Should().BeTrue();
+        Disabled("Export RDL").Should().BeFalse("the RDL export serializes the definition and does not touch the preview");
     }
 
     // The palette runs the same dispatcher as the menus. A command still running can re-render the palette and

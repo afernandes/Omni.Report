@@ -99,7 +99,7 @@ public partial class ReportDesigner
         {
             _exporterDescriptors = registry.Descriptors;
         }
-        _commands = Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build(_exporterDescriptors);
+        _commands = Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build(_exporterDescriptors, key => T(key));
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -155,7 +155,7 @@ public partial class ReportDesigner
         }
         if (commands.Count > 0)
         {
-            State.History.RecordExecuted(new CompositeCommand(locked ? "Bloquear seleção" : "Alterar visibilidade", commands));
+            State.History.RecordExecuted(new CompositeCommand(locked ? "Lock selection" : "Change visibility", commands));
         }
     }
 
@@ -166,7 +166,7 @@ public partial class ReportDesigner
     private int TotalExpressionErrors => State.Report.Bands
         .SelectMany(b => b.Elements)
         .Count(e => !string.IsNullOrEmpty(e.Expression)
-                 && ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters) is not null);
+                 && ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters, T) is not null);
 
     /// <summary>Real paper + orientation label for the status bar (e.g. "A4 · Retrato"). The design
     /// canvas isn't paginated, so there is no honest page-count to show here — paper size is.</summary>
@@ -175,8 +175,8 @@ public partial class ReportDesigner
         get
         {
             var ps = State.Report.PageSetup;
-            var orient = ps.Orientation == Reporting.Paper.Orientation.Landscape ? "Paisagem" : "Retrato";
-            return $"{ps.Paper.Name} · {orient}";
+            var orient = ps.Orientation == Reporting.Paper.Orientation.Landscape ? "Landscape" : "Portrait";
+            return $"{ps.Paper.Name} · {T(orient)}";
         }
     }
 
@@ -184,7 +184,7 @@ public partial class ReportDesigner
     /// "conectado" (the designer doesn't verify live connections). Empty when there is no source.</summary>
     private string DataSourceKindLabel => State.DataSources.FirstOrDefault()?.Kind switch
     {
-        DataConnectionKind.InMemory => "in-memory",
+        DataConnectionKind.InMemory => T("in-memory"),
         DataConnectionKind.Sqlite => "SQLite",
         DataConnectionKind.PostgreSql => "PostgreSQL",
         DataConnectionKind.SqlServer => "SQL Server",
@@ -220,10 +220,10 @@ public partial class ReportDesigner
         {
             if (State.SelectedElement is null)
             {
-                return "Detail";
+                return T("Detail");
             }
             var band = State.Report.Bands.FirstOrDefault(b => b.Elements.Contains(State.SelectedElement));
-            return band?.DisplayLabel ?? "Detail";
+            return band is null ? T("Detail") : GetBandLabel(band);
         }
     }
 
@@ -244,29 +244,29 @@ public partial class ReportDesigner
         var multi = State.SelectedElements.Count > 1;
         _ctxItems = new[]
         {
-            new ContextMenu.ContextMenuItem { Label = multi ? $"Recortar ({State.SelectedElements.Count})" : "Recortar", Shortcut = "Ctrl+X", OnClick = EventCallback.Factory.Create(this, OnCut) },
-            new ContextMenu.ContextMenuItem { Label = multi ? $"Copiar ({State.SelectedElements.Count})" : "Copiar",   Shortcut = "Ctrl+C", OnClick = EventCallback.Factory.Create(this, OnCopy) },
-            new ContextMenu.ContextMenuItem { Label = "Duplicar", Shortcut = "Ctrl+D", OnClick = EventCallback.Factory.Create(this, DuplicateSelected) },
+            new ContextMenu.ContextMenuItem { Label = multi ? T("Cut ({0})", State.SelectedElements.Count) : T("Cut"), Shortcut = "Ctrl+X", OnClick = EventCallback.Factory.Create(this, OnCut) },
+            new ContextMenu.ContextMenuItem { Label = multi ? T("Copy ({0})", State.SelectedElements.Count) : T("Copy"),   Shortcut = "Ctrl+C", OnClick = EventCallback.Factory.Create(this, OnCopy) },
+            new ContextMenu.ContextMenuItem { Label = T("Duplicate"), Shortcut = "Ctrl+D", OnClick = EventCallback.Factory.Create(this, DuplicateSelected) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = "Trazer para frente",  OnClick = EventCallback.Factory.Create(this, BringToFront) },
-            new ContextMenu.ContextMenuItem { Label = "Avançar uma camada",  OnClick = EventCallback.Factory.Create(this, () => ChangeZOrder(+1)) },
-            new ContextMenu.ContextMenuItem { Label = "Recuar uma camada",   OnClick = EventCallback.Factory.Create(this, () => ChangeZOrder(-1)) },
-            new ContextMenu.ContextMenuItem { Label = "Enviar para trás",    OnClick = EventCallback.Factory.Create(this, SendToBack) },
+            new ContextMenu.ContextMenuItem { Label = T("Bring to front"),  OnClick = EventCallback.Factory.Create(this, BringToFront) },
+            new ContextMenu.ContextMenuItem { Label = T("Bring forward"),  OnClick = EventCallback.Factory.Create(this, () => ChangeZOrder(+1)) },
+            new ContextMenu.ContextMenuItem { Label = T("Send backward"),   OnClick = EventCallback.Factory.Create(this, () => ChangeZOrder(-1)) },
+            new ContextMenu.ContextMenuItem { Label = T("Send to back"),    OnClick = EventCallback.Factory.Create(this, SendToBack) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = "Centralizar na banda (H)", OnClick = EventCallback.Factory.Create(this, CenterInBandH) },
-            new ContextMenu.ContextMenuItem { Label = "Centralizar na banda (V)", OnClick = EventCallback.Factory.Create(this, CenterInBandV) },
+            new ContextMenu.ContextMenuItem { Label = T("Center in band (horizontal)"), OnClick = EventCallback.Factory.Create(this, CenterInBandH) },
+            new ContextMenu.ContextMenuItem { Label = T("Center in band (vertical)"), OnClick = EventCallback.Factory.Create(this, CenterInBandV) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = "Alinhar à esquerda",  IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.Left)) },
-            new ContextMenu.ContextMenuItem { Label = "Centralizar (H)",     IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.CenterH)) },
-            new ContextMenu.ContextMenuItem { Label = "Alinhar à direita",   IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.Right)) },
-            new ContextMenu.ContextMenuItem { Label = "Mesma largura",       IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameWidth)) },
-            new ContextMenu.ContextMenuItem { Label = "Mesma altura",        IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameHeight)) },
-            new ContextMenu.ContextMenuItem { Label = "Mesmo tamanho",       IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameBoth)) },
+            new ContextMenu.ContextMenuItem { Label = T("Align left"),  IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.Left)) },
+            new ContextMenu.ContextMenuItem { Label = T("Center horizontally"),     IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.CenterH)) },
+            new ContextMenu.ContextMenuItem { Label = T("Align right"),   IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.Right)) },
+            new ContextMenu.ContextMenuItem { Label = T("Match width"),       IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameWidth)) },
+            new ContextMenu.ContextMenuItem { Label = T("Match height"),        IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameHeight)) },
+            new ContextMenu.ContextMenuItem { Label = T("Match size"),       IsDisabled = !multi, OnClick = EventCallback.Factory.Create(this, () => Align(AlignOp.SameBoth)) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = element.IsLocked ? "Desbloquear" : "Bloquear", OnClick = EventCallback.Factory.Create(this, () => ToggleSelectedProperty(true)) },
-            new ContextMenu.ContextMenuItem { Label = element.IsVisible ? "Ocultar" : "Mostrar",     OnClick = EventCallback.Factory.Create(this, () => ToggleSelectedProperty(false)) },
+            new ContextMenu.ContextMenuItem { Label = element.IsLocked ? T("Unlock") : T("Lock"), OnClick = EventCallback.Factory.Create(this, () => ToggleSelectedProperty(true)) },
+            new ContextMenu.ContextMenuItem { Label = element.IsVisible ? T("Hide") : T("Show"),     OnClick = EventCallback.Factory.Create(this, () => ToggleSelectedProperty(false)) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = "Excluir", Shortcut = "Del", IsDanger = true, OnClick = EventCallback.Factory.Create(this, OnDeleteSelected) },
+            new ContextMenu.ContextMenuItem { Label = T("Delete"), Shortcut = "Del", IsDanger = true, OnClick = EventCallback.Factory.Create(this, OnDeleteSelected) },
         };
         ShowContextMenu(clientX, clientY);
     }
@@ -278,26 +278,26 @@ public partial class ReportDesigner
         var isGroup = band.Kind is DesignerBandKind.GroupHeader or DesignerBandKind.GroupFooter;
         var items = new List<ContextMenu.ContextMenuItem>
         {
-            new() { Label = "Inserir Label aqui",    OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.Label)) },
-            new() { Label = "Inserir TextBox aqui",  OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.TextBox)) },
-            new() { Label = "Colar aqui", Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
+            new() { Label = T("Insert label here"),    OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.Label)) },
+            new() { Label = T("Insert text box here"),  OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.TextBox)) },
+            new() { Label = T("Paste here"), Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
             ContextMenu.ContextMenuItem.Separator(),
-            new() { Label = "Selecionar todos da banda", Shortcut = "Ctrl+A", IsDisabled = band.Elements.Count == 0, OnClick = EventCallback.Factory.Create(this, () => State.SelectMany(band.Elements)) },
+            new() { Label = T("Select all in band"), Shortcut = "Ctrl+A", IsDisabled = band.Elements.Count == 0, OnClick = EventCallback.Factory.Create(this, () => State.SelectMany(band.Elements)) },
         };
         if (isGroup)
         {
             items.Add(ContextMenu.ContextMenuItem.Separator());
             var label = string.IsNullOrEmpty(band.GroupExpression)
-                ? "Agrupar por… (configurar campo)"
-                : $"Editar agrupamento ({band.GroupExpression})";
+                ? "Group by… (choose field)"
+                : $"Edit grouping ({band.GroupExpression})";
             items.Add(new() { Label = label, OnClick = EventCallback.Factory.Create(this, () => OpenGroupBinding(band)) });
         }
         // RDL band properties — every band kind shows the entry (the dialog hides/shows
         // sections per kind). Detail/SubDetail show NoRowsMessage + Filter/Sort + PageBreak;
         // Group shows Filter/Sort + Variables + PageBreak; others show PageBreak only.
         items.Add(ContextMenu.ContextMenuItem.Separator());
-        items.Add(new() { Label = "Propriedades da banda…", OnClick = EventCallback.Factory.Create(this, () => OpenBandProperties(band)) });
-        items.Add(new() { Label = "Configuração de página…", OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) });
+        items.Add(new() { Label = T("Band properties…"), OnClick = EventCallback.Factory.Create(this, () => OpenBandProperties(band)) });
+        items.Add(new() { Label = T("Page setup…"), OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) });
         _ctxItems = items.ToArray();
         ShowContextMenu(clientX, clientY);
     }
@@ -321,13 +321,13 @@ public partial class ReportDesigner
     {
         _ctxItems = new[]
         {
-            new ContextMenu.ContextMenuItem { Label = "Colar", Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
+            new ContextMenu.ContextMenuItem { Label = T("Paste"), Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = State.GridVisible ? "Ocultar grade" : "Mostrar grade", OnClick = EventCallback.Factory.Create(this, () => State.GridVisible = !State.GridVisible) },
-            new ContextMenu.ContextMenuItem { Label = State.SnapToGrid  ? "Desabilitar snap" : "Habilitar snap", OnClick = EventCallback.Factory.Create(this, () => State.SnapToGrid = !State.SnapToGrid) },
+            new ContextMenu.ContextMenuItem { Label = State.GridVisible ? T("Hide grid") : T("Show grid"), OnClick = EventCallback.Factory.Create(this, () => State.GridVisible = !State.GridVisible) },
+            new ContextMenu.ContextMenuItem { Label = State.SnapToGrid  ? T("Disable snapping") : T("Enable snapping"), OnClick = EventCallback.Factory.Create(this, () => State.SnapToGrid = !State.SnapToGrid) },
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = "Configuração de página…", OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) },
-            new ContextMenu.ContextMenuItem { Label = "Preview", Shortcut = "F5",  OnClick = EventCallback.Factory.Create(this, async () => await OnPreview()) },
+            new ContextMenu.ContextMenuItem { Label = T("Page setup…"), OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) },
+            new ContextMenu.ContextMenuItem { Label = T("Preview"), Shortcut = "F5",  OnClick = EventCallback.Factory.Create(this, async () => await OnPreview()) },
         };
         ShowContextMenu(clientX, clientY);
     }
@@ -486,7 +486,7 @@ public partial class ReportDesigner
     private void OnRemoveVariable(DesignerVariable v) => State.Variables.Remove(v);
 
     /// <summary>Inserts a TextBox pre-bound to a system expression (page number, today,
-    /// report name, etc.). Triggered by the new "Sistema" section in the toolbox. Goes
+    /// report name, etc.). Triggered by the new "System" section in the toolbox. Goes
     /// into the active band — typically PageHeader / PageFooter for page numbers.</summary>
     private void OnAddSystemField(ElementToolbox.SystemFieldDescriptor sf)
     {
@@ -576,15 +576,15 @@ public partial class ReportDesigner
             var path = _bindingPath;
             if (path is not null)
             {
-                State.History.Push(new ChangePropertyCommand<string?>("Editar expressão", () => el.GetPropertyExpression(path), value => el.SetPropertyExpression(path, value), expression));
+                State.History.Push(new ChangePropertyCommand<string?>("Edit expression", () => el.GetPropertyExpression(path), value => el.SetPropertyExpression(path, value), expression));
             }
             else if (el.Kind == DesignerElementKind.Label)
             {
-                State.History.Push(new ChangePropertyCommand<string>("Editar texto", () => el.Text, value => el.Text = value, expression));
+                State.History.Push(new ChangePropertyCommand<string>("Edit text", () => el.Text, value => el.Text = value, expression));
             }
             else
             {
-                State.History.Push(new ChangePropertyCommand<string>("Editar expressão", () => el.Expression, value => el.Expression = value, expression));
+                State.History.Push(new ChangePropertyCommand<string>("Edit expression", () => el.Expression, value => el.Expression = value, expression));
             }
         }
         _bindingPath = null;
@@ -760,7 +760,7 @@ public partial class ReportDesigner
             {
                 continue;
             }
-            State.History.Push(new ChangePropertyCommand<int>("Alterar ordem", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), newIdx));
+            State.History.Push(new ChangePropertyCommand<int>("Change order", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), newIdx));
         }
     }
 
@@ -779,7 +779,7 @@ public partial class ReportDesigner
             {
                 continue;
             }
-            State.History.Push(new ChangePropertyCommand<int>("Alterar ordem", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), band.Elements.Count - 1));
+            State.History.Push(new ChangePropertyCommand<int>("Change order", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), band.Elements.Count - 1));
         }
     }
 
@@ -798,7 +798,7 @@ public partial class ReportDesigner
             {
                 continue;
             }
-            State.History.Push(new ChangePropertyCommand<int>("Alterar ordem", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), 0));
+            State.History.Push(new ChangePropertyCommand<int>("Change order", () => band.Elements.IndexOf(el), value => band.Elements.Move(band.Elements.IndexOf(el), value), 0));
         }
     }
 
@@ -926,7 +926,7 @@ public partial class ReportDesigner
     // ─── Tab management ─────────────────────────────────────────────────────────
     private void OnActivateTab(DocumentTab tab) => State.ActiveTab = tab;
     private void OnCloseTab(DocumentTab tab) => State.CloseTab(tab);
-    private void OnNewTab() => State.OpenNewDocument("Novo");
+    private void OnNewTab() => State.OpenNewDocument("New");
 
     // ─── File ───────────────────────────────────────────────────────────────────
     private async Task OnSave()
@@ -954,7 +954,7 @@ public partial class ReportDesigner
         try { State.Load(ms.ToArray()); State.ActiveTab.FileName = e.File.Name; }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _alert = new("Falha ao abrir o arquivo", $"Não foi possível abrir {e.File.Name}: {ex.Message}");
+            _alert = new("Could not open the file", T("Could not open {0}: {1}", e.File.Name, ex.Message));
             Reporting.Designer.Blazor.Services.DesignerLog.RepxLoadFailed(Logger, ex);
         }
     }
@@ -976,7 +976,7 @@ public partial class ReportDesigner
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _alert = new("RDL import failed", $"Could not import {e.File.Name}: {ex.Message}");
+            _alert = new("RDL import failed", T("Could not import {0}: {1}", e.File.Name, ex.Message));
             Reporting.Designer.Blazor.Services.DesignerLog.RdlImportFailed(Logger, ex);
         }
     }
@@ -1045,7 +1045,7 @@ public partial class ReportDesigner
             // A broken expression, data source or host service must reach the author, not just the server's stderr.
             // PaginateAndRenderAsync turns the Designer's own cancellation into `false`; a cancellation that still
             // arrives here came from elsewhere — a data source's timeout — and is a failure like any other.
-            _alert = new("Falha no preview", ex.Message);
+            _alert = new("Preview failed", ex.Message);
             Reporting.Designer.Blazor.Services.DesignerLog.PreviewFailed(Logger, ex);
             return false;
         }
@@ -1358,7 +1358,7 @@ public partial class ReportDesigner
             // An exporter is host-pluggable code: whatever it throws becomes a message the author can act on, rather
             // than an unhandled exception that would tear down the circuit. The Designer passes no cancellation
             // token, so a cancellation here (an exporter's own timeout) is a failure too.
-            _alert = new("Falha na exportação", $"Não foi possível exportar em {descriptor.Label}: {ex.Message}");
+            _alert = new("Export failed", T("Could not export to {0}: {1}", descriptor.Label, ex.Message));
             Reporting.Designer.Blazor.Services.DesignerLog.ExportFailed(Logger, descriptor.Format, ex);
         }
     }
@@ -1532,7 +1532,7 @@ public partial class ReportDesigner
             }
             if (moves.Count > 0)
             {
-                State.History.Push(new CompositeCommand("Mover seleção", moves));
+                State.History.Push(new CompositeCommand("Move selection", moves));
             }
         }
     }
@@ -1740,7 +1740,7 @@ public partial class ReportDesigner
                     var desc = registry?.Find(format);
                     if (desc is null)
                     {
-                        _alert = new("Falha na exportação", $"O formato '{format}' não está registrado neste host.");
+                        _alert = new("Export failed", T("The '{0}' format is not registered in this host.", format));
                     }
                     else
                     {
@@ -1813,7 +1813,7 @@ public partial class ReportDesigner
             case "help.about": _aboutOpen = true; break;
             default:
                 // A command id nobody routes is a bug in the command list, not something to ignore silently.
-                _alert = new("Comando não reconhecido", $"O comando '{id}' não existe neste Designer.");
+                _alert = new("Unknown command", T("The command '{0}' is unavailable in this designer.", id));
                 break;
         }
     }
@@ -1859,13 +1859,13 @@ public partial class ReportDesigner
     private void ValidateExpressions()
     {
         var problems = State.Report.AllElements()
-            .Select(e => (Element: e, Error: ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters)))
+            .Select(e => (Element: e, Error: ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters, T)))
             .Where(r => r.Error is not null)
             .Select(r => $"{(string.IsNullOrWhiteSpace(r.Element.Name) ? ToolboxCatalog.For(r.Element.Kind).Label : r.Element.Name)}: {r.Error}")
             .ToList();
         _alert = problems.Count == 0
-            ? new("Validação", "Nenhum problema encontrado nas expressões dos elementos.", IsError: false)
-            : new("Validação", $"{problems.Count} expressão(ões) com problema:", problems);
+            ? new(T("Validation"), T("No errors found in element expressions."), IsError: false)
+            : new(T("Validation"), T("Invalid expressions ({0}):", problems.Count), problems);
     }
 
     private IReadOnlyList<string> _previewDiagnostics = [];

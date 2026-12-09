@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @implements IDisposable
 
@@ -16,7 +17,7 @@
             <div class="dlg-head">
                 <Icon Name="@HeadIcon" Size="16" CssClass="icon icon-16" />
                 <span class="dlg-title">@Title</span>
-                <button class="icon-btn" type="button" @onclick="OnCloseClicked" title="Fechar (Esc)">
+                <button class="icon-btn" type="button" @onclick="OnCloseClicked" title="@T("Close (Esc)")">
                     <Icon Name="x" Size="14" />
                 </button>
             </div>

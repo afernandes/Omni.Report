@@ -2,7 +2,6 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Layout;
@@ -70,7 +69,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private bool _busy;
     private string? _lastError;
     private object? _source;
-    private IStringLocalizer<ReportViewer>? _localizer;
+    private ViewerText _text = default!;
 
     private ReportViewerOptions ResolvedOptions => Options ?? GlobalOptions;
 
@@ -81,7 +80,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         .Where(level => level is >= 25 and <= 400).Append(_zoomPercent).Distinct().Order();
 
     private string Text(string key, params object[] arguments) =>
-        _localizer?[key, arguments].Value ?? string.Format(System.Globalization.CultureInfo.CurrentCulture, key, arguments);
+        _text.Get(key, arguments);
 
     private string ZoomSelection
     {
@@ -108,7 +107,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     protected override void OnInitialized()
     {
-        _localizer = Services.GetService<IStringLocalizer<ReportViewer>>();
+        _text = new ViewerText(Services);
         _zoomPercent = Clamp(ResolvedOptions.InitialZoomPercent);
         _zoomMode = ResolvedOptions.InitialZoomMode;
     }

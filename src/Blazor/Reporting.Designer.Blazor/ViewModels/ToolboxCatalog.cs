@@ -11,7 +11,7 @@ namespace Reporting.Designer.Blazor.ViewModels;
 public static partial class ToolboxCatalog
 {
     /// <summary>Canonical left-to-right group order. A group not listed here appears after these.</summary>
-    private static readonly string[] GroupOrder = ["Básicos", "Dados", "Gráficos", "Avançados"];
+    private static readonly string[] GroupOrder = ["Basic", "Data", "Charts", "Advanced"];
 
     public static IReadOnlyList<Group> Groups { get; } = Build();
 

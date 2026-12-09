@@ -601,8 +601,8 @@ public sealed partial class ElementViewModel : Notifying
         {
             Mutate<TablixElement>(e => e with
             {
-                RowGroups = e.RowGroups.Count > 0 ? e.RowGroups : SingleGroup("Rows", "Fields.Linha"),
-                ColumnGroups = e.ColumnGroups.Count > 0 ? e.ColumnGroups : SingleGroup("Cols", "Fields.Coluna"),
+                RowGroups = e.RowGroups.Count > 0 ? e.RowGroups : SingleGroup("Rows", "Fields.Row"),
+                ColumnGroups = e.ColumnGroups.Count > 0 ? e.ColumnGroups : SingleGroup("Cols", "Fields.Column"),
                 Cells = SeedMatrixCells(e.Cells),
             });
         }
@@ -691,7 +691,7 @@ public sealed partial class ElementViewModel : Notifying
         }
         if (!list.Any(c => c.RowIndex == 1 && c.ColumnIndex == 1 && c.Content is TextBoxElement))
         {
-            list.Add(new TablixCell(1, 1, new TextBoxElement { Expression = "Fields.Valor", Bounds = Rectangle.Empty }));
+            list.Add(new TablixCell(1, 1, new TextBoxElement { Expression = "Fields.Value", Bounds = Rectangle.Empty }));
         }
         return new Reporting.Common.EquatableArray<TablixCell>(list);
     }
@@ -743,7 +743,7 @@ public sealed partial class ElementViewModel : Notifying
     public void AddTablixColumn()
     {
         var list = TablixColumns.ToList();
-        list.Add(new TablixColumnView("Coluna", "Fields.X"));
+        list.Add(new TablixColumnView("Column", "Fields.X"));
         SetTablixColumns(list);
     }
 

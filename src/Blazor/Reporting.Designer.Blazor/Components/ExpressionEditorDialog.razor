@@ -1,7 +1,8 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Expressions
 
-<DesignerModal Visible="Visible" Title="Editor de Expressões" HeadIcon="function-square" OnClose="OnCancel">
+<DesignerModal Visible="Visible" Title="@T("Expression editor")" HeadIcon="function-square" OnClose="OnCancel">
     <ChildContent>
         @* Wider dialog frame — 3-column layout: catalog | editor | snippets/preview *@
         @* Bounded height so the side panels scroll INTERNALLY (their content has overflow:auto) instead
@@ -13,19 +14,19 @@
                 <div style="display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border);">
                     <Icon Name="search" Size="12" CssClass="icon icon-12" />
                     <input type="text" value="@_filter"
-                           placeholder="Filtrar..."
+                           placeholder="@T("Filter…")"
                            @oninput="@(e => _filter = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;background:transparent;border:0;outline:none;font-size:11.5px;color:var(--text-primary);" />
                 </div>
                 <div style="flex:1;overflow:auto;padding:4px 0;">
                     @RenderCategory("Fields", AllFields(), true, "field")
                     @RenderCategory("Parameters", AllParameters(), true, "parameter")
-                    @RenderCategory("Aggregates", _aggregates.Select(f => (f.Name, $"{f.Name}(Fields.X)", (string?)f.Description)).ToArray(), true, "function")
-                    @RenderCategory("Math", _math.Select(f => (f.Name, f.Insert, (string?)f.Description)).ToArray(), false, "function")
-                    @RenderCategory("String", _string.Select(f => (f.Name, f.Insert, (string?)f.Description)).ToArray(), false, "function")
-                    @RenderCategory("Date / Time", _date.Select(f => (f.Name, f.Insert, (string?)f.Description)).ToArray(), false, "function")
-                    @RenderCategory("Logical", _logical.Select(f => (f.Name, f.Insert, (string?)f.Description)).ToArray(), false, "function")
-                    @RenderCategory("Conversion", _conversion.Select(f => (f.Name, f.Insert, (string?)f.Description)).ToArray(), false, "function")
+                    @RenderCategory("Aggregates", _aggregates.Select(f => (f.Name, $"{f.Name}(Fields.X)", (string?)T(f.Description))).ToArray(), true, "function")
+                    @RenderCategory("Math", _math.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
+                    @RenderCategory("String", _string.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
+                    @RenderCategory("Date / Time", _date.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
+                    @RenderCategory("Logical", _logical.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
+                    @RenderCategory("Conversion", _conversion.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
                 </div>
             </div>
 
@@ -36,14 +37,14 @@
                     @foreach (var op in _operators)
                     {
                         <button class="op-btn" type="button" @onclick="@(() => Insert(op.Insert))"
-                                title="@op.Tooltip"
+                                title="@T(op.Tooltip)"
                                 style="height:24px;min-width:28px;padding:0 6px;border:1px solid var(--border);background:var(--bg-surface);font-family:var(--font-mono);font-size:11.5px;border-radius:var(--r-2);cursor:pointer;color:var(--text-primary);">
                             @op.Label
                         </button>
                     }
                     <span style="flex:1;"></span>
                     <button class="op-btn" type="button" @onclick="@(() => Insert("{ }"))"
-                            title="Inserir template"
+                            title="@T("Insert template")"
                             style="height:24px;padding:0 8px;border:1px solid var(--accent-border);background:var(--accent-soft);font-family:var(--font-mono);font-size:11.5px;border-radius:var(--r-2);cursor:pointer;color:var(--accent);">
                         { template }
                     </button>
@@ -56,7 +57,7 @@
                                   DomId="@_monacoId"
                                   InitialValue="@_initialSnapshot"
                                   Height="280px"
-                                  Label="Expressão"
+                                  Label="@T("Expression")"
                                   Theme="@Theme"
                                   Completions="_completions"
                                   OnValueChanged="OnEditorChanged" />
@@ -66,7 +67,7 @@
                 <div style="margin-top:8px;display:flex;align-items:center;gap:8px;font-size:11px;">
                     @if (_validationResult is null)
                     {
-                        <span style="color:var(--text-tertiary);">Pressione <kbd>Ctrl</kbd>+<kbd>Space</kbd> para auto-complete · <strong>Validar</strong> verifica sintaxe</span>
+                        <span style="color:var(--text-tertiary);">@T("Press") <kbd>@T("Ctrl")</kbd>+<kbd>@T("Space")</kbd> @T("for autocomplete ·") <strong>@T("Validate")</strong> @T("checks syntax")</span>
                     }
                     else if (_validationResult.IsValid)
                     {
@@ -78,15 +79,15 @@
                         <Icon Name="x" Size="12" CssClass="icon icon-12" />
                         <span style="color:var(--danger);">@_validationResult.Message</span>
                     }
-                    <button class="btn" type="button" @onclick="OnValidate" style="margin-left:auto;">Validar</button>
-                    <button class="btn" type="button" @onclick="OnEvaluate" title="Avaliar com dados de amostra">▶ Testar</button>
+                    <button class="btn" type="button" @onclick="OnValidate" style="margin-left:auto;">@T("Validate")</button>
+                    <button class="btn" type="button" @onclick="OnEvaluate" title="@T("Evaluate with sample data")">@T("▶ Test")</button>
                 </div>
 
                 @* Live preview output *@
                 @if (_evalResult is not null)
                 {
                     <div style="margin-top:6px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-panel);font-size:11.5px;">
-                        <span style="color:var(--text-tertiary);font-size:10.5px;">Resultado:</span>
+                        <span style="color:var(--text-tertiary);font-size:10.5px;">@T("Result:")</span>
                         <span style="font-family:var(--font-mono);color:@(_evalResult.IsError ? "var(--danger)" : "var(--data-bound)");margin-left:6px;">
                             @_evalResult.Display
                         </span>
@@ -95,23 +96,23 @@
 
                 <div style="margin-top:6px;font-size:10.5px;color:var(--text-tertiary);">
                     Monaco · VS Code engine · OmniReport language ·
-                    <kbd>Ctrl+Space</kbd> auto-complete · <kbd>Ctrl+F</kbd> find · <kbd>Alt+click</kbd> multi-cursor
+                    <kbd>@T("Ctrl+Space")</kbd> @T("auto-complete ·") <kbd>@T("Ctrl+F")</kbd> @T("find ·") <kbd>@T("Alt+click")</kbd> @T("multi-cursor")
                 </div>
             </div>
 
             @* ╔════ RIGHT: Snippet patterns ══════════════════════════════════ *@
             <div style="display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-panel);">
                 <div style="padding:6px 8px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text-tertiary);letter-spacing:var(--tracked);text-transform:uppercase;">
-                    Padrões prontos
+                    @T("Common patterns")
                 </div>
                 <div style="flex:1;overflow:auto;padding:4px;">
                     @foreach (var s in _snippets)
                     {
                         <button class="snippet-btn" type="button" @onclick="@(() => InsertSnippet(s.Template))"
                                 style="display:block;width:100%;text-align:left;padding:6px 8px;margin-bottom:4px;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-surface);cursor:pointer;">
-                            <div style="font-size:11.5px;font-weight:600;color:var(--text-primary);">@s.Title</div>
+                            <div style="font-size:11.5px;font-weight:600;color:var(--text-primary);">@T(s.Title)</div>
                             <div style="font-family:var(--font-mono);font-size:10.5px;color:var(--data-bound);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@s.Preview</div>
-                            <div style="font-size:10.5px;color:var(--text-tertiary);margin-top:2px;">@s.Description</div>
+                            <div style="font-size:10.5px;color:var(--text-tertiary);margin-top:2px;">@T(s.Description)</div>
                         </button>
                     }
                 </div>
@@ -119,7 +120,7 @@
         </div>
     </ChildContent>
     <Footer>
-        <button class="btn" type="button" @onclick="OnCancel">Cancelar</button>
-        <button class="btn primary" type="button" @onclick="OnApply">Aplicar</button>
+        <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>
+        <button class="btn primary" type="button" @onclick="OnApply">@T("Apply")</button>
     </Footer>
 </DesignerModal>

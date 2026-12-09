@@ -54,7 +54,6 @@ public partial class CanvasRegion
     /// <summary>Ruler display unit (cm / mm / in). Cycled via the corner button; pushed to the
     /// JS ruler engine which redraws labels and the guide readout in the chosen unit.</summary>
     private string _rulerUnit = "cm";
-    private string UnitAbbr => _rulerUnit == "in" ? "pol" : _rulerUnit;
 
     private async Task CycleRulerUnit()
     {

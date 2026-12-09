@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Parameters;
@@ -33,10 +32,10 @@ public partial class ViewerParameterPanel : IDisposable
     private CancellationTokenSource? _resolution;
     private bool _loading;
     private bool _failed;
-    private IStringLocalizer<ReportViewer>? _localizer;
-    private string Text(string key) => _localizer?[key].Value ?? key;
+    private ViewerText _text = default!;
+    private string Text(string key) => _text.Get(key);
 
-    protected override void OnInitialized() => _localizer = Services.GetService<IStringLocalizer<ReportViewer>>();
+    protected override void OnInitialized() => _text = new ViewerText(Services);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

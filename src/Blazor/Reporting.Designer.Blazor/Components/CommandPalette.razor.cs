@@ -50,7 +50,7 @@ public partial class CommandPalette
         var q = _query.Trim();
         return Commands.Where(c =>
             c.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            c.Menu.Contains(q, StringComparison.OrdinalIgnoreCase));
+            T(c.Menu).Contains(q, StringComparison.OrdinalIgnoreCase));
     }
 
     private Task Execute(DesignerCommand cmd)

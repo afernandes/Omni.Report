@@ -7,55 +7,56 @@ namespace Reporting.Designer.Blazor.Services;
 internal static class DesignerCommandCatalog
 {
     /// <summary>Top-level menus, left to right.</summary>
-    internal static readonly string[] Menus = ["Arquivo", "Editar", "Visualizar", "Inserir", "Organizar", "Relatório", "Ajuda"];
+    internal static readonly string[] Menus = ["File", "Edit", "View", "Insert", "Arrange", "Report", "Help"];
 
     /// <summary>Keys handled on the canvas that are not commands of their own, listed in the shortcuts dialog.</summary>
     internal static readonly (string Keys, string Description)[] CanvasKeys =
     [
-        ("Setas", "Mover a seleção 1 mm"),
-        ("Shift+Setas", "Mover a seleção 10 mm"),
-        ("F8", "Abrir o editor de expressões"),
-        ("Esc", "Sair do preview / fechar diálogo"),
-        ("Ctrl+O", "Abrir arquivo .repx"),
-        ("Ctrl+K", "Paleta de comandos"),
+        ("Arrow keys", "Move selection by 1 mm"),
+        ("Shift+Arrow keys", "Move selection by 10 mm"),
+        ("F8", "Open the expression editor"),
+        ("Esc", "Exit preview or close dialog"),
+        ("Ctrl+O", "Open a .repx file"),
+        ("Ctrl+K", "Command palette"),
     ];
 
     /// <summary>Builds the list for this host: the fixed commands plus one export per registered exporter.</summary>
-    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters)
+    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null)
     {
+        translate ??= static key => key;
         var commands = new List<DesignerCommand>
         {
-            new("file.new", "Novo", "Arquivo", "plus"),
-            new("file.open", "Abrir .repx…", "Arquivo", "folder-open", "Ctrl+O"),
-            new("file.save", "Salvar", "Arquivo", "save", "Ctrl+S"),
-            new("file.saveas", "Salvar como…", "Arquivo", "save", "Ctrl+Shift+S"),
+            new("file.new", translate("New"), "File", "plus"),
+            new("file.open", translate("Open .repx…"), "File", "folder-open", "Ctrl+O"),
+            new("file.save", translate("Save"), "File", "save", "Ctrl+S"),
+            new("file.saveas", translate("Save as…"), "File", "save", "Ctrl+Shift+S"),
         };
         for (int i = 0; i < exporters.Count; i++)
         {
-            commands.Add(new("file.export." + exporters[i].Format, "Exportar " + exporters[i].Label, "Arquivo",
+            commands.Add(new("file.export." + exporters[i].Format, string.Format(System.Globalization.CultureInfo.CurrentCulture, translate("Export {0}"), exporters[i].Label), "File",
                 exporters[i].IconName, StartsGroup: i == 0));
         }
-        commands.Add(new("file.export.rdl", "Exportar RDL (.rdl)", "Arquivo", "file-code", StartsGroup: true));
-        commands.Add(new("file.print", "Imprimir", "Arquivo", "printer", "Ctrl+P", StartsGroup: true));
+        commands.Add(new("file.export.rdl", translate("Export RDL (.rdl)"), "File", "file-code", StartsGroup: true));
+        commands.Add(new("file.print", translate("Print"), "File", "printer", "Ctrl+P", StartsGroup: true));
 
         commands.AddRange(
         [
-            new("edit.undo", "Desfazer", "Editar", "undo-2", "Ctrl+Z"),
-            new("edit.redo", "Refazer", "Editar", "redo-2", "Ctrl+Y"),
-            new("edit.cut", "Recortar", "Editar", "scissors", "Ctrl+X", StartsGroup: true),
-            new("edit.copy", "Copiar", "Editar", "copy", "Ctrl+C"),
-            new("edit.paste", "Colar", "Editar", "clipboard-paste", "Ctrl+V"),
-            new("edit.duplicate", "Duplicar", "Editar", "copy", "Ctrl+D"),
-            new("edit.delete", "Excluir", "Editar", "trash-2", "Del"),
-            new("edit.selectall", "Selecionar tudo na banda", "Editar", "box-select", "Ctrl+A", StartsGroup: true),
+            new("edit.undo", translate("Undo"), "Edit", "undo-2", "Ctrl+Z"),
+            new("edit.redo", translate("Redo"), "Edit", "redo-2", "Ctrl+Y"),
+            new("edit.cut", translate("Cut"), "Edit", "scissors", "Ctrl+X", StartsGroup: true),
+            new("edit.copy", translate("Copy"), "Edit", "copy", "Ctrl+C"),
+            new("edit.paste", translate("Paste"), "Edit", "clipboard-paste", "Ctrl+V"),
+            new("edit.duplicate", translate("Duplicate"), "Edit", "copy", "Ctrl+D"),
+            new("edit.delete", translate("Delete"), "Edit", "trash-2", "Del"),
+            new("edit.selectall", translate("Select all in band"), "Edit", "box-select", "Ctrl+A", StartsGroup: true),
 
-            new("view.grid", "Alternar grade", "Visualizar", "grid-3x3"),
-            new("view.snap", "Alternar snap", "Visualizar", "magnet"),
-            new("view.rulers", "Alternar régua", "Visualizar", "ruler"),
-            new("view.theme", "Alternar tema", "Visualizar", "moon", "Ctrl+Shift+L"),
-            new("view.zoomin", "Aumentar zoom", "Visualizar", "plus", StartsGroup: true),
-            new("view.zoomout", "Diminuir zoom", "Visualizar", "minus"),
-            new("view.zoom100", "Zoom 100%", "Visualizar", "search"),
+            new("view.grid", translate("Toggle grid"), "View", "grid-3x3"),
+            new("view.snap", translate("Toggle snapping"), "View", "magnet"),
+            new("view.rulers", translate("Toggle ruler"), "View", "ruler"),
+            new("view.theme", translate("Toggle theme"), "View", "moon", "Ctrl+Shift+L"),
+            new("view.zoomin", translate("Zoom in"), "View", "plus", StartsGroup: true),
+            new("view.zoomout", translate("Zoom out"), "View", "minus"),
+            new("view.zoom100", translate("Zoom 100%"), "View", "search"),
         ]);
 
         bool firstGroup = true;
@@ -64,7 +65,7 @@ internal static class DesignerCommandCatalog
             for (int i = 0; i < group.Items.Count; i++)
             {
                 var item = group.Items[i];
-                commands.Add(new("insert." + item.Kind.ToString().ToLowerInvariant(), item.Label, "Inserir", item.Icon,
+                commands.Add(new("insert." + item.Kind.ToString().ToLowerInvariant(), translate(item.Label), "Insert", item.Icon,
                     StartsGroup: i == 0 && !firstGroup));
             }
             firstGroup = false;
@@ -72,28 +73,28 @@ internal static class DesignerCommandCatalog
 
         commands.AddRange(
         [
-            new("arrange.align.left", "Alinhar à esquerda", "Organizar", "align-start-vertical"),
-            new("arrange.align.centerh", "Centralizar horizontal", "Organizar", "align-center-vertical"),
-            new("arrange.align.right", "Alinhar à direita", "Organizar", "align-end-vertical"),
-            new("arrange.align.top", "Alinhar topo", "Organizar", "align-start-horizontal", StartsGroup: true),
-            new("arrange.align.middlev", "Centralizar vertical", "Organizar", "align-center-horizontal"),
-            new("arrange.align.bottom", "Alinhar base", "Organizar", "align-end-horizontal"),
-            new("arrange.distribute.h", "Distribuir horizontalmente", "Organizar", "columns-3", StartsGroup: true),
-            new("arrange.distribute.v", "Distribuir verticalmente", "Organizar", "rows-3"),
-            new("arrange.size.width", "Mesma largura", "Organizar", "move-horizontal", StartsGroup: true),
-            new("arrange.size.height", "Mesma altura", "Organizar", "move-vertical"),
-            new("arrange.size.both", "Mesmo tamanho", "Organizar", "square"),
-            new("arrange.order.front", "Trazer para a frente", "Organizar", "chevrons-up", StartsGroup: true),
-            new("arrange.order.forward", "Avançar uma camada", "Organizar", "chevron-up"),
-            new("arrange.order.backward", "Recuar uma camada", "Organizar", "chevron-down"),
-            new("arrange.order.back", "Enviar para trás", "Organizar", "chevrons-down"),
+            new("arrange.align.left", translate("Align left"), "Arrange", "align-start-vertical"),
+            new("arrange.align.centerh", translate("Center horizontally"), "Arrange", "align-center-vertical"),
+            new("arrange.align.right", translate("Align right"), "Arrange", "align-end-vertical"),
+            new("arrange.align.top", translate("Align top"), "Arrange", "align-start-horizontal", StartsGroup: true),
+            new("arrange.align.middlev", translate("Center vertically"), "Arrange", "align-center-horizontal"),
+            new("arrange.align.bottom", translate("Align bottom"), "Arrange", "align-end-horizontal"),
+            new("arrange.distribute.h", translate("Distribute horizontally"), "Arrange", "columns-3", StartsGroup: true),
+            new("arrange.distribute.v", translate("Distribute vertically"), "Arrange", "rows-3"),
+            new("arrange.size.width", translate("Match width"), "Arrange", "move-horizontal", StartsGroup: true),
+            new("arrange.size.height", translate("Match height"), "Arrange", "move-vertical"),
+            new("arrange.size.both", translate("Match size"), "Arrange", "square"),
+            new("arrange.order.front", translate("Bring to front"), "Arrange", "chevrons-up", StartsGroup: true),
+            new("arrange.order.forward", translate("Bring forward"), "Arrange", "chevron-up"),
+            new("arrange.order.backward", translate("Send backward"), "Arrange", "chevron-down"),
+            new("arrange.order.back", translate("Send to back"), "Arrange", "chevrons-down"),
 
-            new("report.pagesetup", "Configuração de página…", "Relatório", "file-cog"),
-            new("view.preview", "Preview", "Relatório", "play", "F5"),
-            new("report.validate", "Validar expressões", "Relatório", "check-circle-2"),
+            new("report.pagesetup", translate("Page setup…"), "Report", "file-cog"),
+            new("view.preview", translate("Preview"), "Report", "play", "F5"),
+            new("report.validate", translate("Validate expressions"), "Report", "check-circle-2"),
 
-            new("help.shortcuts", "Atalhos de teclado", "Ajuda", "keyboard", "Ctrl+/"),
-            new("help.about", "Sobre OmniReport…", "Ajuda", "info"),
+            new("help.shortcuts", translate("Keyboard shortcuts"), "Help", "keyboard", "Ctrl+/"),
+            new("help.about", translate("About OmniReport…"), "Help", "info"),
         ]);
         return commands;
     }

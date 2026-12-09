@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor
 @implements IAsyncDisposable
 @inject IJSRuntime Js
@@ -10,14 +11,14 @@
     @if (State.IsPreviewing && _previewDiagnostics.Count > 0)
     {
         <div class="pagination-warning" role="alert">
-            <strong>Preview com limitações</strong>
+            <strong>@T("Preview limitations")</strong>
             @foreach (var message in _previewDiagnostics) { <p>@message</p> }
         </div>
     }
     @if (_alert is { } alert)
     {
         <div class="designer-alert @(alert.IsError ? null : "is-ok")" role="@(alert.IsError ? "alert" : "status")">
-            <strong>@alert.Title</strong>
+            <strong>@T(alert.Title)</strong>
             <p>@alert.Message</p>
             @if (alert.Details is { Count: > 0 } details)
             {
@@ -25,7 +26,7 @@
                     @foreach (var detail in details) { <li>@detail</li> }
                 </ul>
             }
-            <button type="button" class="tb-btn" @onclick="DismissAlert">Fechar</button>
+            <button type="button" class="tb-btn" @onclick="DismissAlert">@T("Close")</button>
         </div>
     }
     <div class="app">
@@ -214,7 +215,7 @@
                               DataSetNames="State.DataSources.Select(source => source.Name)"
                               OnClose="() => _bandPropsOpen = false" />
 
-        <DesignerModal Visible="_shortcutsOpen" Title="Atalhos de teclado" HeadIcon="keyboard"
+        <DesignerModal Visible="_shortcutsOpen" Title="@T("Keyboard shortcuts")" HeadIcon="keyboard"
                        CloseOnBackdrop="true" OnClose="() => _shortcutsOpen = false">
             <table class="shortcuts-table">
                 <tbody>
@@ -224,30 +225,29 @@
                     }
                     @foreach (var key in Reporting.Designer.Blazor.Services.DesignerCommandCatalog.CanvasKeys)
                     {
-                        <tr><td><kbd>@key.Keys</kbd></td><td>@key.Description</td></tr>
+                        <tr><td><kbd>@T(key.Keys)</kbd></td><td>@T(key.Description)</td></tr>
                     }
                 </tbody>
             </table>
         </DesignerModal>
 
         @* Sobre — mostra a versão REAL lida do assembly e o runtime corrente (sem strings fixas). *@
-        <DesignerModal Visible="_aboutOpen" Title="Sobre o OmniReport" HeadIcon="info"
+        <DesignerModal Visible="_aboutOpen" Title="@T("About OmniReport")" HeadIcon="info"
                        CloseOnBackdrop="true" OnClose="() => _aboutOpen = false">
             <div style="display:flex;flex-direction:column;gap:12px;min-width:320px;font-size:13px;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                    <span style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#C2410C,#A16207);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">R</span>
+                    <span style="width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#C2410C,#A16207);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">@T("R")</span>
                     <div>
-                        <div style="font-weight:700;font-size:15px;">OmniReport</div>
-                        <div style="color:var(--text-tertiary);">Designer de relatórios</div>
+                        <div style="font-weight:700;font-size:15px;">@T("OmniReport")</div>
+                        <div style="color:var(--text-tertiary);">@T("Report designer")</div>
                     </div>
                 </div>
                 <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 14px;">
-                    <span style="color:var(--text-tertiary);">Versão</span><span>@AppVersion</span>
-                    <span style="color:var(--text-tertiary);">Runtime</span><span>@RuntimeLabel</span>
+                    <span style="color:var(--text-tertiary);">@T("Version")</span><span>@AppVersion</span>
+                    <span style="color:var(--text-tertiary);">@T("Runtime")</span><span>@RuntimeLabel</span>
                 </div>
                 <p style="color:var(--text-secondary);margin:0;line-height:1.5;">
-                    Motor de relatórios bandado para .NET — design code-first ou visual, com exportação
-                    para PDF, XLSX, HTML, SVG, CSV, JSON e Markdown.
+                    @T("A banded reporting engine for .NET with code-first and visual design. Export reports to PDF, XLSX, HTML, SVG, CSV, JSON and Markdown.")
                 </p>
             </div>
         </DesignerModal>
@@ -260,12 +260,12 @@
         <label style="position:absolute;left:-9999px;width:0;height:0;overflow:hidden;">
             <input type="checkbox" checked="@State.SnapToGrid"
                    @onchange="@(e => State.SnapToGrid = (bool)(e.Value ?? false))" />
-            Snap to grid
+            @T("Snap to grid")
         </label>
         <div style="position:absolute;left:-9999px;width:0;height:0;overflow:hidden;" aria-hidden="true">
             @foreach (var band in State.Report.Bands)
             {
-                <span>@band.DisplayLabel</span>
+                <span>@GetBandLabel(band)</span>
             }
         </div>
     </div>

@@ -3,7 +3,7 @@ using Reporting.Designer.Blazor.ViewModels;
 namespace Reporting.Designer.Blazor.Components;
 
 /// <summary>Records one immutable element snapshot for each completed editor event.</summary>
-public abstract class DesignerEditComponent : ComponentBase, IHandleEvent
+public abstract class DesignerEditComponent : LocalizedDesignerComponent, IHandleEvent
 {
     [CascadingParameter] public CommandHistory? EditHistory { get; set; }
     protected abstract ElementViewModel? EditedElement { get; }

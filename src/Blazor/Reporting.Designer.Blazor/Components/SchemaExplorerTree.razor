@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Designer.Blazor.ViewModels
 
@@ -6,11 +7,11 @@
 
 <div class="schema-explorer">
     <div class="se-toolbar">
-        <input type="search" placeholder="Filtrar…"
+        <input type="search" placeholder="@T("Filter…")"
                value="@_filter"
                @oninput="@(e => _filter = e.Value?.ToString() ?? string.Empty)" />
         <button class="se-btn" type="button" @onclick="OnRefresh" disabled="@_busy">
-            @(_busy ? "Carregando…" : "↻ Atualizar")
+            @(_busy ? T("Loading…") : T("↻ Refresh"))
         </button>
     </div>
 
@@ -21,7 +22,7 @@
     else if (_tables.Count == 0 && !_busy)
     {
         <div class="se-empty">
-            Clique em <strong>Atualizar</strong> para listar tabelas e views do banco.
+            @T("Select Refresh to list database tables and views.")
         </div>
     }
     else
@@ -38,14 +39,14 @@
                     {
                         var captured = t;
                         <div class="se-table">
-                            <div class="se-table-row" @onclick="() => Toggle(captured)" title="@(captured.IsView ? "View" : "Tabela")">
+                            <div class="se-table-row" @onclick="() => Toggle(captured)" title="@(captured.IsView ? T("View") : T("Table"))">
                                 <span class="se-chevron">@(_expanded.Contains(captured) ? "▼" : "▶")</span>
                                 <span class="se-table-icon @(captured.IsView ? "se-icon-view" : "se-icon-table")">
                                     @(captured.IsView ? "V" : "T")
                                 </span>
                                 <span class="se-table-name">@captured.Name</span>
                                 <span class="se-table-cols">(@captured.Columns.Count)</span>
-                                <button type="button" class="se-mini" title="Inserir SELECT no editor"
+                                <button type="button" class="se-mini" title="@T("Insert SELECT into the editor")"
                                         @onclick="async () => await OnInsertTable.InvokeAsync(captured)"
                                         @onclick:stopPropagation="true">⇨</button>
                             </div>
@@ -59,7 +60,7 @@
                                             <span class="se-col-type">@TypeIndicator(cc.DataType)</span>
                                             <span class="se-col-name @(cc.IsPrimaryKey ? "se-col-pk" : null)">@cc.Name</span>
                                             <span class="se-col-meta">@cc.DataType@(cc.IsNullable ? "?" : "")</span>
-                                            <button type="button" class="se-mini" title="Inserir nome da coluna"
+                                            <button type="button" class="se-mini" title="@T("Insert column name")"
                                                     @onclick="async () => await OnInsertColumn.InvokeAsync((captured, cc))">⇨</button>
                                         </div>
                                     }

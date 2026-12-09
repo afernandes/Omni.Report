@@ -43,127 +43,127 @@ public partial class ExpressionEditorDialog
 
     private static readonly FunctionEntry[] _aggregates =
     {
-        new("Sum",           "Sum(Fields.X)",         "Soma os valores do campo no escopo corrente."),
-        new("Avg",           "Avg(Fields.X)",         "Média aritmética dos valores."),
-        new("Count",         "Count(Fields.X)",       "Quantos valores não-nulos existem."),
-        new("Min",           "Min(Fields.X)",         "Menor valor do campo."),
-        new("Max",           "Max(Fields.X)",         "Maior valor do campo."),
-        new("RunningTotal",  "RunningTotal(Fields.X)","Soma acumulada linha-a-linha."),
-        new("RunningValue",  "RunningValue(Fields.X, Sum)","Agregado acumulado (SSRS): expressão, função (Sum/Count/Avg/Min/Max) e escopo."),
+        new("Sum",           "Sum(Fields.X)",         "Sums the field values in the current scope."),
+        new("Avg",           "Avg(Fields.X)",         "Arithmetic mean of the values."),
+        new("Count",         "Count(Fields.X)",       "Counts non-null values."),
+        new("Min",           "Min(Fields.X)",         "Smallest field value."),
+        new("Max",           "Max(Fields.X)",         "Largest field value."),
+        new("RunningTotal",  "RunningTotal(Fields.X)","Running sum across rows."),
+        new("RunningValue",  "RunningValue(Fields.X, Sum)","Running aggregate (SSRS): expression, function (Sum/Count/Avg/Min/Max) and scope."),
     };
 
     private static readonly FunctionEntry[] _math =
     {
-        new("Round",   "Round(value, digits)",    "Arredonda value para digits casas decimais."),
-        new("Floor",   "Floor(value)",            "Arredonda para baixo."),
-        new("Ceiling", "Ceiling(value)",          "Arredonda para cima."),
-        new("Abs",     "Abs(value)",              "Valor absoluto."),
-        new("Pow",     "Pow(base, exp)",          "base elevado a exp."),
-        new("Sqrt",    "Sqrt(value)",             "Raiz quadrada."),
-        new("Mod",     "value % divisor",         "Resto da divisão."),
+        new("Round",   "Round(value, digits)",    "Rounds a value to the specified number of decimal places."),
+        new("Floor",   "Floor(value)",            "Rounds down."),
+        new("Ceiling", "Ceiling(value)",          "Rounds up."),
+        new("Abs",     "Abs(value)",              "Absolute value."),
+        new("Pow",     "Pow(base, exp)",          "Raises the base to the specified power."),
+        new("Sqrt",    "Sqrt(value)",             "Square root."),
+        new("Mod",     "value % divisor",         "Remainder after division."),
     };
 
     private static readonly FunctionEntry[] _string =
     {
-        new("Upper",     "Upper(text)",                       "Converte para MAIÚSCULAS."),
-        new("Lower",     "Lower(text)",                       "Converte para minúsculas."),
-        new("Trim",      "Trim(text)",                        "Remove espaços nas pontas."),
-        new("Length",    "Length(text)",                      "Tamanho da string."),
-        new("Substring", "Substring(text, start, length)",    "Extrai um trecho."),
-        new("Replace",   "Replace(text, old, new)",           "Substitui ocorrências."),
-        new("Concat",    "Concat(a, b)",                      "Concatena strings."),
-        new("StartsWith","StartsWith(text, prefix)",          "Verifica prefixo."),
-        new("EndsWith",  "EndsWith(text, suffix)",            "Verifica sufixo."),
-        new("Contains",  "Contains(text, needle)",            "Verifica substring."),
+        new("Upper",     "Upper(text)",                       "Converts text to uppercase."),
+        new("Lower",     "Lower(text)",                       "Converts text to lowercase."),
+        new("Trim",      "Trim(text)",                        "Removes leading and trailing spaces."),
+        new("Length",    "Length(text)",                      "Length of a string."),
+        new("Substring", "Substring(text, start, length)",    "Extracts a substring."),
+        new("Replace",   "Replace(text, old, new)",           "Replaces matching text."),
+        new("Concat",    "Concat(a, b)",                      "Joins strings."),
+        new("StartsWith","StartsWith(text, prefix)",          "Checks the prefix."),
+        new("EndsWith",  "EndsWith(text, suffix)",            "Checks the suffix."),
+        new("Contains",  "Contains(text, needle)",            "Checks for a substring."),
     };
 
     private static readonly FunctionEntry[] _date =
     {
-        new("Now",        "Now()",                       "Data + hora atual."),
-        new("Today",      "Today()",                     "Data atual (sem hora)."),
-        new("Year",       "Year(date)",                  "Extrai o ano."),
-        new("Month",      "Month(date)",                 "Extrai o mês."),
-        new("Day",        "Day(date)",                   "Extrai o dia."),
-        new("Hour",       "Hour(date)",                  "Extrai a hora."),
-        new("AddDays",    "AddDays(date, n)",            "Soma n dias à data."),
-        new("AddMonths",  "AddMonths(date, n)",          "Soma n meses."),
-        new("DateDiff",   "DateDiff('day', a, b)",       "Diferença entre datas."),
+        new("Now",        "Now()",                       "Current date and time."),
+        new("Today",      "Today()",                     "Current date without a time."),
+        new("Year",       "Year(date)",                  "Extracts the year."),
+        new("Month",      "Month(date)",                 "Extracts the month."),
+        new("Day",        "Day(date)",                   "Extracts the day."),
+        new("Hour",       "Hour(date)",                  "Extracts the hour."),
+        new("AddDays",    "AddDays(date, n)",            "Adds n days to a date."),
+        new("AddMonths",  "AddMonths(date, n)",          "Adds n months."),
+        new("DateDiff",   "DateDiff('day', a, b)",       "Difference between two dates."),
     };
 
     private static readonly FunctionEntry[] _logical =
     {
-        new("IIF",   "IIF(condition, ifTrue, ifFalse)", "Operador ternário."),
-        new("If",    "if(condition, a, b)",             "Equivalente ao IIF (lowercase)."),
-        new("IsNull","IsNull(value)",                   "Verifica se é nulo."),
-        new("Coalesce","Coalesce(a, b, c)",             "Retorna o primeiro não-nulo."),
-        new("In",    "In(value, 'a', 'b', 'c')",        "Verifica pertinência."),
+        new("IIF",   "IIF(condition, ifTrue, ifFalse)", "Conditional expression."),
+        new("If",    "if(condition, a, b)",             "Lowercase alias for IIF."),
+        new("IsNull","IsNull(value)",                   "Checks for a null value."),
+        new("Coalesce","Coalesce(a, b, c)",             "Returns the first non-null value."),
+        new("In",    "In(value, 'a', 'b', 'c')",        "Checks whether a value belongs to the set."),
     };
 
     private static readonly FunctionEntry[] _conversion =
     {
-        new("ToString",  "ToString(value)",       "Converte para texto."),
-        new("ToDecimal", "ToDecimal(value)",      "Converte para decimal."),
-        new("ToInt",     "ToInt(value)",          "Converte para inteiro."),
-        new("ToDate",    "ToDate('yyyy-MM-dd')",  "Converte para DateTime."),
-        new("Format",    "Format(value, 'C')",    "Formata com um spec (C/N/P/data...)."),
+        new("ToString",  "ToString(value)",       "Converts a value to text."),
+        new("ToDecimal", "ToDecimal(value)",      "Converts a value to a decimal."),
+        new("ToInt",     "ToInt(value)",          "Converts a value to an integer."),
+        new("ToDate",    "ToDate('yyyy-MM-dd')",  "Converts a value to DateTime."),
+        new("Format",    "Format(value, 'C')",    "Applies a format string (e.g. C, N, P or a date pattern)."),
     };
     private static readonly OperatorEntry[] _operators =
     {
-        new("+",   "+",   "Adição"),
-        new("−",   "-",   "Subtração"),
-        new("×",   "*",   "Multiplicação"),
-        new("÷",   "/",   "Divisão"),
-        new("%",   "%",   "Módulo"),
-        new("=",   "==",  "Igual"),
-        new("≠",   "!=",  "Diferente"),
-        new("<",   "<",   "Menor"),
-        new("≤",   "<=",  "Menor ou igual"),
-        new(">",   ">",   "Maior"),
-        new("≥",   ">=",  "Maior ou igual"),
-        new("AND", " AND ", "E lógico"),
-        new("OR",  " OR ",  "OU lógico"),
-        new("NOT", "!",     "Negação"),
-        new("( )", "()",    "Parênteses"),
-        new("[ ]", "[]",    "Colchetes"),
+        new("+",   "+",   "Addition"),
+        new("−",   "-",   "Subtraction"),
+        new("×",   "*",   "Multiplication"),
+        new("÷",   "/",   "Division"),
+        new("%",   "%",   "Remainder"),
+        new("=",   "==",  "Equal"),
+        new("≠",   "!=",  "Not equal"),
+        new("<",   "<",   "Less than"),
+        new("≤",   "<=",  "Less than or equal to"),
+        new(">",   ">",   "Greater than"),
+        new("≥",   ">=",  "Greater than or equal to"),
+        new("AND", " AND ", "Logical AND"),
+        new("OR",  " OR ",  "Logical OR"),
+        new("NOT", "!",     "Negation"),
+        new("( )", "()",    "Parentheses"),
+        new("[ ]", "[]",    "Brackets"),
     };
     private static readonly SnippetEntry[] _snippets =
     {
-        new("Total geral (Sum no rodapé)",
+        new("Grand total (sum in footer)",
             "{Sum(Fields.Total):C}",
             "{Sum(Fields.Total):C}",
-            "Soma de todos os registros formatada como moeda."),
-        new("Subtotal por grupo",
+            "Sum of all records formatted as currency."),
+        new("Group subtotal",
             "{Sum(Fields.Total, 'Group'):C}",
             "{Sum(Fields.Total, 'Group'):C}",
-            "Soma apenas do grupo corrente."),
-        new("Total acumulado por linha",
+            "Sum of the current group."),
+        new("Running total by row",
             "{RunningTotal(Fields.Total):C}",
             "{RunningTotal(Fields.Total):C}",
-            "Saldo crescente — útil em extratos."),
-        new("Página X de Y",
-            "Página {PageNumber} de {TotalPages}",
-            "Página {PageNumber} de {TotalPages}",
-            "Numeração de páginas no rodapé."),
-        new("Condicional simples",
-            "{IIF(Fields.Total > 1000, 'Alto', 'Baixo')}",
-            "{IIF(Fields.Total > 1000, 'Alto', 'Baixo')}",
-            "Ternário — valor depende da condição."),
-        new("Total com tributos (Lei 12.741)",
-            "Tributos: {Sum(Fields.Total) * 0.18:C}",
+            "Running balance for statements."),
+        new("Page X of Y",
+            "Page {PageNumber} of {TotalPages}",
+            "Page {PageNumber} of {TotalPages}",
+            "Page numbering in the footer."),
+        new("Conditional expression",
+            "{IIF(Fields.Total > 1000, 'High', 'Low')}",
+            "{IIF(Fields.Total > 1000, 'High', 'Low')}",
+            "Choose a value based on a condition."),
+        new("Total with taxes (Brazilian Law 12.741)",
+            "Tax: {Sum(Fields.Total) * 0.18:C}",
             "{Sum(Fields.Total) * 0.18:C}",
-            "Cálculo aproximado de tributos."),
-        new("Data emissão pt-BR",
-            "Emitido em {Now():dd/MM/yyyy HH:mm}",
+            "Approximate tax calculation."),
+        new("Issue date (Brazilian format)",
+            "Issued on {Now():dd/MM/yyyy HH:mm}",
             "{Now():dd/MM/yyyy HH:mm}",
-            "Formato brasileiro de data/hora."),
-        new("Nome em maiúsculas",
-            "{Upper(Fields.Cliente)}",
-            "{Upper(Fields.Cliente)}",
-            "Conversão para caixa alta."),
-        new("Concatenação de campos",
-            "{Concat(Fields.Cidade, ' / ', Fields.UF)}",
-            "{Concat(Fields.Cidade, ' / ', Fields.UF)}",
-            "Junta dois campos com separador."),
+            "Brazilian date and time format."),
+        new("Uppercase name",
+            "{Upper(Fields.Customer)}",
+            "{Upper(Fields.Customer)}",
+            "Converts the text to uppercase."),
+        new("Combine fields",
+            "{Concat(Fields.City, ' / ', Fields.State)}",
+            "{Concat(Fields.City, ' / ', Fields.State)}",
+            "Joins two fields with a separator."),
     };
 
     // ─── Lifecycle ─────────────────────────────────────────────────────────────
@@ -195,8 +195,8 @@ public partial class ExpressionEditorDialog
                     Label = $"Fields.{f.Name}",
                     Kind = "field",
                     InsertText = $"Fields.{f.Name}",
-                    Detail = $"{f.Type} · {ds.Name}",
-                    Documentation = f.Sample is null ? null : $"**Amostra:** `{f.Sample}`",
+                    Detail = $"{T(DesignerFieldTypeLabel.Of(f.Type))} · {ds.Name}",
+                    Documentation = f.Sample is null ? null : T("Sample: {0}", f.Sample),
                 });
             }
         }
@@ -207,7 +207,7 @@ public partial class ExpressionEditorDialog
                 Label = $"Parameters.{p.Name}",
                 Kind = "parameter",
                 InsertText = $"Parameters.{p.Name}",
-                Detail = $"{p.Type} · default: {p.DefaultValue ?? "—"}",
+                Detail = T("{0} · default: {1}", T(DesignerFieldTypeLabel.Of(p.Type)), p.DefaultValue ?? "—"),
             });
         }
         foreach (var fn in _aggregates.Concat(_math).Concat(_string).Concat(_date).Concat(_logical).Concat(_conversion))
@@ -219,7 +219,7 @@ public partial class ExpressionEditorDialog
                 InsertText = fn.Insert.Replace("(", "(${1:").Replace(")", "})"),
                 Snippet = true,
                 Detail = fn.Name,
-                Documentation = fn.Description,
+                Documentation = T(fn.Description),
             });
         }
         return list;
@@ -233,7 +233,7 @@ public partial class ExpressionEditorDialog
 
     private (string Name, string Insert, string? Tooltip)[] AllParameters()
         => Parameters.Select(p =>
-            ($"Parameters.{p.Name}", $"Parameters.{p.Name}", (string?)$"{p.Type} · default: {p.DefaultValue ?? "—"}")
+            ($"Parameters.{p.Name}", $"Parameters.{p.Name}", (string?)T("{0} · default: {1}", T(DesignerFieldTypeLabel.Of(p.Type)), p.DefaultValue ?? "—"))
         ).ToArray();
 
     private RenderFragment RenderCategory(
@@ -281,7 +281,7 @@ public partial class ExpressionEditorDialog
 
             builder.OpenElement(8, "span");
             builder.AddAttribute(9, "style", "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;");
-            builder.AddContent(10, category);
+            builder.AddContent(10, T(category));
             builder.CloseElement();
 
             builder.OpenElement(11, "span");
@@ -351,7 +351,7 @@ public partial class ExpressionEditorDialog
     {
         if (string.IsNullOrWhiteSpace(_value))
         {
-            _validationResult = new ValidationResult(true, "Expressão vazia.");
+            _validationResult = new ValidationResult(true, T("Empty expression."));
             return;
         }
         try
@@ -362,15 +362,15 @@ public partial class ExpressionEditorDialog
                 int close = _value.Count(c => c == '}');
                 if (open != close)
                 {
-                    _validationResult = new ValidationResult(false, $"Chaves desbalanceadas: {open} '{{' vs {close} '}}'.");
+                    _validationResult = new ValidationResult(false, T("Unbalanced braces: {0} opening, {1} closing.", open, close));
                     return;
                 }
-                _validationResult = new ValidationResult(true, "Template balanceado.");
+                _validationResult = new ValidationResult(true, T("Balanced template."));
             }
             else
             {
                 _compiler.Compile(_value);
-                _validationResult = new ValidationResult(true, "Expressão sintaticamente válida.");
+                _validationResult = new ValidationResult(true, T("The expression is syntactically valid."));
             }
         }
         catch (Exception ex)
@@ -401,7 +401,7 @@ public partial class ExpressionEditorDialog
 
             if (string.IsNullOrWhiteSpace(_value))
             {
-                _evalResult = new EvalResult("(vazio)", false);
+                _evalResult = new EvalResult("(empty)", false);
                 return;
             }
 

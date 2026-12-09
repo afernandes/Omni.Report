@@ -130,7 +130,7 @@ public class BandWysiwygTests : BunitContext
         var cut = Render<BandCanvas>(p => p.Add(c => c.Report, vm));
 
         cut.FindAll("img").Should().BeEmpty("no resolvable source → no <img>");
-        cut.Markup.Should().Contain("Imagem", "the placeholder caption is shown instead");
+        cut.Markup.Should().Contain("Image", "the placeholder caption is shown instead");
     }
 
     private IRenderedComponent<BandCanvas> RenderViz(DesignerElementKind kind, Action<ElementViewModel>? configure = null)

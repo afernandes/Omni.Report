@@ -15,19 +15,19 @@ namespace Reporting.Hosting.AspNetCore.Tests;
 public class ReportingBuilderTests
 {
     [Fact]
-    public void AddReporting_with_defaults_registers_skia_pdf_excel_and_paginator()
+    public void AddReporting_Defaults_RegisterCoreServicesWithoutExporters()
     {
         var services = new ServiceCollection();
         services.AddReporting();
 
         var provider = services.BuildServiceProvider();
 
-        // Defaults: Skia rendering + PDF + Excel.
+        // Rendering and pagination are available before selecting any output format.
         provider.GetService<IRenderingContext>().Should().NotBeNull("default UseSkiaRendering should register IRenderingContext");
         provider.GetService<ITextMeasurer>().Should().NotBeNull();
-        provider.GetService<SkiaPdfExporter>().Should().NotBeNull();
-        provider.GetService<IReportExporter>().Should().NotBeNull("SkiaPdfExporter is registered as IReportExporter");
-        provider.GetService<ExcelExporter>().Should().NotBeNull();
+        provider.GetService<SkiaPdfExporter>().Should().BeNull();
+        provider.GetServices<IReportExporter>().Should().BeEmpty();
+        provider.GetService<ExcelExporter>().Should().BeNull();
 
         // Paginator + serializer wired by the constructor.
         provider.GetService<IReportPaginator>().Should().NotBeNull();
@@ -50,10 +50,7 @@ public class ReportingBuilderTests
         var services = new ServiceCollection();
         services.AddReporting(builder =>
         {
-            if (customize)
-            {
-                builder.UseExcelOutput(new ExcelExportOptions { Title = "Custom title" });
-            }
+            builder.UseExcelOutput(customize ? new ExcelExportOptions { Title = "Custom title" } : null);
         });
         using var provider = services.BuildServiceProvider();
 
@@ -135,12 +132,12 @@ public class ReportingBuilderTests
     public void Custom_ExcelExportOptions_persist_in_DI()
     {
         var services = new ServiceCollection();
-        var opts = new ExcelExportOptions { Title = "Vendas" };
+        var opts = new ExcelExportOptions { Title = "Sales" };
 
         services.AddReporting(b => b.UseExcelOutput(opts));
 
         var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<ExcelExportOptions>().Title.Should().Be("Vendas");
+        provider.GetRequiredService<ExcelExportOptions>().Title.Should().Be("Sales");
     }
 
     [Fact]

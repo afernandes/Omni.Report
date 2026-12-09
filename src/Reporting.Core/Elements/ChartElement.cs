@@ -9,18 +9,18 @@ namespace Reporting.Elements;
 public sealed record ChartElement : ReportElement
 {
     /// <summary>The plot type. Determines which of the series expressions are honoured.</summary>
-    [PropertyGrid(Category = "Gráfico", Order = 1, Label = "Tipo")]
+    [PropertyGrid(Category = "Chart", Order = 1, Label = "Type")]
     public ChartKind Kind { get; init; } = ChartKind.Bar;
 
     /// <summary>Optional caption drawn above the plot area. Null draws no title.</summary>
-    [PropertyGrid(Category = "Gráfico", Order = 2, Label = "Título")]
+    [PropertyGrid(Category = "Chart", Order = 2, Label = "Title")]
     public string? Title { get; init; }
 
     /// <summary>Whether to draw the series legend.</summary>
-    [PropertyGrid(Category = "Gráfico", Order = 3, Label = "Legenda")]
+    [PropertyGrid(Category = "Chart", Order = 3, Label = "Legend")]
     public bool ShowLegend { get; init; } = true;
 
     /// <summary>The series plotted. An empty collection renders an empty plot area.</summary>
-    [PropertyGrid(Category = "Gráfico", Order = 4, Label = "Séries", Editor = "list")]
+    [PropertyGrid(Category = "Chart", Order = 4, Label = "Series", Editor = "list")]
     public EquatableArray<ChartSeries> Series { get; init; } = EquatableArray<ChartSeries>.Empty;
 }

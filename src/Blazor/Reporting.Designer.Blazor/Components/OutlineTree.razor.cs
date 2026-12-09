@@ -34,18 +34,18 @@ public partial class OutlineTree
     {
         if (string.IsNullOrEmpty(band.DataMember))
         {
-            return "Escolha uma relação (master-detail) ou uma fonte para esta sub-banda iterar.";
+            return "Select a master-detail relation or a data source for this sub-detail band.";
         }
         var rel = Relations?.FirstOrDefault(r => r.Name == band.DataMember);
         if (rel is not null)
         {
-            return $"Relação '{rel.Name}': filtra {rel.ChildSource} pelo campo {rel.ChildField} = {rel.ParentSource}.{rel.ParentField}.";
+            return T("Relation '{0}': filter {1} where {2} = {3}.{4}.", rel.Name, rel.ChildSource, rel.ChildField, rel.ParentSource, rel.ParentField);
         }
         if (DataSources.Any(d => d.Name == band.DataMember))
         {
-            return $"Fonte '{band.DataMember}': itera todas as linhas (sem filtro).";
+            return T("Source '{0}': repeat for every row.", band.DataMember);
         }
-        return $"⚠ '{band.DataMember}' não encontrado nas relações nem nas fontes.";
+        return T("⚠ {0} was not found in the relations or data sources.", band.DataMember);
     }
 
     private ReportDefinitionViewModel? _subscribed;

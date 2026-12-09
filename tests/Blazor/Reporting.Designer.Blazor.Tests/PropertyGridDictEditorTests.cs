@@ -55,7 +55,7 @@ public class PropertyGridDictEditorTests : Bunit.BunitContext
             .Add(x => x.Element, vm)
             .Add(x => x.Descriptor, desc));
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Adicionar")).Click();
+        cut.FindAll("button").First(b => b.TextContent.Contains("Add")).Click();
 
         ((SubreportElement)vm.ToElement()).ParameterBindings.Count.Should().Be(2, "a fresh entry is added");
     }
@@ -81,7 +81,7 @@ public class PropertyGridDictEditorTests : Bunit.BunitContext
         var (vm, desc) = SubreportWith(("a", "1"), ("b", "2"), ("c", "3"));
         var cut = Render<PropertyGridDictEditor>(p => p.Add(x => x.Element, vm).Add(x => x.Descriptor, desc));
 
-        var valueInputs = cut.FindAll("input[placeholder='valor / expressão']");
+        var valueInputs = cut.FindAll("input[placeholder='value / expression']");
         valueInputs.Count.Should().Be(3);
         valueInputs[0].Change("99");
 
@@ -96,9 +96,9 @@ public class PropertyGridDictEditorTests : Bunit.BunitContext
         var (vm, desc) = SubreportWith(("clienteId", "Fields.Id"));
         var cut = Render<PropertyGridDictEditor>(p => p.Add(x => x.Element, vm).Add(x => x.Descriptor, desc));
 
-        cut.FindAll("input[placeholder='chave']")[0].Change(string.Empty);
+        cut.FindAll("input[placeholder='key']")[0].Change(string.Empty);
 
-        cut.FindAll("input[placeholder='valor / expressão']").Count.Should().Be(1, "the row stays visible while the key is empty");
-        cut.FindAll("input[placeholder='valor / expressão']")[0].GetAttribute("value").Should().Be("Fields.Id", "its value is not lost");
+        cut.FindAll("input[placeholder='value / expression']").Count.Should().Be(1, "the row stays visible while the key is empty");
+        cut.FindAll("input[placeholder='value / expression']")[0].GetAttribute("value").Should().Be("Fields.Id", "its value is not lost");
     }
 }

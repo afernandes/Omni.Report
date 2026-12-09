@@ -20,41 +20,41 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class ExportFlowTests : BunitContext
 {
     [Fact]
-    public void TopBar_MenuArquivo_ListaExatamenteOsExportadoresRegistrados()
+    public void TopBar_FileMenu_ListsRegisteredExporters()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         ExporterDescriptor[] exporters =
         [
             new(new SkiaPdfExporter(), "PDF", "Portable Document Format", "file-text"),
-            new(new XmlExporter(), "XML", "Exportar como XML", "file-code"),
+            new(new XmlExporter(), "XML", "Export as XML", "file-code"),
         ];
         var topBar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build(exporters))
             .AddCascadingValue(new DesignerMenuCoordinator()));
 
-        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        topBar.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
 
         var exportItems = topBar.FindAll(".dropdown-item").Select(i => i.TextContent.Trim())
-            .Where(t => t.StartsWith("Exportar", StringComparison.Ordinal)).ToList();
-        exportItems.Should().BeEquivalentTo(["Exportar PDF", "Exportar XML", "Exportar RDL (.rdl)"],
+            .Where(t => t.StartsWith("Export", StringComparison.Ordinal)).ToList();
+        exportItems.Should().BeEquivalentTo(["Export PDF", "Export XML", "Export RDL (.rdl)"],
             "DOCX, CSV and the other formats were not registered, so they must not appear");
     }
 
     [Fact]
-    public void PreviewMode_ExportacaoEmAndamento_DesabilitaExportarEImprimir()
+    public void PreviewMode_ExportInProgress_DisablesExportAndPrint()
     {
-        ExporterDescriptor[] exporters = [new(new XmlExporter(), "XML", "Exportar como XML", "file-code")];
+        ExporterDescriptor[] exporters = [new(new XmlExporter(), "XML", "Export as XML", "file-code")];
         var preview = Render<PreviewMode>(p => p
             .Add(x => x.Pages, [new byte[] { 1 }])
             .Add(x => x.Exporters, exporters)
             .Add(x => x.IsBusy, true));
 
-        preview.FindAll("button[title='Exportar como XML']").Should().ContainSingle()
+        preview.FindAll("button[title='Export as XML']").Should().ContainSingle()
             .Which.HasAttribute("disabled").Should().BeTrue();
-        preview.FindAll("button").Single(b => b.TextContent.Contains("Imprimir")).HasAttribute("disabled").Should().BeTrue();
+        preview.FindAll("button").Single(b => b.TextContent.Contains("Print")).HasAttribute("disabled").Should().BeTrue();
     }
 
     [Fact]
-    public async Task ReportDesigner_ExportadorQueFalha_MostraAlertaComOMotivo()
+    public async Task ReportDesigner_ExporterFailure_ShowsReason()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddSingleton<IExporterRegistry>(new ExporterRegistry(
@@ -63,9 +63,9 @@ public sealed class ExportFlowTests : BunitContext
         state.Parameters.Clear(); // the sample parameters would open the prompt and wait for the author
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
 
-        designer.FindAll("button").First(b => b.TextContent.Trim() == "Arquivo").Click();
+        designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         await designer.InvokeAsync(() => designer.FindAll(".dropdown-item")
-            .Single(i => i.TextContent.Contains("Exportar Quebrado")).Click());
+            .Single(i => i.TextContent.Contains("Export Quebrado")).Click());
 
         designer.WaitForAssertion(() =>
             designer.Find(".designer-alert").TextContent.Should().Contain("Quebrado").And.Contain("disco cheio"),

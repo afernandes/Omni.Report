@@ -22,8 +22,8 @@ public static class RoslynCode
         => new RoslynCodeEvaluator(codeSource).Invoke;
 
     /// <summary>Builds a resolver from the report's <see cref="CodeElement"/>s (concatenating their
-    /// sources), or <c>null</c> when the report declares none — so a host can opt in generically:
-    /// <c>req.CodeFunctionResolver = RoslynCode.CreateResolver(def.CollectCodeElements())</c>.</summary>
+    /// sources), or <c>null</c> when the report declares none — after the host has authorized the origin of this definition:
+    /// <c>req.CodeFunctionResolver = RoslynCode.CreateResolver(trustedCodeElements)</c>.</summary>
     public static Func<string, object?[], object?>? CreateResolver(IEnumerable<CodeElement> codeElements)
     {
         ArgumentNullException.ThrowIfNull(codeElements);

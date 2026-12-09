@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @implements IDisposable
 
@@ -5,12 +6,12 @@
 
     <!-- Band management toolbar -->
     <div style="display:flex;align-items:center;gap:4px;padding:4px 6px;margin-bottom:4px;border-bottom:1px solid var(--border);">
-        <span style="font-size:var(--fs-xs);color:var(--text-tertiary);letter-spacing:var(--tracked);text-transform:uppercase;flex:1;">Bandas</span>
+        <span style="font-size:var(--fs-xs);color:var(--text-tertiary);letter-spacing:var(--tracked);text-transform:uppercase;flex:1;">@T("Bands")</span>
         @foreach (var kind in _optional)
         {
             var present = Report.FindBand(kind) is not null;
             <button class="tb-btn" type="button"
-                    title="@(present ? $"Remover {Label(kind)}" : $"Adicionar {Label(kind)}")"
+                    title="@(present ? T("Remove {0}", T(Label(kind))) : T("Add {0}", T(Label(kind))))"
                     style="height:20px;min-width:auto;padding:0 6px;font-size:10px;@((present ? "color:var(--accent);" : null))"
                     @onclick="@(() => ToggleBand(kind))">
                 @(present ? "−" : "+") @Short(kind)
@@ -25,7 +26,7 @@
              @onclick="@(() => OnBandActivated.InvokeAsync(capturedBand))">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
             <Icon Name="layout-list" Size="12" CssClass="type-i icon icon-12" />
-            <span class="outline-label">@band.DisplayLabel</span>
+            <span class="outline-label">@GetBandLabel(band)</span>
             <span class="outline-tail">
                 @($"{band.Height.ToMm():F0}mm · {band.Elements.Count}")
             </span>
@@ -40,15 +41,15 @@
                  title="@DataMemberTitle(capturedBand)">
                 <span></span>
                 <Icon Name="link" Size="12" CssClass="type-i icon icon-12" />
-                <span class="outline-label" style="font-size:10.5px;color:var(--text-tertiary);">DataMember</span>
+                <span class="outline-label" style="font-size:10.5px;color:var(--text-tertiary);">@T("DataMember")</span>
                 <select class="outline-datamember"
                         value="@capturedBand.DataMember"
                         @onchange="@(e => capturedBand.DataMember = e.Value?.ToString() ?? string.Empty)"
                         @onclick:stopPropagation="true">
-                    <option value="">— selecione —</option>
+                    <option value="">@T("— select —")</option>
                     @if (Relations is not null && Relations.Count > 0)
                     {
-                        <optgroup label="Relações (master-detail)">
+                        <optgroup label="@T("Master-detail relations")">
                             @foreach (var r in Relations)
                             {
                                 <option value="@r.Name">@r.Name (@r.ParentSource → @r.ChildSource)</option>
@@ -57,7 +58,7 @@
                     }
                     @if (DataSources.Count > 0)
                     {
-                        <optgroup label="Fontes (iteração solta)">
+                        <optgroup label="@T("Data sources (all rows)")">
                             @foreach (var ds in DataSources)
                             {
                                 <option value="@ds.Name">@ds.Name</option>
@@ -68,7 +69,7 @@
                          && (Relations is null || !Relations.Any(r => r.Name == capturedBand.DataMember))
                          && !DataSources.Any(d => d.Name == capturedBand.DataMember))
                     {
-                        <option value="@capturedBand.DataMember">⚠ @capturedBand.DataMember (não encontrado)</option>
+                        <option value="@capturedBand.DataMember">@T("⚠ {0} (not found)", capturedBand.DataMember)</option>
                     }
                 </select>
             </div>
@@ -86,25 +87,25 @@
                 <span class="outline-label">@(string.IsNullOrEmpty(el.Name) ? el.Kind.ToString() : el.Name)</span>
                 @if (hasError)
                 {
-                    <span class="outline-err" title="Expressão inválida">⚠</span>
+                    <span class="outline-err" title="@T("Invalid expression")">⚠</span>
                 }
                 <button class="outline-btn @(el.IsVisible ? null : "is-off")"
                         type="button"
-                        title="@(el.IsVisible ? "Ocultar" : "Mostrar")"
+                        title="@(el.IsVisible ? T("Hide") : T("Show"))"
                         @onclick="@(() => captured.IsVisible = !captured.IsVisible)"
                         @onclick:stopPropagation="true">
                     <Icon Name="@(el.IsVisible ? "eye" : "eye-off")" Size="11" CssClass="icon icon-12" />
                 </button>
                 <button class="outline-btn @(el.IsLocked ? "is-on" : null)"
                         type="button"
-                        title="@(el.IsLocked ? "Desbloquear" : "Bloquear")"
+                        title="@(el.IsLocked ? T("Unlock") : T("Lock"))"
                         @onclick="@(() => captured.IsLocked = !captured.IsLocked)"
                         @onclick:stopPropagation="true">
                     @(el.IsLocked ? "🔒" : "🔓")
                 </button>
                 <button class="outline-btn outline-del"
                         type="button"
-                        title="Excluir elemento"
+                        title="@T("Delete element")"
                         @onclick="@(() => RemoveElement(capturedBand, captured))"
                         @onclick:stopPropagation="true">×</button>
             </div>
@@ -126,18 +127,18 @@
                         <span class="outline-label">@(string.IsNullOrEmpty(childEl.Name) ? childEl.Kind.ToString() : childEl.Name)</span>
                         @if (childErr)
                         {
-                            <span class="outline-err" title="Expressão inválida">⚠</span>
+                            <span class="outline-err" title="@T("Invalid expression")">⚠</span>
                         }
                         <button class="outline-btn @(childEl.IsVisible ? null : "is-off")"
                                 type="button"
-                                title="@(childEl.IsVisible ? "Ocultar" : "Mostrar")"
+                                title="@(childEl.IsVisible ? T("Hide") : T("Show"))"
                                 @onclick="@(() => capturedChild.IsVisible = !capturedChild.IsVisible)"
                                 @onclick:stopPropagation="true">
                             <Icon Name="@(childEl.IsVisible ? "eye" : "eye-off")" Size="11" CssClass="icon icon-12" />
                         </button>
                         <button class="outline-btn outline-del"
                                 type="button"
-                                title="Excluir filho do retângulo"
+                                title="@T("Delete rectangle child")"
                                 @onclick="@(() => RemoveChild(capturedParent, capturedChild))"
                                 @onclick:stopPropagation="true">×</button>
                     </div>

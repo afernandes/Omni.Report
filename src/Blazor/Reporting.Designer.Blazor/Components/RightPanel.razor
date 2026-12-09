@@ -1,13 +1,14 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
-<aside class="right-panel" aria-label="Painel direito">
+<aside class="right-panel" aria-label="@T("Right panel")">
     <div class="split-handle left" aria-hidden="true"></div>
 
     <div class="panel-tabs" role="tablist">
         <button class="panel-tab @(_tab == 0 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 0)">Propriedades</button>
+                role="tab" type="button" @onclick="@(() => _tab = 0)">@T("Properties")</button>
         <button class="panel-tab @(_tab == 1 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 1)">Outline</button>
+                role="tab" type="button" @onclick="@(() => _tab = 1)">@T("Outline")</button>
     </div>
 
     <div class="panel-body" >

@@ -7,7 +7,7 @@ namespace Reporting.Designer.Blazor.Services;
 /// Read-only registry of every export format the Designer should expose. The host
 /// builds it via DI — register one descriptor per format you want, in the order you
 /// want them to appear. The PreviewMode toolbar iterates the registry and emits one
-/// button per descriptor; the File menu does the same for "Exportar como…".
+/// button per descriptor; the File menu does the same for "Export as…".
 ///
 /// <para>Pattern: <see cref="IExporterRegistry"/> wraps a list of <see cref="ExporterDescriptor"/>.
 /// Each descriptor decorates an <see cref="IReportExporter"/> with the bits the UI

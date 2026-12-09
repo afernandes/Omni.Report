@@ -10,7 +10,7 @@ namespace Reporting.Elements;
 public sealed record LineElement : ReportElement
 {
     /// <summary>Which pair of corners (or centre axis) of the bounds the line connects.</summary>
-    [PropertyGrid(Category = "Linha", Order = 1, Label = "Orientação", Bindable = true)]
+    [PropertyGrid(Category = "Line", Order = 1, Label = "Orientation", Bindable = true)]
     public LineDirection Direction { get; init; } = LineDirection.TopLeftToBottomRight;
 
     /// <summary>Stroke used to draw the line — style, thickness and colour. Defaults to a hairline black solid.</summary>

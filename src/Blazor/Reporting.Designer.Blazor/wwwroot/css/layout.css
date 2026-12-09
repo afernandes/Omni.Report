@@ -156,8 +156,9 @@ body.is-splitting * {
 /* Panel tabs (inside left/right panels) */
 .panel-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
-  height: 32px;
+  min-height: 32px;
   border-bottom: 1px solid var(--border);
   padding: 0 var(--sp-1);
   gap: 1px;
@@ -166,6 +167,9 @@ body.is-splitting * {
 .panel-tab {
   display: inline-flex;
   align-items: center;
+  min-height: 32px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   gap: 6px;
   padding: 0 10px;
   font-size: var(--fs-xs);

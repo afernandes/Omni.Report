@@ -54,10 +54,10 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
     public void Undo_button_disabled_until_action_performed()
     {
         var cut = Render<ReportDesigner>();
-        var undo = cut.FindAll("button").FirstOrDefault(b => b.GetAttribute("title")?.StartsWith("Desfazer") ?? false);
+        var undo = cut.FindAll("button").FirstOrDefault(b => b.GetAttribute("title")?.StartsWith("Undo") ?? false);
         undo!.HasAttribute("disabled").Should().BeTrue();
         cut.FindAll(".toolbox-btn")[0].Click();
-        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Desfazer") ?? false)
+        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Undo") ?? false)
             .HasAttribute("disabled").Should().BeFalse();
     }
 
@@ -68,7 +68,7 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
         cut.FindAll(".toolbox-btn")[0].Click();
         cut.Instance.State.Report.FindBand(DesignerBandKind.Detail)!.Elements.Should().ContainSingle();
         // Find and click Undo.
-        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Desfazer") ?? false).Click();
+        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Undo") ?? false).Click();
         cut.Instance.State.Report.FindBand(DesignerBandKind.Detail)!.Elements.Should().BeEmpty();
     }
 
@@ -76,7 +76,7 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
     public void Delete_button_disabled_when_no_selection()
     {
         var cut = Render<ReportDesigner>();
-        var del = cut.FindAll("button").First(b => b.GetAttribute("title") == "Excluir (Del)");
+        var del = cut.FindAll("button").First(b => b.GetAttribute("title") == "Delete (Del)");
         del.HasAttribute("disabled").Should().BeTrue();
     }
 
@@ -86,7 +86,7 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
         var cut = Render<ReportDesigner>();
         cut.FindAll(".toolbox-btn")[1].Click(); // TextBox
         cut.Instance.State.SelectedElement.Should().NotBeNull();
-        cut.FindAll("button").First(b => b.GetAttribute("title") == "Excluir (Del)").Click();
+        cut.FindAll("button").First(b => b.GetAttribute("title") == "Delete (Del)").Click();
         cut.Instance.State.Report.FindBand(DesignerBandKind.Detail)!.Elements.Should().BeEmpty();
     }
 
@@ -94,9 +94,9 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
     public void Dirty_indicator_visible_after_change()
     {
         var cut = Render<ReportDesigner>();
-        cut.Markup.Should().NotContain("não salvo");
+        cut.Markup.Should().NotContain("unsaved");
         cut.FindAll(".toolbox-btn")[0].Click();
-        cut.Markup.Should().Contain("não salvo");
+        cut.Markup.Should().Contain("unsaved");
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
         cut.FindAll(".toolbox-btn")[0].Click();
         cut.Instance.State.IsDirty.Should().BeTrue();
 
-        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Salvar") ?? false).Click();
+        cut.FindAll("button").First(b => b.GetAttribute("title")?.StartsWith("Save") ?? false).Click();
         cut.WaitForState(() => capturedBytes is not null, TimeSpan.FromSeconds(5));
 
         capturedBytes.Should().NotBeNull();
@@ -150,7 +150,7 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
         cut.Find("button.corner").Click();
         cut.Find("button.corner").TextContent.Trim().Should().Be("mm");
         cut.Find("button.corner").Click();
-        cut.Find("button.corner").TextContent.Trim().Should().Be("pol");
+        cut.Find("button.corner").TextContent.Trim().Should().Be("in");
         cut.Find("button.corner").Click();
         cut.Find("button.corner").TextContent.Trim().Should().Be("cm");
     }
@@ -169,9 +169,9 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
     {
         var cut = Render<ReportDesigner>();
         cut.FindAll(".toolbox-btn")[1].Click(); // TextBox
-        cut.Markup.Should().Contain("Identidade");
-        cut.Markup.Should().Contain("Posição (mm)");
-        cut.Markup.Should().Contain("Tipografia");
+        cut.Markup.Should().Contain("Identity");
+        cut.Markup.Should().Contain("Position (mm)");
+        cut.Markup.Should().Contain("Typography");
     }
 
     [Fact]

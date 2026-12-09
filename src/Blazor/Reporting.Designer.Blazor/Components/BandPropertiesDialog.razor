@@ -1,3 +1,4 @@
+@inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Bands
 @using Reporting.Designer.Blazor.ViewModels
@@ -28,19 +29,19 @@
             <div class="bp-section">
                 <div class="bp-section-head">
                     <Icon Name="separator-horizontal" Size="14" CssClass="icon icon-14" />
-                    <span>Page break</span>
+                    <span>@T("Page break")</span>
                 </div>
                 <div class="bp-row">
-                    <label>Regra</label>
+                    <label>@T("Rule")</label>
                     <select value="@Band.PageBreak"
                             @onchange="@(e => Band.PageBreak = ParsePageBreak(e.Value?.ToString()))">
-                        <option value="@PageBreak.None">Nenhum (padrão)</option>
-                        <option value="@PageBreak.Start">Quebra antes</option>
-                        <option value="@PageBreak.End">Quebra depois</option>
-                        <option value="@PageBreak.StartAndEnd">Quebra antes E depois</option>
+                        <option value="@PageBreak.None">@T("None (default)")</option>
+                        <option value="@PageBreak.Start">@T("Break before")</option>
+                        <option value="@PageBreak.End">@T("Break after")</option>
+                        <option value="@PageBreak.StartAndEnd">@T("Break before and after")</option>
                         @if (IsGroup)
                         {
-                            <option value="@PageBreak.Between">Entre instâncias (Between)</option>
+                            <option value="@PageBreak.Between">@T("Between group instances")</option>
                         }
                     </select>
                     <span class="bp-hint">@PageBreakHint</span>
@@ -50,18 +51,18 @@
             <div class="bp-section">
                 <div class="bp-section-head">
                     <Icon Name="eye" Size="14" CssClass="icon icon-14" />
-                    <span>Visibilidade</span>
+                    <span>@T("Visibility")</span>
                 </div>
                 <div class="bp-row">
-                    <label title="Quando desmarcado, a banda inteira é suprimida.">Visível</label>
+                    <label title="@T("Clear to hide the entire band.")">@T("Visible")</label>
                     <input type="checkbox" checked="@Band.BandVisible"
                            @onchange="@(e => Band.BandVisible = (bool)(e.Value ?? true))" />
                 </div>
                 <div class="bp-row">
-                    <label title="RDL <Visibility>: a banda só renderiza quando esta expressão é verdadeira.">Visível se</label>
+                    <label title="@T("RDL <Visibility>: render the band when this expression is true.")">@T("Visible when")</label>
                     <input type="text" value="@(Band.BandVisibleExpr ?? "")"
                            @onchange="@(e => Band.BandVisibleExpr = AsNullable(e.Value?.ToString()))"
-                           placeholder="ex: Parameters.Detalhado = true"
+                           placeholder="@T("e.g. Parameters.Detailed = true")"
                            style="font-family:var(--font-mono);" />
                 </div>
             </div>
@@ -71,13 +72,13 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="database" Size="14" CssClass="icon icon-14" />
-                        <span>Data</span>
+                        <span>@T("Data")</span>
                     </div>
                     <div class="bp-row">
-                        <label for="@_detailSourceId">Detail dataset</label>
+                        <label for="@_detailSourceId">@T("Detail dataset")</label>
                         <input type="text" id="@_detailSourceId" list="@(_detailSourceId + "-options")" value="@(Band.DataSetName ?? "")"
                                @onchange="@(e => Band.DataSetName = AsNullable(e.Value?.ToString()))"
-                               placeholder="None (one occurrence)" />
+                               placeholder="@T("None (one occurrence)")" />
                         <datalist id="@(_detailSourceId + "-options")">
                             @foreach (var name in DataSetNames)
                             {
@@ -93,13 +94,13 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="message-square" Size="14" CssClass="icon icon-14" />
-                        <span>Quando sem dados</span>
+                        <span>@T("When there is no data")</span>
                     </div>
                     <div class="bp-row">
-                        <label title="RDL <NoRows>: mensagem centralizada quando a fonte produz zero linhas.">No-rows message</label>
+                        <label title="@T("RDL <NoRows>: centered message shown when the source returns no rows.")">@T("No-rows message")</label>
                         <input type="text" value="@(Band.NoRowsMessage ?? "")"
                                @onchange="@(e => Band.NoRowsMessage = AsNullable(e.Value?.ToString()))"
-                               placeholder="ex: Nenhum registro encontrado para os filtros." />
+                               placeholder="@T("No records match the filters.")" />
                     </div>
                 </div>
             }
@@ -109,13 +110,13 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="filter" Size="14" CssClass="icon icon-14" />
-                        <span>Filtro</span>
+                        <span>@T("Filter")</span>
                     </div>
                     <div class="bp-row">
-                        <label title="RDL <Filters>: expressão booleana. Linhas/grupos onde resulta falso são pulados.">Filter expression</label>
+                        <label title="@T("RDL <Filters>: skip rows or groups when this expression is false.")">@T("Filter expression")</label>
                         <input type="text" value="@(Band.FilterExpression ?? "")"
                                @onchange="@(e => Band.FilterExpression = AsNullable(e.Value?.ToString()))"
-                               placeholder="ex: Fields.Total > 100"
+                               placeholder="@T("e.g. Fields.Total > 100")"
                                style="font-family:var(--font-mono);" />
                     </div>
                 </div>
@@ -123,9 +124,9 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="arrow-up-down" Size="14" CssClass="icon icon-14" />
-                        <span>Ordenação</span>
+                        <span>@T("Sort order")</span>
                         <span class="bp-count">@Band.SortExpressions.Count</span>
-                        <button class="bp-add" type="button" @onclick="AddSort">+ Adicionar chave</button>
+                        <button class="bp-add" type="button" @onclick="AddSort">@T("+ Add sort key")</button>
                     </div>
                     @foreach (var (rule, i) in Band.SortExpressions.Select((r, i) => (r, i)).ToArray())
                     {
@@ -133,20 +134,20 @@
                             <span class="bp-list-idx">@(i + 1)</span>
                             <input type="text" value="@rule.Expression"
                                    @onchange="@(e => rule.Expression = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="ex: Fields.Cliente"
+                                   placeholder="@T("e.g. Fields.Customer")"
                                    style="flex:1;font-family:var(--font-mono);" />
                             <select value="@rule.Direction"
                                     @onchange="@(e => rule.Direction = Enum.Parse<Reporting.Data.SortDirection>(e.Value!.ToString()!))">
-                                <option value="@Reporting.Data.SortDirection.Ascending">↑ Asc</option>
-                                <option value="@Reporting.Data.SortDirection.Descending">↓ Desc</option>
+                                <option value="@Reporting.Data.SortDirection.Ascending">@T("↑ Asc")</option>
+                                <option value="@Reporting.Data.SortDirection.Descending">@T("↓ Desc")</option>
                             </select>
-                            <button class="icon-btn" type="button" title="Remover" @onclick="@(() => Band.SortExpressions.Remove(rule))"
+                            <button class="icon-btn" type="button" title="@T("Remove")" @onclick="@(() => Band.SortExpressions.Remove(rule))"
                                     style="color:var(--danger);">×</button>
                         </div>
                     }
                     @if (Band.SortExpressions.Count == 0)
                     {
-                        <div class="bp-empty">Nenhuma ordenação. Clique em "+ Adicionar chave" para começar.</div>
+                        <div class="bp-empty">@T("Select Add sort key to add the first key.")</div>
                     }
                 </div>
             }
@@ -156,36 +157,36 @@
                 <div class="bp-section">
                     <div class="bp-section-head">
                         <Icon Name="variable" Size="14" CssClass="icon icon-14" />
-                        <span>Variáveis do grupo</span>
+                        <span>@T("Group variables")</span>
                         <span class="bp-count">@Band.Variables.Count</span>
-                        <button class="bp-add" type="button" @onclick="AddVariable">+ Adicionar</button>
+                        <button class="bp-add" type="button" @onclick="AddVariable">@T("+ Add")</button>
                     </div>
                     @foreach (var v in Band.Variables.ToArray())
                     {
                         <div class="bp-list-row">
                             <input type="text" value="@v.Name"
                                    @onchange="@(e => v.Name = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="Nome (ex: Subtotal)"
+                                   placeholder="@T("Name (e.g. Subtotal)")"
                                    style="width:120px;font-family:var(--font-mono);" />
                             <span style="color:var(--text-tertiary);">=</span>
                             <input type="text" value="@v.Expression"
                                    @onchange="@(e => v.Expression = e.Value?.ToString() ?? string.Empty)"
-                                   placeholder="ex: Sum(Fields.Total)"
+                                   placeholder="@T("e.g. Sum(Fields.Total)")"
                                    style="flex:1;font-family:var(--font-mono);" />
-                            <button class="icon-btn" type="button" title="Remover" @onclick="@(() => Band.Variables.Remove(v))"
+                            <button class="icon-btn" type="button" title="@T("Remove")" @onclick="@(() => Band.Variables.Remove(v))"
                                     style="color:var(--danger);">×</button>
                         </div>
                     }
                     @if (Band.Variables.Count == 0)
                     {
-                        <div class="bp-empty">Sem variáveis. Variáveis de grupo são re-avaliadas a cada instância e acessíveis como Variables.Nome.</div>
+                        <div class="bp-empty">@T("No variables. Group variables are evaluated for each instance and can be referenced as Variables.Name.")</div>
                     }
                 </div>
             }
         }
     </ChildContent>
     <Footer>
-        <button type="button" class="btn btn-primary" @onclick="OnClosed">OK</button>
+        <button type="button" class="btn btn-primary" @onclick="OnClosed">@T("OK")</button>
     </Footer>
 </DesignerModal>
 

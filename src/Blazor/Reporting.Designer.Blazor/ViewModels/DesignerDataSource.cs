@@ -308,10 +308,10 @@ public sealed partial class DesignerDataSource : Notifying
 
     /// <summary>Sample dataset used by the in-designer preview — keeps the canvas honest
     /// when the host hasn't wired a real data source yet.</summary>
-    public static DesignerDataSource SampleVendas { get; } = new("Vendas",
+    public static DesignerDataSource SampleVendas { get; } = new("Sales",
     [
-        new("Cliente.Nome",   DesignerFieldType.Text,   "Padaria Real"),
-        new("Produto",        DesignerFieldType.Text,   "Farinha 25kg"),
+        new("Customer.Name",   DesignerFieldType.Text,   "Padaria Real"),
+        new("Product",        DesignerFieldType.Text,   "Farinha 25kg"),
         new("Quantidade",     DesignerFieldType.Number, "12"),
         new("PrecoUnitario",  DesignerFieldType.Money,  "R$ 148,90"),
         new("Total",          DesignerFieldType.Money,  "R$ 1.786,80"),
