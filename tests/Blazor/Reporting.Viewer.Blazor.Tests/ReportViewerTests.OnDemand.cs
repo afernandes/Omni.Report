@@ -15,9 +15,12 @@ namespace Reporting.Viewer.Blazor.Tests;
 public partial class ReportViewerTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Navigate_HundredPageRegister_RasterizesOnlyRequestedPagesAndEvictsTheOldest(bool usePrepared)
+    [InlineData(false, ReportViewerPageFormat.Svg)]
+    [InlineData(true, ReportViewerPageFormat.Svg)]
+    [InlineData(false, ReportViewerPageFormat.Png)]
+    [InlineData(true, ReportViewerPageFormat.Png)]
+    public async Task Navigate_HundredPageRegister_RendersOnlyRequestedPagesAndEvictsTheOldest(
+        bool usePrepared, ReportViewerPageFormat format)
     {
         var sample = Sample22_DispatchRegister.Build();
         using var prepared = await new ReportPaginator().PrepareAsync(new PaginationRequest
@@ -29,50 +32,61 @@ public partial class ReportViewerTests
         prepared.PageCount.Should().Be(100);
         prepared.Sections.Select(s => s.PageIndex).Should().Equal(Enumerable.Range(0, 10).Select(i => i * 10));
 
-        int rasters = 0;
+        int renders = 0;
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == "OmniReport",
             Sample = (ref ActivityCreationOptions<ActivityContext> options) => ActivitySamplingResult.AllData,
             ActivityStarted = activity =>
             {
-                if (activity.OperationName == "report.render") Interlocked.Increment(ref rasters);
+                if (activity.OperationName == "report.render") Interlocked.Increment(ref renders);
             },
         };
         ActivitySource.AddActivityListener(listener);
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, rendered)
-            .Add(v => v.PreparedReport, usePrepared ? prepared : null));
-        string Source() => cut.Find(".page-image").GetAttribute("src")!;
+            .Add(v => v.PreparedReport, usePrepared ? prepared : null)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = format }));
+        string Source() => format == ReportViewerPageFormat.Svg
+            ? cut.Find(".page-svg svg").TextContent : cut.Find(".page-image").GetAttribute("src")!;
         void Jump(int number) => cut.Find(".page-input").Change(number.ToString());
 
-        rasters.Should().Be(1);
+        renders.Should().Be(1);
         var first = Source();
         cut.FindAll(".section-select option").Should().HaveCount(10);
         Jump(90);
-        rasters.Should().Be(2);
+        renders.Should().Be(2);
         var ninetieth = Source();
         ninetieth.Should().NotBe(first);
         Jump(1);
         Source().Should().Be(first);
         Jump(90);
-        rasters.Should().Be(2);
+        renders.Should().Be(2);
         cut.Find(".section-select").Change("9");
         cut.Find(".page-input").GetAttribute("value").Should().Be("91");
-        rasters.Should().Be(3);
+        renders.Should().Be(3);
         Jump(92);
-        rasters.Should().Be(4);
+        renders.Should().Be(4);
         Jump(90);
-        rasters.Should().Be(4);
+        renders.Should().Be(4);
         Jump(1);
-        rasters.Should().Be(5, "the initial page was evicted when page 92 was requested");
+        renders.Should().Be(5, "the initial page was evicted when page 92 was requested");
+
+        if (format == ReportViewerPageFormat.Svg)
+        {
+            var svg = cut.Find(".page-svg").InnerHtml;
+            cut.Find(".zoom-select").Change("200");
+            renders.Should().Be(5);
+            cut.Find(".page-svg").InnerHtml.Should().Be(svg);
+            return;
+        }
 
         string? displayWidth = cut.Find(".page-image").GetAttribute("width");
         cut.Find(".zoom-select").Change("200");
-        rasters.Should().Be(6);
+        renders.Should().Be(6);
         cut.Find(".page-image").GetAttribute("width").Should().Be(displayWidth);
         PngWidth(Source()).Should().BeInRange(2 * PngWidth(first) - 1, 2 * PngWidth(first) + 1);
-        cut.Render(p => p.Add(v => v.Options, new ReportViewerOptions { RenderDpi = 72 }));
-        rasters.Should().Be(7);
+        cut.Render(p => p.Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png, RenderDpi = 72 }));
+        renders.Should().Be(7);
         PngWidth(Source()).Should().BeLessThan(2 * PngWidth(first));
     }
 
@@ -102,7 +116,7 @@ public partial class ReportViewerTests
         cut.FindAll(".section-select").Should().BeEmpty();
         prepared.GetPage(80).PageNumber.Should().Be(81);
         cut.Render(p => p.Add(v => v.Report, null));
-        cut.FindAll(".page-image").Should().BeEmpty();
+        cut.FindAll(".page-wrap").Should().BeEmpty();
         cut.Render(p => p.Add(v => v.PreparedReport, prepared));
         cut.Instance.Dispose();
         prepared.GetPage(99).PageNumber.Should().Be(100);
@@ -149,7 +163,8 @@ public partial class ReportViewerTests
             Bounds = new(Reporting.Geometry.Unit.FromInch(1), Reporting.Geometry.Unit.FromInch(5), default, default),
         };
         var report = new RenderedReport("Routes", new([new RenderedPage(1, PageSetup.A4Portrait, new([first, second]))]));
-        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
+        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png }));
         string? image = cut.Find(".page-image").GetAttribute("src");
         cut.Find(".section-select").Change("1");
         var target = cut.Find(".section-target");

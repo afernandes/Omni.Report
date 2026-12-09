@@ -1,5 +1,8 @@
 # Revisão do ReportViewer do Omni.Report
 
+O Viewer agora usa SVG com texto selecionável por padrão. As observações sobre leitura em PNG na comparação abaixo descrevem a versão avaliada originalmente. [Exibição atual e configuração do PNG](viewer-svg.md)
+
+
 30 de novembro de 2026 · Revisão de produto, interface e integração
 
 Quem conhece a seção do relatório já consegue chegar diretamente a ela. Quem conhece apenas o número de um pedido precisa percorrer páginas visualmente. A melhoria de maior impacto é permitir **encontrar um valor, chegar à ocorrência e copiá-la**. O primeiro incremento pode corrigir os controles e o encaixe da página em telas estreitas enquanto se prepara essa capacidade.

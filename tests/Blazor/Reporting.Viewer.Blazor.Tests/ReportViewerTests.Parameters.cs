@@ -53,7 +53,7 @@ public partial class ReportViewerTests
         Assert.True(overview.PageCount > 1);
         viewer.Find(".page-input").Change("2");
         viewer.Find(".zoom-select").Change(zoom);
-        string? snapshot = viewer.Find(".page-image").GetAttribute("src");
+        string? snapshot = viewer.Find(".page-svg svg").TextContent;
         await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         viewer.WaitForAssertion(() => Assert.False(viewer.Find("button[type=submit]").HasAttribute("disabled")));
         await viewer.Find(".parameter-field select").ChangeAsync(new ChangeEventArgs { Value = "South" });
@@ -89,7 +89,7 @@ public partial class ReportViewerTests
         Assert.Equal(0, lines!.PageCount);
         Assert.Equal("2", viewer.Find(".page-input").GetAttribute("value"));
         Assert.Equal(zoom, ((IHtmlSelectElement)viewer.Find(".zoom-select")).Value);
-        Assert.Equal(snapshot, viewer.Find(".page-image").GetAttribute("src"));
+        Assert.Equal(snapshot, viewer.Find(".page-svg svg").TextContent);
         await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         viewer.WaitForAssertion(() => Assert.Equal("Manaus", ((IHtmlSelectElement)viewer.FindAll(".parameter-field select")[1]).Value));
         await viewer.Find(".parameter-field select").ChangeAsync(new ChangeEventArgs { Value = "South" });
@@ -180,15 +180,15 @@ public partial class ReportViewerTests
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Source, source).Add(v => v.PreparedReport, borrowed)
             .Add(v => v.OpenDetailAsync, (_, _) => throw new InvalidOperationException("Unavailable.")));
         await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
-        var original = viewer.Find(".page-image").GetAttribute("src");
+        var original = viewer.Find(".page-svg svg").TextContent;
         await viewer.Find("form").SubmitAsync();
         Assert.Contains("Could not apply", viewer.Find("[role=alert]").TextContent);
-        Assert.Equal(original, viewer.Find(".page-image").GetAttribute("src"));
+        Assert.Equal(original, viewer.Find(".page-svg svg").TextContent);
         await viewer.Find("[data-dismiss]").ClickAsync(new MouseEventArgs());
         await viewer.Find(".detail-cell").ClickAsync(new MouseEventArgs());
         Assert.Contains("Could not open", viewer.Find("[role=alert]").TextContent);
         Assert.Empty(viewer.FindAll(".detail-navigation"));
-        Assert.Equal(original, viewer.Find(".page-image").GetAttribute("src"));
+        Assert.Equal(original, viewer.Find(".page-svg svg").TextContent);
         fail = false;
         await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         await viewer.Find("form").SubmitAsync();

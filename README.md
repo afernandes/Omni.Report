@@ -403,6 +403,8 @@ builder.Services.AddReporting(opts => opts
     .AddDataSource("Vendas", await LoadVendasAsync()));
 ```
 
+O ReportViewer exibe a página em SVG com texto selecionável por padrão. O aplicativo pode escolher PNG por instância ou na configuração de serviços. [Modos de exibição do Viewer](docs/viewer-svg.md)
+
 A partir daí, qualquer componente Razor (`<ReportViewer />`, `<ReportDesigner />`) ou serviço
 custom recebe via DI: `IRenderingContext`, `IReportPaginator`, `SkiaPdfExporter`,
 `ExcelExporter`, `IReportPrinter`, `DataSourceRegistry`, `RepxSerializer`.

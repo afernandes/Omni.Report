@@ -31,7 +31,7 @@ public partial class ReportViewerTests
 
         cut.Find(".page-input").GetAttribute("value").Should().Be(expected.ToString());
         cut.Find("[role=status]").TextContent.Should().Be($"Page {expected} of 100");
-        cut.Find(".page-image").GetAttribute("alt").Should().Be($"Page {expected} of 100");
+        cut.Find(".page-svg").GetAttribute("aria-label").Should().Be($"Page {expected} of 100");
     }
 
     [Fact]

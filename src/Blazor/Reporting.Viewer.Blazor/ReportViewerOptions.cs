@@ -3,7 +3,10 @@ namespace Reporting.Viewer.Blazor;
 /// <summary>Configuration for the <see cref="ReportViewer"/> component.</summary>
 public sealed record ReportViewerOptions
 {
-    /// <summary>Pixel density used by the Skia renderer that produces the page bitmaps.
+    /// <summary>Page presentation used for the preview. Defaults to selectable inline SVG.</summary>
+    public ReportViewerPageFormat PageFormat { get; init; } = ReportViewerPageFormat.Svg;
+
+    /// <summary>Base display density and pixel density used by the Skia renderer that produces the page bitmaps.
     /// 96 dpi matches the typical browser scaling and keeps page images reasonably-sized;
     /// 144 / 192 give crisper rendering at the cost of bandwidth.</summary>
     public float RenderDpi { get; init; } = 96f;

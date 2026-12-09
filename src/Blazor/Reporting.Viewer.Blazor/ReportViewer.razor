@@ -135,9 +135,17 @@
         else
         {
             var pageStyle = FormattableString.Invariant($"--manual-width:{_displayWidth * _zoomPercent / 100.0}px;--page-ratio:{_pageAspectRatio}");
-            <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" style="@pageStyle">
-                <img class="page-image" src="@_pageImage" width="@_displayWidth"
-                     alt="@PageDescription" />
+            <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" data-format="@_pageFormat" style="@pageStyle">
+                @if (_pageFormat == ReportViewerPageFormat.Svg)
+                {
+                    <div class="page-svg" role="group" aria-label="@PageDescription">
+                        @((MarkupString)_pageImage)
+                    </div>
+                }
+                else
+                {
+                    <img class="page-image" src="@_pageImage" width="@_displayWidth" alt="@PageDescription" />
+                }
                 @if (OpenDetailAsync is not null)
                 {
                     @foreach (var cell in _detailCells)

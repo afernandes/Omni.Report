@@ -84,7 +84,8 @@ public partial class ReportViewerTests
 
     private string PageImage(RenderedReport report)
     {
-        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report));
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png }));
         viewer.WaitForAssertion(() => Assert.StartsWith("data:image/png;base64,", viewer.Find(".page-image").GetAttribute("src")));
         return viewer.Find(".page-image").GetAttribute("src")!;
     }
