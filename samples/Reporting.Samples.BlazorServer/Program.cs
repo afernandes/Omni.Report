@@ -16,6 +16,7 @@ Reporting.Maps.MapShapes.RegisterBuiltIns();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+builder.Services.Configure<ReportViewerOptions>(builder.Configuration.GetSection("ReportViewer"));
 builder.Services.AddOmniReportViewer();
 
 // Designer live-DB mode: registers IDesignerDataConnect + ISecretResolver so the

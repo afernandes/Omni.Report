@@ -185,6 +185,20 @@
     height: auto;
 }
 
+.page-svg {
+    aspect-ratio: var(--page-ratio);
+}
+
+.page-svg ::deep svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.omni-viewer-stage[data-selectable-details] .page-wrap[data-format="Svg"] .detail-cell {
+    pointer-events: none;
+}
+
 .detail-navigation { display: flex; align-items: center; gap: .65rem; padding: .45rem .65rem; background: white; }
 .detail-cell {
     position: absolute;
@@ -195,7 +209,8 @@
     background: transparent;
     cursor: pointer;
 }
-.detail-cell:hover, .detail-cell:focus-visible { background: rgb(194 65 12 / 12%); }
+.page-wrap:has(.detail-cell[data-hovered]) { cursor: pointer; }
+.detail-cell:hover, .detail-cell[data-hovered], .detail-cell:focus-visible { background: rgb(194 65 12 / 12%); }
 
 .omni-viewer-error {
     padding: 8px 12px;

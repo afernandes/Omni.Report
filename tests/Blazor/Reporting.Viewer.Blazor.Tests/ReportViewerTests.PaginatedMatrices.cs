@@ -43,12 +43,13 @@ public partial class ReportViewerTests
         });
         var viewer = Render<ReportViewer>(p => p.Add(v => v.PreparedReport, prepared)
             .Add(v => v.OnExported, args => { exports.Add(args.Extension, args.Bytes); }));
-        var reference = new ReportPageImageCache(rendered);
+
         for (int i = 0; i < pages.Length; i++)
         {
             viewer.Find(".page-input").Change((i + 1).ToString(CultureInfo.InvariantCulture));
-            Assert.Equal($"data:image/png;base64,{Convert.ToBase64String(reference[i])}",
-                viewer.Find(".page-image").GetAttribute("src"));
+            var expected = rendered.Pages[i].Primitives.OfType<DrawTextPrimitive>()
+                .Select(text => text.Text).Where(text => !string.IsNullOrWhiteSpace(text));
+            Assert.Equal(expected, viewer.FindAll(".page-svg svg text").Select(node => node.TextContent));
         }
         foreach (string format in new[] { "PDF", "XLSX" })
         {

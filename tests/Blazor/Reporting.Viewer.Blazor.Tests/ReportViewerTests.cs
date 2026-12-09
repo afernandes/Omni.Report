@@ -21,6 +21,8 @@ public partial class ReportViewerTests : Bunit.BunitContext
         // a no-op so the export tests don't need a real browser.
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule("./_content/Reporting.Viewer.Blazor/ViewerParameterPanel.razor.js");
+        JSInterop.SetupModule("./_content/Reporting.Viewer.Blazor/ReportViewer.razor.js")
+            .SetupVoid("enableSvgInteraction", _ => true).SetVoidResult();
     }
 
     private static RenderedReport BuildSampleReport()
@@ -76,10 +78,11 @@ public partial class ReportViewerTests : Bunit.BunitContext
     }
 
     [Fact]
-    public void Page_image_is_rendered_as_data_uri()
+    public void Render_ExplicitPng_UsesAnImageDataUri()
     {
         var report = BuildSampleReport();
-        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
+        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png }));
         var img = cut.Find(".page-image");
         img.GetAttribute("src").Should().StartWith("data:image/png;base64,");
     }
@@ -271,7 +274,8 @@ public partial class ReportViewerTests : Bunit.BunitContext
 
     private static void AssertManualZoom(IRenderedComponent<ReportViewer> cut, int percent)
     {
-        var width = int.Parse(cut.Find(".page-image").GetAttribute("width")!, System.Globalization.CultureInfo.InvariantCulture);
+        var pageNumber = int.Parse(cut.Find(".page-input").GetAttribute("value")!, System.Globalization.CultureInfo.InvariantCulture);
+        var width = Math.Ceiling(cut.Instance.Report!.Pages[pageNumber - 1].PageSetup.PageWidth.ToPixels(96));
         var page = cut.Find(".page-wrap");
         page.GetAttribute("data-sizing").Should().Be("Manual");
         page.GetAttribute("style").Should().Contain(FormattableString.Invariant($"--manual-width:{width * percent / 100.0}px"));

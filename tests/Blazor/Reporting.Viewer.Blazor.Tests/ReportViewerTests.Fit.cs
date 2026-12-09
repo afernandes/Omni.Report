@@ -28,7 +28,7 @@ public partial class ReportViewerTests
         cut.Find("button[aria-label='Next page']").Click();
         var page = cut.Find(".page-wrap");
         page.GetAttribute("data-sizing").Should().Be(mode.ToString());
-        double ratio = Math.Ceiling(landscape.PageWidth.ToPixels(96)) / Math.Ceiling(landscape.PageHeight.ToPixels(96));
+        double ratio = (float)landscape.PageWidth.ToPoints() / (double)(float)landscape.PageHeight.ToPoints();
         page.GetAttribute("style").Should().Contain(FormattableString.Invariant($"--page-ratio:{ratio}"));
         ((IHtmlSelectElement)cut.Find(".zoom-select")).Value.Should().Be(mode.ToString());
         cut.Find(".zoom-select").Change("100");

@@ -35,7 +35,7 @@ public partial class ReportViewerTests
             }
         };
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Source, source));
-        viewer.WaitForAssertion(() => Assert.Single(viewer.FindAll(".page-image")));
+        viewer.WaitForAssertion(() => Assert.Single(viewer.FindAll(".page-svg svg")));
         viewer.Render(p => p.Add(v => v.Source, source));
         Assert.Empty(viewer.FindAll("dialog"));
         if (inspect)

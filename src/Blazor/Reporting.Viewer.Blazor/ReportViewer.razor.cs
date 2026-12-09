@@ -49,7 +49,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     // ── State ───────────────────────────────────────────────────────────────────
 
-    private ReportPageImageCache? _images;
+    private ViewerPageCache? _pages;
     private IReadOnlyList<ReportSection> _sections = [];
     private int _selectedSection = -1;
     private ElementReference _sectionTarget;
@@ -61,6 +61,8 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private string? _pageError;
     private bool _disposed;
     private float _renderDpi;
+    private ReportViewerPageFormat _pageFormat;
+    private bool _svgInteractionInitialized;
     private int _currentPageIndex;
     private int _zoomPercent = 100;
     private ReportViewerZoomMode _zoomMode;
@@ -72,7 +74,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private ReportViewerOptions ResolvedOptions => Options ?? GlobalOptions;
 
-    private int PageCount => _images?.Count ?? 0;
+    private int PageCount => _pages?.Count ?? 0;
     private int CurrentPage => PageCount == 0 ? 0 : _currentPageIndex + 1;
     private string PageDescription => PageCount == 0 ? Text("0 pages") : Text("Page {0} of {1}", CurrentPage, PageCount);
     private IEnumerable<int> ZoomLevels => (ResolvedOptions.ZoomPresets ?? [])
@@ -132,7 +134,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         object? source = (object?)ActivePreparedReport ?? Report;
         bool changed = !ReferenceEquals(_source, source);
-        if (!changed && _renderDpi.Equals(ResolvedOptions.RenderDpi)) return;
+        if (!changed && _renderDpi.Equals(ResolvedOptions.RenderDpi) && _pageFormat == ResolvedOptions.PageFormat) return;
 
         if (changed)
         {
@@ -145,18 +147,19 @@ public partial class ReportViewer : ComponentBase, IDisposable
             if (restore is not null) _selectedSection = restore.Section;
         }
         _renderDpi = ResolvedOptions.RenderDpi;
-        _images = null;
+        _pageFormat = ResolvedOptions.PageFormat;
+        _pages = null;
         _pageImage = null;
         _pageError = null;
         try
         {
-            _images = source switch
+            _pages = source switch
             {
-                PreparedReport prepared => new ReportPageImageCache(prepared, _renderDpi),
-                RenderedReport rendered => new ReportPageImageCache(rendered, _renderDpi),
+                PreparedReport prepared => new ViewerPageCache(prepared, _renderDpi, _pageFormat),
+                RenderedReport rendered => new ViewerPageCache(rendered, _renderDpi, _pageFormat),
                 _ => null,
             };
-            _images?.SetScale(_zoomPercent / 100.0);
+            _pages?.SetScale(_zoomPercent / 100.0);
             LoadPage();
         }
         catch (ArgumentOutOfRangeException ex)
@@ -207,6 +210,22 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!_svgInteractionInitialized && _pageFormat == ReportViewerPageFormat.Svg
+            && OpenDetailAsync is not null && _detailCells.Length > 0)
+        {
+            try
+            {
+                await using var module = await Js.InvokeAsync<IJSObjectReference>(
+                    "import", "./_content/Reporting.Viewer.Blazor/ReportViewer.razor.js");
+                await module.InvokeVoidAsync("enableSvgInteraction", _readingArea);
+                _svgInteractionInitialized = true;
+            }
+            catch (JSDisconnectedException) { }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Could not initialize SVG text selection and detail navigation.");
+            }
+        }
         if (_focusParameterButton)
         {
             _focusParameterButton = false;
@@ -252,7 +271,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         _zoomMeasurementFailed = false;
         _zoomMode = ReportViewerZoomMode.Manual;
         _zoomPercent = Clamp(percent);
-        if (_images?.SetScale(_zoomPercent / 100.0) == true)
+        if (_pages?.SetScale(_zoomPercent / 100.0) == true)
         {
             LoadPage();
         }
@@ -290,7 +309,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
-        if (PageCount == 0 || e.AltKey || e.CtrlKey || e.MetaKey) return;
+        if (PageCount == 0 || e.AltKey || e.CtrlKey || e.MetaKey || e.ShiftKey) return;
         switch (e.Key)
         {
             case "ArrowLeft":
@@ -501,14 +520,14 @@ public partial class ReportViewer : ComponentBase, IDisposable
         _detailCells = [];
         _pageImage = null;
         _pageError = null;
-        if (_images is null || _images.Count == 0) return;
+        if (_pages is null || _pages.Count == 0) return;
         try
         {
-            var image = _images.GetImage(_currentPageIndex);
+            var image = _pages.GetImage(_currentPageIndex);
             _displayWidth = image.DisplayWidth;
             _pageAspectRatio = image.AspectRatio;
             _detailCells = image.DetailCells;
-            _pageImage = "data:image/png;base64," + Convert.ToBase64String(image.Png);
+            _pageImage = image.SvgMarkup ?? "data:image/png;base64," + Convert.ToBase64String(image.Png!);
         }
         catch (Exception ex)
         {
@@ -521,7 +540,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         _disposed = true;
         ResetExecution();
-        _images = null;
+        _pages = null;
         _sections = [];
         _source = null;
         _pageImage = null;
