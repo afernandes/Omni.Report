@@ -12,6 +12,10 @@ gravar `.rdl` — e a regra de que toda feature chega igual nos **três modos de
 API de baixo nível e Designer), com serialização e testes junto. As entradas abaixo são agrupadas por
 área em vez de uma por commit; o número entre parênteses é o PR.
 
+### Canvas fluente
+
+- `DrawPage` permite compor páginas com coordenadas explícitas, reutilizar colunas e estilos e intercalar chamadas diretas ao `page.Context`. O documento gravado preserva caminhos vetoriais e recortes aninhados no Viewer e no PDF. O exemplo 05 demonstra os recursos no certificado e na fatura. [Guia do Canvas](docs/low-level-canvas.md)
+
 ### Tablix
 
 - Tabelas planas aceitam cabeçalhos compostos e detalhes de várias linhas por registro. `RowSpan` e `ColumnSpan` podem formar uma mesclagem retangular dentro de cada bloco. Uma célula dividida pela quebra de página repete o conteúdo no fragmento seguinte. O Designer permite inserir linhas e editar as mesclagens. [Exemplo e critérios da etapa 2](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#2--cabeçalhos-e-mesclagem-vertical)

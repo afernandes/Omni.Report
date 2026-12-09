@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Reporting.Common;
 using Reporting.Geometry;
 using Reporting.Rendering;
@@ -37,6 +38,10 @@ public abstract record LayoutPrimitive
     /// (<c>RectangleElement.CornerRadius</c>). Zero = a plain rectangular clip. Backends round the clip region
     /// to this radius; ignored when <see cref="ClipBounds"/> is null.</summary>
     public Unit ClipCornerRadius { get; init; } = Unit.Zero;
+
+    /// <summary>Nested clip rectangles applied after the outer clip, in push order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EquatableArray<CanvasClip> AdditionalClips { get; init; }
 
     /// <summary>True when this primitive belongs to a "visual" element (chart, gauge, sparkline, indicator,
     /// data bar, barcode, map) — vector graphics rather than tabular text. Table-only exporters (Word/Excel)

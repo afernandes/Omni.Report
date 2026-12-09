@@ -18,6 +18,7 @@ public sealed class EscPosReplayTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
+    [InlineData(6)]
     public void RenderPageToEscPos_PrimitivasConhecidas_CorrespondeAoRasterDeReferencia(int kind)
     {
         var page = PrintingReplayFixture.Page(PrintingReplayFixture.Primitive(kind));
@@ -45,7 +46,7 @@ public sealed class EscPosReplayTests
     public void Replay_NovaPrimitivaExigeCobertura_CobreTodosOsTiposDoLayout()
     {
         var types = typeof(LayoutPrimitive).Assembly.GetTypes().Where(t => !t.IsAbstract && typeof(LayoutPrimitive).IsAssignableFrom(t));
-        types.Should().BeEquivalentTo(Enumerable.Range(0, 6).Select(i => PrintingReplayFixture.Primitive(i).GetType()));
+        types.Should().BeEquivalentTo(Enumerable.Range(0, 7).Select(i => PrintingReplayFixture.Primitive(i).GetType()));
     }
 
     [Fact]

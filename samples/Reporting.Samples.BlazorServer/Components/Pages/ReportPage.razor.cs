@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Reporting.Layout;
+using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
 
 namespace Reporting.Samples.BlazorServer.Components.Pages;
@@ -17,6 +18,13 @@ public partial class ReportPage
         _lastName = Name;
         _rendered = null;
         StateHasChanged();
+
+        if (Name == "canvas")
+        {
+            using var measurer = new SkiaRenderingContext();
+            _rendered = Sample05_CanvasLowLevel.Record(measurer);
+            return;
+        }
 
         var report = Name switch
         {
@@ -45,6 +53,7 @@ public partial class ReportPage
 
     private static string TitleFor(string name) => name switch
     {
+        "canvas" => "Canvas certificate and invoice",
         "vendas"     => "Vendas por Cliente",
         "espelho"    => "Espelho de Produtos",
         "caixa"      => "Relatório de Caixa",

@@ -23,6 +23,77 @@ modelo bandado não encaixa.
 Para relatórios orientados a dados (listas, agrupamentos, totais), continue no code-first ou
 no designer — eles existem exatamente para isso.
 
+## Autoria fluente
+
+O namespace `Reporting.Rendering.Fluent` pertence ao projeto `Reporting.Rendering`. Use
+`DrawPage` em qualquer `IRenderingContext` para iniciar uma página. Cada comando desenha
+ao terminar sua configuração. Assim, uma linha desenhada por último aparece sobre o conteúdo anterior.
+
+```csharp
+using Reporting.Geometry;
+using Reporting.Paper;
+using Reporting.Rendering;
+using Reporting.Rendering.Fluent;
+using Reporting.Rendering.Skia;
+using Reporting.Styling;
+
+using var context = new SkiaRenderingContext();
+context.DrawPage(PageSetup.A4Portrait, page =>
+{
+    var frame = new Rectangle(20.Mm(), 35.Mm(), 170.Mm(), 20.Mm());
+    var style = new TextStyle(new Font("Arial", 18, FontStyle.Bold), Color.Black);
+    var titleSize = page.MeasureText("Certificate", style);
+    var titleX = (page.Setup.PageWidth - titleSize.Width) / 2;
+
+    page.Rectangle(box => box.Bounds(frame).Stroke(PenStyle.Default));
+    page.Clip(frame, clipped =>
+    {
+        clipped.Text("Certificate", text => text.At(titleX, 40.Mm()).Size(titleSize).Style(style));
+    });
+    page.Context.DrawLine(new Point(30.Mm(), 60.Mm()), new Point(180.Mm(), 60.Mm()), PenStyle.Default);
+});
+File.WriteAllBytes("certificate.png", context.GetPagePng(0));
+```
+
+| Operação | Como usar |
+|---|---|
+| Posicionar e dimensionar | `At(x, y)` e `Size(width, height)` recebem números em milímetros ou valores `Unit`. Também aceitam `Point` e `Size`. Use `Bounds(rectangle)` para reaproveitar uma caixa completa. |
+| Escrever e medir | `Text` aceita `Style`, `Font` (tamanho em pontos), `Color`, `Center` e `AlignRight`. `MeasureText` usa o próprio contexto e aceita uma largura máxima para quebra de linha. |
+| Desenhar linhas e formas | Em `Line`, defina `From` e `To`. Em `Rectangle` e `Ellipse`, escolha o contorno com `Stroke` e o preenchimento com `Fill`. |
+| Inserir imagens e caminhos | `Image` aceita os bytes da imagem e `Sizing`, com `Fit` como padrão. `Path` recebe o `IPathBuilder` existente para desenhar segmentos, curvas e arcos. |
+| Recortar | `Clip` limita o desenho às coordenadas absolutas do retângulo. O raio opcional arredonda os cantos. Os escopos podem ser aninhados nos destinos com suporte a recorte. |
+
+`page.Context` é o contexto original e pode ser passado a uma rotina de desenho existente.
+Use-o durante a execução síncrona do callback. Deixe `DrawPage` abrir e encerrar a página
+e mantenha o descarte do contexto no chamador. Se o desenho lançar uma exceção, os escopos
+de recorte são restaurados e a página é encerrada com os comandos já emitidos.
+
+### Reutilizar colunas e estilos
+
+Quando vários textos compartilham as mesmas bordas horizontais, defina uma `CanvasColumn`
+com a posição da borda esquerda e a posição da borda direita na página. Por exemplo,
+uma coluna que vai de 120 a 150 mm tem 30 mm de largura. Em cada chamada, `At(y, height)`
+forma um retângulo com o Y e a altura fornecidos. As medidas podem ser números em milímetros
+ou valores de `Unit`, como o resultado de um cálculo com as margens da página.
+
+```csharp
+var amount = new CanvasColumn(leftMm: 120, rightMm: 150);
+var numberStyle = new TextStyle(new Font("Arial", 10), Color.Black, HorizontalAlignment.Right);
+var totalStyle = numberStyle.WithFont(new Font("Arial", 10, FontStyle.Bold));
+
+context.DrawPage(PageSetup.A4Portrait, page =>
+{
+    page.Text("125.00", amount.At(yMm: 45, heightMm: 8), numberStyle);
+    page.Text("250.00", amount.At(yMm: 53, heightMm: 8), numberStyle);
+    page.Text("375.00", amount.At(yMm: 65, heightMm: 8), totalStyle);
+});
+```
+
+A sobrecarga `page.Text(text, bounds, style)` desenha imediatamente com o `TextStyle`
+fornecido. No certificado do exemplo 05, o nome e o cargo usam as bordas da respectiva
+linha de assinatura. Na fatura, o cabeçalho, os itens e o total usam as mesmas colunas,
+e o laço que percorre os itens controla o avanço vertical. [Código do exemplo 05](../samples/Reporting.Samples.CodeFirst/Reports/Sample05_CanvasLowLevel.cs)
+
 ## O contrato
 
 Tudo passa por três interfaces pequenas em `Reporting.Rendering`:
@@ -37,8 +108,10 @@ public interface IRenderingContext : IDisposable
     void DrawLine(Point from, Point to, PenStyle pen);
     void DrawRectangle(Rectangle bounds, PenStyle? pen, BrushStyle? fill);
     void DrawEllipse(Rectangle bounds, PenStyle? pen, BrushStyle? fill);
-    void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds);
+    void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds, ImageSizing sizing = ImageSizing.Fit);
     void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill);
+    void PushClip(Rectangle bounds, Unit cornerRadius);
+    void PopClip();
 
     Size MeasureText(string text, TextStyle style, Unit? maxWidth = null);
 }
@@ -123,39 +196,61 @@ ctx.EndPage();
 File.WriteAllBytes("cracha.png", ctx.GetPagePng(0));   // 1 byte[] por página
 ```
 
-## Escreva o desenho uma vez, troque o backend
+## Escolha do destino
 
-O mesmo código de desenho roda contra **qualquer** `IRenderingContext`. Extraia para um
-método `Render(IRenderingContext ctx, ITextMeasurer measurer)` e aponte para o backend que
-quiser — PNG, PDF vetorial ou planilha — sem mudar uma linha do desenho:
+O exemplo 05 usa a mesma rotina para desenhar o certificado na primeira página e a fatura na segunda.
+O método `Render(context)` usa as métricas do próprio destino. A sobrecarga
+`Render(context, measurer)` permite que a aplicação forneça um medidor independente.
 
 ```csharp
-static void Render(IRenderingContext ctx, ITextMeasurer measurer) { /* draws above */ }
+using Reporting.Layout;
+using Reporting.Output.Excel;
+using Reporting.Rendering.Skia;
+using Reporting.Samples.CodeFirst.Reports;
 
-// a) PNG raster (1 byte[] por página)
 using var raster = new SkiaRenderingContext();
-Render(raster, raster);
-File.WriteAllBytes("cracha.png", raster.GetPagePng(0));
+Sample05_CanvasLowLevel.Render(raster);
+File.WriteAllBytes("certificate.png", raster.GetPagePng(0));
+File.WriteAllBytes("invoice.png", raster.GetPagePng(1));
 
-// b) PDF vetorial — texto selecionável, formas continuam paths
-using var pdfStream = File.Create("cracha.pdf");
-using (var pdf = new SkiaPdfRenderingContext(pdfStream,
-           new SkiaSharp.SKDocumentPdfMetadata { Title = "Crachá", Author = "OmniReport" }))
+using (var stream = File.Create("sample-05.pdf"))
+using (var pdf = new SkiaPdfRenderingContext(stream, new SkiaSharp.SKDocumentPdfMetadata()))
 {
-    Render(pdf, pdf);
+    Sample05_CanvasLowLevel.Render(pdf);
 }
 
-// c) Excel — grava as chamadas de desenho e quantiza numa grade de células
-var recorder = new Reporting.Layout.RecordingRenderingContext(raster);
-Render(recorder, recorder);
-var rendered = recorder.ToRenderedReport("cracha");
-using var xlsx = File.Create("cracha.xlsx");
-new Reporting.Output.Excel.ExcelExporter().Export(rendered, xlsx);   // Export grava num Stream
+using var recorder = new RecordingRenderingContext(raster);
+Sample05_CanvasLowLevel.Render(recorder);
+using var spreadsheet = File.Create("sample-05.xlsx");
+new ExcelExporter().Export(recorder.ToRenderedReport("sample-05"), spreadsheet);
 ```
 
-É a mesma flexibilidade que o pipeline bandado usa internamente: o paginador emite
-primitivos, e cada renderer/exporter os consome. No nível low-level você simplesmente emite
-os primitivos **você mesmo**.
+## Exibir o desenho gravado no Viewer e no PDF
+
+O `RecordingRenderingContext` grava os comandos recebidos por `page.Path` e por
+`page.Context.DrawPath`, incluindo curvas de Bézier, arcos, subcaminhos e fechamento.
+O callback do caminho é executado uma vez, durante a gravação. O documento guarda
+a geometria, o contorno e o preenchimento para reproduzir o desenho depois.
+
+Cada operação guarda os recortes ativos, da região externa até a interna. Um texto ou uma
+forma dentro de dois recortes arredondados só aparece onde as duas regiões se intersectam.
+Ao sair do recorte interno, o desenho volta a usar apenas o externo. Uma nova página começa
+com a área de desenho inteira disponível. Páginas preparadas anteriormente continuam usando
+o recorte simples que já continham.
+
+```mermaid
+flowchart LR
+    A[Canvas fluente ou direto] --> B[RecordingRenderingContext]
+    B --> C[RenderedReport]
+    C --> D[ReportViewer em SVG]
+    C --> E[Exportação PDF vetorial]
+```
+
+No exemplo 05, `Sample05_CanvasLowLevel.Record(measurer)` retorna as duas páginas. Passe o
+resultado à propriedade `Report` do Viewer. Na galeria Blazor, abra `/report/canvas` e use
+o botão **PDF** para exportar o mesmo documento. Os dois traços e o losango dourado aparecem
+como vetores na primeira página. O título continua selecionável. Na planilha, a fatura
+é representada pela grade de células do exportador.
 
 ## Fontes de dados low-level (sem o builder)
 
@@ -181,10 +276,10 @@ await foreach (var record in source.ReadAsync(ct))
 
 Veja [`data-sources.md`](data-sources.md) para implementar um provider customizado.
 
-## Samples
+## Exemplos
 
 - [`Sample05_CanvasLowLevel`](../samples/Reporting.Samples.CodeFirst/Reports/Sample05_CanvasLowLevel.cs)
-  — certificado + fatura desenhados direto no canvas, renderizados em PNG, PDF e XLSX a partir
-  do **mesmo** `Render(ctx, measurer)`.
+  — certificado e fatura desenhados com a API fluente. O ornamento do certificado é uma rotina
+  de desenho direto que recebe `page.Context`.
 - [`Sample10_LowLevelProviders`](../samples/Reporting.Samples.CodeFirst/Reports/Sample10_LowLevelProviders.cs)
   — consome JSON/XML/FileSystem pelo contrato `IReportDataSource`, sem o builder.

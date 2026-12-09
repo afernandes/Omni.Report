@@ -2,6 +2,7 @@ using Reporting.Common;
 using Reporting.Geometry;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
+using Reporting.Layout.Primitives.Paths;
 using Reporting.Paper;
 using Reporting.Rendering;
 using Reporting.Styling;
@@ -26,6 +27,16 @@ internal static class PrintingReplayFixture
             Points = EquatableArray.Create(new Point(Unit.Zero, Unit.Zero), new Point(new Unit(1000), Unit.Zero),
                 new Point(new Unit(1000), new Unit(1000)), new Point(Unit.Zero, new Unit(1000))),
             Fill = new BrushStyle(Color.Black), Bounds = Bounds,
+        },
+        6 => new DrawPathPrimitive
+        {
+            Commands = EquatableArray.Create<PathCommand>(
+                new MovePathCommand(new Point(new Unit(100), new Unit(800))),
+                new CubicPathCommand(new Point(new Unit(100), new Unit(100)),
+                    new Point(new Unit(900), new Unit(100)), new Point(new Unit(900), new Unit(800))),
+                new ClosePathCommand()),
+            Fill = BrushStyle.Black,
+            Bounds = Bounds,
         },
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };

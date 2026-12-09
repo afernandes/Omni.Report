@@ -304,44 +304,32 @@ Resultado: PDF vetorial com texto selecionável, formatação pt-BR (R$ 53,40), 
 
 ### Canvas low-level (sem bandas)
 
-Quando o modelo bandado não encaixa (certificados, crachás, etiquetas, layouts computados),
-fale **direto** com `IRenderingContext` — sem `ReportDefinition`, sem paginador. Você posiciona
-cada primitivo em milímetros:
+Para certificados, etiquetas e outros documentos com posição fixa, use `DrawPage` e posicione
+o conteúdo em milímetros. `page.Context` dá acesso ao mesmo `IRenderingContext` da página.
+O exemplo abaixo combina as duas APIs para desenhar um crachá.
 
 ```csharp
 using Reporting.Geometry;
 using Reporting.Paper;
 using Reporting.Rendering;
+using Reporting.Rendering.Fluent;
 using Reporting.Rendering.Skia;
 using Reporting.Styling;
 
-using var ctx = new SkiaRenderingContext();      // é IRenderingContext E ITextMeasurer
-ctx.BeginPage(PageSetup.A4Portrait);
+using var context = new SkiaRenderingContext();
+context.DrawPage(PageSetup.A4Portrait, page =>
+{
+    page.Rectangle(box => box.At(20, 20).Size(170, 16).Fill(Color.FromRgb(0xC2, 0x41, 0x0C)));
+    page.Text("ACCESS BADGE", text => text.At(20, 24).Size(170, 10)
+        .Font("Arial", 20, FontStyle.Bold).Color(Color.White).Center());
 
-ctx.DrawRectangle(                                // faixa laranja preenchida
-    new Rectangle(Unit.FromMm(20), Unit.FromMm(20), Unit.FromMm(170), Unit.FromMm(16)),
-    pen: null, fill: new BrushStyle(Color.FromRgb(0xC2, 0x41, 0x0C)));
+    page.Context.DrawLine(new Point(20.Mm(), 42.Mm()), new Point(190.Mm(), 42.Mm()), PenStyle.Default);
+});
 
-ctx.DrawText("CRACHÁ DE ACESSO",                  // título centralizado
-    new Rectangle(Unit.FromMm(20), Unit.FromMm(24), Unit.FromMm(170), Unit.FromMm(10)),
-    new TextStyle(new Font("Arial", 20, FontStyle.Bold), Color.White, HorizontalAlignment.Center));
-
-ctx.DrawPath(b => b                               // losango: contorno + preenchimento
-        .MoveTo(new Point(Unit.FromMm(105), Unit.FromMm(42)))
-        .LineTo(new Point(Unit.FromMm(110), Unit.FromMm(47)))
-        .LineTo(new Point(Unit.FromMm(105), Unit.FromMm(52)))
-        .LineTo(new Point(Unit.FromMm(100), Unit.FromMm(47)))
-        .Close(),
-    new PenStyle(Color.Black, Unit.FromPoint(0.7)),
-    new BrushStyle(Color.FromRgb(0x96, 0x6C, 0x29)));
-
-ctx.EndPage();
-File.WriteAllBytes("cracha.png", ctx.GetPagePng(0));
+File.WriteAllBytes("badge.png", context.GetPagePng(0));
 ```
 
-O **mesmo** código de desenho roda contra qualquer backend: troque `SkiaRenderingContext` por
-`SkiaPdfRenderingContext` (PDF vetorial) ou `RecordingRenderingContext` (→ XLSX) sem mudar uma
-linha. Guia completo em [`docs/low-level-canvas.md`](docs/low-level-canvas.md).
+O [guia do Canvas](docs/low-level-canvas.md) mostra como medir texto, aplicar recortes e escolher o destino de saída.
 
 ### Exportação de imagens e orçamento de memória
 

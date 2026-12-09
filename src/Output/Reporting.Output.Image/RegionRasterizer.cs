@@ -1,5 +1,6 @@
 using SkiaSharp;
 using Reporting.Geometry;
+using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering.Skia;
 
@@ -30,10 +31,7 @@ public static class RegionRasterizer
             canvas.Clear(SKColors.White);
             // Shift the page-absolute primitives so the region's top-left lands at (0,0).
             canvas.Translate(-(float)(region.X.ToPoints() / 72.0 * dpi), -(float)(region.Y.ToPoints() / 72.0 * dpi));
-            foreach (var primitive in primitives)
-            {
-                Replay(canvas, primitive, dpi);
-            }
+            DrawPrimitives(canvas, primitives, dpi);
         }
         using var img = SKImage.FromBitmap(bitmap);
         using var data = img.Encode(SKEncodedImageFormat.Png, 100);
@@ -42,11 +40,21 @@ public static class RegionRasterizer
 
     private static int ToPx(Unit u, float dpi) => (int)Math.Ceiling(u.ToPoints() / 72.0 * dpi);
 
-    /// <summary>Dispatches a single primitive onto the Skia canvas. Shared by <see cref="PngImageExporter"/>
-    /// and <see cref="RenderRegionPng"/> so full-page and region rasterisation stay byte-identical.</summary>
-    internal static void Replay(SKCanvas canvas, LayoutPrimitive primitive, float dpi)
+    /// <summary>Draws the same ordered primitives and clip scopes for full pages and image regions.</summary>
+    internal static void DrawPrimitives(SKCanvas canvas, IEnumerable<LayoutPrimitive> primitives, float dpi,
+        CancellationToken cancellationToken = default)
     {
-        var clip = SkiaPrimitiveRenderer.BeginClip(canvas, primitive.ClipBounds, primitive.ClipCornerRadius, dpi);
+        RenderedReportPlayer.DrawWithClips(primitives,
+            (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, dpi), canvas.Restore,
+            primitive =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Replay(canvas, primitive, dpi);
+            });
+    }
+
+    private static void Replay(SKCanvas canvas, LayoutPrimitive primitive, float dpi)
+    {
         switch (primitive)
         {
             case DrawTextPrimitive t:
@@ -72,10 +80,12 @@ public static class RegionRasterizer
                     SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, dpi, i.Sizing);
                 }
                 break;
+            case DrawPathPrimitive path:
+                SkiaPrimitiveRenderer.DrawPath(canvas, path.BuildPath, path.Pen, path.Fill, dpi);
+                break;
             case DrawPolygonPrimitive poly:
                 SkiaPrimitiveRenderer.DrawPath(canvas, poly.BuildPath, poly.Pen, poly.Fill, dpi);
                 break;
         }
-        SkiaPrimitiveRenderer.EndClip(canvas, clip);
     }
 }
