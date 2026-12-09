@@ -21,6 +21,7 @@ public sealed class PrintingReplayTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
+    [InlineData(6)]
     public void PlayPage_PrimitivasConhecidas_ProduzPixelsNoGdi(int kind)
     {
         using var bitmap = new System.Drawing.Bitmap(203, 203);
