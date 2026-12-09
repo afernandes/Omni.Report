@@ -1,4 +1,5 @@
 using System.Drawing.Printing;
+using Reporting.Rendering;
 using Reporting.Rendering.Gdi;
 
 namespace Reporting.Samples.Minimal;
@@ -13,11 +14,11 @@ internal static class WindowsPrinter
         }
     }
 
-    public static void Print(string printerName, string? outputFile)
+    public static void Print(string printerName, string? outputFile, string documentName, Action<IRenderingContext> draw)
     {
         using var job = new PrintDocument
         {
-            DocumentName = "Dispatch note DN-1042",
+            DocumentName = documentName,
             PrintController = new StandardPrintController()
         };
         ArgumentException.ThrowIfNullOrWhiteSpace(printerName);
@@ -44,7 +45,7 @@ internal static class WindowsPrinter
             // Canvas coordinates start at the paper edge; the printer starts at its printable area.
             graphics.TranslateTransform(-page.PageSettings.HardMarginX * graphics.DpiX / 100f,
                 -page.PageSettings.HardMarginY * graphics.DpiY / 100f);
-            DispatchNote.Draw(canvas);
+            draw(canvas);
         };
         job.Print();
     }

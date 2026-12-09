@@ -1,6 +1,14 @@
 using System.Runtime.InteropServices;
+using Reporting.Rendering;
 using Reporting.Rendering.Skia;
 using Reporting.Samples.Minimal;
+
+bool direct = args is ["direct", ..];
+if (direct)
+{
+    args = args[1..];
+}
+Action<IRenderingContext> draw = direct ? StockCountSheet.Draw : DispatchNote.Draw;
 
 try
 {
@@ -9,11 +17,12 @@ try
         case []:
         case ["pdf"]:
         case ["pdf", _]:
-            var path = Path.GetFullPath(args.Length == 2 ? args[1] : "dispatch-note.pdf");
+            var defaultFile = direct ? "stock-count.pdf" : "dispatch-note.pdf";
+            var path = Path.GetFullPath(args.Length == 2 ? args[1] : defaultFile);
             using (var file = File.Create(path))
             using (var canvas = new SkiaPdfRenderingContext(file))
             {
-                DispatchNote.Draw(canvas);
+                draw(canvas);
             }
             Console.WriteLine(path);
             return 0;
@@ -23,7 +32,8 @@ try
             return 0;
         case ["print", _]:
         case ["print", _, _]:
-            WindowsPrinter.Print(args[1], args.Length == 3 ? args[2] : null);
+            var documentName = direct ? "Stock count sheet" : "Dispatch note DN-1042";
+            WindowsPrinter.Print(args[1], args.Length == 3 ? args[2] : null, documentName, draw);
             Console.WriteLine($"Sent to {args[1]}.");
             return 0;
 #else
@@ -32,7 +42,7 @@ try
             return 2;
 #endif
         default:
-            Console.Error.WriteLine("Usage: pdf [file] | printers | print <printer-name> [output-file]");
+            Console.Error.WriteLine("Usage: [direct] pdf [file] | printers | [direct] print <printer-name> [output-file]");
             return 2;
     }
 }
