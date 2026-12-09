@@ -9,7 +9,7 @@ namespace Reporting.Designer.Blazor.Tests;
 /// <summary>
 /// Locks in the contract of <see cref="ExporterRegistry"/>: it must auto-wrap raw
 /// <see cref="IReportExporter"/> registrations with sensible label/icon/order defaults
-/// for the seven first-party formats, must let explicit <see cref="ExporterDescriptor"/>
+/// for the built-in formats, must let explicit <see cref="ExporterDescriptor"/>
 /// registrations override the defaults (so hosts can customise label/icon without
 /// re-implementing the exporter), must sort by Order, and must look up by format
 /// case-insensitively. This is the surface the PreviewMode toolbar binds against, so
@@ -30,19 +30,21 @@ public class ExporterRegistryTests
         var d = registry.Descriptors[0];
         d.Label.Should().Be("PDF");
         d.IsPrimary.Should().BeTrue();
-        d.IconName.Should().Be("file-text");
+        d.IconName.Should().Be("file-pdf");
         d.Order.Should().Be(10);
     }
 
     [Theory]
-    [InlineData("pdf", "PDF", "file-text", 10, true)]
+    [InlineData("pdf", "PDF", "file-pdf", 10, true)]
     [InlineData("xlsx", "Excel", "file-spreadsheet", 20, false)]
+    [InlineData("docx", "Word", "file-word", 25, false)]
     [InlineData("html", "HTML", "file-code", 30, false)]
-    [InlineData("svg", "SVG", "file-code", 40, false)]
-    [InlineData("csv", "CSV", "file", 50, false)]
-    [InlineData("json", "JSON", "file", 60, false)]
-    [InlineData("markdown", "Markdown", "file", 70, false)]
-    public void Auto_wraps_each_known_format_with_expected_defaults(
+    [InlineData("svg", "SVG", "vector-curve", 40, false)]
+    [InlineData("csv", "CSV", "file-csv", 50, false)]
+    [InlineData("json", "JSON", "braces", 60, false)]
+    [InlineData("markdown", "Markdown", "markdown", 70, false)]
+    [InlineData("xml", "XML", "list-tree", 80, false)]
+    public void WrapWithDefaults_KnownFormat_UsesExpectedPresentation(
         string format, string expectedLabel, string expectedIcon, int expectedOrder, bool expectedPrimary)
     {
         var exporter = new FakeExporter(format, "." + format, "application/" + format);

@@ -12,6 +12,7 @@ using Reporting.Styling;
 using Reporting.Designer.Blazor;
 using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Icons;
+using Reporting.Designer.Blazor.Services;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
 using System.Globalization;
@@ -23,13 +24,12 @@ public partial class PreviewMode
     [Parameter] public int CurrentPage { get; set; }
     [Parameter] public EventCallback OnExit { get; set; }
     [Parameter] public EventCallback<int> OnPageChanged { get; set; }
-    /// <summary>Registered exporters — one toolbar button per descriptor. Hosts populate
-    /// this from <see cref="Services.IExporterRegistry.Descriptors"/>; if the registry is
-    /// empty the export group simply doesn't render and only the Imprimir button shows.</summary>
-    [Parameter] public IReadOnlyList<Reporting.Designer.Blazor.Services.ExporterDescriptor>? Exporters { get; set; }
-    /// <summary>Fires when the user clicks one of the dynamic export buttons. The owner
+    /// <summary>Exporters available in the preview. PDF is the default action when registered.
+    /// An empty collection hides the export control.</summary>
+    [Parameter] public IReadOnlyList<ExporterDescriptor>? Exporters { get; set; }
+    /// <summary>Fires when the user selects an export format. The owner
     /// resolves the exporter, paginates if needed, and triggers the download.</summary>
-    [Parameter] public EventCallback<Reporting.Designer.Blazor.Services.ExporterDescriptor> OnExport { get; set; }
+    [Parameter] public EventCallback<ExporterDescriptor> OnExport { get; set; }
     [Parameter] public EventCallback OnPrint { get; set; }
     /// <summary>True while an export is running: export and print stay disabled so a second click is visibly refused
     /// instead of being silently dropped.</summary>
@@ -46,6 +46,15 @@ public partial class PreviewMode
     private int _zoom => Zoom > 0 ? Zoom : 100;
 
     private int PageCount => Pages?.Count ?? 0;
+    private bool ExportDisabled => PageCount == 0 || IsBusy;
+
+    private ExporterDescriptor? PrimaryExporter =>
+        Exporters?.FirstOrDefault(e => string.Equals(e.Format, "pdf", StringComparison.OrdinalIgnoreCase))
+        ?? Exporters?.FirstOrDefault(e => e.IsPrimary)
+        ?? Exporters?.FirstOrDefault();
+
+    private string ExportTitle(ExporterDescriptor exporter) =>
+        exporter.UsesDefaultDescription ? T(exporter.Description) : exporter.Description;
 
     /// <summary>Pixels per mm to keep the preview consistent with the design canvas
     /// (A4 = 210mm = 720px).</summary>

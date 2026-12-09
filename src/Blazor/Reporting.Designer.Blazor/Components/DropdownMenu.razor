@@ -3,15 +3,26 @@
 @implements IDisposable
 @inject IJSRuntime Js
 
-<div @ref="_menuRoot" class="dropdown-host" style="position:relative;display:inline-block;"
-     @onmouseenter="OnHostMouseEnter">
-    <button class="menu-item @(_open ? "is-open" : null)" type="button" @onclick="Toggle">
-        @Label
+<div @ref="_menuRoot" class="dropdown-host" style="@(SplitTrigger ? null : "position:relative;display:inline-block;")"
+     @onmouseenter="OnHostMouseEnter"
+     @onkeydown="OnKeyDown" @onkeydown:stopPropagation="@(SplitTrigger && _open)">
+    <button @ref="_trigger" class="@(SplitTrigger ? "tb-btn primary split-toggle" : "menu-item") @(_open ? "is-open" : null)"
+            type="button" @onclick="Toggle" disabled="@Disabled"
+            aria-expanded="@(_open ? "true" : "false")" aria-controls="@(_open ? _panelId : null)"
+            aria-label="@Label" title="@(SplitTrigger ? Label : null)">
+        @if (SplitTrigger)
+        {
+            <Icon Name="chevron-down" Size="12" CssClass="icon icon-12" />
+        }
+        else
+        {
+            @Label
+        }
     </button>
     @if (_open)
     {
-        <div class="dropdown-panel"
-             style="position:absolute;top:100%;left:0;min-width:240px;background:var(--bg-surface,#fff);border:1px solid var(--border,#E5E2D9);border-radius:6px;box-shadow:0 8px 28px rgba(20,18,14,0.14);padding:4px;z-index:1000;margin-top:2px;"
+        <div id="@_panelId" class="dropdown-panel" role="@(SplitTrigger ? "group" : null)" aria-label="@(SplitTrigger ? Label : null)"
+             style="@(SplitTrigger ? null : "position:absolute;top:100%;left:0;min-width:240px;background:var(--bg-surface,#fff);border:1px solid var(--border,#E5E2D9);border-radius:6px;box-shadow:0 8px 28px rgba(20,18,14,0.14);padding:4px;z-index:1000;margin-top:2px;")"
              @onclick="OnPanelClicked">
             @ChildContent
         </div>

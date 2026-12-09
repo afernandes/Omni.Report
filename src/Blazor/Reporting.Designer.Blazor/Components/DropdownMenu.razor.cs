@@ -18,9 +18,13 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class DropdownMenu
 {
+    private readonly string _panelId = $"dropdown-{Guid.NewGuid():N}";
     private ElementReference _menuRoot;
+    private ElementReference _trigger;
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool SplitTrigger { get; set; }
+    [Parameter] public bool Disabled { get; set; }
 
     private bool _open;
     private DotNetObjectReference<DropdownMenu>? _selfRef;
@@ -40,6 +44,23 @@ public partial class DropdownMenu
         {
             ClosePrivate();
             _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Disabled)
+        {
+            ClosePrivate();
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs args)
+    {
+        if (SplitTrigger && _open && args.Key == "Escape")
+        {
+            ClosePrivate();
+            await _trigger.FocusAsync();
         }
     }
 
@@ -74,7 +95,7 @@ public partial class DropdownMenu
     private void OnHostMouseEnter()
     {
         // If a sibling is already open, switch to this one on hover (no click needed).
-        if (!_open && Menus.AnyOpen)
+        if (!Disabled && !SplitTrigger && !_open && Menus.AnyOpen)
         {
             Open();
         }

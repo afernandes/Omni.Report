@@ -989,6 +989,11 @@
 
     // ───── 2e. Outside-click listener for dropdown menus ───────────────────────
     const openDropdowns = new Set();
+    function dismissDropdowns() {
+        const refs = Array.from(openDropdowns);
+        openDropdowns.clear();
+        refs.forEach(ref => ref.invokeMethodAsync("CloseFromOutside").catch(() => {}));
+    }
     function setupOutsideClick() {
         if (setupOutsideClick._installed) return;
         setupOutsideClick._installed = true;
@@ -1004,10 +1009,15 @@
                 el = el.parentElement;
             }
             // Click was outside any open dropdown → close them all.
-            const refs = Array.from(openDropdowns);
-            openDropdowns.clear();
-            refs.forEach(ref => ref.invokeMethodAsync("CloseFromOutside").catch(() => {}));
+            dismissDropdowns();
         }, true, true);
+        listen(root, "focusout", ev => {
+            const host = ev.target.closest?.(".export-split .dropdown-host");
+            if (host && ev.relatedTarget && !host.contains(ev.relatedTarget) &&
+                host.querySelector(".split-toggle[aria-expanded=true]")) {
+                dismissDropdowns();
+            }
+        });
     }
 
     // ───── 3. Theme toggle ──────────────────────────────────────────────────────

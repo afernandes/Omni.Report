@@ -40,6 +40,78 @@ public sealed class ExportFlowTests : BunitContext
     }
 
     [Fact]
+    public void PreviewMode_AlternateFormatSelected_ExportsOnceAndKeepsPdfAsDefault()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        ExporterDescriptor[] exporters =
+        [
+            new(new XmlExporter(), "XML", "Export as XML", "file-code", IsPrimary: true),
+            new(new SkiaPdfExporter(), "Document", "Custom PDF label", "file-text"),
+            new(new FailingExporter(), "Custom", "Custom format", "file"),
+        ];
+        var exported = new List<ExporterDescriptor>();
+        var preview = Render<PreviewMode>(p => p.Add(x => x.Pages, [new byte[] { 1 }])
+            .Add(x => x.Exporters, exporters).Add(x => x.OnExport, exported.Add));
+
+        preview.Find("button[title='Custom PDF label']").Click();
+        preview.FindAll(".dropdown-item").Should().BeEmpty();
+        preview.Find("button[aria-label='More export formats']").Click();
+        exported.Should().Equal(exporters[1]);
+        preview.FindAll(".dropdown-item").Select(b => b.TextContent.Trim()).Should().Equal("XML", "Custom");
+        preview.Find(".dropdown-item[title='Export as XML']").Click();
+        preview.FindAll(".dropdown-item").Should().BeEmpty();
+        preview.Find("button[title='Custom PDF label']").Click();
+        exported.Should().Equal(exporters[1], exporters[0], exporters[1]);
+    }
+
+    [Theory]
+    [InlineData(true, "Custom")]
+    [InlineData(false, "XML")]
+    public void PreviewMode_PdfUnavailable_ExportsPreferredOrFirstFormat(bool preferCustom, string expected)
+    {
+        ExporterDescriptor[] exporters =
+        [
+            new(new XmlExporter(), "XML", "Export as XML", "file-code"),
+            new(new FailingExporter(), "Custom", "Export custom format", "file", IsPrimary: preferCustom),
+        ];
+        var exported = new List<ExporterDescriptor>();
+        var preview = Render<PreviewMode>(p => p.Add(x => x.Pages, [new byte[] { 1 }])
+            .Add(x => x.Exporters, exporters).Add(x => x.OnExport, exported.Add));
+
+        preview.Find(".split-main").Click();
+
+        exported.Should().ContainSingle().Which.Label.Should().Be(expected);
+    }
+
+    [Fact]
+    public void PreviewMode_NoExporters_ShowsPrintWithoutExportControl()
+    {
+        var preview = Render<PreviewMode>(p => p.Add(x => x.Pages, [new byte[] { 1 }]));
+
+        preview.FindAll(".export-split").Should().BeEmpty();
+        preview.FindAll("button").Single(b => b.TextContent.Trim() == "Print")
+            .HasAttribute("disabled").Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void PreviewMode_ExportUnavailable_DisablesBothHalves(bool busy, bool hasPages)
+    {
+        ExporterDescriptor[] exporters =
+        [
+            new(new SkiaPdfExporter(), "PDF", "Export PDF", "file-text"),
+            new(new XmlExporter(), "XML", "Export XML", "file-code"),
+        ];
+        var preview = Render<PreviewMode>(p => p.Add(x => x.IsBusy, busy)
+            .Add(x => x.Pages, hasPages ? [new byte[] { 1 }] : Array.Empty<byte[]>())
+            .Add(x => x.Exporters, exporters));
+
+        preview.Find("button[title='Export PDF']").HasAttribute("disabled").Should().BeTrue();
+        preview.Find("button[aria-label='More export formats']").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact]
     public void PreviewMode_ExportInProgress_DisablesExportAndPrint()
     {
         ExporterDescriptor[] exporters = [new(new XmlExporter(), "XML", "Export as XML", "file-code")];
@@ -50,6 +122,7 @@ public sealed class ExportFlowTests : BunitContext
 
         preview.FindAll("button[title='Export as XML']").Should().ContainSingle()
             .Which.HasAttribute("disabled").Should().BeTrue();
+        preview.FindAll("button[aria-label='More export formats']").Should().BeEmpty();
         preview.FindAll("button").Single(b => b.TextContent.Contains("Print")).HasAttribute("disabled").Should().BeTrue();
     }
 

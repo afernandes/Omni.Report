@@ -48,6 +48,12 @@ do pacote `Output.All` registra todos; para enviar só alguns, referencie os pac
 cada um com `services.AddSingleton<IReportExporter, ...>()` — um host com Designer + PDF não restaura ClosedXML nem
 OpenXml.
 
+Na prévia, clique em **PDF** para baixar o relatório imediatamente. A seta **Outros formatos de exportação**
+abre a lista dos demais formatos registrados pelo aplicativo. Escolher Excel, por exemplo, baixa o arquivo
+`.xlsx` e mantém PDF como ação principal. Com apenas um formato, o botão exporta diretamente.
+Se o aplicativo oferecer vários formatos sem PDF, a ação principal usa o exportador marcado com
+`IsPrimary` ou, na ausência dele, o primeiro da lista. **Imprimir** continua ao lado do botão de exportação.
+
 `App.razor` (ou `_Host.cshtml`) — carregue as **cinco** folhas de estilo (nesta ordem) no
 `<head>` e o módulo JS antes de `</body>` (o JS habilita drag/resize, marquee, smart-guides
 e réguas):

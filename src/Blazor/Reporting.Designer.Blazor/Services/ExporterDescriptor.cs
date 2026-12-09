@@ -6,20 +6,18 @@ namespace Reporting.Designer.Blazor.Services;
 /// UI-friendly wrapper around an <see cref="IReportExporter"/>. Carries the bits the
 /// Designer + PreviewMode need to render a button (label, icon, shortcut) WITHOUT
 /// hard-coding the list of formats — the toolbar enumerates whatever the host
-/// registered via DI and renders one button per descriptor.
+/// registered via DI for its primary action and dropdown.
 /// </summary>
 /// <param name="Exporter">The underlying exporter — does the actual byte conversion.</param>
 /// <param name="Label">Short human label shown on the button (e.g. <c>"PDF"</c>,
 /// <c>"Excel"</c>, <c>"HTML"</c>). Localizable by the host.</param>
 /// <param name="Description">Tooltip / longer description (e.g. "Export as Portable
-/// Document Format — preserva fontes e vetores").</param>
-/// <param name="IconName">Lucide icon name registered in <c>IconCatalog</c> — drawn
-/// next to the label. Reserved names: <c>file-text</c>, <c>file-spreadsheet</c>,
-/// <c>file-code</c>, <c>file</c>. Unknown icons fall back to <c>file</c>.</param>
+/// Document Format").</param>
+/// <param name="IconName">Name of a Designer icon displayed next to the label. Use <c>file</c>
+/// for a generic document.</param>
 /// <param name="Order">Sort key — lower numbers appear first. Defaults give PDF the
 /// primary slot, XLSX/HTML next, then text formats. Host can override.</param>
-/// <param name="IsPrimary">Hint to the UI: highlight this exporter as the "default"
-/// (filled button vs ghost). Typically only one — PDF.</param>
+/// <param name="IsPrimary">Preferred preview action when PDF is unavailable.</param>
 public sealed record ExporterDescriptor(
     IReportExporter Exporter,
     string Label,

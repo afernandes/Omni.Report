@@ -7,6 +7,8 @@ namespace Reporting.Designer.Blazor.Icons;
 /// </summary>
 internal static class IconCatalog
 {
+    private const string FileOutline = "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6'/>";
+
     /// <summary>SVG inner markup for a Lucide-style 24×24 icon.</summary>
     public static string GetPath(string name) => name switch
     {
@@ -24,10 +26,18 @@ internal static class IconCatalog
         "chevrons-down"      => "<path d='m7 6 5 5 5-5'/><path d='m7 13 5 5 5-5'/>",
         "move-horizontal"    => "<path d='m18 8 4 4-4 4'/><path d='m6 8-4 4 4 4'/><path d='M2 12h20'/>",
         "move-vertical"      => "<path d='m8 18 4 4 4-4'/><path d='m8 6 4-4 4 4'/><path d='M12 2v20'/>",
-        "file-text"          => "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6'/><path d='M16 13H8'/><path d='M16 17H8'/><path d='M10 9H8'/>",
-        "file-cog"           => "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6'/><circle cx='12' cy='15' r='2'/><path d='M12 12v1m0 4v1m-3.46-2.5.87-.5m4.18 0 .87.5m-5.92 1.5.87.5m4.18 0 .87-.5'/>",
-        "file-spreadsheet"   => "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6'/><path d='M8 13h2'/><path d='M8 17h2'/><path d='M14 13h2'/><path d='M14 17h2'/>",
-        "file-code"          => "<path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/><path d='M14 2v6h6'/><path d='m10 13-2 2 2 2'/><path d='m14 17 2-2-2-2'/>",
+        "file"               => FileOutline,
+        "file-text"          => FileOutline + "<path d='M16 13H8'/><path d='M16 17H8'/><path d='M10 9H8'/>",
+        "file-cog"           => FileOutline + "<circle cx='12' cy='15' r='2'/><path d='M12 12v1m0 4v1m-3.46-2.5.87-.5m4.18 0 .87.5m-5.92 1.5.87.5m4.18 0 .87-.5'/>",
+        "file-pdf"           => FileOutline + "<path d='M7 18c3-3 5-8 4-9-2-1-1 4 2 6 2 2 5 2 4 0-1-2-7 0-10 3Z'/>",
+        "file-spreadsheet"   => FileOutline + "<path d='M8 12h8v6H8zM12 12v6M8 15h8'/>",
+        "file-word"          => FileOutline + "<path d='m7 12 2.5 7 2.5-5 2.5 5 2.5-7'/>",
+        "file-code"          => FileOutline + "<path d='m10 13-2 2 2 2'/><path d='m14 17 2-2-2-2'/>",
+        "vector-curve"       => "<rect x='2' y='16' width='4' height='4'/><rect x='18' y='4' width='4' height='4'/><path d='M4 16C4 9 11 6 18 6M4 6h14'/><circle cx='3' cy='6' r='1.5'/>",
+        "file-csv"           => FileOutline + "<path d='M7 12h3m4 0h3M7 17h3m4 0h3m-5-4-1 2m1 3-1 2'/>",
+        "braces"             => "<path d='M9 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h2m6-18h2a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-2'/>",
+        "markdown"           => "<rect x='1.5' y='4' width='21' height='16' rx='2'/><path d='M5 16V8l3.5 4L12 8v8m5-8v8m-2.5-3 2.5 3 2.5-3'/>",
+        "list-tree"          => "<rect x='2' y='2' width='5' height='5' rx='1'/><path d='M4.5 7v12h8m-8-8h8'/><rect x='13' y='8.5' width='8' height='5' rx='1'/><rect x='13' y='16.5' width='8' height='5' rx='1'/>",
         "receipt"            => "<path d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'/><path d='M8 7h8'/><path d='M8 11h8'/><path d='M8 15h6'/>",
         "bar-chart-2"        => "<line x1='18' y1='20' x2='18' y2='10'/><line x1='12' y1='20' x2='12' y2='4'/><line x1='6' y1='20' x2='6' y2='14'/>",
         "bar-chart-3"        => "<path d='M3 3v18h18'/><path d='M18 17V9'/><path d='M13 17V5'/><path d='M8 17v-3'/>",
