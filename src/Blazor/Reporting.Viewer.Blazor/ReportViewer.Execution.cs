@@ -23,21 +23,57 @@ public partial class ReportViewer
     private ElementReference _backButton;
     private ElementReference _readingArea;
     private bool _focusNavigation;
+    private bool _parametersOpen;
+    private bool _focusParameterButton;
+    private ElementReference _parameterButton;
+    private IReadOnlyDictionary<string, object?>? _appliedValues;
 
     private PreparedReport? ActivePreparedReport => _ownedDocument ?? PreparedReport;
     private bool InteractionBusy => _busy || _execution is not null;
 
-    private Task ApplyAsync(IReadOnlyDictionary<string, object?> values) =>
-        Source is { } source && _history.Count == 0
-            ? ExecuteAsync(token => source.PrepareAsync(values, token), openDetail: false)
-            : Task.CompletedTask;
+    private bool HasEditableParameters => Source is { } source && source.Parameters.Any(source.IsEditable);
+    private bool HasVisibleParameters => HasEditableParameters || Source is { } source &&
+        source.Parameters.Any(p => !p.Hidden && source.FixedValues.TryGetValue(p.Name, out var fixedValue) && fixedValue.ShowInDialog);
+
+    private Task RunOrEditAsync()
+    {
+        if (Source is null || InteractionBusy || _history.Count > 0) return Task.CompletedTask;
+        if (HasVisibleParameters && (HasEditableParameters || _source is not null))
+        {
+            _parametersOpen = true;
+            return Task.CompletedTask;
+        }
+        return ApplyAsync(Source.StartingValues());
+    }
+
+    private void CloseParameters()
+    {
+        _execution?.Cancel();
+        _execution = null;
+        _parametersOpen = false;
+        _focusParameterButton = true;
+        _lastError = null;
+    }
+
+    private async Task ApplyAsync(IReadOnlyDictionary<string, object?> values)
+    {
+        if (Source is not { } source || _history.Count > 0) return;
+        var bound = source.BindFixedValues(values);
+        if (await ExecuteAsync(token => source.PrepareAsync(bound, token), openDetail: false))
+        {
+            _appliedValues = bound;
+            if (_parametersOpen) CloseParameters();
+        }
+    }
 
     private Task OpenCellAsync(ReportDrillthrough target) => OpenDetailAsync is { } open
-        ? ExecuteAsync(token => open(target, token), openDetail: true) : Task.CompletedTask;
+        ? ExecuteAsync(token => open(Source is { FixedValues.Count: > 0 } source
+            ? target with { Parameters = source.BindFixedValues(target.Parameters) } : target, token), openDetail: true)
+        : Task.CompletedTask;
 
-    private async Task ExecuteAsync(Func<CancellationToken, Task<PreparedReport>> prepare, bool openDetail)
+    private async Task<bool> ExecuteAsync(Func<CancellationToken, Task<PreparedReport>> prepare, bool openDetail)
     {
-        if (InteractionBusy || _disposed) return;
+        if (InteractionBusy || _disposed) return false;
         using var request = new CancellationTokenSource();
         _execution = request;
         _lastError = null;
@@ -47,7 +83,7 @@ public partial class ReportViewer
             if (request.IsCancellationRequested || _disposed)
             {
                 document.Dispose();
-                return;
+                return false;
             }
             if (openDetail)
             {
@@ -60,6 +96,7 @@ public partial class ReportViewer
             }
             _ownedDocument = document;
             RefreshDocument();
+            return true;
         }
         catch (Exception ex)
         {
@@ -69,6 +106,7 @@ public partial class ReportViewer
                 _lastError = openDetail ? Text("Could not open the detail report. Try again.")
                     : Text("Could not apply the parameters. Try again.");
             }
+            return false;
         }
         finally
         {
@@ -95,6 +133,9 @@ public partial class ReportViewer
         _ownedDocument = null;
         while (_history.TryPop(out var entry)) entry.OwnedDocument?.Dispose();
         _focusNavigation = false;
+        _focusParameterButton = false;
+        _parametersOpen = false;
+        _appliedValues = null;
     }
 
     private string? CellPosition(DrawTextPrimitive cell)

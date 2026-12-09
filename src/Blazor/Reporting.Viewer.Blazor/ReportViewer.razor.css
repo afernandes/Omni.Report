@@ -1,4 +1,5 @@
 .omni-viewer {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     height: 100%;

@@ -40,7 +40,7 @@
     letter-spacing: .04em;
 }
 
-.pp-row input,
+.pp-row ::deep input,
 .pp-row select {
     padding: 6px 10px;
     border: 1px solid var(--border);
@@ -50,7 +50,7 @@
     font-size: 13px;
     font-family: 'IBM Plex Mono', Consolas, monospace;
 }
-.pp-row input:focus,
+.pp-row ::deep input:focus,
 .pp-row select:focus {
     outline: 2px solid var(--accent);
     outline-offset: -1px;

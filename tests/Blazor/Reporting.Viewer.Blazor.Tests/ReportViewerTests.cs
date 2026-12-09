@@ -20,6 +20,7 @@ public partial class ReportViewerTests : Bunit.BunitContext
         // bUnit's JSInterop module — calls to omniViewer.download are catched and treated as
         // a no-op so the export tests don't need a real browser.
         JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupModule("./_content/Reporting.Viewer.Blazor/ViewerParameterPanel.razor.js");
     }
 
     private static RenderedReport BuildSampleReport()

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
 using Reporting.Parameters;
 using ParameterValue = Reporting.Parameters.ParameterValue;
 
@@ -11,9 +12,19 @@ public partial class ViewerParameterPanel : IDisposable
 {
     [Parameter, EditorRequired] public ReportViewerSource Source { get; set; } = default!;
     [Parameter] public bool Busy { get; set; }
+    [Parameter] public IReadOnlyDictionary<string, object?>? AppliedValues { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
     [Parameter] public EventCallback<IReadOnlyDictionary<string, object?>> OnApply { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
     [Inject] private ILogger<ViewerParameterPanel> Logger { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+    private ElementReference _dialog;
+    private Dictionary<string, object?> _startingValues = new(StringComparer.OrdinalIgnoreCase);
+    private bool HasEditable => Source.Parameters.Any(Source.IsEditable);
+    private IEnumerable<IGrouping<string, ReportParameter>> Groups => Source.Parameters
+        .Where(p => Source.IsEditable(p) || !p.Hidden && Source.FixedValues.TryGetValue(p.Name, out var fixedValue) && fixedValue.ShowInDialog)
+        .GroupBy(p => Source.ParameterGroups.GetValueOrDefault(p.Name) ?? string.Empty);
 
     private ReportViewerSource? _previous;
     private readonly string _panelId = $"report-parameters-{Guid.NewGuid():N}";
@@ -27,46 +38,61 @@ public partial class ViewerParameterPanel : IDisposable
 
     protected override void OnInitialized() => _localizer = Services.GetService<IStringLocalizer<ReportViewer>>();
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        await using var module = await Js.InvokeAsync<IJSObjectReference>("import",
+            "./_content/Reporting.Viewer.Blazor/ViewerParameterPanel.razor.js");
+        await module.InvokeVoidAsync("openParameterDialog", _dialog);
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (ReferenceEquals(_previous, Source)) return;
         _previous = Source;
         _draft = new(StringComparer.OrdinalIgnoreCase);
         _options.Clear();
+        _startingValues = AppliedValues is null ? Source.StartingValues() : Source.BindFixedValues(AppliedValues);
         foreach (var parameter in Source.Parameters)
         {
-            _draft[parameter.Name] = ViewerParameterInput.Format(
-                Source.InitialValues.TryGetValue(parameter.Name, out var value) ? value : parameter.DefaultValue);
+            _draft[parameter.Name] = ViewerParameterInput.Format(parameter, _startingValues.GetValueOrDefault(parameter.Name));
         }
         await RefreshAsync();
     }
 
     private static string[] ReadLines(string? value) =>
-        (value ?? "").ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        (value ?? "").ReplaceLineEndings("\n").Split('\n');
 
     private IReadOnlyList<ParameterValue> OptionsFor(ReportParameter p) =>
         _options.TryGetValue(p.Name, out var options) ? options :
-        p.AvailableValues is null && p.ValueType == typeof(bool) ? [new("True"), new("False")] : [];
+        p.AvailableValues is null && (Nullable.GetUnderlyingType(p.ValueType) ?? p.ValueType) == typeof(bool)
+            ? [new("True"), new("False")] : [];
 
     private Task ChangeAsync(string name, string[] values)
     {
+        if (_options.TryGetValue(name, out var domain))
+        {
+            var allowed = domain.Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
+            values = values.Where(allowed.Contains).ToArray();
+        }
+        if (_draft.TryGetValue(name, out var previous) && previous.SequenceEqual(values)) return Task.CompletedTask;
         _draft[name] = values;
-        return RefreshAsync();
+        return _loading || Source.Parameters.Any(p =>
+            string.Equals(p.AvailableValues?.DependsOn, name, StringComparison.OrdinalIgnoreCase))
+            ? RefreshAsync() : Task.CompletedTask;
     }
 
     private bool TryCollect(Dictionary<string, string[]> draft, out Dictionary<string, object?> values)
     {
-        values = new(Source.InitialValues, StringComparer.OrdinalIgnoreCase);
-        foreach (var parameter in Source.Parameters.Where(p => p.Hidden && p.DefaultValue is not null))
-        {
-            values.TryAdd(parameter.Name, parameter.DefaultValue);
-        }
+        values = Source.BindFixedValues(_startingValues);
         bool valid = true;
-        foreach (var p in Source.Parameters.Where(parameter => !parameter.Hidden))
+        foreach (var p in Source.Parameters.Where(Source.IsEditable))
         {
             values.Remove(p.Name);
             var raw = draft.GetValueOrDefault(p.Name) ?? [];
             if (!ViewerParameterInput.TryRead(p, raw, out var value)) valid = false;
+            else if (value is DateTime date && _startingValues.GetValueOrDefault(p.Name) is DateTime original)
+                values[p.Name] = DateTime.SpecifyKind(date, original.Kind);
             else if (value is not null || p.DefaultValueExpression is null) values[p.Name] = value;
         }
         return valid;
@@ -84,7 +110,7 @@ public partial class ViewerParameterPanel : IDisposable
         var domains = new Dictionary<string, IReadOnlyList<ParameterValue>>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var pending = source.Parameters.Where(p => !p.Hidden && p.AvailableValues is not null).ToList();
+            var pending = source.Parameters.Where(p => source.IsEditable(p) && p.AvailableValues is not null).ToList();
             while (pending.Count > 0)
             {
                 int index = pending.FindIndex(p => !pending.Any(other =>
@@ -126,7 +152,7 @@ public partial class ViewerParameterPanel : IDisposable
         }
     }
 
-    private Task ApplyAsync() => !Busy && !_loading && !_failed && TryCollect(_draft, out var values)
+    private Task ApplyAsync() => HasEditable && !Busy && !_loading && !_failed && TryCollect(_draft, out var values)
         ? OnApply.InvokeAsync(values) : Task.CompletedTask;
 
     public void Dispose() => _resolution?.Cancel();

@@ -1,66 +1,102 @@
 @namespace Reporting.Viewer.Blazor
 @using Reporting.Parameters
 
-<form class="parameter-panel" aria-label="@Text("Report parameters")" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
-    @foreach (var parameter in Source.Parameters.Where(p => !p.Hidden))
-    {
-        var name = parameter.Name;
-        var current = _draft.GetValueOrDefault(name) ?? [];
-        var inputId = $"{_panelId}-{name}";
-        var invalid = !_loading && !ViewerParameterInput.TryRead(parameter, current, out _);
-        <div @key="name" class="parameter-field">
-            <label for="@inputId">@(parameter.Prompt ?? name)</label>
-            @if (parameter.AvailableValues is not null || parameter.ValueType == typeof(bool))
+<dialog @ref="_dialog" class="parameter-dialog" aria-labelledby="@(_panelId + "-title")">
+    <form class="parameter-panel" aria-label="@Text("Report parameters")" @onsubmit="ApplyAsync" @onsubmit:preventDefault>
+        <header><h2 id="@(_panelId + "-title")" tabindex="-1">@Text("Report parameters")</h2></header>
+        <div class="parameter-body">
+            @foreach (var group in Groups)
             {
-                var choices = OptionsFor(parameter);
-                @if (parameter.AllowMultiple)
-                {
-                    <select id="@inputId" multiple disabled="@(choices.Count == 0)" aria-describedby="@(invalid ? inputId + "-hint" : null)"
-                            @bind:get="current" @bind:set="(string[] values) => ChangeAsync(name, values)">
-                        @foreach (var option in choices)
+                <fieldset @key="group.Key" disabled="@Busy">
+                    @if (!string.IsNullOrWhiteSpace(group.Key))
+                    {
+                        <legend>@group.Key</legend>
+                    }
+                    <div class="parameter-grid">
+                        @foreach (var parameter in group)
                         {
-                            <option value="@option.Value">@(option.Label ?? option.Value)</option>
+                            var name = parameter.Name;
+                            var current = _draft.GetValueOrDefault(name) ?? [];
+                            var inputId = $"{_panelId}-{name}";
+                            var editable = Source.IsEditable(parameter);
+                            var invalid = editable && !_loading && !ViewerParameterInput.TryRead(parameter, current, out _);
+                            var hint = invalid ? inputId + "-hint" : null;
+                            <div @key="name" class="parameter-field">
+                                <label for="@inputId">@(parameter.Prompt ?? name)</label>
+                                @if (!editable)
+                                {
+                                    <output id="@inputId">@string.Join(", ", current)</output>
+                                }
+                                else if (parameter.AvailableValues is not null || (Nullable.GetUnderlyingType(parameter.ValueType) ?? parameter.ValueType) == typeof(bool))
+                                {
+                                    var choices = OptionsFor(parameter);
+                                    @if (parameter.AllowMultiple)
+                                    {
+                                        <select id="@inputId" multiple disabled="@(Busy || choices.Count == 0)" aria-describedby="@hint"
+                                                @bind:get="current" @bind:set="(string[] values) => ChangeAsync(name, values)">
+                                            @foreach (var option in choices)
+                                            {
+                                                <option value="@option.Value">@(option.Label ?? option.Value)</option>
+                                            }
+                                        </select>
+                                    }
+                                    else
+                                    {
+                                        <select id="@inputId" disabled="@(Busy || choices.Count == 0)" aria-describedby="@hint"
+                                                @bind:get="current.FirstOrDefault() ?? string.Empty"
+                                                @bind:set="(string? value) => ChangeAsync(name, string.IsNullOrEmpty(value) ? [] : [value])">
+                                            <option value="">@Text("Select a value")</option>
+                                            @foreach (var option in choices)
+                                            {
+                                                <option value="@option.Value">@(option.Label ?? option.Value)</option>
+                                            }
+                                        </select>
+                                    }
+                                }
+                                else if (parameter.AllowMultiple)
+                                {
+                                    <textarea id="@inputId" disabled="@Busy" aria-describedby="@hint" placeholder="@Text("One value per line")"
+                                              @bind:get="string.Join('\n', current)" @bind:event="oninput"
+                                              @bind:set="(string? value) => ChangeAsync(name, ReadLines(value))"></textarea>
+                                }
+                                else
+                                {
+                                    var type = ViewerParameterInput.InputType(parameter.ValueType);
+                                    <ReportParameterEditor Id="@inputId" InputType="@type" InputMode="@(ViewerParameterInput.IsFractional(parameter.ValueType) ? "decimal" : null)"
+                                                           Placeholder="@((Nullable.GetUnderlyingType(parameter.ValueType) ?? parameter.ValueType) == typeof(DateTimeOffset) ? "2026-12-05T14:30:00-03:00" : null)"
+                                                           Step="@(type is "datetime-local" or "time" ? "any" : null)" DescribedBy="@hint" Invalid="@invalid"
+                                                           Value="@current.FirstOrDefault()" ValueChanged="value => ChangeAsync(name, [value])" />
+                                }
+                                @if (invalid)
+                                {
+                                    <small id="@hint">@(current.Length == 0 ? Text("A value is required.") : Text("Enter a valid value."))</small>
+                                }
+                            </div>
                         }
-                    </select>
-                }
-                else
-                {
-                    <select id="@inputId" disabled="@(choices.Count == 0)" aria-describedby="@(invalid ? inputId + "-hint" : null)"
-                            @bind:get="current.FirstOrDefault() ?? string.Empty"
-                            @bind:set="(string? value) => ChangeAsync(name, string.IsNullOrEmpty(value) ? [] : [value])">
-                        <option value="">@Text("Select a value")</option>
-                        @foreach (var option in choices)
-                        {
-                            <option value="@option.Value">@(option.Label ?? option.Value)</option>
-                        }
-                    </select>
-                }
-            }
-            else if (parameter.AllowMultiple)
-            {
-                <textarea id="@inputId" aria-describedby="@(invalid ? inputId + "-hint" : null)"
-                          placeholder="@Text("One value per line")" @bind:get="string.Join('\n', current)"
-                          @bind:set="(string? value) => ChangeAsync(name, ReadLines(value))"></textarea>
-            }
-            else
-            {
-                <input id="@inputId" type="text" aria-describedby="@(invalid ? inputId + "-hint" : null)"
-                       @bind:get="current.FirstOrDefault()" @bind:set="(string? value) => ChangeAsync(name, [value ?? string.Empty])" />
-            }
-            @if (invalid)
-            {
-                <small id="@(inputId + "-hint")">@(current.Length == 0 ? Text("A value is required.") : Text("Enter a valid value."))</small>
+                    </div>
+                </fieldset>
             }
         </div>
-    }
-    <button type="submit" disabled="@(Busy || _loading || _failed || !TryCollect(_draft, out _))">@Text("Apply")</button>
-    @if (_loading)
-    {
-        <span role="status">@Text("Loading parameter values…")</span>
-    }
-    @if (_failed)
-    {
-        <span role="alert">@Text("Could not load parameter values.")</span>
-        <button type="button" @onclick="RefreshAsync">@Text("Retry")</button>
-    }
-</form>
+        <footer>
+            @if (_loading || Busy)
+            {
+                <span role="status">@(Busy ? Text("Preparing report…") : Text("Loading parameter values…"))</span>
+            }
+            @if (_failed || Error is not null)
+            {
+                <span role="alert">@(_failed ? Text("Could not load parameter values.") : Error)</span>
+                @if (_failed)
+                {
+                    <button type="button" @onclick="RefreshAsync">@Text("Retry")</button>
+                }
+            }
+            <div class="dialog-actions">
+                <button data-dismiss type="button" @onclick="OnCancel">@(HasEditable ? Text("Cancel") : Text("Close"))</button>
+                @if (HasEditable)
+                {
+                    <button type="submit" disabled="@(Busy || _loading || _failed || !TryCollect(_draft, out _))">@Text("Apply and run")</button>
+                }
+            </div>
+        </footer>
+    </form>
+</dialog>

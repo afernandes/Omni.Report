@@ -2,11 +2,11 @@
 
 <div class="omni-viewer" data-testid="omni-viewer">
 
-    @if (Source is not null)
+    @{ bool showParameterButton = Source is not null && _history.Count == 0 && (HasVisibleParameters || (_source is null && _lastError is not null)); }
+    @if (_parametersOpen && Source is not null)
     {
-        <div hidden="@(_history.Count > 0)">
-            <ViewerParameterPanel Source="Source" Busy="InteractionBusy" OnApply="ApplyAsync" />
-        </div>
+        <ViewerParameterPanel @key="Source" Source="Source" AppliedValues="_appliedValues" Busy="InteractionBusy"
+                              Error="@_lastError" OnCancel="CloseParameters" OnApply="ApplyAsync" />
     }
     @if (_history.Count > 0)
     {
@@ -19,89 +19,99 @@
     {
         <span role="status">@Text("Preparing report…")</span>
     }
-    @if (ResolvedOptions.ShowToolbar)
+    @if (showParameterButton || ResolvedOptions.ShowToolbar)
     {
         <div class="omni-viewer-toolbar" role="group" aria-label="@Text("Report controls")">
-            <div class="tb-group nav">
-                <button class="tb-btn" type="button" @onclick="FirstPageAsync"
-                        disabled="@(_currentPageIndex == 0)" title="@Text("First page")" aria-label="@Text("First page")">⏮</button>
-                <button class="tb-btn" type="button" @onclick="PreviousPageAsync"
-                        disabled="@(_currentPageIndex == 0)" title="@Text("Previous page")" aria-label="@Text("Previous page")">◀</button>
+            @if (showParameterButton)
+            {
+                <button @ref="_parameterButton" type="button" class="tb-btn parameter-trigger" disabled="@InteractionBusy"
+                        aria-haspopup="@(HasEditableParameters || _source is not null ? "dialog" : null)" @onclick="RunOrEditAsync">
+                    @(_source is null ? Text("Run report") : Text("Parameters…"))
+                </button>
+            }
+            @if (ResolvedOptions.ShowToolbar)
+            {
+                <div class="tb-group nav">
+                    <button class="tb-btn" type="button" @onclick="FirstPageAsync"
+                            disabled="@(_currentPageIndex == 0)" title="@Text("First page")" aria-label="@Text("First page")">⏮</button>
+                    <button class="tb-btn" type="button" @onclick="PreviousPageAsync"
+                            disabled="@(_currentPageIndex == 0)" title="@Text("Previous page")" aria-label="@Text("Previous page")">◀</button>
 
-                @if (ResolvedOptions.ShowPageSelector)
+                    @if (ResolvedOptions.ShowPageSelector)
+                    {
+                        <span class="page-indicator">
+                            <input type="number" min="@(PageCount == 0 ? 0 : 1)" max="@PageCount" disabled="@(PageCount == 0)"
+                                   @bind:get="CurrentPage.ToString(System.Globalization.CultureInfo.InvariantCulture)" @bind:set="SetPageNumberAsync"
+                                   class="page-input" aria-label="@Text("Current page")" />
+                            <span class="page-of">/ @PageCount</span>
+                        </span>
+                    }
+
+                    <button class="tb-btn" type="button" @onclick="NextPageAsync"
+                            disabled="@(CurrentPage >= PageCount)" title="@Text("Next page")" aria-label="@Text("Next page")">▶</button>
+                    <button class="tb-btn" type="button" @onclick="LastPageAsync"
+                            disabled="@(CurrentPage >= PageCount)" title="@Text("Last page")" aria-label="@Text("Last page")">⏭</button>
+                </div>
+
+                <div class="tb-sep"></div>
+
+                @if (_sections.Count > 0)
                 {
-                    <span class="page-indicator">
-                        <input type="number" min="@(PageCount == 0 ? 0 : 1)" max="@PageCount" disabled="@(PageCount == 0)"
-                               @bind:get="CurrentPage.ToString(System.Globalization.CultureInfo.InvariantCulture)" @bind:set="SetPageNumberAsync"
-                               class="page-input" aria-label="@Text("Current page")" />
-                        <span class="page-of">/ @PageCount</span>
-                    </span>
+                    <label class="section-picker">
+                        <span>@Text("Section")</span>
+                        <select class="section-select" value="@_selectedSection" @onchange="OnSectionChanged">
+                            @if (_selectedSection < 0)
+                            {
+                                <option value="-1">@Text("Choose a section")</option>
+                            }
+                            @for (int i = 0; i < _sections.Count; i++)
+                            {
+                                var section = _sections[i];
+                                <option @key="section" value="@i">@section.Label · @(section.PageIndex + 1)</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="button" class="tb-btn" title="@Text("Go to the start of the selected section")"
+                            disabled="@(_selectedSection < 0)" @onclick="() => GoToSectionAsync(_selectedSection)">@Text("Go to section start")</button>
                 }
 
-                <button class="tb-btn" type="button" @onclick="NextPageAsync"
-                        disabled="@(CurrentPage >= PageCount)" title="@Text("Next page")" aria-label="@Text("Next page")">▶</button>
-                <button class="tb-btn" type="button" @onclick="LastPageAsync"
-                        disabled="@(CurrentPage >= PageCount)" title="@Text("Last page")" aria-label="@Text("Last page")">⏭</button>
-            </div>
-
-            <div class="tb-sep"></div>
-
-            @if (_sections.Count > 0)
-            {
-                <label class="section-picker">
-                    <span>@Text("Section")</span>
-                    <select class="section-select" value="@_selectedSection" @onchange="OnSectionChanged">
-                        @if (_selectedSection < 0)
+                <div class="tb-group zoom">
+                    <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(-25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 25))"
+                            title="@Text("Zoom out")" aria-label="@Text("Zoom out")">−</button>
+                    <select class="zoom-select" @bind="ZoomSelection" disabled="@(PageCount == 0)" aria-label="@Text("Zoom")">
+                        <option value="@nameof(ReportViewerZoomMode.FitWidth)">@Text("Fit width")</option>
+                        <option value="@nameof(ReportViewerZoomMode.FitPage)">@Text("Fit page")</option>
+                        @foreach (var preset in ZoomLevels)
                         {
-                            <option value="-1">@Text("Choose a section")</option>
-                        }
-                        @for (int i = 0; i < _sections.Count; i++)
-                        {
-                            var section = _sections[i];
-                            <option @key="section" value="@i">@section.Label · @(section.PageIndex + 1)</option>
+                            <option value="@preset">@preset%</option>
                         }
                     </select>
-                </label>
-                <button type="button" class="tb-btn" title="@Text("Go to the start of the selected section")"
-                        disabled="@(_selectedSection < 0)" @onclick="() => GoToSectionAsync(_selectedSection)">@Text("Go to section start")</button>
-            }
-
-            <div class="tb-group zoom">
-                <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(-25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 25))"
-                        title="@Text("Zoom out")" aria-label="@Text("Zoom out")">−</button>
-                <select class="zoom-select" @bind="ZoomSelection" disabled="@(PageCount == 0)" aria-label="@Text("Zoom")">
-                    <option value="@nameof(ReportViewerZoomMode.FitWidth)">@Text("Fit width")</option>
-                    <option value="@nameof(ReportViewerZoomMode.FitPage)">@Text("Fit page")</option>
-                    @foreach (var preset in ZoomLevels)
-                    {
-                        <option value="@preset">@preset%</option>
-                    }
-                </select>
-                <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 400))"
-                        title="@Text("Zoom in")" aria-label="@Text("Zoom in")">+</button>
-            </div>
-
-            @if (ResolvedOptions.ShowExport || ResolvedOptions.ShowPrint)
-            {
-                <div class="tb-sep"></div>
-                <div class="tb-group export" role="group" aria-label="@Text("Export and print")"
-                     aria-busy="@(_busy ? "true" : "false")">
-                    @if (ResolvedOptions.ShowExport)
-                    {
-                        <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
-                        @if (XlsxExporter is not null)
-                        {
-                            <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
-                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
-                        }
-                    }
-                    @if (ResolvedOptions.ShowPrint)
-                    {
-                        <button class="tb-btn" type="button" @onclick="PrintAsync"
-                                disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
-                    }
+                    <button class="tb-btn" type="button" @onclick="() => StepZoomAsync(25)" disabled="@(PageCount == 0 || (_zoomMode == ReportViewerZoomMode.Manual && _zoomPercent == 400))"
+                            title="@Text("Zoom in")" aria-label="@Text("Zoom in")">+</button>
                 </div>
+
+                @if (ResolvedOptions.ShowExport || ResolvedOptions.ShowPrint)
+                {
+                    <div class="tb-sep"></div>
+                    <div class="tb-group export" role="group" aria-label="@Text("Export and print")"
+                         aria-busy="@(_busy ? "true" : "false")">
+                        @if (ResolvedOptions.ShowExport)
+                        {
+                            <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
+                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
+                            @if (XlsxExporter is not null)
+                            {
+                                <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
+                                        disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
+                            }
+                        }
+                        @if (ResolvedOptions.ShowPrint)
+                        {
+                            <button class="tb-btn" type="button" @onclick="PrintAsync"
+                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
+                        }
+                    </div>
+                }
             }
         </div>
     }
@@ -119,7 +129,8 @@
         else if (_pageImage is null)
         {
             <div class="omni-viewer-empty">@(_source is not null ? Text("This report has no pages.") :
-                Source is not null ? Text("Apply the parameters to view the report.") : Text("No report loaded."))</div>
+                HasEditableParameters ? Text("Select Run report to choose parameters.") :
+                Source is not null ? Text("No report available yet.") : Text("No report loaded."))</div>
         }
         else
         {
@@ -149,7 +160,7 @@
         }
     </div>
 
-    @if (_lastError is not null || _zoomMeasurementFailed)
+    @if ((_lastError is not null && !_parametersOpen) || _zoomMeasurementFailed)
     {
         <div class="omni-viewer-error" role="alert">@(_lastError ?? Text("Could not measure the fitted page. Select a zoom percentage to continue."))</div>
     }

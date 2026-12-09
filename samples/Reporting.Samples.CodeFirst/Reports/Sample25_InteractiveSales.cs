@@ -7,7 +7,8 @@ namespace Reporting.Samples.CodeFirst.Reports;
 public static class Sample25_InteractiveSales
 {
     public const string DetailName = "Sale lines";
-    private const string StoreFilter = "Fields.Region == Parameters.Region && Fields.Store == Parameters.Store";
+    private const string StoreFilter = "Fields.Region == Parameters.Region && Fields.Store == Parameters.Store" +
+        " && Fields.Amount >= Parameters.MinimumAmount && Fields.SoldAt >= Parameters.StartAt";
 
     public static Report BuildSummary() => CreateReport("Sales overview")
         .DataSourceFilter(StoreFilter)
@@ -18,7 +19,8 @@ public static class Sample25_InteractiveSales
                 .MinColumnWidth(23).RepeatColumnHeaders(true).NoRowsMessage("No sales"))
             .At(0, 0).Size(112, 7)
             .Drillthrough(DetailName, new("Region", "Fields.Region"), new("Store", "Fields.Store"),
-                new("Product", "Fields.Product"), new("Period", "Fields.Period")))
+                new("Product", "Fields.Product"), new("Period", "Fields.Period"),
+                new("StartAt", "Parameters.StartAt"), new("MinimumAmount", "Parameters.MinimumAmount")))
         .Build();
 
     public static Report BuildDetail() => CreateReport(DetailName)
@@ -50,6 +52,7 @@ public static class Sample25_InteractiveSales
                          stores[index].Store,
                          Product = $"P{product:00}",
                          Period = $"M{month:00}",
+                         SoldAt = new DateTime(2026, month, product, 12, 0, 0),
                          Id = $"{stores[index].Store}-{product:00}-{month:00}-{line}",
                          Amount = (index + 1) * 100m + product + month / 10m + line / 100m
                      }).ToArray();
@@ -58,7 +61,9 @@ public static class Sample25_InteractiveSales
             .Parameters(p => p.Add<string>("Region", defaultValue: "South",
                     availableValues: ParameterAvailableValues.FromList(new("South"), new("North")))
                 .Add<string>("Store", defaultValue: "Curitiba",
-                    availableValues: ParameterAvailableValues.FromCascadingQuery("Stores", "Store", "Region", "Region")))
+                    availableValues: ParameterAvailableValues.FromCascadingQuery("Stores", "Store", "Region", "Region"))
+                .Add<DateTime>("StartAt", prompt: "Sold from", defaultValue: new DateTime(2026, 1, 1))
+                .Add<decimal>("MinimumAmount", prompt: "Minimum line amount", defaultValue: 0m))
             .DataSource("Stores", stores)
             .DataSource("Sales", sales);
     }

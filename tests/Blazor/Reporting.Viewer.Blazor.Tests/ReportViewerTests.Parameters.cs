@@ -41,6 +41,7 @@ public partial class ReportViewerTests
                 return lines = await PrepareSalesAsync(detail, target.Parameters, token);
             })
             .Add(v => v.OnExported, args => { pdfBytes = args.Bytes; args.HandledByHost = true; }));
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         viewer.WaitForAssertion(() => Assert.False(viewer.Find("button[type=submit]").HasAttribute("disabled")));
         await viewer.Find(".parameter-field select").ChangeAsync(new ChangeEventArgs { Value = "North" });
         Assert.Equal(new[] { "", "Belem", "Manaus" }, viewer.FindAll(".parameter-field select")[1]
@@ -53,7 +54,10 @@ public partial class ReportViewerTests
         viewer.Find(".page-input").Change("2");
         viewer.Find(".zoom-select").Change(zoom);
         string? snapshot = viewer.Find(".page-image").GetAttribute("src");
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
+        viewer.WaitForAssertion(() => Assert.False(viewer.Find("button[type=submit]").HasAttribute("disabled")));
         await viewer.Find(".parameter-field select").ChangeAsync(new ChangeEventArgs { Value = "South" });
+        await viewer.Find("[data-dismiss]").ClickAsync(new MouseEventArgs());
         await viewer.Find("button[title='Export PDF']").ClickAsync(new MouseEventArgs());
         using (var pdf = PdfDocument.Open(pdfBytes))
         {
@@ -86,7 +90,9 @@ public partial class ReportViewerTests
         Assert.Equal("2", viewer.Find(".page-input").GetAttribute("value"));
         Assert.Equal(zoom, ((IHtmlSelectElement)viewer.Find(".zoom-select")).Value);
         Assert.Equal(snapshot, viewer.Find(".page-image").GetAttribute("src"));
-        Assert.True(viewer.Find("button[type=submit]").HasAttribute("disabled"));
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
+        viewer.WaitForAssertion(() => Assert.Equal("Manaus", ((IHtmlSelectElement)viewer.FindAll(".parameter-field select")[1]).Value));
+        await viewer.Find(".parameter-field select").ChangeAsync(new ChangeEventArgs { Value = "South" });
         await viewer.FindAll(".parameter-field select")[1].ChangeAsync(new ChangeEventArgs { Value = "Londrina" });
         var previous = overview;
         await viewer.Find("form").SubmitAsync();
@@ -109,8 +115,8 @@ public partial class ReportViewerTests
             PrepareAsync = (_, _) => throw new InvalidOperationException()
         }).Add(v => v.OnApply, values => { applied = values; }));
         panel.Find("input").Change("wrong");
-        panel.Find("textarea").Change("7\n8");
-        Assert.True(panel.Find("button").HasAttribute("disabled"));
+        panel.Find("textarea").Input("7\n8");
+        Assert.True(panel.Find("button[type=submit]").HasAttribute("disabled"));
         Assert.Contains("Enter a valid value", panel.Markup);
         panel.Find("input").Change("2");
         panel.Find("form").Submit();
@@ -167,21 +173,24 @@ public partial class ReportViewerTests
         bool fail = true;
         var source = new ReportViewerSource
         {
-            Parameters = [],
+            Parameters = [new("Region", typeof(string), DefaultValue: "South")],
             PrepareAsync = (values, token) => fail ? throw new InvalidOperationException("Unavailable.")
                 : PrepareSalesAsync(report, values, token)
         };
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Source, source).Add(v => v.PreparedReport, borrowed)
             .Add(v => v.OpenDetailAsync, (_, _) => throw new InvalidOperationException("Unavailable.")));
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         var original = viewer.Find(".page-image").GetAttribute("src");
         await viewer.Find("form").SubmitAsync();
         Assert.Contains("Could not apply", viewer.Find("[role=alert]").TextContent);
         Assert.Equal(original, viewer.Find(".page-image").GetAttribute("src"));
+        await viewer.Find("[data-dismiss]").ClickAsync(new MouseEventArgs());
         await viewer.Find(".detail-cell").ClickAsync(new MouseEventArgs());
         Assert.Contains("Could not open", viewer.Find("[role=alert]").TextContent);
         Assert.Empty(viewer.FindAll(".detail-navigation"));
         Assert.Equal(original, viewer.Find(".page-image").GetAttribute("src"));
         fail = false;
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         await viewer.Find("form").SubmitAsync();
         Assert.Empty(viewer.FindAll("[role=alert]"));
         Assert.True(borrowed.PageCount > 0);
@@ -217,12 +226,13 @@ public partial class ReportViewerTests
         CancellationToken request = default;
         var source = new ReportViewerSource
         {
-            Parameters = [],
+            Parameters = [new("Store", typeof(string), DefaultValue: "Curitiba")],
             PrepareAsync = (_, token) => { request = token; return pending.Task; }
         };
         var report = Sample25_InteractiveSales.BuildSummary();
         using var borrowed = await PrepareSalesAsync(report, new Dictionary<string, object?>(), default);
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Source, source).Add(v => v.PreparedReport, borrowed));
+        await viewer.Find(".parameter-trigger").ClickAsync(new MouseEventArgs());
         var submission = viewer.Find("form").SubmitAsync();
         viewer.WaitForAssertion(() => Assert.True(request.CanBeCanceled));
         viewer.Render(p => p.Add(v => v.Source, null));

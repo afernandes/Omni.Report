@@ -4,6 +4,28 @@ O operador de um ERP deve conseguir restringir um relatório por região e loja,
 
 ## Fluxo do leitor
 
+### Revisão aprovada da entrada de parâmetros
+
+| Contexto | Entrega | Critério de aceite |
+|---|---|---|
+| Execução | O botão de execução abre o diálogo quando há filtros editáveis. Um documento preparado abre diretamente. Com todos os parâmetros fixos ou ocultos, a aplicação prepara o documento uma vez. | Cancelar conserva documento, página e filtros aplicados. Aplicar só fecha o diálogo depois de uma execução bem-sucedida. |
+| Integração com o ERP | O valor inicial pode ser editado. O valor fixo fornecido pela aplicação prevalece na consulta de opções e na preparação. O integrador pode exibi-lo como somente leitura. | A loja fixa restringe os filtros dependentes e a execução. Um relatório com todos os valores ocultos dispensa a apresentação de campos. |
+| Edição | Compartilhar os editores escalares com o Designer. Agrupar campos por assunto e reservar rolagem para a lista de campos. | Conferir datas e valores decimais em português, a seleção múltipla, o teclado e os botões de ação em 390 px. |
+
+```mermaid
+flowchart LR
+    A[Abrir] --> B{Documento pronto?}
+    B -->|Sim| V[Leitura]
+    B -->|Não| C{Tem filtro editável?}
+    C -->|Não| E[Preparar com valores do sistema]
+    C -->|Sim| R[Executar]
+    R --> D[Diálogo de parâmetros]
+    V -->|Parâmetros| D
+    D -->|Cancelar| O[Restaurar estado anterior]
+    D -->|Aplicar e executar| E
+    E -->|Sucesso| V
+```
+
 ```mermaid
 flowchart TD
     A[Relatório exibido] --> B[Editar região e loja]
@@ -23,7 +45,7 @@ flowchart TD
 
 | Contexto | Responsabilidade | Como conferir |
 |---|---|---|
-| **3A · Parâmetros e execução** | O Viewer oferece um painel opcional a quem fornecer os metadados e o serviço de execução. Reaproveitar o modelo de parâmetros e a resolução de opções por consulta e por dependência. Separar valores em edição dos valores aplicados. A aplicação recebe um conjunto consistente ao preparar o novo documento. | Trocar a região atualiza as lojas e remove uma seleção que ficou inválida. Enquanto o operador edita ou após uma falha, a exportação continua usando a última execução concluída. Um resultado assíncrono antigo não substitui o atual. |
+| **3A · Parâmetros e execução** | O Viewer oferece um diálogo de execução a quem fornecer os metadados e o serviço de execução. Reaproveitar o modelo de parâmetros e a resolução de opções por consulta e por dependência. Separar valores em edição dos valores aplicados. A aplicação recebe um conjunto consistente ao preparar o novo documento. | Trocar a região atualiza as lojas e remove uma seleção que ficou inválida. Enquanto o operador edita ou após uma falha, a exportação continua usando a última execução concluída. Um resultado assíncrono antigo não substitui o atual. |
 | **3B · Escopo da célula e destino** | Usar a ação de detalhe já existente no modelo. A célula da matriz leva as chaves do mestre e dos grupos pertinentes ao relatório autorizado pela aplicação. A ação deve identificar a mesma seleção para todos os lançamentos da interseção. Valores divergentes ou ausentes não devem ampliar o recorte. | Dados com o mesmo produto e período em duas lojas produzem listas distintas. Os lançamentos do detalhe somam o valor da célula. A célula sem lançamentos não oferece detalhe. O resultado é o mesmo em uma página de continuação. |
 | **3C · Navegação e integração com o host** | O Viewer torna as células com ação acessíveis por teclado. Guardar a execução, a página, a seção e o zoom antes de abrir o detalhe. Voltar restaura a origem e libera documentos temporários que já podem ser descartados. As entradas existentes `Report` e `PreparedReport` continuam disponíveis. | Abrir detalhe em uma página posterior, retornar ao mesmo ponto em zoom manual e repetir em `Fit page`. Destino indisponível conserva o documento de origem. Exportar ou imprimir opera sobre o documento que o leitor está vendo. |
 
@@ -40,4 +62,6 @@ flowchart TD
 3. Abrir uma célula pelo teclado, conferir as chaves e os valores dos lançamentos, voltar e comparar página, seção e modo de zoom com a origem.
 4. Testar respostas fora de ordem, lista vazia, preparação rejeitada, destino indisponível e liberação das páginas temporárias. Exercitar os fluxos existentes de leitura, exportação e impressão em testes de regressão.
 
-No exemplo **25 · Interactive sales**, o Chromium exportou dois resumos de quatro páginas. Com a região em edição, o primeiro ainda continha as 48 células de Curitiba. Após aplicar Manaus, as 48 células do segundo PDF corresponderam aos registros dessa loja. Na página 2, a célula do produto P01 no período M04 abriu dois lançamentos, de 401,41 e 401,42. A soma de 802,83 coincidiu com o valor da matriz. O retorno pelo botão do Viewer restaurou a mesma página em 150% e em ajuste à página. [Exemplo executável](../samples/Reporting.Samples.BlazorServer/Components/Pages/InteractiveSalesPage.razor)
+Na validação inicial do exemplo **25 · Interactive sales**, o Chromium exportou dois resumos de quatro páginas. Com a região em edição, o primeiro ainda continha as 48 células de Curitiba. Após aplicar Manaus, as 48 células do segundo PDF corresponderam aos registros dessa loja. Na página 2, a célula do produto P01 no período M04 abriu dois lançamentos, de 401,41 e 401,42. A soma de 802,83 coincidiu com o valor da matriz. O retorno pelo botão do Viewer restaurou a mesma página em 150% e em ajuste à página. [Exemplo executável](../samples/Reporting.Samples.BlazorServer/Components/Pages/InteractiveSalesPage.razor)
+
+Na revisão do diálogo, a prévia de Manaus foi executada a partir de 1º de abril de 2026 com valor mínimo de 401,42 por lançamento. O detalhe de P01/M04 e o PDF contiveram apenas o lançamento de 401,42. Cancelar a edição manteve a página e os valores aplicados. Um segundo cenário, com 27 campos em dois grupos e tela de 390 px, manteve o rodapé visível durante a rolagem, sem rolagem horizontal. O cenário de ERP abriu a matriz diretamente e permitiu consultar o nome da loja fixa.

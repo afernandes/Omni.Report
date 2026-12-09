@@ -111,16 +111,21 @@ public partial class ReportViewer : ComponentBase, IDisposable
         _zoomMode = ResolvedOptions.InitialZoomMode;
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         object? input = (object?)PreparedReport ?? Report;
-        if (!ReferenceEquals(_inputDocument, input) || !ReferenceEquals(_inputSource, Source))
+        bool changed = !ReferenceEquals(_inputDocument, input) || !ReferenceEquals(_inputSource, Source);
+        if (changed)
         {
             ResetExecution();
             _inputDocument = input;
             _inputSource = Source;
         }
         RefreshDocument();
+        if (changed && input is null && Source is not null && !HasEditableParameters)
+        {
+            await ApplyAsync(Source.StartingValues());
+        }
     }
 
     private void RefreshDocument(ViewerNavigationEntry? restore = null)
@@ -202,6 +207,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusParameterButton)
+        {
+            _focusParameterButton = false;
+            await _parameterButton.FocusAsync();
+        }
         if (_focusNavigation)
         {
             _focusNavigation = false;
