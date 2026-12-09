@@ -1,0 +1,20 @@
+@page "/"
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <title>Packing slips · OmniReport</title>
+    <link rel="stylesheet" href="@Assets["Reporting.Samples.CanvasViewer.styles.css"]" />
+</head>
+<body>
+    <main aria-label="Packing slips">
+        <PackingSlipViewer @rendermode="InteractiveServer" />
+    </main>
+    <script src="@Assets["_content/Reporting.Viewer.Blazor/reporting-viewer.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
