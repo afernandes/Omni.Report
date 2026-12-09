@@ -6,8 +6,8 @@ namespace Reporting.Designer.Blazor.Services;
 /// <summary>
 /// Read-only registry of every export format the Designer should expose. The host
 /// builds it via DI — register one descriptor per format you want, in the order you
-/// want them to appear. The PreviewMode toolbar iterates the registry and emits one
-/// button per descriptor; the File menu does the same for "Export as…".
+/// want them to appear. The preview offers the default action and a menu of the
+/// remaining formats; the File menu lists all registered formats under "Export as…".
 ///
 /// <para>Pattern: <see cref="IExporterRegistry"/> wraps a list of <see cref="ExporterDescriptor"/>.
 /// Each descriptor decorates an <see cref="IReportExporter"/> with the bits the UI
@@ -20,8 +20,7 @@ namespace Reporting.Designer.Blazor.Services;
 public interface IExporterRegistry
 {
     /// <summary>All exporters, already sorted by <see cref="ExporterDescriptor.Order"/>.
-    /// Empty when nobody registered anything — the UI hides the export buttons in that
-    /// case (the toolbar collapses to "Imprimir" only).</summary>
+    /// The preview hides its export control when this collection is empty.</summary>
     IReadOnlyList<ExporterDescriptor> Descriptors { get; }
 
     /// <summary>Find a descriptor by its format slug (case-insensitive). Returns null

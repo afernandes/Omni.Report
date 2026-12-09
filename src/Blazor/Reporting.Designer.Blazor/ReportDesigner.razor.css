@@ -16,6 +16,11 @@
     min-height: 0;
 }
 
+/* Constrain the preview to its pane even when another toolbar has a longer row. */
+.app:has(.preview-region) {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 /* Drop-target highlight on band content while a toolbox item is being dragged over. */
 ::deep .band-content.is-drop-target {
     background: var(--accent-soft);

@@ -47,21 +47,22 @@ public sealed class ExporterRegistry : IExporterRegistry
            : _byFormat.TryGetValue(format, out var d) ? d : null;
 
     /// <summary>Generates a sensible label/icon/order for an exporter the host didn't
-    /// describe explicitly. The mapping is conservative — it knows the seven first-party
+    /// describe explicitly. The mapping covers the built-in
     /// formats. Unknown formats get a generic <c>file</c> icon and the format name
     /// uppercased as label.</summary>
     private static ExporterDescriptor WrapWithDefaults(IReportExporter exporter)
     {
         ExporterDescriptor descriptor = exporter.Format.ToLowerInvariant() switch
         {
-            "pdf" => new(exporter, "PDF", "Portable Document Format — preserves vectors and fonts", "file-text", Order: 10, IsPrimary: true),
+            "pdf" => new(exporter, "PDF", "Portable Document Format — preserves vectors and fonts", "file-pdf", Order: 10, IsPrimary: true),
             "xlsx" => new(exporter, "Excel", "Excel workbook (XLSX) with typed values and formatting", "file-spreadsheet", Order: 20),
-            "docx" => new(exporter, "Word", "Editable Word document (DOCX)", "file-text", Order: 25),
+            "docx" => new(exporter, "Word", "Editable Word document (DOCX)", "file-word", Order: 25),
             "html" => new(exporter, "HTML", "Static HTML page with vector SVG", "file-code", Order: 30),
-            "svg" => new(exporter, "SVG", "Scalable vector graphics, one file per page", "file-code", Order: 40),
-            "csv" => new(exporter, "CSV", "Comma-separated values", "file", Order: 50),
-            "json" => new(exporter, "JSON", "Structured JSON for API consumers", "file", Order: 60),
-            "markdown" => new(exporter, "Markdown", "Markdown for documentation, GitHub and wikis", "file", Order: 70),
+            "svg" => new(exporter, "SVG", "Scalable vector graphics, one file per page", "vector-curve", Order: 40),
+            "csv" => new(exporter, "CSV", "Comma-separated values", "file-csv", Order: 50),
+            "json" => new(exporter, "JSON", "Structured JSON for API consumers", "braces", Order: 60),
+            "markdown" => new(exporter, "Markdown", "Markdown for documentation, GitHub and wikis", "markdown", Order: 70),
+            "xml" => new(exporter, "XML", "Export as XML", "list-tree", Order: 80),
             _ => new(exporter, exporter.Format.ToUpperInvariant(),
                              $"Export as {exporter.Format.ToUpperInvariant()}", "file", Order: 1000),
         };

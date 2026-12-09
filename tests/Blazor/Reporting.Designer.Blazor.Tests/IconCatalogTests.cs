@@ -12,6 +12,20 @@ namespace Reporting.Designer.Blazor.Tests;
 /// </summary>
 public class IconCatalogTests : Bunit.BunitContext
 {
+    [Fact]
+    public void Render_ExportIcons_ShowDistinctGlyphsForEveryFormat()
+    {
+        string[] icons = ["file", "file-pdf", "file-spreadsheet", "file-word", "file-code",
+            "vector-curve", "file-csv", "braces", "markdown", "list-tree"];
+
+        var fallback = Render<Icon>(p => p.Add(x => x.Name, "unknown-icon")).Find("svg").InnerHtml;
+        var glyphs = icons.Select(name => Render<Icon>(p => p.Add(x => x.Name, name)).Find("svg").InnerHtml)
+            .ToArray();
+
+        glyphs.Should().OnlyHaveUniqueItems();
+        glyphs.Should().NotContain(fallback);
+    }
+
     [Theory]
     [InlineData("move-horizontal", "M2 12h20")]   // toolbar: "mesma largura"
     [InlineData("move-vertical", "M12 2v20")]     // toolbar: "mesma altura"
