@@ -95,6 +95,7 @@ public sealed class SkiaPdfRenderingContext : IRenderingContext, ITextMeasurer
             float heightPt = (float)pageSetup.PageHeight.ToPoints();
             _canvas = _document.BeginPage(widthPt, heightPt);
             _canvas.Clear(SKColors.White);
+            SkiaWatermarkRenderer.Draw(_canvas, pageSetup, heightPt, PdfDpi, WatermarkLayer.Background);
         }
     }
 
@@ -110,11 +111,22 @@ public sealed class SkiaPdfRenderingContext : IRenderingContext, ITextMeasurer
                 try
                 {
                     pageCanvas.Clear(SKColors.White);
+                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Background);
                     pageCanvas.DrawPicture(picture);
+                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Foreground);
                 }
                 finally { _document.EndPage(); }
             }
-            else { _document.EndPage(); }
+            else
+            {
+                _canvas.RestoreToCount(1);
+                try
+                {
+                    SkiaWatermarkRenderer.Draw(_canvas, _currentPage, (float)_currentPage.PageHeight.ToPoints(),
+                        PdfDpi, WatermarkLayer.Foreground);
+                }
+                finally { _document.EndPage(); }
+            }
         }
         finally
         {

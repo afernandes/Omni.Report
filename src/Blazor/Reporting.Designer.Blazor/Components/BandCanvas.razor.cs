@@ -100,6 +100,20 @@ public partial class BandCanvas
     private double MarginRightMm => Report.PageSetup.Margins.Right.ToMm();
     private double MarginBottomMm => Report.PageSetup.Margins.Bottom.ToMm();
 
+    private string? GetColumnGuideStyle()
+    {
+        var setup = Report.PageSetup;
+        if (setup.IsContinuous || setup.Columns <= 1)
+        {
+            return null;
+        }
+
+        var column = setup.GetColumnWidth();
+        var pitch = column + setup.ColumnSpacing;
+        return $"left:{PxStr(column.ToMm())}px;width:{PxStr(pitch.ToMm() * (setup.Columns - 1))}px;"
+            + $"--column-pitch:{PxStr(pitch.ToMm())}px;--column-gap:{PxStr(setup.ColumnSpacing.ToMm())}px;";
+    }
+
     /// <summary>Always-invariant px-string. Critical: server-side Blazor in pt-BR would otherwise
     /// format <c>154.35</c> as <c>"154,35px"</c> — CSS invalid — and every band would collapse
     /// to height 0, stacking every element on the same Y.</summary>

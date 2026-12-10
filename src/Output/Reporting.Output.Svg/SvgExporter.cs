@@ -148,9 +148,11 @@ public sealed class SvgExporter : IReportExporter
             using var bg = new SKPaint { Color = bgColor, Style = SKPaintStyle.Fill };
             canvas.DrawRect(0, 0, widthPt, heightPt, bg);
         }
+        SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, heightPt, SvgDpi, Reporting.Paper.WatermarkLayer.Background, textWriter.DrawRun);
         RenderedReportPlayer.DrawWithClips(page.Primitives,
             (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, SvgDpi), canvas.Restore,
             primitive => Replay(canvas, primitive, textWriter));
+        SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, heightPt, SvgDpi, Reporting.Paper.WatermarkLayer.Foreground, textWriter.DrawRun);
     }
 
     private static SKColor ParseHexColor(string value)

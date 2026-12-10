@@ -28,12 +28,22 @@ public sealed partial class ReportPaginator
             throw new ArgumentException("As margens e o espaçamento devem deixar largura útil positiva em cada coluna.", nameof(definition));
         }
 
+        if (setup.Labels is { } labels && (labels.Height <= Unit.Zero || labels.RowSpacing < Unit.Zero
+            || (long)labels.Height.Mils + labels.RowSpacing.Mils > int.MaxValue))
+        {
+            throw new ArgumentException("Label height must be positive and row spacing non-negative.", nameof(definition));
+        }
+
         // Zero paper height is the documented thermal-roll sentinel, not an empty finite page.
         if (!setup.IsContinuous)
         {
             long height = setup.PageHeight.Mils;
             long contentHeight = height - setup.Margins.Top.Mils - setup.Margins.Bottom.Mils;
             long bodyHeight = contentHeight - (definition.PageFooter?.Height.Mils ?? 0);
+            if (setup.Labels is { } stock && stock.Height.Mils > bodyHeight)
+            {
+                throw new ArgumentException("The label must fit inside the page margins and above the footer.", nameof(definition));
+            }
             if (height <= 0 || contentHeight <= 0 || contentHeight > int.MaxValue
                 || bodyHeight <= 0 || bodyHeight > int.MaxValue)
             {

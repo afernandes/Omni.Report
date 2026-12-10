@@ -158,6 +158,9 @@
                         OnExecute="OnPaletteCommand" />
 
         <PageSetupDialog Visible="_pageSetupOpen"
+                         PageHeaderHeight="@(State.Report.FindBand(DesignerBandKind.PageHeader)?.Height ?? Unit.Zero)"
+                         DetailHeight="@(State.Report.FindBand(DesignerBandKind.Detail)?.Height ?? Unit.Zero)"
+                         PageFooterHeight="@(State.Report.Bands.FirstOrDefault(b => b.Kind == DesignerBandKind.PageFooter)?.Height ?? Unit.Zero)"
                          InitialPageSetup="State.Report.PageSetup"
                          OnApplied="OnPageSetupApplied"
                          OnClosed="() => _pageSetupOpen = false" />

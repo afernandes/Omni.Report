@@ -15,5 +15,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Reporting.Expressions" />
     <InternalsVisibleTo Include="Reporting.Layout" />
+    <InternalsVisibleTo Include="Reporting.Serialization" />
+    <InternalsVisibleTo Include="Reporting.Output.Json" />
   </ItemGroup>
 </Project>

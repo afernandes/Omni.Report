@@ -5,76 +5,141 @@
 
 <DesignerModal Visible="Visible" Title="@T("Page setup")" HeadIcon="file-cog" OnClose="OnCancel">
     <ChildContent>
-    <div class="form-row">
-        <label>@T("Paper")</label>
-        <select @onchange="@(e => OnPaperChanged(e.Value?.ToString()))">
-            @foreach (var preset in Presets)
+        <div class="setup-tabs" role="tablist" aria-label="@T("Page setup")" data-page-setup-tabs>
+            <button type="button" role="tab" id="@(_id + "-paper-tab")" aria-controls="@(_id + "-paper")"
+                    aria-selected="@(_editWatermark ? "false" : "true")" tabindex="@(_editWatermark ? -1 : 0)"
+                    disabled="@_imageLoading" @onclick="() => _editWatermark = false">
+                <Icon Name="file-text" Size="16" /><span>@T("Paper")</span>
+            </button>
+            <button type="button" role="tab" id="@(_id + "-watermark-tab")" aria-controls="@(_id + "-watermark")"
+                    aria-selected="@(_editWatermark ? "true" : "false")" tabindex="@(_editWatermark ? 0 : -1)"
+                    disabled="@(PaperError is not null)" @onclick="() => _editWatermark = true">
+                <Icon Name="layers" Size="16" /><span>@T("Watermark")</span>
+            </button>
+        </div>
+        <div role="tabpanel" id="@(_id + "-paper")" aria-labelledby="@(_id + "-paper-tab")" hidden="@_editWatermark">
+            <div class="form-row">
+                <label for="@(_id + "-size")">@T("Paper")</label>
+                <select id="@(_id + "-size")" @onchange="@(e => OnPaperChanged(e.Value?.ToString()))">
+                    @foreach (var preset in Presets)
+                    {
+                        <option value="@preset.Name" selected="@(_paperName == preset.Name)">@preset.Name (@FormatSize(preset))</option>
+                    }
+                    <option value="Custom" selected="@(_paperName == "Custom")">@T("Custom…")</option>
+                </select>
+            </div>
+
+            @if (_paperName == "Custom")
             {
-                <option value="@preset.Name" selected="@(_paperName == preset.Name)">@preset.Name (@FormatSize(preset))</option>
+                <div class="form-row">
+                    <label for="@(_id + "-width")">@T("Width (mm)")</label>
+                    <input id="@(_id + "-width")" type="number" step="any" min="@FormatMillimeters(MinimumPaperWidth)" max="@FormatMillimeters(MaximumPaperWidth)" value="@FormatMillimeters(_widthMm)"
+                           @onchange="@(e => _widthMm = ParseMillimeters(e))" />
+                </div>
+                <div class="form-row">
+                    <label for="@(_id + "-height")">@T("Height (mm)")</label>
+                    <input id="@(_id + "-height")" type="number" step="any" min="0" max="@FormatMillimeters(MaximumPaperHeight)" value="@FormatMillimeters(_heightMm)"
+                           @onchange="@(e => _heightMm = ParseMillimeters(e))" />
+                    <span class="field-hint">@T("Use 0 for continuous paper (thermal rolls)")</span>
+                </div>
             }
-            <option value="Custom" selected="@(_paperName == "Custom")">@T("Custom…")</option>
-        </select>
-    </div>
 
-    @if (_paperName == "Custom")
-    {
-        <div class="form-row">
-            <label>@T("Width (mm)")</label>
-            <input type="number" step="1" min="20" max="2000" value="@_widthMm"
-                   @onchange="@(e => _widthMm = ParseMm(e.Value?.ToString(), _widthMm))" />
-        </div>
-        <div class="form-row">
-            <label>@T("Height (mm)")</label>
-            <input type="number" step="1" min="0" max="2000" value="@_heightMm"
-                   @onchange="@(e => _heightMm = ParseMm(e.Value?.ToString(), _heightMm))" />
-            <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">@T("Use 0 for continuous paper (thermal rolls)")</span>
-        </div>
-    }
+            <div class="form-row">
+                <span id="@(_id + "-orientation")">@T("Orientation")</span>
+                <div class="orientation-options" role="radiogroup" aria-labelledby="@(_id + "-orientation")">
+                    @foreach (var orientation in Orientations)
+                    {
+                        <label class="orientation-option">
+                            <input type="radio" name="@(_id + "-orientation")" value="@orientation"
+                                   checked="@(EffectiveOrientation == orientation)"
+                                   disabled="@(IsRoll && orientation == Orientation.Landscape)"
+                                   @onchange="() => _orientation = orientation" />
+                            <span class="sheet-icon" data-landscape="@(orientation == Orientation.Landscape ? "true" : "false")"
+                                  aria-hidden="true"></span>
+                            <span>@T(orientation.ToString())</span>
+                        </label>
+                    }
+                </div>
+            </div>
 
-    <div class="form-row">
-        <label>@T("Orientation")</label>
-        <div class="form-group">
-            <button class="btn @(_orientation == Orientation.Portrait ? "primary" : null)" type="button"
-                    @onclick="@(() => _orientation = Orientation.Portrait)">@T("Portrait")</button>
-            <button class="btn @(_orientation == Orientation.Landscape ? "primary" : null)" type="button"
-                    @onclick="@(() => _orientation = Orientation.Landscape)">@T("Landscape")</button>
-        </div>
-    </div>
+            <div class="form-row">
+                <span id="@(_id + "-margins")">@T("Margins (mm)")</span>
+                <div class="margin-fields" role="group" aria-labelledby="@(_id + "-margins")">
+                    <label>@T("Top")
+                        <input type="number" step="any" min="0" title="@T("Top")" value="@FormatMillimeters(_marginTop)"
+                               @onchange="e => _marginTop = ParseMillimeters(e)" />
+                    </label>
+                    <label>@T("Right")
+                        <input type="number" step="any" min="0" title="@T("Right")" value="@FormatMillimeters(_marginRight)"
+                               @onchange="e => _marginRight = ParseMillimeters(e)" />
+                    </label>
+                    <label>@T("Bottom")
+                        <input type="number" step="any" min="0" title="@T("Bottom")" value="@FormatMillimeters(_marginBottom)"
+                               @onchange="e => _marginBottom = ParseMillimeters(e)" />
+                    </label>
+                    <label>@T("Left")
+                        <input type="number" step="any" min="0" title="@T("Left")" value="@FormatMillimeters(_marginLeft)"
+                               @onchange="e => _marginLeft = ParseMillimeters(e)" />
+                    </label>
+                </div>
+            </div>
 
-    <div class="form-row">
-        <label>@T("Margins (mm)")</label>
-        <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;">
-            <input type="number" step="0.5" min="0" value="@_marginTop"
-                   placeholder="@T("Top")" title="@T("Top")"
-                   @onchange="@(e => _marginTop = ParseMm(e.Value?.ToString(), _marginTop))" />
-            <input type="number" step="0.5" min="0" value="@_marginRight"
-                   placeholder="@T("Right")" title="@T("Right")"
-                   @onchange="@(e => _marginRight = ParseMm(e.Value?.ToString(), _marginRight))" />
-            <input type="number" step="0.5" min="0" value="@_marginBottom"
-                   placeholder="@T("Bottom")" title="@T("Bottom")"
-                   @onchange="@(e => _marginBottom = ParseMm(e.Value?.ToString(), _marginBottom))" />
-            <input type="number" step="0.5" min="0" value="@_marginLeft"
-                   placeholder="@T("Left")" title="@T("Left")"
-                   @onchange="@(e => _marginLeft = ParseMm(e.Value?.ToString(), _marginLeft))" />
+            <div class="form-row">
+                <span id="@(_id + "-columns")">@T("Page columns")</span>
+                <div class="column-fields" role="group" aria-labelledby="@(_id + "-columns")" aria-describedby="@(_id + "-flow")">
+                    <label>@T("Column count")
+                        <input type="number" step="1" min="1" max="@MaximumColumns" value="@EffectiveColumns" disabled="@IsRoll"
+                               @onchange="e => _columns = int.TryParse(e.Value?.ToString(), out var count) ? count : null" />
+                    </label>
+                    <label>@T("Gap (mm)")
+                        <input type="number" step="any" min="0" value="@FormatMillimeters(_columnSpacing)"
+                               disabled="@(EffectiveColumns is null or <= 1)" @onchange="e => _columnSpacing = ParseMillimeters(e)" />
+                    </label>
+                </div>
+                <span class="field-hint" id="@(_id + "-flow")">
+                    @if (IsRoll)
+                    {
+                        @T("Continuous paper uses one column in portrait orientation.")
+                    }
+                    else
+                    {
+                        @T("Records fill each column from top to bottom, then continue in the next column.")
+                    }
+                </span>
+            </div>
+            <div class="form-row">
+                <label for="@(_id + "-labels")">@T("Label layout")</label>
+                <label class="label-toggle"><input id="@(_id + "-labels")" type="checkbox" @bind="_useLabels" />
+                    @T("Use fixed-height labels")</label>
+                @if (_useLabels)
+                {
+                    <div class="column-fields label-fields">
+                        <label>@T("Label height (mm)")
+                            <input type="number" step="any" min="0" value="@FormatMillimeters(_labelHeight)"
+                                   @onchange="e => _labelHeight = ParseMillimeters(e)" />
+                        </label>
+                        <label>@T("Row gap (mm)")
+                            <input type="number" step="any" min="0" value="@FormatMillimeters(_rowSpacing)"
+                                   @onchange="e => _rowSpacing = ParseMillimeters(e)" />
+                        </label>
+                    </div>
+                }
+            </div>
+            @if (PaperError is { } error)
+            {
+                <p class="paper-error" role="alert">@error</p>
+            }
         </div>
-        <span style="grid-column:2;font-size:10.5px;color:var(--text-tertiary);">@T("Top · Right · Bottom · Left")</span>
-    </div>
-
-    <div class="form-row">
-        <label>@T("Columns")</label>
-        <div class="form-group">
-            <input type="number" step="1" min="1" max="6" value="@_columns"
-                   @onchange="@(e => _columns = int.TryParse(e.Value?.ToString(), out var n) ? Math.Clamp(n, 1, 6) : 1)" />
-            <input type="number" step="0.5" min="0" value="@_columnSpacing"
-                   placeholder="@T("Spacing (mm)")"
-                   @onchange="@(e => _columnSpacing = ParseMm(e.Value?.ToString(), _columnSpacing))" />
-            <span style="font-size:11px;align-self:center;color:var(--text-tertiary);">@T("columns · spacing in mm")</span>
+        <div role="tabpanel" id="@(_id + "-watermark")" aria-labelledby="@(_id + "-watermark-tab")" hidden="@(!_editWatermark)">
+            @if (_editWatermark)
+            {
+                <WatermarkEditor Setup="BuildPageSetup()" Value="_watermark" ValueChanged="mark => _watermark = mark"
+                                 BusyChanged="busy => _imageLoading = busy" />
+            }
         </div>
-    </div>
-
     </ChildContent>
     <Footer>
         <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>
-        <button class="btn primary" type="button" @onclick="OnApply">@T("Apply")</button>
+        <button class="btn primary" type="button" disabled="@(_imageLoading || PaperError is not null)" @onclick="OnApply">@T("Apply")</button>
     </Footer>
 </DesignerModal>

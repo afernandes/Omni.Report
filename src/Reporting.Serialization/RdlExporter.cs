@@ -43,6 +43,13 @@ public sealed class RdlExporter : IReportSerializer
         {
             warnings.Add("RDL_FILTER_SCOPE: Detail and sub-detail filters cannot be exported to RDL.");
         }
+        if (definition.PageSetup.Watermark is not null)
+            warnings.Add("RDL_WATERMARK: Page watermarks cannot be represented by this RDL exporter.");
+        if (definition.PageSetup.Labels is { } labels)
+        {
+            warnings.Add("RDL_LABEL_LAYOUT: Fixed label height and row spacing are exported as a detail band height.");
+            definition = definition with { Detail = definition.Detail with { Height = labels.Height + labels.RowSpacing } };
+        }
         var document = RdlWriter.Write(definition, warnings);
         Warnings = warnings;
         if (StrictMode && warnings.Count > 0) throw new RdlMigrationException(warnings);

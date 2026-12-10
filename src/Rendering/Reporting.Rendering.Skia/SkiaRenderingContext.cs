@@ -61,6 +61,7 @@ public sealed class SkiaRenderingContext : IRenderingContext, ITextMeasurer
         int widthPx = checked((int)Math.Ceiling(pageSetup.PageWidth.ToPixels(_dpi)));
         int heightPx = checked((int)Math.Ceiling(pageSetup.PageHeight.ToPixels(_dpi)));
         CreateBitmap(widthPx, heightPx);
+        SkiaWatermarkRenderer.Draw(_canvas!, pageSetup, pageSetup.PageHeight.Px(_dpi), _dpi, WatermarkLayer.Background);
     }
 
     private void CreateBitmap(int width, int height)
@@ -87,8 +88,12 @@ public sealed class SkiaRenderingContext : IRenderingContext, ITextMeasurer
                 _canvas = null;
                 var size = _bounds!.RasterSize();
                 CreateBitmap(size.Width, size.Height);
+                SkiaWatermarkRenderer.Draw(_canvas!, _currentPage, size.Height, _dpi, WatermarkLayer.Background);
                 _canvas!.DrawPicture(picture);
             }
+            _canvas!.RestoreToCount(1);
+            float height = _currentPage.IsContinuous ? _bitmap!.Height : _currentPage.PageHeight.Px(_dpi);
+            SkiaWatermarkRenderer.Draw(_canvas, _currentPage, height, _dpi, WatermarkLayer.Foreground);
             using var img = SKImage.FromBitmap(_bitmap!);
             using var encoded = img.Encode(SKEncodedImageFormat.Png, 100);
             _pages.Add(new RenderedSurface(_currentPage, _bitmap!.Width, _bitmap.Height, encoded.ToArray()));

@@ -12,6 +12,8 @@ public sealed class SkiaCanvasRenderingContext : IRenderingContext
     private readonly SKCanvas _canvas;
     private readonly float _dpi;
     private int? _pageState;
+    private PageSetup? _page;
+    private float _height;
     private int _clipDepth;
     private bool _disposed;
 
@@ -39,6 +41,9 @@ public sealed class SkiaCanvasRenderingContext : IRenderingContext
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_pageState is not null) throw new InvalidOperationException("Já existe uma página aberta.");
         _pageState = _canvas.Save();
+        _page = pageSetup;
+        _height = pageSetup.IsContinuous ? _canvas.LocalClipBounds.Height : pageSetup.PageHeight.Px(_dpi);
+        SkiaWatermarkRenderer.Draw(_canvas, pageSetup, _height, _dpi, WatermarkLayer.Background);
     }
 
     public void EndPage()
@@ -47,6 +52,8 @@ public sealed class SkiaCanvasRenderingContext : IRenderingContext
         _canvas.RestoreToCount(state);
         _pageState = null;
         _clipDepth = 0;
+        SkiaWatermarkRenderer.Draw(_canvas, _page!, _height, _dpi, WatermarkLayer.Foreground);
+        _page = null;
     }
 
     public void DrawText(string text, Rectangle bounds, TextStyle style)

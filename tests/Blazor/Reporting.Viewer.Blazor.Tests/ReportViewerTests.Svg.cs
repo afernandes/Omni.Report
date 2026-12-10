@@ -35,6 +35,29 @@ public partial class ReportViewerTests
     }
 
     [Fact]
+    public void ChangeFormat_PageWatermark_ShowsDecorationInSvgAndPng()
+    {
+        var setup = new PageSetup(new PaperSize("Proof", Unit.FromInch(1), Unit.FromInch(2)))
+        {
+            Watermark = new PageWatermark
+            {
+                Text = new WatermarkText("DRAFT") { Layer = WatermarkLayer.Foreground },
+                Image = new WatermarkImage(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII="))
+                    { Mode = WatermarkImageMode.Tile, Opacity = 1 }
+            }
+        };
+        var report = new RenderedReport("Proof", new([new RenderedPage(1, setup, default)]));
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report));
+        Assert.Equal("DRAFT", viewer.Find(".page-svg text").TextContent);
+        Assert.NotEmpty(viewer.FindAll(".page-svg pattern image"));
+        viewer.Render(p => p.Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png, RenderDpi = 96 }));
+        var data = viewer.Find("img.page-image").GetAttribute("src")!.Split(',')[1];
+        using var bitmap = SkiaSharp.SKBitmap.Decode(Convert.FromBase64String(data));
+        var pixel = bitmap.GetPixel(89, 185);
+        Assert.True(pixel.Red > pixel.Green);
+    }
+
+    [Fact]
     public void ChangeFormat_CurrentDocument_PreservesPageAndZoomInBothDirections()
     {
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, CreateReport(3)));

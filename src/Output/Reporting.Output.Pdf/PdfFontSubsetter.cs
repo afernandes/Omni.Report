@@ -72,6 +72,11 @@ internal sealed class PdfFontSubsetter : IDisposable
         foreach (var page in report.Pages)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (page.PageSetup.Watermark is { Enabled: true, Text: { Enabled: true, Opacity: > 0 } mark })
+            {
+                size = (float)mark.Font.Size * dpi / 72f;
+                SkiaPrimitiveRenderer.CollectTypefaceUsage(mark.Value, mark.Font, use);
+            }
             foreach (var primitive in page.Primitives)
             {
                 if (primitive is DrawTextPrimitive text)

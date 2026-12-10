@@ -105,6 +105,27 @@ public class WindowsSpoolerPrinterTests
     }
 
     [Fact]
+    public async Task PrintAsync_WatermarkedInvoice_PrintsOneDecoratedPage()
+    {
+        var printer = new WindowsSpoolerPrinter();
+        if (!(await printer.ListPrintersAsync()).Any(p => p.Name == PrintToPdf)) return;
+
+        var report = await Sample26_WatermarkedInvoice.Build().PaginateAsync();
+        var path = Path.Combine(Path.GetTempPath(), $"omni-watermark-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var result = await printer.PrintAsync(report, new PrintOptions(PrintToPdf) { OutputFile = path });
+            Assert.True(result.Succeeded, result.ErrorMessage);
+            using var pdf = await PdfPrintOutput.OpenCompletedAsync(path);
+            var page = Assert.Single(pdf.GetPages());
+            Assert.Contains("Invoice", page.Text);
+            // Drivers can flatten translucent page decorations into images.
+            Assert.True(page.Text.Contains("DRAFT", StringComparison.Ordinal) || page.GetImages().Any());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task Print_with_page_range_only_emits_requested_pages()
     {
         var p = new WindowsSpoolerPrinter();

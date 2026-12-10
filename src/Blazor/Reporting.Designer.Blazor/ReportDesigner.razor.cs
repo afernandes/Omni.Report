@@ -399,8 +399,13 @@ public partial class ReportDesigner
     /// the band's bounds. Used on Paste, Toolbox click, Toolbox drop, and Field drop. The
     /// rule: never shrink the element — grow the band instead. Losing user content is the
     /// worse failure.</summary>
-    private static void FitElementInBand(BandViewModel band, ElementViewModel element)
+    private void FitElementInBand(BandViewModel band, ElementViewModel element)
     {
+        if (BandDesignArea.For(State.Report.PageSetup, band) is { } area)
+        {
+            element.Bounds = area.Fit(element.Bounds);
+            return;
+        }
         var bandHmm = band.Height.ToMm();
         var elHmm = element.Height.ToMm();
         var elYmm = element.Y.ToMm();
@@ -605,6 +610,11 @@ public partial class ReportDesigner
         var commands = new List<IDesignerCommand>();
         void Move(ElementViewModel e, Unit x, Unit y)
         {
+            if (BandDesignArea.For(State.Report, e) is { } area)
+            {
+                x = area.FitX(x, e.Width);
+                y = area.FitY(y, e.Height);
+            }
             if (e.X != x || e.Y != y)
             {
                 commands.Add(new MoveElementCommand(e, x, y));
@@ -612,6 +622,11 @@ public partial class ReportDesigner
         }
         void Resize(ElementViewModel e, Unit w, Unit h)
         {
+            if (BandDesignArea.For(State.Report, e) is { } area)
+            {
+                w = area.FitWidth(e.X, w);
+                h = area.FitHeight(e.Y, h);
+            }
             if (e.Width != w || e.Height != h)
             {
                 commands.Add(new ResizeElementCommand(e, w, h));
@@ -806,11 +821,11 @@ public partial class ReportDesigner
     /// "Center in Container" command — Visual Studio / WinForms calls it Center Horizontally.</summary>
     private void CenterInBandH()
     {
-        var pageWidthMm = State.Report.PageSetup.PageWidth.ToMm();
+        var pageWidthMm = State.Report.PageSetup.ContentWidth.ToMm();
         foreach (var el in State.SelectedElements.ToArray())
         {
             var elWMm = el.Width.ToMm();
-            el.X = Unit.FromMm(Math.Max(0, (pageWidthMm - elWMm) / 2));
+            el.X = Unit.FromMm(Math.Max(0, ((BandDesignArea.For(State.Report, el)?.Width.ToMm() ?? pageWidthMm) - elWMm) / 2));
         }
     }
 
@@ -824,7 +839,7 @@ public partial class ReportDesigner
             {
                 continue;
             }
-            var bandHmm = band.Height.ToMm();
+            var bandHmm = (BandDesignArea.For(State.Report, el)?.Height ?? band.Height).ToMm();
             var elHmm = el.Height.ToMm();
             el.Y = Unit.FromMm(Math.Max(0, (bandHmm - elHmm) / 2));
         }
@@ -1506,7 +1521,7 @@ public partial class ReportDesigner
             var moves = new List<IDesignerCommand>();
             // Confine to band — same rule as JS drag (Telerik-style). Without this clamp
             // the user could nudge an element outside its band and lose track of it.
-            var pageWidthMm = State.Report.PageSetup.PageWidth.ToMm();
+            var pageWidthMm = State.Report.PageSetup.ContentWidth.ToMm();
             foreach (var el in State.SelectedElements)
             {
                 var band = State.Report.Bands.FirstOrDefault(b => b.Elements.Contains(el));
@@ -1514,10 +1529,11 @@ public partial class ReportDesigner
                 {
                     continue;
                 }
-                var bandHMm = band.Height.ToMm();
+                var area = BandDesignArea.For(State.Report, el);
+                var bandHMm = (area?.Height ?? band.Height).ToMm();
                 var elWMm = el.Width.ToMm();
                 var elHMm = el.Height.ToMm();
-                var maxX = Math.Max(0, pageWidthMm - elWMm);
+                var maxX = Math.Max(0, (area?.Width.ToMm() ?? pageWidthMm) - elWMm);
                 var maxY = Math.Max(0, bandHMm - elHMm);
                 var x = el.X.ToMm();
                 var y = el.Y.ToMm();
@@ -1557,20 +1573,25 @@ public partial class ReportDesigner
         {
             return Task.CompletedTask;
         }
+        var area = BandDesignArea.For(State.Report.PageSetup, band);
+        var x = Unit.FromMm(payload.XMm);
+        var y = Unit.FromMm(payload.YMm);
         if (payload.Kind == "move")
         {
             State.History.Push(new MoveElementCommand(element,
-                Unit.FromMm(payload.XMm), Unit.FromMm(payload.YMm)));
+                area?.FitX(x, element.Width) ?? x, area?.FitY(y, element.Height) ?? y));
         }
         else if (payload.Kind == "resize")
         {
-            // Resize moves origin too (when nw/n/w handles); commit both.
-            element.X = Unit.FromMm(payload.XMm);
-            element.Y = Unit.FromMm(payload.YMm);
-            State.History.Push(new ResizeElementCommand(element,
-                Unit.FromMm(payload.WidthMm), Unit.FromMm(payload.HeightMm)));
+            var proposed = new Rectangle(x, y, Unit.FromMm(payload.WidthMm), Unit.FromMm(payload.HeightMm));
+            var bounds = area?.Fit(proposed) ?? proposed;
+            State.History.Push(new CompositeCommand("Resize element", [
+                new MoveElementCommand(element, bounds.X, bounds.Y),
+                new ResizeElementCommand(element, bounds.Width, bounds.Height)
+            ]));
         }
 
+        if (area is not null) return Task.CompletedTask;
         // Defensive: the JS layer clamps drag/resize so an element can't leave its band
         // (Telerik-style strict confinement). If a stray payload sneaks past it, grow the
         // band rather than truncate the element — losing user content is the worse failure.
@@ -1591,6 +1612,7 @@ public partial class ReportDesigner
         {
             return Task.CompletedTask;
         }
+        if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
         var element = new ElementViewModel(DesignerElementKind.TextBox, Guid.NewGuid().ToString("n"))
         {
             X = Unit.FromMm(payload.XMm),
@@ -1615,7 +1637,12 @@ public partial class ReportDesigner
         if (band is null)
         {
             return Task.CompletedTask;
-        }        // Floor: never shrink below the bottom edge of the lowest element in this band.
+        }
+        if (band.Kind == DesignerBandKind.Detail && State.Report.PageSetup.Labels is not null)
+        {
+            return Task.CompletedTask;
+        }
+        // Floor: never shrink below the bottom edge of the lowest element in this band.
         // Crystal Reports / SSRS / DevExpress all clamp the band-resize handle here — going
         // below would leave elements visually overflowing into the next band.
         double elementsFloorMm = 0;
@@ -1635,6 +1662,10 @@ public partial class ReportDesigner
         }
         return Task.CompletedTask;
     }
+
+    private bool DropOutsideCell(BandViewModel band, double x, double y)
+        => BandDesignArea.For(State.Report.PageSetup, band) is { } area
+            && (x < 0 || y < 0 || x >= area.Width.ToMm() || y >= area.Height.ToMm());
 
     // A zoom change re-rasterizes the preview at the new density: a 96-DPI image enlarged to 200% blurs.
     private void OnPreviewZoomChanged(int zoom)
@@ -1710,6 +1741,7 @@ public partial class ReportDesigner
         {
             return Task.CompletedTask;
         }
+        if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
         var element = NewElement(kind, Unit.FromMm(payload.XMm), Unit.FromMm(payload.YMm));
         FitElementInBand(band, element);
         State.History.Push(new AddElementCommand(band, element));

@@ -28,7 +28,7 @@
             <Icon Name="layout-list" Size="12" CssClass="type-i icon icon-12" />
             <span class="outline-label">@GetBandLabel(band)</span>
             <span class="outline-tail">
-                @($"{band.Height.ToMm():F0}mm · {band.Elements.Count}")
+                @($"{(BandDesignArea.For(Report.PageSetup, band)?.Height ?? band.Height).ToMm():F0}mm · {band.Elements.Count}")
             </span>
         </div>
 

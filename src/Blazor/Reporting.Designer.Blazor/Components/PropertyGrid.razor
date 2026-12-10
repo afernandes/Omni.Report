@@ -34,10 +34,10 @@ else
                 @T("↳ X/Y relative to the parent rectangle")
             </div>
         }
-        @Row("X",      ToMm(Element.X),      v => Element.X      = ParseMm(v) ?? Element.X)
-        @Row("Y",      ToMm(Element.Y),      v => Element.Y      = ParseMm(v) ?? Element.Y)
-        @Row("Width",  ToMm(Element.Width),  v => Element.Width  = ParseMm(v) ?? Element.Width)
-        @Row("Height", ToMm(Element.Height), v => Element.Height = ParseMm(v) ?? Element.Height)
+        @GeometryRow(nameof(Element.X), Element.X)
+        @GeometryRow(nameof(Element.Y), Element.Y)
+        @GeometryRow(nameof(Element.Width), Element.Width)
+        @GeometryRow(nameof(Element.Height), Element.Height)
     </div>
 
     @* Named styles: "Salvar como estilo nomeado" captures this element's style as a reusable one (so OTHER

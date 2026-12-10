@@ -15,13 +15,20 @@
         @switch (_tab)
         {
             case 0:
+                @foreach (var outside in OutsideElements())
+                {
+                    <button type="button" class="layout-warning" @onclick="() => OnSelect.InvokeAsync(outside)">
+                        <Icon Name="alert-triangle" Size="14" />
+                        @T("Outside the editable area: {0}", string.IsNullOrWhiteSpace(outside.Name) ? T(outside.Kind.ToString()) : outside.Name)
+                    </button>
+                }
                 @if (Selection.Count > 1)
                 {
-                    <MultiSelectionPanel Selection="Selection" />
+                    <MultiSelectionPanel Report="Report" Selection="Selection" />
                 }
                 else
                 {
-                    <PropertyGrid Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
+                    <PropertyGrid Report="Report" Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
                                   MasterDataSet="@SelectedDetailDataSet" Relations="Relations"
                                   OnCreateNamedStyle="HandleCreateNamedStyle"
                                   OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"

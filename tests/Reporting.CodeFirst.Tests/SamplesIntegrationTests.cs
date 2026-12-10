@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Reporting.CodeFirst;
+using Reporting.Elements;
 using Reporting.Layout;
+using Reporting.Layout.Primitives;
 using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
 using Xunit;
@@ -10,6 +12,73 @@ namespace Reporting.CodeFirst.Tests;
 
 public class SamplesIntegrationTests
 {
+    [Fact]
+    public async Task PaginateAsync_FieldOutsideLabel_ClipsAtCellBoundaryAndKeepsPageHeaderFullWidth()
+    {
+        var report = ReportBuilder.Create("Label overflow")
+            .Page(p => p.A4().Margins(10).Columns(2).Labels(42, 3))
+            .PageHeader(b => b.Height(8).Label("Page heading").At(0, 0).Size(180, 7))
+            .Detail(b => b.Label("Oversized field").At(80, 39).Size(60, 12))
+            .Build();
+        var rendered = await report.PaginateAsync();
+        var text = Assert.Single(rendered.Pages).Primitives.OfType<DrawTextPrimitive>().ToArray();
+        var heading = Assert.Single(text, p => p.Text == "Page heading");
+        Assert.Null(heading.ClipBounds);
+        var clip = Assert.Single(text, p => p.Text == "Oversized field").ClipBounds;
+        Assert.NotNull(clip);
+        Assert.Equal(report.Definition.PageSetup.GetColumnWidth(), clip.Value.Width);
+        Assert.Equal(report.Definition.PageSetup.Labels!.Height, clip.Value.Height);
+    }
+
+    [Fact]
+    public async Task PaginateAsync_ExactLabelFit_OnlyReservesGapsBetweenRecordsInTheSameColumn()
+    {
+        var report = ReportBuilder.Create("Small labels")
+            .Page(p => p.CustomPaper("Stock", 50.8, 50.8).Margins(0).Columns(2, spacingMm: 0)
+                .Labels(heightMm: 20.32, rowSpacingMm: 10.16))
+            .DataSource("Items", Enumerable.Range(1, 5).Select(i => new { Id = i }))
+            .DetailDataSet("Items")
+            .Detail(d => d.Text("{Fields.Id}").At(0, 0).Size(12, 6))
+            .Build();
+        var pages = (await report.PaginateAsync()).Pages;
+        Assert.Equal(2, pages.Count);
+        var first = pages[0].Primitives.OfType<DrawTextPrimitive>().ToArray();
+        Assert.Equal(["1", "2", "3", "4"], first.Select(p => p.Text).ToArray());
+        Assert.Equal([0, 1200, 0, 1200], first.Select(p => p.Bounds.Y.Mils).ToArray());
+        Assert.Equal([0, 0, 1000, 1000], first.Select(p => p.Bounds.X.Mils).ToArray());
+        Assert.Equal(0, Assert.Single(pages[1].Primitives.OfType<DrawTextPrimitive>()).Bounds.Y.Mils);
+    }
+
+    [Fact]
+    public async Task PaginateAsync_InventoryLabels_FillsEachColumnBeforeStartingTheNextPage()
+    {
+        var report = Sample27_InventoryLabels.Build();
+        var rendered = await report.PaginateAsync();
+        var frameId = report.Definition.Detail.Elements.OfType<RectangleElement>().Single().Id;
+
+        Assert.Equal(2, rendered.Pages.Count);
+        for (int pageIndex = 0; pageIndex < rendered.Pages.Count; pageIndex++)
+        {
+            var labels = rendered.Pages[pageIndex].Primitives.OfType<DrawTextPrimitive>()
+                .Where(text => text.Text.StartsWith("Label ", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(pageIndex == 0 ? 12 : 8, labels.Length);
+            var frames = rendered.Pages[pageIndex].Primitives.OfType<DrawRectanglePrimitive>()
+                .Where(frame => frame.SourceElementId == frameId).Select(frame => frame.Bounds).ToArray();
+            Assert.Equal(labels.Length, frames.Length);
+            (frames[6].X - frames[0].Right).ToMm().Should().BeApproximately(5, 0.05);
+            (frames[1].Y - frames[0].Bottom).ToMm().Should().BeApproximately(3, 0.05);
+
+            for (int index = 0; index < labels.Length; index++)
+            {
+                var label = labels[index];
+                Assert.Equal($"Label {pageIndex * 12 + index + 1:D3}", label.Text);
+                // 12.5 mm margin + 4 mm text inset; the next origin adds 90 mm of stock and a 5 mm gutter.
+                label.Bounds.X.ToMm().Should().BeApproximately(index < 6 ? 16.5 : 111.5, 0.1);
+                label.Bounds.Y.ToMm().Should().BeApproximately(15.5 + index % 6 * 45, 0.1);
+            }
+        }
+    }
+
     [Fact]
     public async Task Sample01_paginates_and_renders_to_pdf()
     {

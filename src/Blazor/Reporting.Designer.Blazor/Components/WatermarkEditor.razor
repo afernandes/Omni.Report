@@ -1,0 +1,139 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+@using Microsoft.AspNetCore.Components.Forms
+@using Reporting.Paper
+@using Reporting.Styling
+
+@if (Value is not { } mark)
+{
+    <button type="button" class="btn" @onclick="AddWatermark">@T("Add watermark")</button>
+}
+else
+{
+    <div class="watermark-editor">
+        <div class="actions">
+            <label class="toggle"><input type="checkbox" @bind:get="mark.Enabled" @bind:set="(bool value) => Change(Value! with { Enabled = value })" /> @T("Enable watermark")</label>
+            <button type="button" class="btn" @onclick="() => Change(null)">@T("Remove watermark")</button>
+        </div>
+        <div class="preview"><img src="@_preview" alt="@T("Watermark preview")" /></div>
+        <label>@T("Watermark area")
+            <select @bind:get="mark.Area" @bind:set="(WatermarkArea value) => Change(Value! with { Area = value })">
+                <option value="@WatermarkArea.Page">@T("Whole page")</option>
+                <option value="@WatermarkArea.Content">@T("Inside margins")</option>
+            </select>
+        </label>
+        <fieldset>
+            <legend>@T("Text")</legend>
+            @if (mark.Text is { } text)
+            {
+                <div class="actions">
+                    <label class="toggle"><input type="checkbox" @bind:get="text.Enabled" @bind:set="(bool value) => UpdateText(current => current with { Enabled = value })" /> @T("Enable text")</label>
+                    <button type="button" class="btn" @onclick="() => SetText(null)">@T("Remove text")</button>
+                </div>
+                <div class="fields">
+                    <label>@T("Watermark text")
+                        <input type="text" @bind:get="text.Value" @bind:set="(string value) => UpdateText(current => current with { Value = value })" />
+                    </label>
+                    <label>@T("Font family")
+                        <input type="text" @bind:get="text.Font.Family" @bind:set="(string value) => UpdateText(current => current with { Font = current.Font with { Family = value } })" />
+                    </label>
+                    <label>@T("Font size (pt)")
+                        <input type="number" min="1" max="1000" step="any" @bind:get="text.Font.Size" @bind:set="(double value) => UpdateText(current => current with { Font = current.Font with { Size = Math.Clamp(value, 1, 1000) } })" />
+                    </label>
+                    <label>@T("Text color")
+                        <input type="color" @bind:get="@($"#{text.Color.R:X2}{text.Color.G:X2}{text.Color.B:X2}")" @bind:set="(string value) => UpdateText(current => current with { Color = Color.FromHex(value) with { A = text.Color.A } })" />
+                    </label>
+                    <label class="toggle"><input type="checkbox" @bind:get="text.Font.Style.HasFlag(FontStyle.Bold)" @bind:set="(bool value) => SetFontStyle(FontStyle.Bold, value)" /> @T("Bold")</label>
+                    <label class="toggle"><input type="checkbox" @bind:get="text.Font.Style.HasFlag(FontStyle.Italic)" @bind:set="(bool value) => SetFontStyle(FontStyle.Italic, value)" /> @T("Italic")</label>
+                    <label>@T("Text rotation")
+                        <select @bind:get="text.Rotation" @bind:set="(WatermarkRotation value) => UpdateText(current => current with { Rotation = value })">
+                            <option value="@WatermarkRotation.Horizontal">@T("Horizontal")</option>
+                            <option value="@WatermarkRotation.Vertical">@T("Vertical")</option>
+                            <option value="@WatermarkRotation.ForwardDiagonal">@T("Ascending diagonal")</option>
+                            <option value="@WatermarkRotation.BackwardDiagonal">@T("Descending diagonal")</option>
+                            <option value="@WatermarkRotation.Custom">@T("Custom angle")</option>
+                        </select>
+                    </label>
+                    @if (text.Rotation == WatermarkRotation.Custom)
+                    {
+                    <label>@T("Angle (°)")
+                        <input type="number" step="any" @bind:get="text.Angle" @bind:set="(double value) => UpdateText(current => current with { Angle = value })" />
+                    </label>
+                    }
+                    <label>@T("Layer")
+                        <select @bind:get="text.Layer" @bind:set="(WatermarkLayer value) => UpdateText(current => current with { Layer = value })">
+                            <option value="@WatermarkLayer.Background">@T("Behind content")</option>
+                            <option value="@WatermarkLayer.Foreground">@T("In front of content")</option>
+                        </select>
+                    </label>
+                    <label>@T("Opacity (%)")
+                        <input type="number" min="0" max="100" step="1" @bind:get="@(text.Opacity * 100)" @bind:set="(double value) => UpdateText(current => current with { Opacity = Math.Clamp(value, 0, 100) / 100 })" />
+                    </label>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn" @onclick='() => SetText(new WatermarkText(""))'>@T("Add text")</button>
+            }
+        </fieldset>
+        <fieldset>
+            <legend>@T("Image")</legend>
+            <label>@T("Embedded image (PNG or JPEG)")
+                <InputFile OnChange="UploadImage" accept="image/png,image/jpeg" />
+            </label>
+            @if (_error is not null)
+            {
+                <span role="alert">@T(_error)</span>
+            }
+            @if (mark.Image is { } image)
+            {
+                <div class="actions">
+                    <label class="toggle"><input type="checkbox" @bind:get="image.Enabled" @bind:set="(bool value) => UpdateImage(current => current with { Enabled = value })" /> @T("Enable image")</label>
+                    <button type="button" class="btn" @onclick="() => SetImage(null)">@T("Remove image")</button>
+                </div>
+                <div class="fields">
+                    <label>@T("Image sizing")
+                        <select @bind:get="image.Mode" @bind:set="(WatermarkImageMode value) => UpdateImage(current => current with { Mode = value })">
+                            <option value="@WatermarkImageMode.Normal">@T("Original size")</option>
+                            <option value="@WatermarkImageMode.Center">@T("Centered")</option>
+                            <option value="@WatermarkImageMode.Stretch">@T("Stretch")</option>
+                            <option value="@WatermarkImageMode.Zoom">@T("Proportional fit")</option>
+                            <option value="@WatermarkImageMode.Tile">@T("Tile")</option>
+                        </select>
+                    </label>
+                    <label>@T("Scale (%)")
+                        <input type="number" min="1" step="any" @bind:get="@(image.Scale * 100)" @bind:set="(double value) => UpdateImage(current => current with { Scale = Math.Max(1, value) / 100 })" />
+                    </label>
+                    <label>@T("Horizontal alignment")
+                        <select @bind:get="image.HorizontalAlignment" @bind:set="(HorizontalAlignment? value) => UpdateImage(current => current with { HorizontalAlignment = value })">
+                            <option value="">@T("Automatic")</option>
+                            <option value="@HorizontalAlignment.Left">@T("Left")</option>
+                            <option value="@HorizontalAlignment.Center">@T("Center")</option>
+                            <option value="@HorizontalAlignment.Right">@T("Right")</option>
+                        </select>
+                    </label>
+                    <label>@T("Vertical alignment")
+                        <select @bind:get="image.VerticalAlignment" @bind:set="(VerticalAlignment? value) => UpdateImage(current => current with { VerticalAlignment = value })">
+                            <option value="">@T("Automatic")</option>
+                            <option value="@VerticalAlignment.Top">@T("Top")</option>
+                            <option value="@VerticalAlignment.Middle">@T("Middle")</option>
+                            <option value="@VerticalAlignment.Bottom">@T("Bottom")</option>
+                        </select>
+                    </label>
+                    <label>@T("Angle (°)")
+                        <input type="number" step="any" @bind:get="image.Angle" @bind:set="(double value) => UpdateImage(current => current with { Angle = value })" />
+                    </label>
+                    <label>@T("Layer")
+                        <select @bind:get="image.Layer" @bind:set="(WatermarkLayer value) => UpdateImage(current => current with { Layer = value })">
+                            <option value="@WatermarkLayer.Background">@T("Behind content")</option>
+                            <option value="@WatermarkLayer.Foreground">@T("In front of content")</option>
+                        </select>
+                    </label>
+                    <label>@T("Opacity (%)")
+                        <input type="number" min="0" max="100" step="1" @bind:get="@(image.Opacity * 100)" @bind:set="(double value) => UpdateImage(current => current with { Opacity = Math.Clamp(value, 0, 100) / 100 })" />
+                    </label>
+                </div>
+            }
+        </fieldset>
+    </div>
+}

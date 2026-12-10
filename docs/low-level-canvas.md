@@ -11,6 +11,8 @@ O OmniReport oferece **três níveis de autoria**, do mais alto ao mais baixo:
 Este guia cobre o nível 3 — a "saída de emergência" que dá controle pixel-perfect quando o
 modelo bandado não encaixa.
 
+Para combinar timbre e texto em cada folha, consulte o [guia de marca-d’água](marca-dagua.md), com exemplos de desenho direto e fluente.
+
 ## Quando usar
 
 - **Artefatos sob medida** que não são "relatórios bandados": certificados, crachás,

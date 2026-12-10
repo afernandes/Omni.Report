@@ -86,9 +86,13 @@ public sealed class SkiaPdfExporter : IReportExporter
 
             using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
             canvas.Clear(SKColors.White);
+            SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
+                Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface);
             RenderedReportPlayer.DrawWithClips(page.Primitives,
                 (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, PdfDpi), canvas.Restore,
                 primitive => Replay(canvas, primitive, substituteTypeface));
+            SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
+                Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface);
             document.EndPage();
         }
         document.Close();

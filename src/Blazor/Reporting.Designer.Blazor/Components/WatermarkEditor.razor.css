@@ -1,0 +1,14 @@
+.watermark-editor, fieldset, label { display: grid; gap: .4rem; min-width: 0; }
+.watermark-editor { gap: .8rem; }
+fieldset { border: 1px solid var(--border); border-radius: 4px; padding: .65rem; gap: .65rem; }
+legend { padding: 0 .3rem; font-weight: 600; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem .8rem; }
+.actions, .toggle { display: flex; align-items: center; gap: .5rem; }
+.actions { justify-content: space-between; flex-wrap: wrap; }
+.btn { border: 1px solid var(--border-strong); border-radius: var(--r-2); padding: 4px 9px; cursor: pointer; }
+.btn:hover { background: var(--bg-panel); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.preview { display: grid; place-items: center; background: var(--bg-panel); padding: .4rem; }
+.preview img { width: 100%; height: 8rem; object-fit: contain; }
+[role=alert] { color: var(--danger); }
+@media (max-width: 420px) { .fields { grid-template-columns: minmax(0, 1fr); } }

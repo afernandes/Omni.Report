@@ -19,6 +19,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class MultiSelectionPanel
 {
+    [Parameter] public ReportDefinitionViewModel? Report { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<ElementViewModel> Selection { get; set; } = [];
 
     private readonly HashSet<ElementViewModel> _subscribed = new();
@@ -69,7 +70,9 @@ public partial class MultiSelectionPanel
         for (var i = 0; i < Selection.Count; i++)
         {
             var b = Selection[i].Bounds;
-            Selection[i].Bounds = new Rectangle(positions[i].X, positions[i].Y, b.Width, b.Height);
+            var area = BandDesignArea.For(Report, Selection[i]);
+            Selection[i].Bounds = new Rectangle(area?.FitX(positions[i].X, b.Width) ?? positions[i].X,
+                area?.FitY(positions[i].Y, b.Height) ?? positions[i].Y, b.Width, b.Height);
         }
     }
 
@@ -150,6 +153,10 @@ public partial class MultiSelectionPanel
         }
     }
 
+    private RenderFragment GeometryRow(string property, Func<ElementViewModel, Unit> read)
+        => MixedRow(property, Selection.Select(e => read(e).ToMm()).ToArray(),
+            value => Apply(e => BandDesignArea.EditProperty(Report, e, property, Unit.FromMm(value))));
+
     private RenderFragment MixedRow(string label, double[] values, Action<double> setter) => builder =>
     {
         var first = values.Length > 0 ? values[0] : 0;
@@ -181,6 +188,7 @@ public partial class MultiSelectionPanel
                         setter(d);
                     }
                 }));
+                builder.SetUpdatesAttributeName("value");
                 builder.CloseElement();
 
                 builder.OpenElement(14, "span");

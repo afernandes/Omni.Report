@@ -11,6 +11,17 @@ namespace Reporting.Output.Excel.Tests;
 public class ExcelExporterTests
 {
     [Fact]
+    public async Task Export_WatermarkedInvoice_ContainsOnlyReportDataInCells()
+    {
+        var rendered = await Sample26_WatermarkedInvoice.Build().PaginateAsync();
+        using var bytes = new MemoryStream(new ExcelExporter().ExportToBytes(rendered));
+        using var workbook = new XLWorkbook(bytes);
+        var cells = workbook.Worksheet(1).CellsUsed().Select(cell => cell.GetString()).ToArray();
+        Assert.Contains("Invoice 1042", cells);
+        Assert.DoesNotContain("DRAFT", cells);
+    }
+
+    [Fact]
     public async Task Exports_sample01_vendas_into_workbook()
     {
         var rendered = await Sample01_VendasPorCliente.Build().PaginateAsync();

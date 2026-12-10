@@ -48,6 +48,7 @@ public partial class DesignerPage
                 "sales-matrix" => Sample20_SalesMatrix.Build(),
                 "store-sales-matrix" => Sample23_StoreSalesMatrix.Build(),
                 "order-schedule" => Sample21_OrderSchedule.Build(),
+                "inventory-labels" => Sample27_InventoryLabels.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
                 _ => Sample01_VendasPorCliente.Build(),

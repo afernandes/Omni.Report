@@ -112,6 +112,24 @@
         return { x, y };
     }
 
+    listen(root, "keydown", ev => {
+        const tab = ev.target.closest?.("[data-page-setup-tabs] [role=tab]");
+        if (!tab || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        const tabs = Array.from(tab.parentElement.querySelectorAll("[role=tab]:not(:disabled)"));
+        const index = tabs.indexOf(tab);
+        let next;
+        switch (ev.key) {
+            case "ArrowLeft": next = (index + tabs.length - 1) % tabs.length; break;
+            case "ArrowRight": next = (index + 1) % tabs.length; break;
+            case "Home": next = 0; break;
+            case "End": next = tabs.length - 1; break;
+            default: return;
+        }
+        ev.preventDefault();
+        tabs[next].focus({ preventScroll: true });
+        tabs[next].click();
+    });
+
     function getElementMetrics(target) {
         const x = parseFloat(target.style.left) || 0;
         const y = parseFloat(target.style.top) || 0;
@@ -186,7 +204,12 @@
     function getBandLimits(element) {
         const bandContent = element.closest?.(".band-content");
         if (!bandContent) return null;
-        return { width: bandContent.clientWidth, height: bandContent.clientHeight };
+        // The editable cell can end at a fractional CSS pixel. clientWidth rounds it,
+        // which would let a drag preview disagree with the stored position at the right edge.
+        return {
+            width: parseFloat(bandContent.style.width) || bandContent.clientWidth,
+            height: parseFloat(bandContent.style.height) || bandContent.clientHeight
+        };
     }
 
     function onPointerMove(ev) {

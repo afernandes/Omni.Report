@@ -15,6 +15,23 @@ public sealed record PageSetup(
     int Columns = 1,
     Unit ColumnSpacing = default)
 {
+    /// <summary>Optional fixed stock for detail records. Width follows the page columns.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LabelLayout? Labels { get; init; }
+
+    /// <summary>Returns the printable width of one column, rounded down to whole mils.</summary>
+    public Unit GetColumnWidth()
+    {
+        int count = IsContinuous ? 1 : Math.Max(1, Columns);
+        long available = (long)PageWidth.Mils - Margins.Left.Mils - Margins.Right.Mils
+            - (long)ColumnSpacing.Mils * (count - 1);
+        return new Unit((int)Math.Clamp(available / count, 0, int.MaxValue));
+    }
+
+    /// <summary>Optional page decoration, independent of bands, data and pagination.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PageWatermark? Watermark { get; init; }
+
     /// <summary>A4 portrait with uniform 20 mm margins — a sane default for a new report.</summary>
     public static readonly PageSetup A4Portrait = new(
         PaperSize.A4,

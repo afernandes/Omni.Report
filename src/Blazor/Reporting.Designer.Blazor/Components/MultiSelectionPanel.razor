@@ -29,10 +29,10 @@
         <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
         <span>@T("Layout")</span><span class="count">4</span>
     </div>
-    @MixedRow("X", Selection.Select(e => e.X.ToMm()).ToArray(), v => Apply(e => e.X = Unit.FromMm(v)))
-    @MixedRow("Y", Selection.Select(e => e.Y.ToMm()).ToArray(), v => Apply(e => e.Y = Unit.FromMm(v)))
-    @MixedRow("Width",  Selection.Select(e => e.Width.ToMm()).ToArray(),  v => Apply(e => e.Width  = Unit.FromMm(v)))
-    @MixedRow("Height", Selection.Select(e => e.Height.ToMm()).ToArray(), v => Apply(e => e.Height = Unit.FromMm(v)))
+    @GeometryRow(nameof(ElementViewModel.X), e => e.X)
+    @GeometryRow(nameof(ElementViewModel.Y), e => e.Y)
+    @GeometryRow(nameof(ElementViewModel.Width), e => e.Width)
+    @GeometryRow(nameof(ElementViewModel.Height), e => e.Height)
 </div>
 
 @* Positional align / distribute — moves the selected elements relative to each other (≠ the text alignment below). *@
