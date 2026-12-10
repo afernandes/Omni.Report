@@ -5,6 +5,7 @@
 
 <CascadingValue Value="_menus" IsFixed="true">
 <CascadingValue Value="_focusScope" IsFixed="true">
+<CascadingValue Name="ExpressionDiagnostic" Value="@((Func<ElementViewModel, string?>)FirstProblem)" IsFixed="true">
 <CascadingValue Value="State.History">
 <div class="report-designer" tabindex="0"
      @onkeydown="OnKeyDown" @ref="_rootRef">
@@ -134,7 +135,7 @@
                         Relations="State.Relations"
                         Parameters="State.Parameters"
                         OnSelect="OnSelectionChanged"
-                        OnOpenExpressionEditor="OpenExpressionEditor" />
+                        OnOpenExpressionEditor="OpenExpressionEditor" OnEditMeasure="OpenMeasureEditor" />
         </div>
 
         <StatusBar SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
@@ -175,7 +176,12 @@
                      OnClosed="() => _printDialogOpen = false" />
 
         <ExpressionEditorDialog Visible="_expressionEditorOpen"
-                                InitialExpression="@CurrentEditedExpression()"
+                                InitialExpression="@(_expressionEditorOpen ? CurrentEditedExpression() : string.Empty)"
+                                CurrentSource="@(_expressionEditorOpen ? SourceFor(State.SelectedElement, _measureIndex.HasValue) : null)"
+                                IsFormula="@(_bindingPath is not null || _measureIndex.HasValue)"
+                                LiteralText="@(State.SelectedElement?.Kind == DesignerElementKind.Label && _bindingPath is null)"
+                                Functions="ActiveFunctions"
+                                TestExpression="TestEditedExpressionAsync"
                                 DataSources="State.DataSources"
                                 Parameters="State.Parameters"
                                 Theme="@State.Theme"
@@ -276,5 +282,6 @@
 
 </CascadingValue>
 
+</CascadingValue>
 </CascadingValue>
 </CascadingValue>

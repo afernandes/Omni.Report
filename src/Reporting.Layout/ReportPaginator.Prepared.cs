@@ -14,7 +14,7 @@ public sealed partial class ReportPaginator
         var document = new PreparedReport(request.Definition.Name, options ?? new());
         try
         {
-            var run = new ReportPaginator(_compiler) { _pageSink = document.Append };
+            var run = new ReportPaginator(_compiler, _functions) { _pageSink = document.Append };
             var result = await Task.Run(() => run.ExecuteAsync(request, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
             document.Diagnostics = result.Diagnostics;

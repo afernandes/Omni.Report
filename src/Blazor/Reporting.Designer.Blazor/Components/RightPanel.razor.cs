@@ -23,6 +23,8 @@ public partial class RightPanel
     [Parameter] public IReadOnlyList<ElementViewModel> Selection { get; set; } = Array.Empty<ElementViewModel>();
     [Parameter] public string BandLabel { get; set; } = "Detail";
     [Parameter] public EventCallback<ElementViewModel?> OnSelect { get; set; }
+    /// <summary>Opens the expression editor for the selected matrix measure.</summary>
+    [Parameter] public EventCallback<int> OnEditMeasure { get; set; }
     [Parameter] public EventCallback<string?> OnOpenExpressionEditor { get; set; }
     [Parameter] public BandViewModel? ActiveBand { get; set; }
     [Parameter] public EventCallback<BandViewModel> OnBandActivated { get; set; }

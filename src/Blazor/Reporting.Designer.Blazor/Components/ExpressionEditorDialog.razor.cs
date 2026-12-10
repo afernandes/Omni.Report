@@ -17,7 +17,7 @@ using Reporting.Printing;
 using Reporting.Expressions;
 namespace Reporting.Designer.Blazor.Components;
 
-public partial class ExpressionEditorDialog
+public partial class ExpressionEditorDialog : IDisposable
 {
     [Parameter] public bool Visible { get; set; }
     [Parameter] public string InitialExpression { get; set; } = string.Empty;
@@ -38,75 +38,20 @@ public partial class ExpressionEditorDialog
     private IReadOnlyList<MonacoCompletionItem> _completions = Array.Empty<MonacoCompletionItem>();
     private readonly HashSet<string> _expandedCategories = new() { "Fields", "Parameters", "Aggregates" };
 
-    private static readonly ExpressionCompiler _compiler = new();
-    private static readonly ExpressionEvaluator _evaluator = new();
+    /// <summary>Application functions available to expressions in this configuration.</summary>
+    [Parameter] public ExpressionFunctionRegistry? Functions { get; set; }
+    /// <summary>Data source for unqualified field references in this band.</summary>
+    [Parameter] public string? CurrentSource { get; set; }
+    /// <summary>Whether the edited property requires a raw formula.</summary>
+    [Parameter] public bool IsFormula { get; set; }
 
-    private static readonly FunctionEntry[] _aggregates =
-    {
-        new("Sum",           "Sum(Fields.X)",         "Sums the field values in the current scope."),
-        new("Avg",           "Avg(Fields.X)",         "Arithmetic mean of the values."),
-        new("Count",         "Count(Fields.X)",       "Counts non-null values."),
-        new("Min",           "Min(Fields.X)",         "Smallest field value."),
-        new("Max",           "Max(Fields.X)",         "Largest field value."),
-        new("RunningTotal",  "RunningTotal(Fields.X)","Running sum across rows."),
-        new("RunningValue",  "RunningValue(Fields.X, Sum)","Running aggregate (SSRS): expression, function (Sum/Count/Avg/Min/Max) and scope."),
-    };
+    /// <summary>Whether the target displays literal text rather than a formula.</summary>
+    [Parameter] public bool LiteralText { get; set; }
 
-    private static readonly FunctionEntry[] _math =
-    {
-        new("Round",   "Round(value, digits)",    "Rounds a value to the specified number of decimal places."),
-        new("Floor",   "Floor(value)",            "Rounds down."),
-        new("Ceiling", "Ceiling(value)",          "Rounds up."),
-        new("Abs",     "Abs(value)",              "Absolute value."),
-        new("Pow",     "Pow(base, exp)",          "Raises the base to the specified power."),
-        new("Sqrt",    "Sqrt(value)",             "Square root."),
-        new("Mod",     "value % divisor",         "Remainder after division."),
-    };
+    private IEnumerable<ExpressionFunctionExample> Suggestions =>
+        ExpressionFunctionCatalog.BuiltIns.Concat(Functions?.Functions.Select(f =>
+            new ExpressionFunctionExample(f.Category, "Code." + f.Name, f.Signature, f.InsertText, f.Description)) ?? []);
 
-    private static readonly FunctionEntry[] _string =
-    {
-        new("Upper",     "Upper(text)",                       "Converts text to uppercase."),
-        new("Lower",     "Lower(text)",                       "Converts text to lowercase."),
-        new("Trim",      "Trim(text)",                        "Removes leading and trailing spaces."),
-        new("Length",    "Length(text)",                      "Length of a string."),
-        new("Substring", "Substring(text, start, length)",    "Extracts a substring."),
-        new("Replace",   "Replace(text, old, new)",           "Replaces matching text."),
-        new("Concat",    "Concat(a, b)",                      "Joins strings."),
-        new("StartsWith","StartsWith(text, prefix)",          "Checks the prefix."),
-        new("EndsWith",  "EndsWith(text, suffix)",            "Checks the suffix."),
-        new("Contains",  "Contains(text, needle)",            "Checks for a substring."),
-    };
-
-    private static readonly FunctionEntry[] _date =
-    {
-        new("Now",        "Now()",                       "Current date and time."),
-        new("Today",      "Today()",                     "Current date without a time."),
-        new("Year",       "Year(date)",                  "Extracts the year."),
-        new("Month",      "Month(date)",                 "Extracts the month."),
-        new("Day",        "Day(date)",                   "Extracts the day."),
-        new("Hour",       "Hour(date)",                  "Extracts the hour."),
-        new("AddDays",    "AddDays(date, n)",            "Adds n days to a date."),
-        new("AddMonths",  "AddMonths(date, n)",          "Adds n months."),
-        new("DateDiff",   "DateDiff('day', a, b)",       "Difference between two dates."),
-    };
-
-    private static readonly FunctionEntry[] _logical =
-    {
-        new("IIF",   "IIF(condition, ifTrue, ifFalse)", "Conditional expression."),
-        new("If",    "if(condition, a, b)",             "Lowercase alias for IIF."),
-        new("IsNull","IsNull(value)",                   "Checks for a null value."),
-        new("Coalesce","Coalesce(a, b, c)",             "Returns the first non-null value."),
-        new("In",    "In(value, 'a', 'b', 'c')",        "Checks whether a value belongs to the set."),
-    };
-
-    private static readonly FunctionEntry[] _conversion =
-    {
-        new("ToString",  "ToString(value)",       "Converts a value to text."),
-        new("ToDecimal", "ToDecimal(value)",      "Converts a value to a decimal."),
-        new("ToInt",     "ToInt(value)",          "Converts a value to an integer."),
-        new("ToDate",    "ToDate('yyyy-MM-dd')",  "Converts a value to DateTime."),
-        new("Format",    "Format(value, 'C')",    "Applies a format string (e.g. C, N, P or a date pattern)."),
-    };
     private static readonly OperatorEntry[] _operators =
     {
         new("+",   "+",   "Addition"),
@@ -177,9 +122,11 @@ public partial class ExpressionEditorDialog
             _value = _initialSnapshot;
             _validationResult = null;
             _evalResult = null;
+            _recordIndex = 0;
             _filter = string.Empty;
             _completions = BuildCompletions();
         }
+        if (!Visible && _wasVisible) CancelTest();
         _wasVisible = Visible;
     }
 
@@ -192,9 +139,9 @@ public partial class ExpressionEditorDialog
             {
                 list.Add(new MonacoCompletionItem
                 {
-                    Label = $"Fields.{f.Name}",
+                    Label = FieldName(ds, f),
                     Kind = "field",
-                    InsertText = $"Fields.{f.Name}",
+                    InsertText = FieldName(ds, f),
                     Detail = $"{T(DesignerFieldTypeLabel.Of(f.Type))} · {ds.Name}",
                     Documentation = f.Sample is null ? null : T("Sample: {0}", f.Sample),
                 });
@@ -210,15 +157,14 @@ public partial class ExpressionEditorDialog
                 Detail = T("{0} · default: {1}", T(DesignerFieldTypeLabel.Of(p.Type)), p.DefaultValue ?? "—"),
             });
         }
-        foreach (var fn in _aggregates.Concat(_math).Concat(_string).Concat(_date).Concat(_logical).Concat(_conversion))
+        foreach (var fn in Suggestions)
         {
             list.Add(new MonacoCompletionItem
             {
-                Label = fn.Insert,
+                Label = fn.Name,
                 Kind = "function",
-                InsertText = fn.Insert.Replace("(", "(${1:").Replace(")", "})"),
-                Snippet = true,
-                Detail = fn.Name,
+                InsertText = fn.Example,
+                Detail = fn.Signature,
                 Documentation = T(fn.Description),
             });
         }
@@ -226,9 +172,13 @@ public partial class ExpressionEditorDialog
     }
 
     // ─── Catalog rendering ─────────────────────────────────────────────────────
+    private string FieldName(DesignerDataSource source, DesignerField field)
+        => source.Name != CurrentSource && DataSources.Count(ds => ds.Fields.Any(f => f.Name == field.Name)) > 1
+            ? $"Fields.{source.Name}.{field.Name}" : $"Fields.{field.Name}";
+
     private (string Name, string Insert, string? Tooltip)[] AllFields()
         => DataSources.SelectMany(ds =>
-            ds.Fields.Select(f => ($"Fields.{f.Name}", $"Fields.{f.Name}", (string?)$"{ds.Name} · {f.Type}{(f.Sample is null ? "" : " — " + f.Sample)}"))
+            ds.Fields.Select(f => (FieldName(ds, f), FieldName(ds, f), (string?)$"{ds.Name} · {f.Type}{(f.Sample is null ? "" : " — " + f.Sample)}"))
         ).ToArray();
 
     private (string Name, string Insert, string? Tooltip)[] AllParameters()
@@ -316,7 +266,7 @@ public partial class ExpressionEditorDialog
     };
 
     // ─── Editor interactions ───────────────────────────────────────────────────
-    private async void Insert(string token)
+    private async Task Insert(string token)
     {
         if (_monaco is not null)
         {
@@ -325,7 +275,7 @@ public partial class ExpressionEditorDialog
         _validationResult = null;
     }
 
-    private async void InsertSnippet(string template)
+    private async Task InsertSnippet(string template)
     {
         if (_monaco is not null)
         {
@@ -336,6 +286,9 @@ public partial class ExpressionEditorDialog
 
     private void OnEditorChanged(string value)
     {
+        if (_value == value) return;
+        _recordIndex = 0;
+        CancelTest();
         _value = value;
         if (_validationResult is not null)
         {
@@ -347,92 +300,72 @@ public partial class ExpressionEditorDialog
         }
     }
 
-    private void OnValidate()
+    /// <summary>Evaluates the draft in a selected occurrence of the band.</summary>
+    [Parameter] public Func<string, int, CancellationToken, Task<Reporting.Layout.ExpressionTestResult>>? TestExpression { get; set; }
+    private CancellationTokenSource? _testCancellation;
+    private Reporting.Layout.ExpressionTestResult? _testResult;
+    private int _recordIndex;
+
+    private async Task ReadEditorAsync()
     {
-        if (string.IsNullOrWhiteSpace(_value))
-        {
-            _validationResult = new ValidationResult(true, T("Empty expression."));
-            return;
-        }
+        if (_monaco is not null && await _monaco.GetValueAsync() is { } live) _value = live;
+    }
+
+    private async Task OnValidate()
+    {
+        await ReadEditorAsync();
+        var error = LiteralText ? null : ExpressionValidator.Validate(_value, DataSources, Parameters, T, IsFormula, CurrentSource, Functions);
+        _validationResult = new(error is null, error ?? T("The expression is syntactically valid."));
+    }
+
+    private async Task OnEvaluate()
+    {
+        CancelTest();
+        var cancellation = new CancellationTokenSource();
+        _testCancellation = cancellation;
         try
         {
-            if (_value.Contains('{'))
-            {
-                int open = _value.Count(c => c == '{');
-                int close = _value.Count(c => c == '}');
-                if (open != close)
-                {
-                    _validationResult = new ValidationResult(false, T("Unbalanced braces: {0} opening, {1} closing.", open, close));
-                    return;
-                }
-                _validationResult = new ValidationResult(true, T("Balanced template."));
-            }
-            else
-            {
-                _compiler.Compile(_value);
-                _validationResult = new ValidationResult(true, T("The expression is syntactically valid."));
-            }
+            await OnValidate();
+            if (cancellation.IsCancellationRequested || _validationResult?.IsValid != true || TestExpression is null) return;
+            var result = await TestExpression(_value, _recordIndex, cancellation.Token);
+            if (cancellation.IsCancellationRequested) return;
+            _testResult = result;
+            var display = result.EmptyRegion || result.Records.Count == 0 ? T("No matching records.")
+                : result.Value ?? T("(null)");
+            _evalResult = new(display, false);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Reporting.Layout.ExpressionSourceReadException ex)
+        {
+            if (!cancellation.IsCancellationRequested) _evalResult = new(T("Could not read source '{0}'.", ex.SourceName), true);
         }
         catch (Exception ex)
         {
-            _validationResult = new ValidationResult(false, ex.Message);
+            if (!cancellation.IsCancellationRequested) _evalResult = new(ex.Message, true);
+        }
+        finally
+        {
+            if (ReferenceEquals(_testCancellation, cancellation)) _testCancellation = null;
+            cancellation.Dispose();
         }
     }
 
-    private void OnEvaluate()
+    private Task SelectRecord(ChangeEventArgs args)
     {
-        // Build a sample context from the first data source's first sample row.
-        try
-        {
-            var ctx = new ReportExpressionContext();
-            var row = new Dictionary<string, object?>();
-            foreach (var ds in DataSources)
-            {
-                foreach (var f in ds.Fields)
-                {
-                    row[f.Name] = SampleValueFor(f);
-                }
-            }
-            ctx.SetCurrentRow(row);
-            foreach (var p in Parameters)
-            {
-                ctx.ParametersStore.Set(p.Name, p.DefaultValue ?? string.Empty);
-            }
-
-            if (string.IsNullOrWhiteSpace(_value))
-            {
-                _evalResult = new EvalResult("(empty)", false);
-                return;
-            }
-
-            // Templates vs raw expression
-            if (_value.Contains('{'))
-            {
-                var tpl = new TemplateRenderer(_evaluator);
-                var output = tpl.Render(_value, ctx);
-                _evalResult = new EvalResult(output, false);
-            }
-            else
-            {
-                var compiled = _compiler.Compile(_value);
-                var raw = _evaluator.Evaluate(_value, ctx);
-                _evalResult = new EvalResult(raw?.ToString() ?? "(null)", false);
-            }
-        }
-        catch (Exception ex)
-        {
-            _evalResult = new EvalResult($"⚠ {ex.Message}", true);
-        }
+        _recordIndex = int.Parse(args.Value!.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+        return OnEvaluate();
     }
 
-    private static object? SampleValueFor(DesignerField f) => f.Type switch
+    private void CancelTest()
     {
-        DesignerFieldType.Number => 42m,
-        DesignerFieldType.Money => 1234.56m,
-        DesignerFieldType.Date => DateTimeOffset.UtcNow.UtcDateTime,
-        DesignerFieldType.Bool => true,
-        _ => f.Sample ?? f.Name,
-    };
+        _testCancellation?.Cancel();
+        _testCancellation = null;
+        _testResult = null;
+        _evalResult = null;
+    }
+
+    /// <summary>Cancels outstanding evaluations when the editor is disposed.</summary>
+    public void Dispose() => CancelTest();
 
     private async Task OnApply()
     {

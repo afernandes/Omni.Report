@@ -21,12 +21,10 @@
                 <div style="flex:1;overflow:auto;padding:4px 0;">
                     @RenderCategory("Fields", AllFields(), true, "field")
                     @RenderCategory("Parameters", AllParameters(), true, "parameter")
-                    @RenderCategory("Aggregates", _aggregates.Select(f => (f.Name, $"{f.Name}(Fields.X)", (string?)T(f.Description))).ToArray(), true, "function")
-                    @RenderCategory("Math", _math.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
-                    @RenderCategory("String", _string.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
-                    @RenderCategory("Date / Time", _date.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
-                    @RenderCategory("Logical", _logical.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
-                    @RenderCategory("Conversion", _conversion.Select(f => (f.Name, f.Insert, (string?)T(f.Description))).ToArray(), false, "function")
+                    @foreach (var category in Suggestions.GroupBy(f => f.Category))
+                    {
+                        @RenderCategory(category.Key, category.Select(f => (f.Name, f.Example, (string?)$"{f.Signature} · {T(f.Description)}")).ToArray(), false, "function")
+                    }
                 </div>
             </div>
 
@@ -77,16 +75,38 @@
                     else
                     {
                         <Icon Name="x" Size="12" CssClass="icon icon-12" />
-                        <span style="color:var(--danger);">@_validationResult.Message</span>
+                        <span role="alert" style="color:var(--danger);">@_validationResult.Message</span>
                     }
                     <button class="btn" type="button" @onclick="OnValidate" style="margin-left:auto;">@T("Validate")</button>
-                    <button class="btn" type="button" @onclick="OnEvaluate" title="@T("Evaluate with sample data")">@T("▶ Test")</button>
+                    <button class="btn" type="button" @onclick="OnEvaluate" disabled="@(TestExpression is null)" title="@T("Test in band context")">@T("▶ Test")</button>
                 </div>
 
+                @if (_testCancellation is not null)
+                {
+                    <small role="status">@T("Testing…")</small>
+                }
+                @if (_testResult is { } sample)
+                {
+                    <div class="expression-test-source">
+                        <span>@(sample.IsSimulated ? T("Simulated data") : T("Report data")) · @(CurrentSource ?? T("Report"))</span>
+                        @if (sample.Records.Count > 1)
+                        {
+                            <label>@T("Record")
+                                <select value="@_recordIndex" @onchange="SelectRecord">
+                                    @for (int i = 0; i < sample.Records.Count; i++)
+                                    {
+                                        <option value="@i">@sample.Records[i]</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        @if (sample.IsLimited) { <small>@T("Showing the first 100 records.")</small> }
+                    </div>
+                }
                 @* Live preview output *@
                 @if (_evalResult is not null)
                 {
-                    <div style="margin-top:6px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-panel);font-size:11.5px;">
+                    <div role="status" style="margin-top:6px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-panel);font-size:11.5px;">
                         <span style="color:var(--text-tertiary);font-size:10.5px;">@T("Result:")</span>
                         <span style="font-family:var(--font-mono);color:@(_evalResult.IsError ? "var(--danger)" : "var(--data-bound)");margin-left:6px;">
                             @_evalResult.Display

@@ -72,12 +72,13 @@ public sealed partial class ReportPaginator
             Parameters = request.Parameters,
             Measurer = measurer,
             PrimaryDataSource = request.PrimaryDataSource,
+            Functions = request.Functions,
             CodeFunctionResolver = request.CodeFunctionResolver,
             SubreportResolver = request.SubreportResolver,
             MapTileResolver = request.MapTileResolver,
             SubreportDepth = request.SubreportDepth
         };
-        var run = new ReportPaginator(_compiler)
+        var run = new ReportPaginator(_compiler, _functions)
         {
             _budget = _budget,
             _cancellationToken = _cancellationToken,
@@ -93,7 +94,7 @@ public sealed partial class ReportPaginator
             _ancestorContext = current,
             _measurementGroupDepth = depth
         };
-        run._evaluator.CodeFunctionResolver = request.CodeFunctionResolver;
+        run._evaluator.CodeFunctionResolver = ResolveFunctions(request);
         foreach (var pair in _resolvedSubreports) run._resolvedSubreports[pair.Key] = pair.Value;
         try
         {

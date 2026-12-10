@@ -37,6 +37,8 @@ internal sealed class MasterMatrixScope
         }
     }
 
+    internal DataRelation? RelationFor(ReportElement element) => _bindings.GetValueOrDefault(element);
+
     internal IReadOnlyList<Row> GetRows(ReportElement original, IReportExpressionContext context, out string? childSource)
     {
         childSource = null;

@@ -16,6 +16,15 @@ public sealed class ReportBuilderRoot
     private readonly PageSetupBuilder _pageSetup = new();
     private readonly ParameterListBuilder _parameters = new();
     private readonly DataSourceRegistry _dataSources = new();
+    private Reporting.Expressions.ExpressionFunctionRegistry? _functions;
+
+    /// <summary>Configures the application functions available to reports built by this host.</summary>
+    public ReportBuilderRoot UseFunctions(Action<Reporting.Expressions.ExpressionFunctionRegistry> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(_functions ??= new());
+        return this;
+    }
     private readonly List<DataSourceDefinition> _dataSourceDefinitions = [];
     private readonly List<GroupBuilder> _groups = [];
     private readonly Dictionary<string, string> _metadata = [];
@@ -382,7 +391,7 @@ public sealed class ReportBuilderRoot
             NamedStyles = new EquatableDictionary<string, Style>(_namedStyles),
             Variables = new EquatableArray<Reporting.Parameters.ReportVariable>(_variables),
         };
-        return new Report(definition, _dataSources);
+        return new Report(definition, _dataSources) { Functions = _functions };
     }
 
     private ReportBuilderRoot Configure(ref BandContent? slot, Action<BandContent> configure)

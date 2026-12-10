@@ -39,6 +39,7 @@ public sealed partial class ReportPaginator : IReportPaginator
     // groups currently open. See PaginateAsync for how a run gets its own instance.
     private readonly ExpressionEvaluator _evaluator;
     private readonly TemplateRenderer _templates;
+    private ExpressionTest? _expressionTest;
     private CancellationToken _cancellationToken;
     private PaginationBudget _budget = new(null);
     private Action<RenderedPage>? _pageSink;
@@ -51,6 +52,8 @@ public sealed partial class ReportPaginator : IReportPaginator
     // (GroupBand.RepeatHeaderOnNewPage), outer→inner. Maintained by OpenGroup/CloseGroup; replayed by BreakPage.
     private readonly List<GroupBand> _repeatHeaders = new();
 
+    private readonly ExpressionFunctionRegistry? _functions;
+
     /// <summary>Creates a paginator.</summary>
     /// <param name="compiler">Expression compiler to reuse. Passing one shares its parse cache across runs,
     /// which is the difference between compiling every expression once and compiling it per row. Null builds
@@ -61,6 +64,13 @@ public sealed partial class ReportPaginator : IReportPaginator
         _evaluator = new ExpressionEvaluator(_compiler);
         _templates = new TemplateRenderer(_evaluator);
     }
+
+    /// <summary>Creates a paginator using a host-owned function registry.</summary>
+    public ReportPaginator(ExpressionCompiler? compiler, ExpressionFunctionRegistry? functions) : this(compiler)
+        => _functions = functions;
+
+    private Func<string, object?[], object?>? ResolveFunctions(PaginationRequest request)
+        => (request.Functions ?? _functions)?.CreateResolver(request.CodeFunctionResolver) ?? request.CodeFunctionResolver;
 
     /// <inheritdoc />
     /// <remarks>Safe to call concurrently on a shared instance — see the thread-safety note in the
@@ -73,7 +83,20 @@ public sealed partial class ReportPaginator : IReportPaginator
         // evaluator (whose CodeFunctionResolver is per-request) and the repeat-header list — letting one
         // report execute another's code and corrupting group headers. The compiler, and therefore its
         // expression cache, is still shared: the run only allocates a couple of tiny wrapper objects.
-        return new ReportPaginator(_compiler).ExecuteAsync(request, ct);
+        return new ReportPaginator(_compiler, _functions).ExecuteAsync(request, ct);
+    }
+
+    /// <summary>Tests an expression in the final layout pass, using the same rows, parameters and scopes as the report.</summary>
+    public async Task<ExpressionTestResult> TestExpressionAsync(PaginationRequest request, string elementId,
+        string expression, int recordIndex = 0, bool template = false, int? measureIndex = null,
+        CancellationToken cancellationToken = default, bool useElementFormat = false)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentOutOfRangeException.ThrowIfNegative(recordIndex);
+        var test = new ExpressionTest(elementId, expression, recordIndex, template, measureIndex, useElementFormat);
+        var run = new ReportPaginator(_compiler, _functions) { _expressionTest = test, _pageSink = _ => { } };
+        await Task.Run(() => run.ExecuteAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return test.Result();
     }
 
     private async Task<RenderedReport> ExecuteAsync(PaginationRequest request, CancellationToken ct)
@@ -83,8 +106,8 @@ public sealed partial class ReportPaginator : IReportPaginator
         ValidatePageSetup(request.Definition);
         _cancellationToken = ct;
         // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
-        _evaluator.CodeFunctionResolver = request.CodeFunctionResolver;
-        if (TryGetSequentialSource(request) is { } source)
+        _evaluator.CodeFunctionResolver = ResolveFunctions(request);
+        if (_expressionTest is null && TryGetSequentialSource(request) is { } source)
         {
             using var layout = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
             await using var reader = ReadSequentialRows(source, ct).GetAsyncEnumerator(ct);
@@ -111,7 +134,7 @@ public sealed partial class ReportPaginator : IReportPaginator
         ct.ThrowIfCancellationRequested();
         ValidatePageSetup(request.Definition);
         _cancellationToken = ct;
-        _evaluator.CodeFunctionResolver = request.CodeFunctionResolver;
+        _evaluator.CodeFunctionResolver = ResolveFunctions(request);
         allSources = PrepareDataSets(request, allSources);
         _preparedSources = allSources;
         var measurer = request.Measurer ?? new AverageWidthTextMeasurer();
@@ -121,10 +144,16 @@ public sealed partial class ReportPaginator : IReportPaginator
         var diagnostics = request.SubreportDepth == 0
             ? InspectLimitations(request.Definition)
             : EquatableArray<PaginationDiagnostic>.Empty;
-        bool twoPass = UsesTotalPages(request.Definition) || UsesLastPageGating(request.Definition);
+        var test = _expressionTest;
+        bool twoPass = UsesTotalPages(request.Definition) || UsesLastPageGating(request.Definition)
+            || (test is not null && ReferencesPageTotal(test.Expression));
         var finalSink = _pageSink;
         // The counting pass releases each completed page instead of retaining a second document.
-        if (twoPass) _pageSink = _ => { };
+        if (twoPass)
+        {
+            _pageSink = _ => { };
+            _expressionTest = null;
+        }
         var firstPass = ExecutePass(request, iterationRows, allSources, measurer, totalPagesHint: 0);
         int totalPages = _completedPages;
         _pageSink = finalSink;
@@ -135,6 +164,7 @@ public sealed partial class ReportPaginator : IReportPaginator
         {
             return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(firstPass.ToArray())) { Diagnostics = diagnostics };
         }
+        _expressionTest = test;
         var secondPass = ExecutePass(request, iterationRows, allSources, measurer, totalPagesHint: totalPages);
         return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(secondPass.ToArray())) { Diagnostics = diagnostics };
     }
@@ -156,12 +186,19 @@ public sealed partial class ReportPaginator : IReportPaginator
             _cancellationToken.ThrowIfCancellationRequested();
             if (!request.DataSources.TryGet(name, out var ds)) continue;
             var rows = new List<IReadOnlyList<KeyValuePair<string, object?>>>();
-            await foreach (var record in ds.ReadAsync(ct).ConfigureAwait(false))
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                Reporting.Diagnostics.ReportTelemetry.RecordRows(1);
-                _budget.SourceRow();
-                rows.Add(record.ToKeyValuePairs().ToList());
+                await foreach (var record in ds.ReadAsync(ct).ConfigureAwait(false))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    Reporting.Diagnostics.ReportTelemetry.RecordRows(1);
+                    _budget.SourceRow();
+                    rows.Add(record.ToKeyValuePairs().ToList());
+                }
+            }
+            catch (Exception ex) when (_expressionTest is not null && ex is not (OperationCanceledException or PaginationLimitExceededException))
+            {
+                throw new ExpressionSourceReadException(name, ex);
             }
             allSources[name] = rows;
         }
@@ -633,7 +670,8 @@ public sealed partial class ReportPaginator : IReportPaginator
             renderSubreport: (sub, subBounds, subCtx) => RenderSubreport(sub, subBounds, subCtx, request, measurer),
             mapTileResolver: request.MapTileResolver,
             namedStyles: namedStyles, cancellationToken: _cancellationToken,
-            masterMatrices: new MasterMatrixScope(def, allSources, _cancellationToken));
+            masterMatrices: new MasterMatrixScope(def, allSources, _cancellationToken),
+            expressionTest: _expressionTest);
         var page = new PageAccumulator(def.PageSetup, _budget, _cancellationToken, _pageSink, _measurementLimit);
 
         var pageHeaderHeight = def.PageHeader?.Height ?? Unit.Zero;
@@ -1362,9 +1400,11 @@ public sealed partial class ReportPaginator : IReportPaginator
     /// <summary>Checks whether the definition references <c>Page.Total</c> anywhere — used to
     /// decide whether a second pass is necessary.</summary>
     private static bool UsesTotalPages(ReportDefinition def)
-        => DefinitionInspection.Walk(def).OfType<string>().Any(text =>
-            Regex.IsMatch(text, @"\b(?:Page\.(?:Total|TotalPages)|TotalPages|Globals[!.]TotalPages)\b",
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+        => DefinitionInspection.Walk(def).OfType<string>().Any(ReferencesPageTotal);
+
+    private static bool ReferencesPageTotal(string text)
+        => Regex.IsMatch(text, @"\b(?:Page\.(?:Total|TotalPages)|TotalPages|Globals[!.]TotalPages)\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private IEnumerable<Elements.ReportElement> EnumerateAllElements(ReportDefinition def)
     {

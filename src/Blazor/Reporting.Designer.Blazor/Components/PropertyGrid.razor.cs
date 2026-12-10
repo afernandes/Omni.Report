@@ -89,6 +89,8 @@ public partial class PropertyGrid
     /// <summary>Asks the host to open the rich expression editor. A null argument edits the element's
     /// primary Text/Expression (legacy "Data" fx); a non-null property path edits that property's
     /// expression binding (the metadata grid's per-property "fx").</summary>
+    /// <summary>Opens the expression editor for the selected matrix measure.</summary>
+    [Parameter] public EventCallback<int> OnEditMeasure { get; set; }
     [Parameter] public EventCallback<string?> OnOpenExpressionEditor { get; set; }
 
     private Task OpenExpressionEditor() => OnOpenExpressionEditor.InvokeAsync(null);

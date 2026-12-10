@@ -25,13 +25,26 @@ public sealed class ReportingBuilder : IReportOutputBuilder
         Services.AddSingleton(DataSources);
         // Singleton is safe: PaginateAsync isolates each run on its own instance, so concurrent
         // requests share only the (thread-safe) expression cache. Guarded by PaginatorConcurrencyTests.
-        Services.AddSingleton<IReportPaginator, ReportPaginator>();
+        Services.AddSingleton(Functions);
+        Services.AddSingleton<IReportPaginator>(sp => new ReportPaginator(
+            sp.GetService<Reporting.Expressions.ExpressionCompiler>(), Functions));
         Services.AddSingleton<RepxSerializer>();
         Services.AddSingleton<RepJsonSerializer>();
         Services.AddSingleton<IReportSerializer>(sp => sp.GetRequiredService<RepxSerializer>());
     }
 
     public IServiceCollection Services { get; }
+
+    /// <summary>Application functions available to expressions in this configuration.</summary>
+    public Reporting.Expressions.ExpressionFunctionRegistry Functions { get; } = new();
+
+    /// <summary>Configures the application functions available to reports built by this host.</summary>
+    public ReportingBuilder UseFunctions(Action<Reporting.Expressions.ExpressionFunctionRegistry> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(Functions);
+        return this;
+    }
 
     /// <summary>Shared registry the host can pre-populate before serving requests.</summary>
     public DataSourceRegistry DataSources { get; }

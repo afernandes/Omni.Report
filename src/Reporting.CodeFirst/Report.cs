@@ -25,6 +25,9 @@ public sealed class Report
     /// <summary>The registry of live data sources backing the report's <c>Fields.*</c> resolution at render time.</summary>
     public DataSourceRegistry DataSources { get; }
 
+    /// <summary>Application functions available to expressions in this configuration.</summary>
+    public Reporting.Expressions.ExpressionFunctionRegistry? Functions { get; init; }
+
     /// <summary>Paginates the report with the given parameters (optional).</summary>
     public Task<RenderedReport> PaginateAsync(
         IReadOnlyDictionary<string, object?>? parameters = null,
@@ -34,6 +37,7 @@ public sealed class Report
         var request = new PaginationRequest
         {
             Definition = Definition,
+            Functions = Functions,
             DataSources = DataSources,
             Parameters = parameters ?? new Dictionary<string, object?>(),
         };

@@ -32,7 +32,7 @@ public sealed partial class ReportPaginator
         {
             try
             {
-                var run = new ReportPaginator(_compiler)
+                var run = new ReportPaginator(_compiler, _functions)
                 {
                     _pageSink = page => channel.Writer.WriteAsync(page, lifetime.Token).AsTask().GetAwaiter().GetResult()
                 };

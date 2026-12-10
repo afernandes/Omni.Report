@@ -96,7 +96,7 @@ internal sealed class MatrixMeasure
         }
     }
 
-    public decimal EvaluateContribution(ExpressionEvaluator evaluator, IReportExpressionContext context)
+    public decimal EvaluateContribution(ExpressionEvaluator evaluator, IReportExpressionContext context, bool strict = false)
     {
         if (string.IsNullOrWhiteSpace(_operand))
         {
@@ -111,8 +111,8 @@ internal sealed class MatrixMeasure
             }
             return _aggregation == TablixAggregation.Count ? 1m : Convert.ToDecimal(value, context.Culture);
         }
-        catch (Exception ex) when (ex is ExpressionParseException or ExpressionEvaluationException
-            or FormatException or InvalidCastException or OverflowException)
+        catch (Exception ex) when (!strict && ex is (ExpressionParseException or ExpressionEvaluationException
+            or FormatException or InvalidCastException or OverflowException))
         {
             return 0m;
         }

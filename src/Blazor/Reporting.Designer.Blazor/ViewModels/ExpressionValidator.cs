@@ -1,23 +1,12 @@
 using System.Text.RegularExpressions;
+using NCalc.Extensions;
 
 namespace Reporting.Designer.Blazor.ViewModels;
 
-/// <summary>Lightweight design-time validator for element <c>Expression</c> templates.
-/// Catches the two errors a user is overwhelmingly likely to make at edit time:
-///   • Unbalanced braces (<c>{Foo</c> or <c>}}</c> alone).
-///   • References to non-existent fields or parameters.
-/// The runtime <c>Reporting.Expressions.TemplateRenderer</c> is the source of truth for
-/// actual rendering; this validator only surfaces problems early in the designer so the
-/// user doesn't have to enter Preview mode to discover them.</summary>
+/// <summary>Checks template syntax and schema references without executing the expression.</summary>
 public static class ExpressionValidator
 {
-    private static readonly Regex FieldRef = new(
-        @"\bFields\s*\.\s*([A-Za-z_][A-Za-z0-9_\.]*)",
-        RegexOptions.Compiled);
-
-    private static readonly Regex ParamRef = new(
-        @"\bParameters\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)",
-        RegexOptions.Compiled);
+    private static readonly Reporting.Expressions.ExpressionCompiler Compiler = new();
 
     /// <summary>Returns <c>null</c> when the template is valid, otherwise a short
     /// error message ready to render in the property grid / underline tooltip.</summary>
@@ -31,78 +20,70 @@ public static class ExpressionValidator
         string? expression,
         IEnumerable<DesignerDataSource> dataSources,
         IEnumerable<DesignerParameter> parameters,
-        Func<string, object?[], string> translate)
+        Func<string, object?[], string> translate, bool formula = false, string? currentSource = null, Reporting.Expressions.ExpressionFunctionRegistry? functions = null)
     {
         if (string.IsNullOrEmpty(expression)) return null;
 
-        // Walk the template once, validating brace balance and recording each placeholder.
-        var placeholders = new List<string>();
-        var i = 0;
-        while (i < expression.Length)
+        string? error = null;
+        void Check(int start, int length)
         {
-            var c = expression[i];
-            if (c == '{')
+            if (error is not null) return;
+            var text = expression.Substring(start, length);
+            try
             {
-                // Escaped {{
-                if (i + 1 < expression.Length && expression[i + 1] == '{')
+                var parsed = Compiler.Compile(text);
+                foreach (var name in parsed.GetFunctionNames())
                 {
-                    i += 2;
-                    continue;
+                    if (!name.StartsWith("Code_", StringComparison.Ordinal) &&
+                        !Reporting.Expressions.ExpressionFunctionCatalog.IsBuiltIn(name))
+                    {
+                        error = translate("Unknown function '{0}' at position {1}.", [name, start + 1]);
+                        return;
+                    }
                 }
-                var end = FindClosingBrace(expression, i + 1);
-                if (end < 0) return translate("Unmatched opening brace '{0}'.", ["{"]);
-                var inner = expression.Substring(i + 1, end - i - 1);
-                if (inner.Length == 0) return translate("Empty placeholder '{0}'.", ["{}"]);
-
-                var colon = inner.IndexOf(':');
-                var exprText = (colon >= 0 ? inner[..colon] : inner).Trim();
-                if (exprText.Length == 0) return translate("Empty expression before ':'.", []);
-
-                placeholders.Add(exprText);
-                i = end + 1;
-            }
-            else if (c == '}')
-            {
-                if (i + 1 < expression.Length && expression[i + 1] == '}')
+                if (functions?.Validate(parsed.LogicalExpression!) is { } signature)
                 {
-                    i += 2;
-                    continue;
+                    error = translate("Invalid arguments at position {0}. Expected {1}.", [start + 1, signature]);
+                    return;
                 }
-                return translate("Unmatched closing brace '{0}'.", ["}"]);
+                error = ValidateReferences(parsed.GetParameterNames(), dataSources, parameters, translate, currentSource);
             }
-            else
+            catch (Exception ex) when (ex is Reporting.Expressions.ExpressionParseException or ArgumentException)
             {
-                i++;
+                error = text.Length == 0 ? translate("Empty expression at position {0}.", [start + 1])
+                    : translate("Invalid expression at position {0}: {1}", [start + 1, text]);
             }
         }
 
-        // No placeholders found? The whole template is treated as a single expression by
-        // some host code paths — validate it too (so `Fields.Foo` typed bare reports an
-        // error rather than silently rendering as literal text).
-        if (placeholders.Count == 0)
+        try
         {
-            // Heuristic: only validate as expression if it looks like one
-            // (contains a Fields./Parameters. token). Otherwise it's literal text.
-            if (FieldRef.IsMatch(expression) || ParamRef.IsMatch(expression))
-            {
-                return ValidateReferences(expression, dataSources, parameters, translate);
-            }
-            return null;
+            if (!formula && expression.IndexOfAny(['{', '}']) >= 0)
+                Reporting.Expressions.TemplateRenderer.VisitExpressions(expression, Check);
+            else if (formula || LooksLikeFormula(expression))
+                Check(0, expression.Length);
         }
-
-        foreach (var ph in placeholders)
+        catch (Reporting.Expressions.TemplateSyntaxException ex)
         {
-            var err = ValidateReferences(ph, dataSources, parameters, translate);
-            if (err is not null) return err;
+            return error ?? translate(ex.Brace == '{' ? "Unmatched opening brace at position {0}."
+                : "Unmatched closing brace at position {0}.", [ex.Index + 1]);
         }
-        return null;
+        return error;
     }
 
+    internal static bool IsTextTemplate(string text)
+    {
+        if (text.IndexOfAny(['{', '}']) >= 0 || string.IsNullOrWhiteSpace(text)) return true;
+        try { Compiler.Compile(text); return false; }
+        catch (Reporting.Expressions.ExpressionParseException) { return true; }
+    }
+
+    private static bool LooksLikeFormula(string text)
+        => Regex.IsMatch(text, @"^\s*(?:[a-z_][\w.]*\(|[-+]?\d+(?:[.,]\d+)?\s*[+*/<>=-])|\b(?:Fields|Parameters|Variables|Page|ReportItems)\.",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private static string? ValidateReferences(
-        string expr,
-        IEnumerable<DesignerDataSource> dataSources,
-        IEnumerable<DesignerParameter> parameters,
-        Func<string, object?[], string> translate)
+        IEnumerable<string> references, IEnumerable<DesignerDataSource> dataSources,
+        IEnumerable<DesignerParameter> parameters, Func<string, object?[], string> translate, string? currentSource)
     {
         var sourceList = dataSources.ToList();
         var sourceNames = sourceList.Select(ds => ds.Name).ToHashSet(StringComparer.Ordinal);
@@ -123,9 +104,9 @@ public static class ExpressionValidator
         }
         var paramNames = parameters.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
 
-        foreach (Match m in FieldRef.Matches(expr))
+        foreach (var reference in references.Where(r => r.StartsWith("Fields.", StringComparison.Ordinal)))
         {
-            var path = m.Groups[1].Value;
+            var path = reference[7..];
             var dot = path.IndexOf('.');
             var head = dot < 0 ? path : path[..dot];
             var tail = dot < 0 ? null : path[(dot + 1)..];
@@ -135,7 +116,7 @@ public static class ExpressionValidator
             {
                 var ds = sourceList.First(x => x.Name == head);
                 var tailHead = tail.Contains('.') ? tail[..tail.IndexOf('.')] : tail;
-                if (!ds.Fields.Any(f => f.Name == tailHead))
+                if (ds.Fields.Count > 0 && !ds.Fields.Any(f => f.Name == tailHead))
                 {
                     return translate("Field '{0}' does not exist in source '{1}'. Use {2}.", [tailHead, head, $"{{Fields.{head}.<field>}}"]);
                 }
@@ -146,7 +127,7 @@ public static class ExpressionValidator
             // than one, flag the ambiguity so the user uses the qualified form.
             if (fieldOwners.TryGetValue(head, out var owners))
             {
-                if (owners.Count > 1)
+                if (owners.Count > 1 && !owners.Contains(currentSource, StringComparer.OrdinalIgnoreCase))
                 {
                     return translate("Field '{0}' exists in {1} sources ({2}). Use the qualified name {3}.",
                         [head, owners.Count, string.Join(", ", owners), $"{{Fields.<Source>.{head}}}"]);
@@ -159,35 +140,18 @@ public static class ExpressionValidator
             // full path was registered as a field name.
             if (fieldOwners.ContainsKey(path)) continue;
 
+            if (sourceList.Any(ds => ds.Fields.Count == 0 && (currentSource is null || ds.Name == currentSource))) continue;
             return translate("Unknown field: 'Fields.{0}'.", [path]);
         }
 
-        foreach (Match m in ParamRef.Matches(expr))
+        foreach (var reference in references.Where(r => r.StartsWith("Parameters.", StringComparison.Ordinal)))
         {
-            var name = m.Groups[1].Value;
+            var name = reference[11..];
             if (!paramNames.Contains(name))
             {
                 return translate("Unknown parameter: 'Parameters.{0}'.", [name]);
             }
         }
         return null;
-    }
-
-    private static int FindClosingBrace(string s, int from)
-    {
-        var depth = 1;
-        for (var i = from; i < s.Length; i++)
-        {
-            if (s[i] == '{')
-            {
-                depth++;
-            }
-            else if (s[i] == '}')
-            {
-                depth--;
-                if (depth == 0) return i;
-            }
-        }
-        return -1;
     }
 }

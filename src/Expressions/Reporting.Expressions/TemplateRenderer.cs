@@ -25,42 +25,42 @@ public sealed class TemplateRenderer
         ArgumentNullException.ThrowIfNull(context);
 
         var sb = new StringBuilder(template.Length);
-        int i = 0;
-        while (i < template.Length)
+        Walk(template, sb, (start, length, format) =>
+        {
+            var value = _evaluator.Evaluate(template.Substring(start, length), context);
+            sb.Append(ValueFormatter.Format(value, format, context.Culture));
+        });
+        return sb.ToString();
+    }
+
+    /// <summary>Visits each expression in the same order and at the same offsets as Render, without evaluating it.</summary>
+    public static void VisitExpressions(string template, Action<int, int> visit)
+        => Walk(template, null, (start, length, _) => visit(start, length));
+
+    private static void Walk(string template, StringBuilder? output, Action<int, int, string?> visit)
+    {
+        for (int i = 0; i < template.Length; i++)
         {
             char c = template[i];
-            if (c == '{')
+            if (c is '{' or '}')
             {
-                if (i + 1 < template.Length && template[i + 1] == '{')
+                if (i + 1 < template.Length && template[i + 1] == c)
                 {
-                    sb.Append('{');
-                    i += 2;
+                    output?.Append(c);
+                    i++;
                     continue;
                 }
+                if (c == '}') throw new TemplateSyntaxException(c, i);
                 int end = FindClosing(template, i + 1);
-                if (end < 0)
-                {
-                    throw new FormatException($"Unterminated template placeholder at index {i}.");
-                }
-                var body = template.AsSpan(i + 1, end - (i + 1));
-                AppendEvaluated(sb, body, context);
-                i = end + 1;
+                if (end < 0) throw new TemplateSyntaxException(c, i);
+                var body = template.AsSpan(i + 1, end - i - 1);
+                int colon = FindFormatSeparator(body);
+                visit(i + 1, colon < 0 ? body.Length : colon, colon < 0 ? null : body[(colon + 1)..].ToString());
+                i = end;
                 continue;
             }
-            if (c == '}')
-            {
-                if (i + 1 < template.Length && template[i + 1] == '}')
-                {
-                    sb.Append('}');
-                    i += 2;
-                    continue;
-                }
-                throw new FormatException($"Unexpected '}}' at index {i}. Use '}}}}' to emit a literal brace.");
-            }
-            sb.Append(c);
-            i++;
+            output?.Append(c);
         }
-        return sb.ToString();
     }
 
     /// <summary>If the template is a SINGLE placeholder spanning the whole (trimmed) string with no inline
@@ -119,25 +119,6 @@ public sealed class TemplateRenderer
         return false;
     }
 
-    private void AppendEvaluated(StringBuilder sb, ReadOnlySpan<char> body, IReportExpressionContext context)
-    {
-        var colon = FindFormatSeparator(body);
-        string expression;
-        string? format;
-        if (colon >= 0)
-        {
-            expression = body[..colon].ToString();
-            format = body[(colon + 1)..].ToString();
-        }
-        else
-        {
-            expression = body.ToString();
-            format = null;
-        }
-        var value = _evaluator.Evaluate(expression, context);
-        sb.Append(ValueFormatter.Format(value, format, context.Culture));
-    }
-
     private static int FindClosing(string template, int start)
     {
         int depth = 1;
@@ -147,7 +128,7 @@ public sealed class TemplateRenderer
             if (c == '\'' || c == '"')
             {
                 // skip string literals inside the expression
-                int end = template.IndexOf(c, i + 1);
+                int end = FindQuoteEnd(template.AsSpan(), i);
                 if (end < 0)
                 {
                     return -1;
@@ -171,9 +152,20 @@ public sealed class TemplateRenderer
         return -1;
     }
 
+    private static int FindQuoteEnd(ReadOnlySpan<char> text, int start)
+    {
+        for (int i = start + 1; i < text.Length; i++)
+        {
+            if (text[i] == '\\') i++;
+            else if (text[i] == text[start]) return i;
+        }
+        return -1;
+    }
+
     private static int FindFormatSeparator(ReadOnlySpan<char> body)
     {
         int depth = 0;
+        int ternaries = 0;
         for (int i = 0; i < body.Length; i++)
         {
             char c = body[i];
@@ -187,12 +179,20 @@ public sealed class TemplateRenderer
             }
             else if (c == '\'' || c == '"')
             {
-                int end = body[(i + 1)..].IndexOf(c);
+                int end = FindQuoteEnd(body, i);
                 if (end < 0)
                 {
                     return -1;
                 }
-                i += end + 1;
+                i = end;
+            }
+            else if (c == '?' && depth == 0)
+            {
+                ternaries++;
+            }
+            else if (c == ':' && depth == 0 && ternaries > 0)
+            {
+                ternaries--;
             }
             else if (c == ':' && depth == 0)
             {
