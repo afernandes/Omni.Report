@@ -478,7 +478,7 @@ internal static partial class TablixRenderer
         return string.Compare(sa, sb, StringComparison.Ordinal);
     }
 
-    private static string FormatNumber(decimal v, string? format, System.Globalization.CultureInfo culture)
+    internal static string FormatNumber(decimal v, string? format, System.Globalization.CultureInfo culture)
     {
         try
         {

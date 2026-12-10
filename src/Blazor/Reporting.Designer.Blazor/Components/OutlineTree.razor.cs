@@ -18,6 +18,9 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class OutlineTree
 {
+    [CascadingParameter(Name = "ExpressionDiagnostic")]
+    private Func<ElementViewModel, string?>? ExpressionDiagnostic { get; set; }
+
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public ElementViewModel? SelectedElement { get; set; }
     [Parameter] public BandViewModel? ActiveBand { get; set; }

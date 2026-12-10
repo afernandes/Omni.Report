@@ -115,7 +115,7 @@ Os problemas que restam são de cinco tipos:
 | 22 | Defeitos visuais pequenos (placeholder `&#10;`, aba "Untitled.repx", rótulo "DATE") — **✔ FEITO (#293)** | UX | P | 🧪 | novo |
 | 23 | Preview rasterizado a 96 DPI — borrado em tela HiDPI e com zoom — **✔ FEITO (#294)** | UX | P | 🧪 | novo |
 | 24 | Editor de rich text (`TextRuns`) — ausente no Designer e no CodeFirst | Feature | M | ✅ | R2 #32 |
-| 25 | Botão "Testar" do editor de expressões avalia com dados fictícios | UX | M | 🔍 | auditoria |
+| 25 | Teste de expressões no contexto da banda | UX | M | ✅ | auditoria |
 
 ### P3 — Débito técnico, organização do código e DX
 
@@ -800,11 +800,9 @@ estilos e ações por run não são preservados na renderização concatenada �
 
 ---
 
-### 25. "Testar" do editor de expressões usa dados fictícios 🔍
+### 25. Testar expressões no contexto da banda ✅
 
-Relatado pela auditoria (`ExpressionEditorDialog.razor`): a avaliação é real, mas os valores são de amostra
-(`Number = 42`, `Money = 1234,56`, `Date = Now`). **Ação:** avaliar contra a primeira linha real do preview da
-fonte quando disponível, mantendo a amostra como fallback e indicando qual foi usada.
+O Designer avalia o rascunho no paginador com os dados, parâmetros e cultura do relatório. É possível selecionar uma ocorrência e conferir a medida de uma matriz por mestre. Na ausência de fonte de prévia, expressões escalares podem usar uma amostra identificada. [Guia e exemplos](docs/expressions.md) · [Plano técnico](docs/plano-editor-expressoes-e-funcoes.md)
 
 ---
 

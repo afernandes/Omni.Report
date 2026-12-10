@@ -33,7 +33,7 @@
                                   OnCreateNamedStyle="HandleCreateNamedStyle"
                                   OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"
                                   OnDeleteNamedStyle="@(n => Report.RemoveNamedStyle(n))"
-                                  OnOpenExpressionEditor="OnOpenExpressionEditor" />
+                                  OnOpenExpressionEditor="OnOpenExpressionEditor" OnEditMeasure="OnEditMeasure" />
                 }
                 break;
             case 1:

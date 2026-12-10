@@ -14,6 +14,7 @@
                 <label>@T("Expression")<input value="@text.Expression" placeholder="@T("Sum(Fields.Amount)")" @onchange="e => Element.SetMatrixMeasure(index, expression: Value(e))" /></label>
                 <label>@T("Format")<input value="@text.Style.Format" placeholder="@T("N2")" @onchange="e => Element.SetMatrixMeasure(index, format: Value(e))" /></label>
                 <div class="actions">
+                    <button type="button" @onclick="() => OnEditMeasure.InvokeAsync(index)">@T("Expression editor")</button>
                     <button type="button" disabled="@(index == 0)" @onclick="() => Element.MoveMatrixMeasure(index, index - 1)">@T("Move up")</button>
                     <button type="button" disabled="@(index + 1 == measures.Count)" @onclick="() => Element.MoveMatrixMeasure(index, index + 1)">@T("Move down")</button>
                     <button type="button" @onclick="() => Element.RemoveMatrixMeasure(index)">@T("Remove")</button>

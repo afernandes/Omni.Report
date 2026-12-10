@@ -382,7 +382,7 @@ else
                     <input type="text" value="@Element.TablixCorner" placeholder="@T("(corner label)")"
                            @onchange="@(e => Element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
                            style="flex:1;font-size:11.5px;" /></div></div>
-                <MatrixMeasureEditor Element="Element" />
+                <MatrixMeasureEditor Element="Element" OnEditMeasure="OnEditMeasure" />
                 <div class="prop-row"><div class="p-label">@T("Subtotals")</div><div class="p-editor">
                     <label style="font-size:11px;"><input type="checkbox" checked="@Element.TablixRowSubtotals"
                            @onchange="@(e => Element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> @T("Group subtotals and grand total")</label></div></div>

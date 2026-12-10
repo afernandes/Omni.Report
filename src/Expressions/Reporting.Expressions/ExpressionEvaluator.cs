@@ -393,21 +393,21 @@ public sealed partial class ExpressionEvaluator
     private static bool TryEvaluateBuiltin(string name, FunctionEventArgs args, IReportExpressionContext context, out object? result)
     {
         result = null;
-        switch (name)
+        switch (name.ToUpperInvariant())
         {
-            case "Today":
+            case "TODAY":
                 result = context.Today;
                 return true;
-            case "Now":
+            case "NOW":
                 result = context.Now;
                 return true;
-            case "PageNumber":
+            case "PAGENUMBER":
                 result = context.PageNumber;
                 return true;
-            case "TotalPages":
+            case "TOTALPAGES":
                 result = context.TotalPages;
                 return true;
-            case "Coalesce":
+            case "COALESCE":
                 for (int i = 0; i < args.Parameters.Count; i++)
                 {
                     var v = args.Parameters.Evaluate(i);
@@ -418,10 +418,10 @@ public sealed partial class ExpressionEvaluator
                     }
                 }
                 return true;
-            case "IsNull":
+            case "ISNULL":
                 result = args.Parameters.Count > 0 && args.Parameters.Evaluate(0) is null;
                 return true;
-            case "Format":
+            case "FORMAT":
                 if (args.Parameters.Count >= 2)
                 {
                     var value = args.Parameters.Evaluate(0);
@@ -823,6 +823,19 @@ public sealed partial class ExpressionEvaluator
         // nodes that's the bracketed name, e.g. "[Fields.Total]" → "Fields.Total".
         var text = expression.ToExpressionString();
         return expression is Identifier identifier ? identifier.Name : text;
+    }
+
+    /// <summary>Whether a simulated row is insufficient for evaluating this formula.</summary>
+    public bool RequiresReportContext(string expression)
+    {
+        var parsed = _compiler.Compile(expression);
+        return parsed.GetFunctionNames().Any(name => AggregateNames.Contains(name)
+            || name.ToUpperInvariant() is "LOOKUP" or "LOOKUPSET" or "MULTILOOKUP" or "PREVIOUS"
+                or "RUNNINGVALUE" or "COUNTROWS" or "ROWNUMBER" or "PAGENUMBER" or "TOTALPAGES")
+            || parsed.GetParameterNames().Any(name => name.StartsWith("Page.", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("ReportItems.", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("Variables.", StringComparison.OrdinalIgnoreCase)
+                || name.ToUpperInvariant() is "PAGENUMBER" or "TOTALPAGES" or "GROUPKEY");
     }
 
     private static readonly HashSet<string> AggregateNames =

@@ -27,6 +27,9 @@ public sealed class PaginationRequest
     /// Only the detail band's own dataset controls its repetition.</summary>
     public string? PrimaryDataSource { get; init; }
 
+    /// <summary>Application functions take precedence over the optional embedded-code resolver.</summary>
+    public Reporting.Expressions.ExpressionFunctionRegistry? Functions { get; init; }
+
     /// <summary>Optional resolver for RDL <c>Code.MethodName(...)</c> calls (the report's Code
     /// block). <c>null</c> by default — the core never executes C#. Supply one from the opt-in
     /// <c>Reporting.Expressions.Roslyn</c> package (<c>RoslynCode.CreateResolver(...)</c>) to

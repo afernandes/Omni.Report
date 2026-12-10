@@ -18,6 +18,9 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.Configure<ReportViewerOptions>(builder.Configuration.GetSection("ReportViewer"));
 builder.Services.AddOmniReportViewer();
+builder.Services.AddSingleton(new Reporting.Expressions.ExpressionFunctionRegistry()
+    .Register("NetAmount", (decimal gross, decimal discount) => gross - discount,
+        "Sales", "Returns the amount after discount."));
 
 // Designer live-DB mode: registers IDesignerDataConnect + ISecretResolver so the
 // data source editor's Test/Schema/Get-fields/Preview/SP-discovery actions can talk

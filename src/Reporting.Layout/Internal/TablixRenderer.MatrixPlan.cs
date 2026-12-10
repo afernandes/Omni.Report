@@ -34,7 +34,7 @@ internal static partial class TablixRenderer
 
         public MatrixPlan(TablixElement tablix, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
             ExpressionEvaluator evaluator, TemplateRenderer templates, IReportExpressionContext context,
-            IReadOnlyDictionary<string, Style>? namedStyles, CancellationToken cancellationToken)
+            IReadOnlyDictionary<string, Style>? namedStyles, CancellationToken cancellationToken, int? strictMeasure = null)
         {
             var rowGroups = tablix.RowGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToArray();
             var columnGroups = tablix.ColumnGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToArray();
@@ -59,7 +59,7 @@ internal static partial class TablixRenderer
                 }
                 for (int i = 0; i < Measures.Length; i++)
                 {
-                    values[i] += Measures[i].EvaluateContribution(evaluator, rowContext);
+                    values[i] += Measures[i].EvaluateContribution(evaluator, rowContext, strictMeasure == i);
                 }
             }
             for (int i = 0; i < Measures.Length; i++)
@@ -95,6 +95,8 @@ internal static partial class TablixRenderer
             : Unit.FromMm((HeaderRows + BodyRows.Count) * RowHeightMm);
 
         public VCol GetColumn(int physicalColumn) => Columns[physicalColumn / Measures.Length];
+
+        internal decimal Total(int measure) => _intersections.Values.Sum(values => values[measure]);
 
         public decimal GetValue(int firstRow, int lastRow, int physicalColumn)
         {

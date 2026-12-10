@@ -19,6 +19,9 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class BandCanvas
 {
+    [CascadingParameter(Name = "ExpressionDiagnostic")]
+    private Func<ElementViewModel, string?>? ExpressionDiagnostic { get; set; }
+
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public ElementViewModel? SelectedElement { get; set; }
     [Parameter] public EventCallback<ElementViewModel?> SelectedElementChanged { get; set; }
@@ -70,6 +73,7 @@ public partial class BandCanvas
     /// expressions) and avoids the cache-invalidation complexity of persisting it on the VM.</summary>
     private string? GetExpressionError(ElementViewModel el)
     {
+        if (ExpressionDiagnostic is not null) return ExpressionDiagnostic(el);
         if (string.IsNullOrEmpty(el.Expression))
         {
             return null;

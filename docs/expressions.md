@@ -1,8 +1,55 @@
 # Expressions
 
-OmniReport usa **NCalc 5.x** como engine de avaliação, com extensões próprias para
+OmniReport usa **NCalc 7.1** como engine de avaliação, com extensões próprias para
 casar com a realidade de relatórios bandeados: campos de dados, parâmetros, agregadores
 com escopo, templates de formatação e funções de relatório.
+
+## Validar e testar no Designer
+
+Abra o editor pelo botão **fx** da propriedade ou por **Editor de expressões** na medida da matriz. **Validar** compila cada trecho entre chaves e confere os campos, parâmetros e a quantidade de argumentos das funções registradas. Um erro em `Total {Fields.Amount + }` indica a posição e o trecho a corrigir. Use `{{` e `}}` para chaves literais. Na lista de texto, `Len('Omni')` retorna 4 e `Mid('Omni', 1, 2)` retorna `Om`.
+
+**Testar** usa os parâmetros atuais, a cultura e as fontes da prévia. Selecione **Registro** para testar outra ocorrência da banda. Em uma medida da matriz por mestre, o resultado corresponde ao total da medida para o mestre selecionado, com o formato da medida. No exemplo **23 · Sales by store**, a medida de receita retorna 20,00 para a primeira loja, 31,50 para a segunda e informa que a terceira não tem vendas. As primeiras 100 ocorrências ficam disponíveis para seleção. O paginador respeita os limites configurados na prévia.
+
+Quando a fonte vinculada tem apenas um esquema, o editor identifica **Dados simulados** e usa os campos dessa fonte para testar fórmulas escalares. Fórmulas que precisam de grupos, páginas ou outros registros pedem os dados do relatório. Uma fonte real vazia e uma falha de leitura têm indicações próprias.
+
+O catálogo usado pelo painel de funções e pelo autocompletar é público. Para exibir a referência da versão instalada na própria aplicação, percorra as entradas disponíveis.
+
+```csharp
+foreach (var entry in ExpressionFunctionCatalog.BuiltIns)
+{
+    Console.WriteLine($"{entry.Category} | {entry.Signature} | {entry.Example}");
+}
+```
+
+## Funções C# publicadas pela aplicação
+
+O host escolhe quais métodos disponibilizar. Por exemplo, para publicar uma função que recebe dois valores monetários, use `Reporting.Expressions` e o builder de `Reporting.Hosting`.
+
+```csharp
+static decimal NetAmount(decimal gross, decimal discount) => gross - discount;
+
+services.AddReporting(reporting => reporting.UseFunctions(functions =>
+    functions.Register("NetAmount", NetAmount, "Sales", "Returns the amount after discount.")));
+```
+
+No Designer, **Sales → Code.NetAmount** mostra a assinatura do método. Em uma caixa de texto, use `{Code.NetAmount(Fields.Gross, Fields.Discount):C2}`. O relatório armazena essa referência. Ao reabri-lo em outro host, registre a função nesse host também. Em um Designer independente, passe o registro pelo parâmetro `Functions`.
+
+Em Code First, registre a mesma função no builder e pagine normalmente.
+
+```csharp
+var report = ReportBuilder.Create("Sales")
+    .UseFunctions(functions => functions.Register("NetAmount", NetAmount, "Sales"))
+    .DataSource("Sales", new[] { new { Gross = 125.00m, Discount = 15.00m } })
+    .DetailDataSet("Sales")
+    .Detail(b => b.Height(8)
+        .Text("{Code.NetAmount(Fields.Gross, Fields.Discount):N2}")
+        .At(0, 0).Size(50, 7))
+    .Build();
+
+var rendered = await report.PaginateAsync();
+```
+
+Na paginação direta, passe um `ExpressionFunctionRegistry` em `PaginationRequest.Functions`. O registro da requisição tem prioridade sobre o padrão do paginador. Um nome registrado tem prioridade sobre `CodeFunctionResolver`. Os demais nomes seguem para esse resolvedor quando configurado. Uma quantidade incorreta de argumentos ou uma conversão inválida gera diagnóstico. O nome é sensível a maiúsculas e minúsculas. Registre funções síncronas e sem efeitos colaterais, pois a medição e a paginação podem avaliar uma fórmula várias vezes. O pacote Roslyn é opcional e a [política de execução de código embutido](adr/0001-confianca-na-execucao-de-csharp.md) continua aplicável.
 
 ## Modelo conceitual
 

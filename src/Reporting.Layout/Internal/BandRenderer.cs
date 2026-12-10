@@ -24,6 +24,7 @@ internal sealed class BandRenderer
     private readonly ITextMeasurer _measurer;
     private readonly IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> _dataSources;
     private readonly string? _primarySource;
+    private readonly ExpressionTest? _expressionTest;
     private readonly MasterMatrixScope? _masterMatrices;
 
     /// <summary>Renders a <see cref="SubreportElement"/> at the given absolute bounds into a list of
@@ -51,7 +52,7 @@ internal sealed class BandRenderer
         Func<MapTileRequest, byte[]?>? mapTileResolver = null,
         IReadOnlyDictionary<string, Style>? namedStyles = null,
         CancellationToken cancellationToken = default,
-        MasterMatrixScope? masterMatrices = null)
+        MasterMatrixScope? masterMatrices = null, ExpressionTest? expressionTest = null)
     {
         _evaluator = evaluator;
         _cancellationToken = cancellationToken;
@@ -60,6 +61,7 @@ internal sealed class BandRenderer
         _dataSources = dataSources ?? new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>();
         _primarySource = primarySource;
         _masterMatrices = masterMatrices;
+        _expressionTest = expressionTest;
         _renderSubreport = renderSubreport;
         _mapTileResolver = mapTileResolver;
         _namedStyles = namedStyles;
@@ -133,6 +135,7 @@ internal sealed class BandRenderer
             widthBudget,
             maxHeight);
         var (template, rows) = ResolveTablix(tablix, tablix, ctx);
+        if (startRow == 0 && startCol == 0) ObserveExpression(tablix, ctx);
         int nextRow = -1, nextCol = -1;
         Unit height;
         List<LayoutPrimitive> prims;
@@ -294,6 +297,7 @@ internal sealed class BandRenderer
             element.Bounds.Height);
 
         var effectiveStyle = ResolveEffectiveStyle(element, ctx);
+        ObserveExpression(rawElement, ctx, effectiveStyle.Format);
         var style = BuildTextStyle(effectiveStyle);
 
         // Style.BackColor paints as a background fill behind the element (previously dropped everywhere
@@ -752,6 +756,22 @@ internal sealed class BandRenderer
         var sourceName = ResolveSourceName(tablix.DataSetName);
         var template = sourceName == tablix.DataSetName ? tablix : tablix with { DataSetName = sourceName };
         return (template, sourceName is null ? [] : _dataSources[sourceName]);
+    }
+
+    private void ObserveExpression(ReportElement element, IReportExpressionContext context, string? format = null)
+    {
+        if (_expressionTest?.Matches(element) != true) return;
+        if (_expressionTest.TestsMeasure && element is TablixElement matrix)
+        {
+            var (template, rows) = ResolveTablix(matrix, matrix, context);
+            var relation = _masterMatrices?.RelationFor(matrix);
+            _expressionTest.Observe(template, context, _evaluator, rows, relation?.ParentField,
+                relation?.ParentSource, _namedStyles, _cancellationToken);
+        }
+        else
+        {
+            _expressionTest.Observe(element, context, _evaluator, null, null, null, _namedStyles, _cancellationToken, format);
+        }
     }
 
     private TablixRenderer.MatrixPlan? GetMatrixPlan(ReportElement key, TablixElement template,

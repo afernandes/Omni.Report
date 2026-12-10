@@ -78,8 +78,7 @@
         @foreach (var el in band.Elements)
         {
             var captured = el;
-            var hasError = !string.IsNullOrEmpty(el.Expression)
-                && ExpressionValidator.Validate(el.Expression, DataSources, Parameters) is not null;
+            var hasError = (ExpressionDiagnostic is null ? ExpressionValidator.Validate(el.Expression, DataSources, Parameters) : ExpressionDiagnostic(el)) is not null;
             <div class="outline-row depth-1 @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
                  @onclick="@(() => OnSelect.InvokeAsync(captured))">
                 <span></span>
@@ -118,8 +117,7 @@
                 {
                     var capturedChild = childEl;
                     var capturedParent = el;
-                    var childErr = !string.IsNullOrEmpty(childEl.Expression)
-                        && ExpressionValidator.Validate(childEl.Expression, DataSources, Parameters) is not null;
+                    var childErr = (ExpressionDiagnostic is null ? ExpressionValidator.Validate(childEl.Expression, DataSources, Parameters) : ExpressionDiagnostic(childEl)) is not null;
                     <div class="outline-row depth-2 @(ReferenceEquals(childEl, SelectedElement) ? "is-selected" : null)"
                          @onclick="@(() => OnSelect.InvokeAsync(capturedChild))">
                         <span></span>

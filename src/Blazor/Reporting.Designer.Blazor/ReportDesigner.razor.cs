@@ -20,6 +20,11 @@ namespace Reporting.Designer.Blazor;
 public partial class ReportDesigner
 {
     [Parameter] public DesignerState? InitialState { get; set; }
+    /// <summary>Application functions available to expressions in this configuration.</summary>
+    [Parameter] public Reporting.Expressions.ExpressionFunctionRegistry? Functions { get; set; }
+    private Reporting.Expressions.ExpressionFunctionRegistry? ActiveFunctions => Functions
+        ?? Services.GetService(typeof(Reporting.Expressions.ExpressionFunctionRegistry)) as Reporting.Expressions.ExpressionFunctionRegistry;
+
     [Parameter] public bool StrictRdlMigration { get; set; }
     [Parameter] public EventCallback<byte[]> OnSaved { get; set; }
     /// <summary>Work budget for interactive previews; hosts can replace it for their workloads.</summary>
@@ -163,10 +168,7 @@ public partial class ReportDesigner
 
     /// <summary>Counts how many elements have validation errors in their expression.
     /// Computed each render — costs O(elements × tokens) which is negligible in practice.</summary>
-    private int TotalExpressionErrors => State.Report.Bands
-        .SelectMany(b => b.Elements)
-        .Count(e => !string.IsNullOrEmpty(e.Expression)
-                 && ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters, T) is not null);
+    private int TotalExpressionErrors => ExpressionProblems().Count();
 
     /// <summary>Real paper + orientation label for the status bar (e.g. "A4 · Retrato"). The design
     /// canvas isn't paginated, so there is no honest page-count to show here — paper size is.</summary>
@@ -556,9 +558,11 @@ public partial class ReportDesigner
     // When set, the expression editor edits a per-property binding (PropertyExpressions[path]) instead of
     // the element's primary Text/Expression — this is what the metadata grid's "fx" buttons target.
     private string? _bindingPath;
+    private int? _measureIndex;
 
     private void OpenExpressionEditor(string? bindingPath = null)
     {
+        _measureIndex = null;
         _bindingPath = bindingPath;
         _expressionEditorOpen = true;
     }
@@ -569,6 +573,8 @@ public partial class ReportDesigner
         {
             return string.Empty;
         }
+        if (_measureIndex is int index) return ((TextBoxElement)el.MatrixMeasures[index].Content!).Expression;
+        if (_bindingPath is null && el.Kind == DesignerElementKind.Label) return el.Text;
         return _bindingPath is not null
             ? el.GetPropertyExpression(_bindingPath) ?? string.Empty
             : el.Expression;
@@ -579,7 +585,13 @@ public partial class ReportDesigner
         if (State.SelectedElement is { } el)
         {
             var path = _bindingPath;
-            if (path is not null)
+            if (_measureIndex is int index)
+            {
+                State.History.Push(new ChangePropertyCommand<string>("Edit measure expression",
+                    () => ((TextBoxElement)el.MatrixMeasures[index].Content!).Expression,
+                    value => el.SetMatrixMeasure(index, expression: value), expression));
+            }
+            else if (path is not null)
             {
                 State.History.Push(new ChangePropertyCommand<string?>("Edit expression", () => el.GetPropertyExpression(path), value => el.SetPropertyExpression(path, value), expression));
             }
@@ -593,6 +605,7 @@ public partial class ReportDesigner
             }
         }
         _bindingPath = null;
+        _measureIndex = null;
         _expressionEditorOpen = false;
     }
 
@@ -1171,6 +1184,7 @@ public partial class ReportDesigner
             var rendered = await paginator.PrepareAsync(new Reporting.Layout.PaginationRequest
             {
                 Definition = definition,
+                Functions = ActiveFunctions,
                 Limits = PreviewLimits,
                 DataSources = registry,
                 Parameters = runtimeParams,
@@ -1890,11 +1904,7 @@ public partial class ReportDesigner
     // the same rules as the status bar's error count, listed per element so the author can find each one.
     private void ValidateExpressions()
     {
-        var problems = State.Report.AllElements()
-            .Select(e => (Element: e, Error: ExpressionValidator.Validate(e.Expression, State.DataSources, State.Parameters, T)))
-            .Where(r => r.Error is not null)
-            .Select(r => $"{(string.IsNullOrWhiteSpace(r.Element.Name) ? ToolboxCatalog.For(r.Element.Kind).Label : r.Element.Name)}: {r.Error}")
-            .ToList();
+        var problems = ExpressionProblems().ToList();
         _alert = problems.Count == 0
             ? new(T("Validation"), T("No errors found in element expressions."), IsError: false)
             : new(T("Validation"), T("Invalid expressions ({0}):", problems.Count), problems);
@@ -1911,6 +1921,7 @@ public partial class ReportDesigner
         {
             _visibleTab = State.ActiveTab;
             _visibleReport = State.Report;
+            _measureIndex = null;
             _previewGeneration++;
             _previewCancellation?.Cancel();
             _paramPromptTcs?.TrySetResult(null);
