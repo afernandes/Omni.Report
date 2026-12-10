@@ -1,4 +1,6 @@
 using Reporting.Layout;
+using Reporting.Paper;
+using Reporting.Rendering.Skia;
 using SkiaSharp;
 
 namespace Reporting.Output.Image;
@@ -72,7 +74,12 @@ internal sealed class ImageRasterizer
     {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("render", cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        var setup = page.PageSetup;
+        float height = setup.Watermark is not null && setup.IsContinuous
+            ? Dimensions(page).H : (float)setup.PageHeight.ToPixels(Dpi);
+        SkiaWatermarkRenderer.Draw(canvas, setup, height, Dpi, WatermarkLayer.Background);
         RegionRasterizer.DrawPrimitives(canvas, page.Primitives, Dpi, cancellationToken);
+        SkiaWatermarkRenderer.Draw(canvas, setup, height, Dpi, WatermarkLayer.Foreground);
         operation.Complete();
     }
 }

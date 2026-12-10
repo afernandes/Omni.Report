@@ -11,7 +11,7 @@
        margins. *@
     <div class="page @(GridVisible ? "with-grid" : null)"
          data-designer-page
-         style="@($"width:{PxStr(PageWidthMm)}px;padding:{PxStr(MarginTopMm)}px {PxStr(MarginRightMm)}px {PxStr(MarginBottomMm)}px {PxStr(MarginLeftMm)}px;box-sizing:border-box;")"
+         style="@($"width:{PxStr(PageWidthMm)}px;min-height:{PxStr(Report.PageSetup.PageHeight.ToMm())}px;padding:{PxStr(MarginTopMm)}px {PxStr(MarginRightMm)}px {PxStr(MarginBottomMm)}px {PxStr(MarginLeftMm)}px;box-sizing:border-box;")"
          @ref="_pageRef"
          @onclick="ClearSelection">
         @* Margin guide — dashed box marking the content/margin boundary on all 4 sides.
@@ -23,11 +23,15 @@
         <div class="page-margins"
              style="@($"top:{PxStr(MarginTopMm)}px;left:{PxStr(MarginLeftMm)}px;right:{PxStr(MarginRightMm)}px;bottom:{PxStr(MarginBottomMm)}px;")"></div>
 
+        @{ var columnGuideStyle = GetColumnGuideStyle(); }
         @foreach (var band in Report.Bands)
         {
+            var area = BandDesignArea.For(Report.PageSetup, band);
+            var labels = band.Kind == DesignerBandKind.Detail ? Report.PageSetup.Labels : null;
+            var bandHeight = labels?.Height ?? band.Height;
             <div class="band @band.ToneClass @(band == ActiveBand ? "is-active" : null)"
                  data-band-kind="@band.Kind"
-                 style="@($"height:{PxStr(band.Height.ToMm())}px;")">
+                 style="@($"height:{PxStr((bandHeight + (labels?.RowSpacing ?? Unit.Zero)).ToMm())}px;")">
                 @* Band label gutter — sits FULLY OUTSIDE the white paper, in the canvas
                    gutter. Inline left = -(strip width + marginLeft) so the strip's right
                    edge stops at .page's outer left edge regardless of the report's margins.
@@ -39,25 +43,34 @@
                      @onclick:stopPropagation="true"
                      title="@(BandStripTitle(band))">
                     <span class="band-label">@band.ShortCode</span>
-                    <span class="band-meta">@FormatMm(band.Height.ToMm())</span>
+                    <span class="band-meta">@FormatMm(bandHeight.ToMm())</span>
                     @if (!string.IsNullOrEmpty(band.GroupExpression))
                     {
                         <span class="band-group-badge" title="@T("Group by: {0}", band.GroupExpression)">↳</span>
                     }
                 </div>
-                <div class="band-resize"
+                @if (area is not null && columnGuideStyle is not null)
+                {
+                    <div class="page-column-guides" title="@T("Reserved for the next columns")" aria-hidden="true" style="@columnGuideStyle"></div>
+                }
+                @if (labels is not null && labels.RowSpacing > Unit.Zero)
+                {
+                    <div class="label-row-gap" title="@T("Space between labels")" style="@($"height:{PxStr(labels.RowSpacing.ToMm())}px")" aria-hidden="true"></div>
+                }
+                <div class="band-resize" hidden="@(labels is not null)"
                      data-band-kind="@band.Kind"
                      title="@T("Drag to resize ({0})", FormatMm(band.Height.ToMm()))"
                      @ref="_bandResizeRefs[band]"></div>
-                <div class="band-content"
+                <div class="band-content" style="@(area is null ? null : $"width:{PxStr(area.Width.ToMm())}px;height:{PxStr(area.Height.ToMm())}px")"
                      data-band-kind="@band.Kind"
                      @ref="_bandRefs[band]"
                      @onclick="@(e => OnBandClicked(band, e))"
                      @onclick:stopPropagation="true">
                     @foreach (var el in band.Elements)
                     {
+                        var outside = area is not null && !area.Contains(el.Bounds);
                         var exprError = GetExpressionError(el);
-                        <div class="el @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(el.IsBold ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
+                        <div class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(el.IsBold ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
                              data-element-id="@el.Id"
                              data-band-kind="@band.Kind"
                              @ref="_elementRefs[el]"
@@ -66,7 +79,7 @@
                              @ondblclick:stopPropagation="true"
                              @ondblclick="@(e => OnElementDoubleClicked(el))"
                              style="@(ElementStyle(el) + (el.IsVisible ? string.Empty : "opacity:0.4;"))"
-                             title="@(exprError ?? OverflowTitle(el))">
+                             title="@(outside ? T("Outside the editable area. Move or resize this object.") : exprError ?? OverflowTitle(el))">
                             @* Content wrapper enforces the WYSIWYG clip — text that doesn't fit
                                the designer bounds is hidden, matching Crystal Reports / SSRS / FastReport. *@
                             <div class="el-content">

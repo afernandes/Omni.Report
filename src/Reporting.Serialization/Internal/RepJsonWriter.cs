@@ -5,6 +5,7 @@ using Reporting.Data;
 using Reporting.Elements;
 using Reporting.Geometry;
 using Reporting.Parameters;
+using Reporting.Paper;
 using Reporting.Styling;
 
 namespace Reporting.Serialization.Internal;
@@ -79,7 +80,7 @@ internal static class RepJsonWriter
     private static JsonObject WritePageSetup(ReportDefinition def)
     {
         var s = def.PageSetup;
-        return new JsonObject
+        var page = new JsonObject
         {
             ["paper"] = new JsonObject
             {
@@ -92,6 +93,17 @@ internal static class RepJsonWriter
             ["columns"] = s.Columns,
             ["columnSpacing"] = Formats.FormatUnit(s.ColumnSpacing),
         };
+        if (s.Labels is { } labels)
+        {
+            page["labels"] = new JsonObject
+            {
+                ["height"] = Formats.FormatUnit(labels.Height),
+                ["rowSpacing"] = Formats.FormatUnit(labels.RowSpacing)
+            };
+        }
+        if (s.Watermark is { } watermark)
+            page["watermark"] = System.Text.Json.JsonSerializer.SerializeToNode(watermark, WatermarkJsonContext.Default.PageWatermark);
+        return page;
     }
 
     private static JsonObject WriteParameter(ReportParameter p)

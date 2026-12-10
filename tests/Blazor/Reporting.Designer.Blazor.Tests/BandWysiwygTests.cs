@@ -24,6 +24,29 @@ public class BandWysiwygTests : BunitContext
     }
 
     [Fact]
+    public void Render_LandscapeColumns_ShowsThePhysicalSheetAndGuidesOnFlowBands()
+    {
+        var paper = new PaperSize("Stock", Unit.FromInch(4), Unit.FromInch(6));
+        var report = new ReportDefinitionViewModel("Labels")
+        {
+            PageSetup = new PageSetup(paper, Orientation.Landscape, Thickness.Uniform(Unit.FromInch(.25)),
+                Columns: 2, ColumnSpacing: Unit.FromInch(.5)),
+        };
+        var cut = Render<BandCanvas>(p => p.Add(c => c.Report, report));
+
+        Assert.Contains("min-height:348.34px", cut.Find("[data-designer-page]").GetAttribute("style"));
+        var guide = cut.Find(".band[data-band-kind=Detail] .page-column-guides");
+        Assert.Contains("left:217.71px", guide.GetAttribute("style"));
+        Assert.Contains("--column-gap:43.54px", guide.GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".band[data-band-kind=PageHeader] .page-column-guides"));
+
+        report.PageSetup = report.PageSetup with { Paper = PaperSize.Thermal80, Orientation = Orientation.Portrait };
+        cut.Render(p => p.Add(c => c.Report, report));
+        Assert.Contains("min-height:0.00px", cut.Find("[data-designer-page]").GetAttribute("style"));
+        Assert.Empty(cut.FindAll(".page-column-guides"));
+    }
+
+    [Fact]
     public void Page_padding_mirrors_pagesetup_margins_on_all_four_sides()
     {
         // Build a tiny report with explicit 10mm margins so the test's expected px values

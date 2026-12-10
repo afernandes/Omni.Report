@@ -43,6 +43,31 @@ public partial class RightPanel
         }
     }
 
+    private IEnumerable<ElementViewModel> OutsideElements()
+    {
+        foreach (var band in Report.Bands)
+        {
+            if (BandDesignArea.For(Report.PageSetup, band) is not { } area) continue;
+            foreach (var outside in FindOutside(band.Elements, area))
+            {
+                yield return outside;
+            }
+        }
+    }
+
+    private static IEnumerable<ElementViewModel> FindOutside(IEnumerable<ElementViewModel> elements, BandDesignArea area)
+    {
+        foreach (var element in elements)
+        {
+            if (!area.Contains(element.Bounds)) yield return element;
+            if (element.Children.Count == 0) continue;
+            foreach (var outside in FindOutside(element.Children, area.Inside(element)))
+            {
+                yield return outside;
+            }
+        }
+    }
+
     private int _tab;
 
     // Captures the selected element's current style as a reusable report-level named style.

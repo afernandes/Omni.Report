@@ -56,5 +56,28 @@ public sealed class PageSetupBuilder
         return this;
     }
 
-    internal PageSetup Build() => new(_paper, _orientation, _margins, _columns, _columnSpacing);
+    private LabelLayout? _labels;
+
+    /// <summary>Uses fixed-height detail labels with an optional gap between rows, in millimeters.</summary>
+    public PageSetupBuilder Labels(double heightMm, double rowSpacingMm = 0)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(heightMm);
+        ArgumentOutOfRangeException.ThrowIfNegative(rowSpacingMm);
+        _labels = new LabelLayout(Unit.FromMm(heightMm), Unit.FromMm(rowSpacingMm));
+        return this;
+    }
+
+    private PageWatermark? _watermark;
+
+    /// <summary>Sets the image and text decorations for each physical page.</summary>
+    public PageSetupBuilder Watermark(PageWatermark? watermark)
+    {
+        _watermark = watermark;
+        return this;
+    }
+
+    internal PageSetup Build() => new(_paper, _orientation, _margins, _columns, _columnSpacing)
+    {
+        Watermark = _watermark, Labels = _labels
+    };
 }

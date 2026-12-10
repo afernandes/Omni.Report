@@ -1,0 +1,163 @@
+.setup-tabs {
+    display: flex;
+    align-items: end;
+    gap: 4px;
+    position: sticky;
+    top: -14px;
+    z-index: 1;
+    margin: -14px -16px 16px;
+    padding: 10px 16px 0;
+    border-bottom: 1px solid var(--border-strong);
+    background: var(--bg-panel);
+}
+
+.setup-tabs [role="tab"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 6px 14px;
+    margin-bottom: -1px;
+    border: 1px solid var(--border);
+    border-bottom-color: var(--border-strong);
+    border-radius: 5px 5px 0 0;
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.setup-tabs [role="tab"][aria-selected="false"]:hover:not(:disabled) {
+    background: var(--bg-panel-strong);
+    color: var(--text-primary);
+}
+
+.setup-tabs [role="tab"][aria-selected="true"] {
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+    border-bottom-color: var(--bg-surface);
+    box-shadow: inset 0 2px var(--accent);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.setup-tabs [role="tab"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+}
+
+.setup-tabs [role="tab"]:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+[role="tabpanel"] .form-row > *,
+[role="tabpanel"] .form-group > * {
+    min-width: 0;
+}
+
+.field-hint {
+    grid-column: 2;
+    font-size: var(--fs-xs);
+    color: var(--text-secondary);
+}
+
+.orientation-options,
+.column-fields,
+.margin-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.margin-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.column-fields label,
+.margin-fields label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.orientation-options .orientation-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-2);
+    background: var(--bg-surface);
+    cursor: pointer;
+}
+
+.orientation-option input {
+    order: 1;
+    margin: 0 0 0 auto;
+    accent-color: var(--accent);
+}
+
+.orientation-option:has(:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+}
+
+.orientation-option:hover:not(:has(:disabled)) {
+    border-color: var(--accent);
+}
+
+.orientation-option:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.orientation-option:has(:disabled),
+.column-fields label:has(:disabled) {
+    opacity: .6;
+    cursor: default;
+}
+
+.sheet-icon {
+    width: 13px;
+    height: 17px;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+    flex: none;
+}
+
+.sheet-icon[data-landscape="true"] {
+    width: 17px;
+    height: 13px;
+}
+
+.paper-error {
+    margin: 6px 0;
+    color: var(--danger);
+}
+
+@media (max-width: 540px) {
+    [role="tabpanel"] .form-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .field-hint {
+        grid-column: 1;
+    }
+}
+
+@media (forced-colors: active) {
+    .setup-tabs [role="tab"][aria-selected="true"] {
+        border-top: 3px solid Highlight;
+    }
+}
+
+.label-toggle { display: flex; align-items: center; gap: 6px; }
+.label-fields { grid-column: 2; }
+@media (max-width: 540px) {
+    .label-fields { grid-column: 1; }
+}

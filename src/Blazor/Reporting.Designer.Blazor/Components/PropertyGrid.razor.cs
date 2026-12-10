@@ -20,6 +20,7 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class PropertyGrid
 {
     protected override ElementViewModel? EditedElement => Element;
+    [Parameter] public ReportDefinitionViewModel? Report { get; set; }
     [Parameter] public ElementViewModel? Element { get; set; }
     [Parameter] public string BandLabel { get; set; } = "Detail";
     [Parameter] public string? MasterDataSet { get; set; }
@@ -122,6 +123,15 @@ public partial class PropertyGrid
         }
     }
 
+    private RenderFragment GeometryRow(string property, Unit current)
+        => Row(property, ToMm(current), raw =>
+        {
+            if (Element is not null && ParseMm(raw) is { } value)
+            {
+                BandDesignArea.EditProperty(Report, Element, property, value);
+            }
+        });
+
     private RenderFragment Row(string label, string value, Action<string?> setter) => builder =>
     {
         builder.OpenElement(0, "div");
@@ -142,6 +152,7 @@ public partial class PropertyGrid
                 builder.AddAttribute(11, "style", "flex:1;font-family:var(--font-mono);font-size:11.5px;");
                 builder.AddAttribute(12, "onchange", Microsoft.AspNetCore.Components.EventCallback.Factory.Create<ChangeEventArgs>(
                     this, e => setter(e.Value?.ToString())));
+                builder.SetUpdatesAttributeName("value");
                 builder.CloseElement();
 
                 builder.OpenElement(13, "span");

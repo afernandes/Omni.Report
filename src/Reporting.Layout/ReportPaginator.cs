@@ -837,7 +837,14 @@ public sealed partial class ReportPaginator : IReportPaginator
             // page, so it is split element-by-element across pages/columns (each element stays whole — text is
             // not cut mid-line in this static engine); otherwise it's placed as one unit on the page it fits.
             var detail = def.Detail;
-            EmitFlowBand(detail, page, bandRenderer, ctx, def);
+            if (def.PageSetup.Labels is { } labels)
+            {
+                EmitLabel(detail, labels, page, bandRenderer, ctx, def);
+            }
+            else
+            {
+                EmitFlowBand(detail, page, bandRenderer, ctx, def);
+            }
 
             // Phase 6: emit every declared sub-detail band — each one runs a nested loop over
             // its own DataMember (relation name or registered source). The parent context
@@ -959,6 +966,41 @@ public sealed partial class ReportPaginator : IReportPaginator
         {
             BreakPage(def, page, renderer, ctx);
         }
+    }
+
+    private void EmitLabel(DetailBand detail, Reporting.Paper.LabelLayout labels, PageAccumulator page,
+        BandRenderer renderer, ReportExpressionContext ctx, ReportDefinition definition)
+    {
+        var gap = page.PreviousWasLabel ? labels.RowSpacing : Unit.Zero;
+        if ((long)gap.Mils + labels.Height.Mils > page.RemainingInColumn.Mils)
+        {
+            if (page.FullColumnHeight < labels.Height || !page.AdvanceColumn())
+            {
+                BreakPage(definition, page, renderer, ctx);
+            }
+            gap = Unit.Zero;
+        }
+        if (!page.Fits(labels.Height))
+        {
+            throw new InvalidOperationException("The label height exceeds the space available below the page headers.");
+        }
+
+        var origin = new Point(page.Origin.X, page.CurrentY + gap);
+        var cell = new Rectangle(origin.X, origin.Y, page.ColumnWidth, labels.Height);
+        var layout = renderer.Render(detail, origin, ctx);
+        page.Emit(layout.Primitives.Select(p => ClipToLabel(p, cell)), labels.Height + gap, isLabel: true);
+    }
+
+    private static LayoutPrimitive ClipToLabel(LayoutPrimitive primitive, Rectangle cell)
+    {
+        if (primitive.ClipBounds is null)
+        {
+            return primitive with { ClipBounds = cell };
+        }
+        return primitive with
+        {
+            AdditionalClips = new EquatableArray<CanvasClip>([.. primitive.AdditionalClips, new CanvasClip(cell, Unit.Zero)])
+        };
     }
 
     private void EmitFlowBand(IBand band, PageAccumulator page, BandRenderer renderer,

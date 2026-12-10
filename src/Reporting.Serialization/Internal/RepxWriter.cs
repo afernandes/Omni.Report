@@ -96,6 +96,12 @@ internal static class RepxWriter
                 new XAttribute("Name", setup.Paper.Name),
                 new XAttribute("Width", Formats.FormatUnit(setup.Paper.Width)),
                 new XAttribute("Height", Formats.FormatUnit(setup.Paper.Height))));
+        if (setup.Labels is { } labels)
+        {
+            el.Add(new XElement("Labels", new XAttribute("Height", Formats.FormatUnit(labels.Height)),
+                new XAttribute("RowSpacing", Formats.FormatUnit(labels.RowSpacing))));
+        }
+        if (setup.Watermark is { } watermark) el.Add(WatermarkXml.Write(watermark));
         return el;
     }
 

@@ -1,0 +1,28 @@
+.page-column-guides {
+    position: absolute;
+    inset-block: 0;
+    background-image: linear-gradient(to right,
+        var(--border-strong) 0 1px,
+        var(--border-soft) 1px var(--column-gap),
+        transparent var(--column-gap));
+    background-size: var(--column-pitch) 100%;
+    background-repeat: repeat-x;
+}
+
+.page-column-guides,
+.label-row-gap {
+    background-color: var(--border);
+    cursor: not-allowed;
+    pointer-events: auto;
+}
+
+.label-row-gap {
+    position: absolute;
+    inset: auto 0 0;
+    border-top: 1px dashed var(--border-strong);
+}
+
+.el.outside-design-area {
+    outline: 2px dashed var(--danger);
+    outline-offset: -2px;
+}

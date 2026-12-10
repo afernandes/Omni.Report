@@ -24,26 +24,50 @@ public partial class PageSetupDialog
     [Parameter] public EventCallback<PageSetup> OnApplied { get; set; }
     [Parameter] public EventCallback OnClosed { get; set; }
 
+    [Parameter] public Unit PageFooterHeight { get; set; }
+
+    private static readonly Orientation[] Orientations = [Orientation.Portrait, Orientation.Landscape];
     private static readonly PaperSize[] Presets = new[]
     {
         PaperSize.A4, PaperSize.A5, PaperSize.Letter, PaperSize.Legal,
         PaperSize.Thermal58, PaperSize.Thermal80,
     };
 
+    private readonly string _id = $"page-setup-{Guid.NewGuid():N}";
     private string _paperName = "A4";
     private double _widthMm = 210;
     private double _heightMm = 297;
     private Orientation _orientation = Orientation.Portrait;
     private double _marginTop, _marginRight, _marginBottom, _marginLeft;
-    private int _columns = 1;
+    private int? _columns = 1;
     private double _columnSpacing;
+    private bool _useLabels;
+    private double _labelHeight, _rowSpacing;
+    [Parameter] public Unit DetailHeight { get; set; }
+    [Parameter] public Unit PageHeaderHeight { get; set; }
+    private PageWatermark? _watermark;
+    private bool _editWatermark;
+    private bool _wasVisible;
+    private bool _imageLoading;
 
     protected override void OnParametersSet()
     {
+        if (!Visible)
+        {
+            _wasVisible = false;
+            return;
+        }
+        if (_wasVisible) return;
+        _wasVisible = true;
+        _imageLoading = false;
+        _editWatermark = false;
         var ps = InitialPageSetup;
+        _watermark = ps.Watermark;
+        _useLabels = ps.Labels is not null;
+        _labelHeight = ps.Labels?.Height.ToMm() ?? (DetailHeight > Unit.Zero ? DetailHeight.ToMm() : 42);
+        _rowSpacing = ps.Labels?.RowSpacing.ToMm() ?? 0;
         var preset = Array.Find(Presets, p =>
-            Math.Abs(p.Width.ToMm() - ps.Paper.Width.ToMm()) < 0.5 &&
-            Math.Abs(p.Height.ToMm() - ps.Paper.Height.ToMm()) < 0.5);
+            p == ps.Paper);
         _paperName = preset?.Name ?? "Custom";
         _widthMm = ps.Paper.Width.ToMm();
         _heightMm = ps.Paper.Height.ToMm();
@@ -82,23 +106,98 @@ public partial class PageSetupDialog
         return $"{w} × {h} mm";
     }
 
-    private static double ParseMm(string? raw, double fallback)
-        => double.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : fallback;
-
-    private async Task OnApply()
+    private static string FormatMillimeters(double value)
     {
-        var paper = new PaperSize(_paperName == "Custom" ? "Custom" : _paperName,
-            Reporting.Geometry.Unit.FromMm(_widthMm),
-            Reporting.Geometry.Unit.FromMm(_heightMm));
+        if (!double.IsFinite(value))
+        {
+            return string.Empty;
+        }
+        // Show the nominal millimeters when they round-trip to the same stored mil (e.g. 20 instead of 19.99).
+        double nominal = Math.Round(value, 1);
+        double displayed = Unit.FromMm(nominal) == Unit.FromMm(value) ? nominal : value;
+        return displayed.ToString("0.##", CultureInfo.InvariantCulture);
+    }
+
+    private static double ParseMillimeters(ChangeEventArgs args)
+        => double.TryParse(args.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+            ? value : double.NaN;
+
+    // Keep the authoring limits while allowing an imported stock size or column count to round-trip.
+    private double MinimumPaperWidth => Math.Min(20, InitialPageSetup.Paper.Width.ToMm());
+    private double MaximumPaperWidth => Math.Max(2000, InitialPageSetup.Paper.Width.ToMm());
+    private double MaximumPaperHeight => Math.Max(2000, InitialPageSetup.Paper.Height.ToMm());
+    private int MaximumColumns => Math.Max(6, InitialPageSetup.Columns);
+
+    private bool IsRoll => _heightMm == 0;
+    private Orientation EffectiveOrientation => IsRoll ? Orientation.Portrait : _orientation;
+    private int? EffectiveColumns => IsRoll ? 1 : _columns;
+    private static bool IsValidLength(double mm)
+        => double.IsFinite(mm) && mm >= 0 && mm <= new Unit(int.MaxValue).ToMm();
+
+    private string? PaperError
+    {
+        get
+        {
+            if (!IsValidLength(_widthMm) || !IsValidLength(_heightMm) || Unit.FromMm(_widthMm) == Unit.Zero
+                || (!IsRoll && Unit.FromMm(_heightMm) == Unit.Zero)
+                || _widthMm < MinimumPaperWidth || _widthMm > MaximumPaperWidth || _heightMm > MaximumPaperHeight)
+            {
+                return T("Enter a valid paper width and height.");
+            }
+            if (!IsValidLength(_marginTop) || !IsValidLength(_marginBottom)
+                || !IsValidLength(_marginLeft) || !IsValidLength(_marginRight))
+            {
+                return T("Enter a non-negative value for each margin.");
+            }
+
+            double width = EffectiveOrientation == Orientation.Portrait ? _widthMm : _heightMm;
+            double height = EffectiveOrientation == Orientation.Portrait ? _heightMm : _widthMm;
+            long usableWidth = (long)Unit.FromMm(width).Mils - Unit.FromMm(_marginLeft).Mils - Unit.FromMm(_marginRight).Mils;
+            long usableHeight = (long)Unit.FromMm(height).Mils - Unit.FromMm(_marginTop).Mils
+                - Unit.FromMm(_marginBottom).Mils - PageFooterHeight.Mils;
+            if (usableWidth <= 0 || (!IsRoll && usableHeight <= 0))
+            {
+                return T("Leave room for content inside the margins and above the page footer.");
+            }
+            if (EffectiveColumns is not int count || count < 1 || count > MaximumColumns)
+            {
+                return T("Choose between 1 and {0} columns.", MaximumColumns);
+            }
+            if (count > 1 && (!IsValidLength(_columnSpacing) ||
+                (usableWidth - (long)Unit.FromMm(_columnSpacing).Mils * (count - 1)) / count <= 0))
+            {
+                return T("Choose a column count and gap that fit inside the margins.");
+            }
+            if (_useLabels && (!IsValidLength(_labelHeight) || Unit.FromMm(_labelHeight) <= Unit.Zero
+                || !IsValidLength(_rowSpacing)
+                || (long)Unit.FromMm(_labelHeight).Mils + Unit.FromMm(_rowSpacing).Mils > int.MaxValue
+                || (!IsRoll && Unit.FromMm(_labelHeight).Mils > usableHeight - PageHeaderHeight.Mils)))
+            {
+                return T("Choose a positive label height that fits on the page and a non-negative row gap.");
+            }
+            return null;
+        }
+    }
+
+    private PageSetup BuildPageSetup()
+    {
+        string name = _paperName == "Custom" && !Presets.Contains(InitialPageSetup.Paper)
+            ? InitialPageSetup.Paper.Name : _paperName;
+        var paper = new PaperSize(name, Unit.FromMm(_widthMm), Unit.FromMm(_heightMm));
         var margins = new Reporting.Geometry.Thickness(
             Reporting.Geometry.Unit.FromMm(_marginLeft),
             Reporting.Geometry.Unit.FromMm(_marginTop),
             Reporting.Geometry.Unit.FromMm(_marginRight),
             Reporting.Geometry.Unit.FromMm(_marginBottom));
-        var ps = new PageSetup(paper, _orientation, margins, _columns,
-            Reporting.Geometry.Unit.FromMm(_columnSpacing));
-        await OnApplied.InvokeAsync(ps);
+        return new PageSetup(paper, EffectiveOrientation, margins, EffectiveColumns!.Value,
+            Unit.FromMm(IsValidLength(_columnSpacing) ? _columnSpacing : 0))
+        {
+            Watermark = _watermark,
+            Labels = _useLabels ? new LabelLayout(Unit.FromMm(_labelHeight), Unit.FromMm(_rowSpacing)) : null
+        };
     }
+
+    private Task OnApply() => PaperError is null ? OnApplied.InvokeAsync(BuildPageSetup()) : Task.CompletedTask;
 
     private Task OnCancel() => OnClosed.InvokeAsync();
 }

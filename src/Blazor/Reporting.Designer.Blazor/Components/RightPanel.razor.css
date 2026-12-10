@@ -1,0 +1,14 @@
+
+.layout-warning {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 10px;
+    text-align: start;
+    border: 0;
+    border-inline-start: 3px solid var(--danger);
+    background: var(--bg-panel);
+    color: var(--text-primary);
+    cursor: pointer;
+}

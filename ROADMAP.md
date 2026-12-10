@@ -57,8 +57,7 @@ Os problemas que restam são de cinco tipos:
    ausência de layout responsivo e de semântica de acessibilidade.
 4. **Organização do código** — arquivos de 1.100–1.700 linhas, Designer organizado por tipo e não por feature,
    solution plana, 135 arquivos gerados versionados.
-5. **Features de mercado** ainda ausentes — senha/PDF-A, cache de relatório, document map no viewer, wizard,
-   watermark.
+5. **Features de mercado** identificadas na auditoria inicial — senha/PDF-A, cache de relatório, document map no viewer, wizard e marca-d’água. O andamento da marca-d’água está no item 46.
 
 ---
 
@@ -1018,9 +1017,11 @@ grupo.
 
 ### 46. Watermark + rotação ✅
 
-Zero ocorrências de `Watermark` em `src/` e de `Rotation` em `Reporting.Core`. Duas peças: rotação por elemento
-(habilita rótulos verticais em colunas estreitas e a própria marca d'água) e watermark de texto/imagem em
-`PageSetup` (opacidade, ângulo, atrás/à frente). Nos três modos de autoria.
+- **A · Implementada.** Marca de texto e imagem em `PageSetup`, com opacidade, rotação e camada independentes, no Designer, Code First e Canvas Low Level. [Guia de autoria e saídas](docs/marca-dagua.md).
+- **B · Pendente.** Seleção de páginas e conteúdo dinâmico por parâmetros e expressões.
+- **C · Pendente.** Formulários pré-impressos, estilos reutilizáveis e saídas especializadas.
+
+A rotação de outros elementos do relatório continua pendente. O [plano da marca-d’água](docs/plano-marca-dagua-p5.md) detalha cada incremento.
 
 ### 47. Barcodes 2D além de QR ✅
 

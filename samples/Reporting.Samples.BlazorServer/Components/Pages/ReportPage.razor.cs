@@ -45,6 +45,7 @@ public partial class ReportPage
             "matriz"     => Sample18_MatrizGrande.Build(),
             "matrix-consolidated" => Sample24_PaginatedSalesMatrix.Build(byStore: false),
             "matrix-by-store" => Sample24_PaginatedSalesMatrix.Build(byStore: true),
+            "inventory-labels" => Sample27_InventoryLabels.Build(),
             "crosstab-largo" => Sample19_CrosstabLargo.Build(),
             _            => Sample01_VendasPorCliente.Build(),
         };
@@ -68,6 +69,7 @@ public partial class ReportPage
         "crosstab-largo" => "Crosstab Largo (tiling de colunas · 12 clientes × 18 produtos)",
         "matrix-consolidated" => "Consolidated sales matrix",
         "matrix-by-store" => "Sales matrix by store",
+        "inventory-labels" => "Inventory labels",
         _            => "Relatório",
     };
 }

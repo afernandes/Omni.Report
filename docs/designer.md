@@ -193,6 +193,30 @@ var updated = vm.Build();                                  // VM → ReportDefin
 `PageSetup` é um record imutável — para alterá-lo, troque o valor inteiro
 (`vm.PageSetup = vm.PageSetup with { Margins = ... }`), não um sub-campo.
 
+Na guia **Papel**, escolha o formato e a orientação. Os ícones mostram a folha em pé (**Retrato**) ou deitada (**Paisagem**). **Aplicar** atualiza a folha na área de desenho. **Cancelar** descarta as alterações do diálogo. Para um tamanho personalizado, informe a largura e a altura em milímetros na orientação retrato.
+
+As quatro margens delimitam a área útil da página. As **colunas da página** distribuem os registros na impressão. Por exemplo, com duas colunas e 5 mm de espaçamento, os registros descem pela primeira coluna, continuam no topo da segunda e passam à folha seguinte quando ambas estão cheias. Essa configuração é independente das colunas de uma tabela ou matriz. No Designer, desenhe o detalhe uma vez, dentro da primeira coluna. As guias indicam o espaço disponível, e os elementos conservam suas larguras. Abra a **Prévia** para ver a repetição com os dados e as quebras de página.
+
+Em papel contínuo (altura zero), o relatório cresce com o conteúdo e usa uma única coluna em retrato. O campo de espaçamento só fica disponível a partir da segunda coluna.
+
+Em **Configuração de página → Marca-d’água**, edite o texto e a imagem que acompanham cada folha. Consulte o [guia com exemplos e formatos de saída](marca-dagua.md).
+
+### Conferir o fluxo com uma folha de etiquetas
+
+Na aplicação `Reporting.Samples.BlazorServer`, abra **Designer → 27 · Inventory labels**. Cada registro contém um produto, o endereço de estoque e um código de barras Code 128. Em **Configuração de página → Papel**, confira o formato A4 em retrato, as margens de 12,5 mm, as duas colunas e o espaçamento de 5 mm. O modo **Usar etiquetas de altura fixa** define 42 mm de altura e 3 mm de espaço entre linhas. O detalhe tem uma única etiqueta com 90 mm de largura. O sombreado mostra onde os próximos registros serão impressos. Consulte a [configuração e os limites de edição](etiquetas.md).
+
+Pressione **F5** para abrir a prévia e confira os números em cada coluna.
+
+| Folha | Coluna esquerda, de cima para baixo | Coluna direita, de cima para baixo |
+|---|---|---|
+| 1 | Label 001 a Label 006 | Label 007 a Label 012 |
+| 2 | Label 013 a Label 018 | Label 019 e Label 020 |
+
+Para testar só o espaçamento, mantenha as duas colunas e reduza o valor de **5 mm** para **1 mm**. A primeira coluna continua na margem esquerda. A segunda começa cerca de 2 mm mais à esquerda, pois o motor reparte os 4 mm recuperados entre as duas colunas. O contorno desenhado para cada etiqueta conserva seus 90 mm de largura.
+
+Para testar a paginação, mude a quantidade para **1**, clique em **Aplicar** e abra a prévia novamente. As mesmas 20 etiquetas passam a ocupar **quatro folhas**. Para conferir o espaçamento original em papel, exporte o PDF da configuração de duas colunas e imprima em **tamanho real (100%)**. No menu da galeria, **27 · Inventory labels** abre diretamente a configuração original no Viewer.
+
+
 ## Undo/Redo
 
 `CommandHistory` operando sobre `IDesignerCommand`:

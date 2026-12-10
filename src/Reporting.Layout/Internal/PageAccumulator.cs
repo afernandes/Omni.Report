@@ -34,14 +34,13 @@ internal sealed class PageAccumulator
         // Continuous (thermal roll) paper never snakes — force a single column.
         _columnCount = setup.IsContinuous ? 1 : Math.Max(1, setup.Columns);
         _columnSpacing = _columnCount > 1 ? setup.ColumnSpacing : Unit.Zero;
-        _columnWidth = _columnCount > 1
-            ? (setup.ContentWidth - _columnSpacing * (_columnCount - 1)) / _columnCount
-            : setup.ContentWidth;
+        _columnWidth = setup.GetColumnWidth();
         CurrentY = setup.Margins.Top;
         _columnTop = setup.Margins.Top;
     }
 
     public int PageNumber { get; private set; } = 1;
+    public bool PreviousWasLabel { get; private set; }
     public Unit CurrentY { get; private set; }
     public Unit ContentBottom { get; set; }
 
@@ -81,13 +80,15 @@ internal sealed class PageAccumulator
         {
             return false;
         }
+        PreviousWasLabel = false;
         _currentColumn++;
         CurrentY = _columnTop;
         return true;
     }
 
-    public void Emit(IEnumerable<LayoutPrimitive> primitives, Unit consumedHeight)
+    public void Emit(IEnumerable<LayoutPrimitive> primitives, Unit consumedHeight, bool isLabel = false)
     {
+        PreviousWasLabel = isLabel;
         if (_measurementLimit is { } maximum && CurrentY + consumedHeight > maximum)
             throw new GroupMeasureOverflowException();
         AddPrimitives(primitives);
@@ -125,6 +126,7 @@ internal sealed class PageAccumulator
         _current.Clear();
         PageNumber++;
         CurrentY = _setup.Margins.Top;
+        PreviousWasLabel = false;
         _currentColumn = 0;
         _columnTop = _setup.Margins.Top;
     }

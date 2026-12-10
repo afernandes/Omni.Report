@@ -113,6 +113,12 @@ public sealed class JsonExporter : IPageReportExporter
         WriteUnit(writer, "height", page.PageSetup.PageHeight);
         writer.WriteEndObject();
 
+        if (!_options.TextsOnly && page.PageSetup.Watermark is { } watermark)
+        {
+            writer.WritePropertyName("watermark");
+            JsonSerializer.Serialize(writer, watermark, Reporting.Paper.WatermarkJsonContext.Default.PageWatermark);
+        }
+
         writer.WriteStartArray(_options.TextsOnly ? "texts" : "primitives");
         foreach (var primitive in page.Primitives)
         {

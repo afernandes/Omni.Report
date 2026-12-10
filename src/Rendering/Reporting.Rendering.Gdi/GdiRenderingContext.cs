@@ -94,7 +94,11 @@ public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
             ConfigureGraphics(_graphics);
             _pages.Add(bitmap);
         }
+        GdiWatermarkRenderer.Draw(_graphics, pageSetup, PageHeight(pageSetup), _dpi, WatermarkLayer.Background);
     }
+
+    private float PageHeight(PageSetup page)
+        => page.IsContinuous ? _graphics!.VisibleClipBounds.Height : page.PageHeight.Px(_dpi);
 
     private void BeginContinuousPage(PageSetup setup)
     {
@@ -130,6 +134,8 @@ public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
         try
         {
             while (_clipStack.Count > 0) PopClip();
+            if (_recording is null && _currentPage is { } page && _graphics is not null)
+                GdiWatermarkRenderer.Draw(_graphics, page, PageHeight(page), _dpi, WatermarkLayer.Foreground);
             if (_ownsGraphics && _graphics is not null)
             {
                 _graphics.Flush();
@@ -147,12 +153,14 @@ public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
                     using var graphics = GdiGraphics.FromImage(bitmap);
                     ConfigureGraphics(graphics);
                     graphics.Clear(System.Drawing.Color.White);
+                    GdiWatermarkRenderer.Draw(graphics, _currentPage!, size.Height, _dpi, WatermarkLayer.Background);
                     // Source is the physical frame, not the metafile's automatically computed ink bounds.
                     var unit = GraphicsUnit.Pixel;
                     var frame = _recording.GetBounds(ref unit);
                     graphics.DrawImage(_recording,
                         new RectangleF(0, 0, _currentPage!.PageWidth.Px(_dpi), (float)_bounds.MaxHeight),
                         frame, unit);
+                    GdiWatermarkRenderer.Draw(graphics, _currentPage, size.Height, _dpi, WatermarkLayer.Foreground);
                     _pages.Add(bitmap);
                 }
                 catch { bitmap.Dispose(); throw; }

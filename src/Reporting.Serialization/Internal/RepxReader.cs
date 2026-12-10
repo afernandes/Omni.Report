@@ -93,7 +93,12 @@ internal static class RepxReader
             Attr(paperEl, "Name") ?? "A4",
             Formats.ParseUnit(Attr(paperEl, "Width")),
             Formats.ParseUnit(Attr(paperEl, "Height")));
-        return new PageSetup(paper, orientation, margins, columns, columnSpacing);
+        return new PageSetup(paper, orientation, margins, columns, columnSpacing)
+        {
+            Labels = element.Element("Labels") is { } labels
+                ? new LabelLayout(Formats.ParseUnit(Attr(labels, "Height")), Formats.ParseUnit(Attr(labels, "RowSpacing"))) : null,
+            Watermark = WatermarkXml.Read(element.Element("Watermark"))
+        };
     }
 
     // ── Parameters / Variables / DataSources ────────────────────────────────────

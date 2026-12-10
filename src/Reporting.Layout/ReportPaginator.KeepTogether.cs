@@ -46,7 +46,7 @@ public sealed partial class ReportPaginator
         var definition = request.Definition;
         var fragment = definition with
         {
-            PageSetup = new PageSetup(new PaperSize("Group measurement", width, Unit.Zero)),
+            PageSetup = new PageSetup(new PaperSize("Group measurement", width, Unit.Zero)) { Labels = definition.PageSetup.Labels },
             ReportHeader = null,
             ReportFooter = null,
             PageHeader = null,
