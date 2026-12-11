@@ -6,6 +6,7 @@ internal static class BuiltInPropertyEditors
 {
     private static readonly Dictionary<string, Type> Editors = new(StringComparer.Ordinal)
     {
+        ["compound"] = typeof(CompoundSummaryPropertyEditor),
         ["enum"] = typeof(EnumPropertyEditor),
         ["color-picker"] = typeof(ColorPropertyEditor),
         ["unit-spinner"] = typeof(UnitPropertyEditor),

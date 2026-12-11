@@ -1,4 +1,15 @@
 {
+  "Top left to bottom right": "Top left to bottom right",
+  "Bottom left to top right": "Bottom left to top right",
+  "All sides": "All sides",
+  "Inherited": "Inherited",
+  "Members of {0}": "Members of {0}",
+  "Add row group field": "Add row group field",
+  "Add column group field": "Add column group field",
+  "Add field…": "Add field…",
+  "The binding for {0} conflicts with {1}. Remove the existing binding first.": "The binding for {0} conflicts with {1}. Remove the existing binding first.",
+  "{0} ({1}): conflicting property bindings: {2}.": "{0} ({1}): conflicting property bindings: {2}.",
+  "Thickness": "Thickness",
   "Preparation": "Preparation",
   "ReportData": "Report data",
   "Instance": "Row or group instance",
@@ -1100,5 +1111,6 @@
   "Add module": "Add module",
   "Enter a unique module name.": "Enter a unique module name.",
   "Could not synchronize the code editor.": "Could not synchronize the code editor.",
-  "Remove module": "Remove module"
+  "Remove module": "Remove module",
+  "Opacity of {0} (0–255)": "Opacity of {0} (0–255)"
 }

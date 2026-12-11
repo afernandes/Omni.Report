@@ -1,0 +1,24 @@
+.compound-members {
+    margin-inline: .75rem .25rem;
+}
+
+.disclosure {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    background: transparent;
+    border: 0;
+    color: var(--text-secondary);
+    padding: .25rem;
+    cursor: pointer;
+    font: inherit;
+}
+
+.disclosure:hover, .disclosure:focus-visible {
+    color: var(--accent);
+}
+
+.member-list {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: .25rem;
+}

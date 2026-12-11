@@ -11,7 +11,7 @@
             <fieldset @key="text.Id">
                 <legend>@(cell.MeasureTitle ?? text.Name ?? T("Measure {0}", index + 1))</legend>
                 <label>@T("Title")<input value="@cell.MeasureTitle" @onchange="e => Element.SetMatrixMeasure(index, title: Value(e))" /></label>
-                <label>@T("Expression")<input value="@text.Expression" placeholder="@T("Sum(Fields.Amount)")" @onchange="e => Element.SetMatrixMeasure(index, expression: Value(e))" /></label>
+                <label>@T("Expression")<input list="@FieldListId" value="@text.Expression" placeholder="@T("Sum(Fields.Amount)")" @onchange="e => Element.SetMatrixMeasure(index, expression: Value(e))" /></label>
                 <label>@T("Format")<input value="@text.Style.Format" placeholder="@T("N2")" @onchange="e => Element.SetMatrixMeasure(index, format: Value(e))" /></label>
                 <div class="actions">
                     <button type="button" @onclick="() => OnEditMeasure.InvokeAsync(index)">@T("Expression editor")</button>

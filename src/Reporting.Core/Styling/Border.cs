@@ -7,6 +7,7 @@ namespace Reporting.Styling;
 /// <param name="Top">The top edge.</param>
 /// <param name="Right">The right edge.</param>
 /// <param name="Bottom">The bottom edge.</param>
+[Reporting.Metadata.ReportCompound(nameof(Border.None), nameof(Border.Top), nameof(Border.Right), nameof(Border.Bottom), nameof(Border.Left))]
 public sealed record Border(BorderSide Left, BorderSide Top, BorderSide Right, BorderSide Bottom)
 {
     /// <summary>All four edges invisible.</summary>

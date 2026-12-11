@@ -25,6 +25,7 @@ public sealed class ReportPropertyPath
         var value = Defaults.GetOrAdd(owner, CreateDefault);
         foreach (var member in members)
         {
+            if (value is null && member.DeclaringType is { } parent) value = ReportCompoundAttribute.CreateDefault(parent);
             if (value is null) return;
             value = member.GetValue(value);
         }

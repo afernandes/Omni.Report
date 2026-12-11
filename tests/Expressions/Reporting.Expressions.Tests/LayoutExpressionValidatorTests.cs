@@ -15,6 +15,23 @@ public sealed class LayoutExpressionValidatorTests
     private static LayoutExpressionValidator Validator(ReportDefinition? report = null, Dictionary<string, object?>? overrides = null)
         => new(report ?? ReportDefinition.Empty("Orders"), overrides ?? [], new ExpressionCompiler());
 
+    [Fact]
+    public void Validate_ImportedParentAndMemberBindings_ReportsBothConflictingPaths()
+    {
+        var box = new TextBoxElement
+        {
+            Expression = "1",
+            PropertyExpressions = new(new Dictionary<string, string>
+            {
+                ["Style.Border"] = "1",
+                ["Style.Border.Top.Color"] = "'#202020'"
+            })
+        };
+        var report = ReportDefinition.Empty("Edges") with { Detail = DetailBand.Empty with { Elements = new([box]) } };
+        var error = Assert.Single(Validator(report).Validate(), error => error.Code == "BindingConflict");
+        Assert.Equal(new[] { "Style.Border.Top.Color", "Style.Border" }, error.Chain);
+    }
+
     [Theory]
     [InlineData("Page.Total", ReportEvaluationPhase.Layout, false)]
     [InlineData("Code.Caption([Page.Number])", ReportEvaluationPhase.Layout, false)]

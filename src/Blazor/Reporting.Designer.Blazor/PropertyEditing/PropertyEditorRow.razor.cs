@@ -7,6 +7,10 @@ namespace Reporting.Designer.Blazor.PropertyEditing;
 
 public partial class PropertyEditorRow
 {
+    [CascadingParameter] private PropertyOptionContext? OptionsContext { get; set; }
+    [Parameter] public Reporting.Elements.ReportElement? Owner { get; set; }
+    [Parameter] public string? InputLabel { get; set; }
+    private PropertyOptions? _choices;
     [Inject] private IServiceProvider Services { get; set; } = default!;
     [Parameter, EditorRequired] public Type OwnerType { get; set; } = default!;
     [Parameter, EditorRequired] public PropertyGridDescriptor Descriptor { get; set; } = default!;
@@ -28,9 +32,19 @@ public partial class PropertyEditorRow
     {
         var registry = Services.GetService<IOptions<PropertyEditorRegistry>>()?.Value ?? PropertyEditorRegistry.Default;
         (_id, _component, _override) = registry.Resolve(OwnerType, Descriptor);
+        var context = Owner is null ? OptionsContext : new PropertyOptionContext(Owner, OptionsContext?.DataSources ?? [], OptionsContext?.DataSetName);
+        _choices = context is null ? null : registry.OptionsFor(context, Descriptor.Path, _override);
         _parameters[nameof(PropertyEditorComponent.Context)] = new PropertyEditorContext(Descriptor, Value, T(Descriptor.Label), ValueChanged);
     }
 
-    private Task EditExpression() => OnEditExpression.InvokeAsync(Descriptor.Path);
+    private bool _showConflict;
+    private string? ConflictingPath => Owner is null ? null :
+        Reporting.Metadata.PropertyBindingPaths.FindConflict(Owner.PropertyExpressions.Keys, Descriptor.Path);
+
+    private Task EditExpression()
+    {
+        _showConflict = ConflictingPath is not null;
+        return _showConflict ? Task.CompletedTask : OnEditExpression.InvokeAsync(Descriptor.Path);
+    }
     private Task RemoveExpression() => OnRemoveExpression.InvokeAsync(Descriptor.Path);
 }

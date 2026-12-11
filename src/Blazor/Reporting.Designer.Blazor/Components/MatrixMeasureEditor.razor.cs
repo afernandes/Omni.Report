@@ -5,6 +5,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class MatrixMeasureEditor
 {
+    [Parameter] public string? FieldListId { get; set; }
     [Parameter, EditorRequired] public ElementViewModel Element { get; set; } = default!;
     /// <summary>Opens the expression editor for the selected matrix measure.</summary>
     [Parameter] public EventCallback<int> OnEditMeasure { get; set; }

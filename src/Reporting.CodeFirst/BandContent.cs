@@ -664,6 +664,10 @@ public sealed class BandContent
         {
             throw new ArgumentException($"Unknown report property '{_pending.GetType().Name}.{propertyPath}'.", nameof(propertyPath));
         }
+        if (Reporting.Metadata.PropertyBindingPaths.FindConflict(_pending.PropertyExpressions.Keys, propertyPath) is { } conflict)
+        {
+            throw new ArgumentException($"The binding for '{propertyPath}' conflicts with '{conflict}'.", nameof(propertyPath));
+        }
         return MutatePending(element => element with
         {
             PropertyExpressions = element.PropertyExpressions.SetItem(propertyPath, expression),

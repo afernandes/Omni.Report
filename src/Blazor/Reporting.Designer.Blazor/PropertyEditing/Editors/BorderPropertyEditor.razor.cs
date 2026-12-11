@@ -32,7 +32,9 @@ public partial class BorderPropertyEditor
         {
             return null;
         }
-        var side = (FirstVisibleSide(current) ?? new BorderSide(BorderLineStyle.Solid, Unit.FromPoint(0.5), Color.Black)) with { Style = style };
+        var visible = FirstVisibleSide(current);
+        var side = visible is { IsVisible: true } ? visible with { Style = style }
+            : new BorderSide(style, Unit.FromPoint(0.5), Color.Black);
         return new Border(side, side, side, side);
     }
 

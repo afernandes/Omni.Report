@@ -46,11 +46,17 @@ public sealed class LayoutExpressionValidator
         foreach (var target in _targets)
         {
             token.ThrowIfCancellationRequested();
-            foreach (var (path, formula) in target.Bindings)
+            var bindings = target.Bindings;
+            foreach (var (path, formula) in bindings)
             {
                 if (target.Owner is DetailBand && path == nameof(DetailBand.Height) && _report.PageSetup.Labels is not null) continue;
                 var descriptor = ReportPropertyPath.Find(target.Owner.GetType(), path);
                 if (descriptor is null) continue;
+                if (FindBoundAncestor(bindings, path) is { } conflict)
+                {
+                    yield return new LayoutExpressionDiagnostic(target.Name + "." + path, descriptor.Phase, "BindingConflict", [path, conflict]);
+                    continue;
+                }
                 var error = CheckGraph(target.Name + "." + path, formula, descriptor.Phase, target.Source, target.GroupCount, token, verified);
                 if (error is not null) yield return error;
             }
@@ -121,6 +127,16 @@ public sealed class LayoutExpressionValidator
                 if (error is not null) yield return error;
             }
         }
+    }
+
+    private static string? FindBoundAncestor(Reporting.Common.EquatableDictionary<string, string> bindings, string path)
+    {
+        for (int dot = path.LastIndexOf('.'); dot > 0; dot = path.LastIndexOf('.', dot - 1))
+        {
+            var parent = path[..dot];
+            if (bindings.ContainsKey(parent)) return parent;
+        }
+        return null;
     }
 
     /// <summary>Returns the earliest phase that consumes the contents of a text box.</summary>

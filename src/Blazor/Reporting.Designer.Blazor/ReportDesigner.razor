@@ -147,6 +147,7 @@
                           PreviewZoomChanged="OnPreviewZoomChanged" />
 
             <RightPanel Report="State.Report"
+                        FieldDataSet="@SourceFor(State.SelectedElement, measure: false)"
                         Selected="State.SelectedElement"
                         Selection="State.SelectedElements"
                         BandLabel="@CurrentBandLabel"

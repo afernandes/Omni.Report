@@ -81,7 +81,7 @@ internal static partial class PropertyPathBinder
         }
         else
         {
-            var child = level.Prop.GetValue(obj);
+            var child = level.Prop.GetValue(obj) ?? Reporting.Metadata.ReportCompoundAttribute.CreateDefault(level.Prop.PropertyType);
             if (child is null)
             {
                 return obj; // can't navigate into an absent nested record/struct

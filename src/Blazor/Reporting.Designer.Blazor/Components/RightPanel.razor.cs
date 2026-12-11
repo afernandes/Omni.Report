@@ -34,6 +34,8 @@ public partial class RightPanel
     /// DataMember picker.</summary>
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }
 
+    [Parameter] public string? FieldDataSet { get; set; }
+
     private string? SelectedDetailDataSet
     {
         get

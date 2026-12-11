@@ -10,7 +10,12 @@
         }
         else
         {
-            @if (ChildContent is not null && !_override)
+            @if (_choices is not null)
+            {
+                <PropertyChoiceInput Options="_choices" Value="Value" Label="@T(InputLabel ?? Descriptor.Label)"
+                                     Nullable="Descriptor.IsNullable" ValueChanged="ValueChanged" />
+            }
+            else if (ChildContent is not null && !_override)
             {
                 @if (Expanded)
                 {
@@ -50,3 +55,7 @@
         </span>
     </div>
 </div>
+@if (_showConflict && ConflictingPath is { } conflict)
+{
+    <p role="alert" class="prop-hint">@T("The binding for {0} conflicts with {1}. Remove the existing binding first.", Descriptor.Path, conflict)</p>
+}

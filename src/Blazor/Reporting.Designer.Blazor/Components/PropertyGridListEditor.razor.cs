@@ -56,7 +56,6 @@ public partial class PropertyGridListEditor
         }
     }
 
-    private static Type EnumType(PropertyGridDescriptor d) => Nullable.GetUnderlyingType(d.Type) ?? d.Type;
 
     // Coerce the input string to the field's numeric type before the setter — PropertyInfo.SetValue throws
     // on a string→double/int, so passing the raw string would break editing a numeric list-item field.

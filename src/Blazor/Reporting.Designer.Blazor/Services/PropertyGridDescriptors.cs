@@ -52,6 +52,7 @@ public static class PropertyGridDescriptors
                 attribute?.Order ?? 0, BuildGetter(chain), BuildSetter(chain), true, key.Path, metadata.HasDefault, metadata.DefaultValue)
             {
                 ExplicitEditor = attribute?.Editor is not null,
+                IsNullable = AcceptsNull(chain[^1]),
             };
         });
 
@@ -127,10 +128,15 @@ public static class PropertyGridDescriptors
                 DefaultValue: declaredDefault?.Value)
             {
                 ExplicitEditor = attr.Editor is not null,
+                IsNullable = AcceptsNull(prop),
                 Description = prop.GetCustomAttribute<DescriptionAttribute>()?.Description,
             });
         }
     }
+
+    private static bool AcceptsNull(PropertyInfo property) =>
+        Nullable.GetUnderlyingType(property.PropertyType) is not null ||
+        (!property.PropertyType.IsValueType && new NullabilityInfoContext().Create(property).WriteState != NullabilityState.NotNull);
 
     /// <summary>Maps a property's CLR type to a default editor id. An explicit
     /// <c>[PropertyGrid(Editor=…)]</c> overrides this.</summary>
@@ -138,6 +144,7 @@ public static class PropertyGridDescriptors
     {
         var u = Nullable.GetUnderlyingType(t) ?? t;
         if (u == typeof(DateOnly) || u == typeof(TimeOnly) || u == typeof(DateTime) || u == typeof(DateTimeOffset)) return "temporal";
+        if (ReportCompoundAttribute.For(u) is not null) return "compound";
         if (u == typeof(bool)) return "toggle";
         if (u.IsEnum) return "enum";
         if (u == typeof(Color)) return "color-picker";
@@ -166,6 +173,10 @@ public static class PropertyGridDescriptors
             object? current = element;
             foreach (var prop in chain)
             {
+                if (current is null && prop.DeclaringType is { } owner)
+                {
+                    current = ReportCompoundAttribute.CreateDefault(owner);
+                }
                 if (current is null)
                 {
                     return null;
@@ -194,7 +205,7 @@ public static class PropertyGridDescriptors
             chain[index].SetValue(copy, leaf);
             return copy;
         }
-        var child = chain[index].GetValue(obj);
+        var child = chain[index].GetValue(obj) ?? ReportCompoundAttribute.CreateDefault(chain[index].PropertyType);
         if (child is null)
         {
             return obj; // can't navigate into a null nested record — leave the element unchanged

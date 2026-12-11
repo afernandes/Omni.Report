@@ -40,15 +40,59 @@ Um identificador desconhecido gera um diagnóstico na própria linha. O botão *
 
 O caminho usado pelo Designer também é o caminho do vínculo no Code First. Por exemplo, `Bounds.Width` identifica a largura tanto em `.ForProperty<LabelElement, Unit>(label => label.Bounds.Width, ...)` quanto em `.Bind("Bounds.Width", "Parameters.LabelWidth")`. A configuração do calendário fica no host. O relatório guarda literais e expressões.
 
-### Escopo das próximas etapas
+### Alcance da linha de propriedades
 
-A linha comum atende às propriedades da seleção, incluindo as coleções apresentadas por editores especializados. Uma coleção, como `Cells` no Tablix, possui um caminho próprio. A edição de seus itens continua nas ferramentas de grupos, células e medidas. Comandos do Designer, como travar o arraste, atuam durante a autoria. A etapa B trata dos membros independentes de compostos, das opções contextuais e da migração dos painéis especializados. A etapa C trata do registro completo de novos componentes na toolbox, da persistência e do desenho deles. O exemplo de calendário usa a mesma seção de propriedades do Designer, hospedada diretamente sobre um modelo do exemplo.
+A linha comum atende às propriedades da seleção, incluindo as coleções apresentadas por editores especializados. Uma coleção, como `Cells` no Tablix, possui um caminho próprio. A edição de seus itens continua nas ferramentas de grupos, células e medidas. Comandos do Designer, como travar o arraste, atuam durante a autoria. O exemplo de calendário usa a mesma seção de propriedades do Designer, hospedada diretamente sobre um modelo do exemplo.
+
+## Etapa B · compostos, opções contextuais e seções especializadas
+
+### Editar um lado da borda
+
+1. Selecione uma caixa de texto no Designer. Em **Propriedades de Borda**, expanda **Topo** e edite o estilo, a espessura e a cor. A espessura do membro usa milímetros. A cor conserva a opacidade ao trocar o RGB. Uma borda inicialmente ausente começa transparente. Para torná-la visível, escolha um estilo, uma espessura positiva e uma opacidade maior que zero (255 é opaco).
+2. Para alterar a borda inteira, abra **Todos os lados** no editor de borda. Para ajustar apenas o recuo esquerdo ou o tamanho da fonte, expanda o preenchimento interno ou a fonte e edite o membro correspondente.
+3. Use **fx** na propriedade desejada. Por exemplo, `Style.Border.Top.Color` e `Style.Border.Bottom.Color` podem ter expressões independentes. Para substituir esses vínculos por um vínculo em `Style.Border`, remova primeiro os vínculos dos membros. O Designer identifica o caminho em conflito. A validação de um arquivo importado também informa a sobreposição.
+
+Os caminhos são os mesmos no Code First. O trecho abaixo define a aparência da borda superior do rótulo conforme o parâmetro `Highlight` do relatório.
+
+```csharp
+detail.Label("Total")
+    .Bind("Style.Border.Top.Style", "'Solid'")
+    .Bind("Style.Border.Top.Thickness", "1")
+    .Bind("Style.Border.Top.Color", "IIF(Parameters.Highlight, '#B45309', '#334155')");
+```
+
+O Designer e o motor materializam um composto ausente a partir do padrão declarado pelo tipo. A autoria pode usar `[ReportCompound(nameof(MyValue.Default), nameof(MyValue.Member))]` em um record. O primeiro nome identifica um campo, uma propriedade estática ou uma fábrica estática sem parâmetros que devolve o valor inicial. Os demais nomes identificam os membros graváveis, em ordem de exibição. Os valores e os caminhos de expressão ficam no REPX e no REPJSON. [Metadados de compostos](../src/Reporting.Core/Metadata/ReportCompoundAttribute.cs)
+
+### Oferecer opções no host
+
+Use `OptionsFor` para registrar valores tipados e legendas para uma propriedade. Uma lista fechada aceita os valores fornecidos. Se um relatório contiver um valor ausente da lista atual, a grade o sinaliza e o preserva até a próxima escolha. Para uma propriedade de texto, `allowCustomText: true` mantém a digitação livre. O provedor recebe o elemento e o esquema do relatório a cada atualização. O host fornece as legendas na cultura da interface.
+
+```csharp
+services.AddOmniReportPropertyEditors(editors => editors
+    .OptionsFor<LineElement, LineDirection>(line => line.Direction, _ =>
+    [
+        new(LineDirection.Horizontal, "Horizontal"),
+        new(LineDirection.Vertical, "Vertical")
+    ])
+    .OptionsFor<TextBoxElement, string>(box => box.Expression,
+        context => context.Fields.Select(field =>
+            new PropertyOption<string>($"Fields.{field}", field)),
+        allowCustomText: true));
+```
+
+Sem personalização, o editor de enum usa a legenda de `Display`, seguida de `Description` e do nome do membro. Enums anuláveis permitem limpar a seleção. Em enums com `[Flags]`, cada escolha altera somente o bit correspondente. A legenda pode ser traduzida sem mudar o valor salvo.
+
+### Seções de propriedades e dados da matriz
+
+A grade resolve as seções de imagem, código de barras/QR e Tablix pelo tipo do elemento. Uma aplicação pode acrescentar uma seção com `editors.Section<TElement, TSection>()`. O componente Razor deriva de `PropertySectionComponent`. Seu `Context` expõe o elemento selecionado, o modelo, as fontes, as relações e as ações de edição. Use `ElementPropertyRow` com o caminho do membro para manter o botão **fx** e as alterações no histórico. [Registro de editores e seções](../src/Blazor/Reporting.Designer.Blazor/PropertyEditing/PropertyEditorRegistry.cs) · [Seção do Tablix](../src/Blazor/Reporting.Designer.Blazor/PropertyEditing/Sections/TablixPropertySection.razor)
+
+Para verificar no exemplo **23 · Sales by store**, selecione a matriz e troque o conjunto de dados de `Sales` para `Stores`. Os seletores de grupos e as sugestões de campos passam a oferecer `Id` e `Name`. As expressões já digitadas permanecem como estavam. Selecione um campo da nova fonte para acrescentá-lo ao grupo ou edite a fórmula manualmente. Confira as fórmulas antes de gerar a prévia quando os esquemas das fontes forem diferentes.
 
 ## Plano das extensões da aplicação
 
 Uma aplicação que referencia os pacotes do Omni.Report deve poder registrar um componente próprio e editar suas propriedades usando o Designer distribuído. Um segundo caso, independente, é substituir apenas o editor de uma propriedade de um componente existente. A proposta a seguir complementa a migração descrita no histórico deste documento.
 
-### Diagnóstico do checkout
+### Diagnóstico anterior às etapas A e B
 
 - A grade principal já delega parte do trabalho a `PropertyGridMetaSection`, mas seleciona por tipo os blocos de imagem, código de barras, QR e Tablix. A seção de metadados descobre membros herdados anotados e escolhe editores por tipo. A última escolha ainda é um `switch (d.Editor)` em Razor. Um identificador novo cai no editor de texto. [Grade](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) · [Seção de metadados](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor) · [Descoberta de propriedades](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs)
 - O seletor de enum usa o nome do membro como chave de tradução. O editor atual de borda aplica a mesma configuração aos quatro lados. O modelo já representa lados independentes. O editor precisa conseguir alterar apenas `Style.Border.Top.Color` e preservar as demais arestas e fórmulas. [Editor de borda](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor.cs) · [Modelo da borda](../src/Reporting.Core/Styling/Border.cs)
@@ -118,7 +162,7 @@ Na proposta, uma propriedade `DateOnly?` recebe o calendário padrão. Neste exe
 | B · Compostos, opções e migração dos controles nativos | Alterar somente o topo de uma borda assimétrica; selecionar um enum por sua descrição; trocar a fonte e atualizar a lista de campos. Registrar a edição especializada de grupos e medidas do Tablix como seção própria e migrar os blocos específicos de imagem e códigos. Reabrir o mesmo relatório e conferir os valores. |
 | C · Componente externo de ponta a ponta | Exemplo em biblioteca separada, consumindo somente APIs públicas. Inserir um selo de vencimento pelo Designer e pelo Code First, editar data, enum, booleano e borda, vincular uma propriedade por expressão, salvar e reabrir REPX e REPJSON. Conferir a mesma data, borda e posição na prévia e no PDF. Ao abrir sem a extensão, identificar o tipo ausente e evitar conversão silenciosa para outro elemento. |
 
-A etapa A foi implementada e pode ser exercitada pelo exemplo de calendário acima. B e C continuam no roadmap.
+As etapas A e B foram implementadas. A etapa C permanece no roadmap.
 
 ---
 

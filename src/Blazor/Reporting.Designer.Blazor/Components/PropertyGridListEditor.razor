@@ -46,13 +46,8 @@
                         break;
 
                     case "enum":
-                        <select title="@T(field.Label)" style="flex:1;font-size:11px;"
-                                @onchange="@(e => EditField(r, field, Enum.Parse(EnumType(field), e.Value?.ToString() ?? string.Empty, ignoreCase: true)))">
-                            @foreach (var v in Enum.GetValues(EnumType(field)))
-                            {
-                                <option value="@v" selected="@(Equals(val, v))">@T(v.ToString()!)</option>
-                            }
-                        </select>
+                        <Reporting.Designer.Blazor.PropertyEditing.Editors.EnumPropertyEditor
+                            Context="@(new(field, val, T(field.Label), EventCallback.Factory.Create<object?>(this, value => EditField(r, field, value))))" />
                         break;
 
                     case "number":

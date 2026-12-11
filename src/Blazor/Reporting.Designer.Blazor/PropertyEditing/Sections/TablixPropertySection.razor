@@ -1,0 +1,176 @@
+@inherits PropertySectionComponent
+@using Reporting.Designer.Blazor.PropertyEditing
+@using System.Globalization
+
+@{
+    var element = Context.Element;
+    var model = Context.Model;
+}
+<datalist id="@_fieldsId">
+    @foreach (var field in Context.Options.Fields)
+    {
+        <option value="@($"Fields.{field}")"></option>
+    }
+</datalist>
+<div class="prop-section">
+    <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Table")</span><span class="count">@element.TablixColumns.Count</span></div>
+    <ElementPropertyRow Element="element" Model="model" Path="DataSetName" Label="Dataset" InputLabel="Table dataset" OnEditExpression="Context.OnEditExpression">
+        <input type="text" aria-label="@T("Table dataset")" value="@element.TablixDataSet" placeholder="@T("Default dataset")"
+               @onchange="@(e => element.TablixDataSet = e.Value?.ToString() ?? string.Empty)"
+               style="flex:1;font-size:11.5px;" />
+    </ElementPropertyRow>
+    <div class="prop-row"><div class="p-label">@T("Matrix")</div><div class="p-editor">
+        <label style="font-size:11px;"><input type="checkbox" aria-label="@T("Matrix mode")" checked="@element.TablixIsMatrix" disabled="@(element.FlatRowTemplate is not null)"
+               @onchange="@(e => element.SetTablixMatrix((bool)(e.Value ?? false)))" /> @T("Crosstab (row and column groups)")</label></div></div>
+    @if (element.TablixIsMatrix)
+    {
+        var relations = MatrixRelations.ToArray();
+        var selectedRelation = relations.FirstOrDefault(r => string.Equals(r.Name, element.TablixMasterRelation, StringComparison.OrdinalIgnoreCase));
+        <ElementPropertyRow Element="element" Model="model" Path="MasterRelation" Label="Master relation" OnEditExpression="Context.OnEditExpression">
+            <select aria-label="@T("Master relation")" value="@(selectedRelation?.Name ?? element.TablixMasterRelation)"
+                    @onchange="@(e => element.TablixMasterRelation = e.Value?.ToString() ?? string.Empty)">
+                <option value="">@T("None (all rows)")</option>
+                @if (selectedRelation is null && element.TablixMasterRelation.Length > 0)
+                {
+                    <option value="@element.TablixMasterRelation">@T("{0} (unavailable)", element.TablixMasterRelation)</option>
+                }
+                @foreach (var relation in relations)
+                {
+                    <option value="@relation.Name">@relation.Name (@relation.ParentSource → @relation.ChildSource)</option>
+                }
+            </select>
+        </ElementPropertyRow>
+        @if (relations.Length == 0)
+        {
+            <p class="prop-hint">@T("Bind the Detail band to the master dataset and define a relation to the matrix dataset in the data source editor.")</p>
+        }
+        <ElementPropertyRow Element="element" Model="model" Path="RowGroups" Label="Row groups" OnEditExpression="Context.OnEditExpression">
+            <textarea aria-label="@T("Row groups")" value="@element.TablixRowGroupsText" placeholder="Fields.Region&#10;Fields.Store" rows="2"
+                      @onchange="@(e => element.TablixRowGroupsText = e.Value?.ToString() ?? string.Empty)"
+                      style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea>
+            @if (Context.Options.Fields.Any())
+            {
+                <select @key="element.TablixRowGroupsText" aria-label="@T("Add row group field")" @onchange="e => AddGroupField(e, true)">
+                    <option value="">@T("Add field…")</option>
+                    @foreach (var field in Context.Options.Fields)
+                    {
+                        <option value="@field">@field</option>
+                    }
+                </select>
+            }
+        </ElementPropertyRow>
+        @if (element.GetPropertyExpression("RowGroups") is null)
+        {
+            <div class="prop-row"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
+                <input type="text" value="@element.TablixRowGroupSort" placeholder="@T("(row group sort expression)")"
+                       @onchange="@(e => element.TablixRowGroupSort = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-size:11.5px;" />
+                <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
+                       checked="@element.TablixRowGroupSortDescending"
+                       @onchange="@(e => element.TablixRowGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
+        }
+        <ElementPropertyRow Element="element" Model="model" Path="ColumnGroups" Label="Column groups" OnEditExpression="Context.OnEditExpression">
+            <textarea aria-label="@T("Column groups")" value="@element.TablixColumnGroupsText" placeholder="Fields.Year&#10;Fields.Month" rows="2"
+                      @onchange="@(e => element.TablixColumnGroupsText = e.Value?.ToString() ?? string.Empty)"
+                      style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea>
+            @if (Context.Options.Fields.Any())
+            {
+                <select @key="element.TablixColumnGroupsText" aria-label="@T("Add column group field")" @onchange="e => AddGroupField(e, false)">
+                    <option value="">@T("Add field…")</option>
+                    @foreach (var field in Context.Options.Fields)
+                    {
+                        <option value="@field">@field</option>
+                    }
+                </select>
+            }
+        </ElementPropertyRow>
+        @if (element.GetPropertyExpression("ColumnGroups") is null)
+        {
+            <div class="prop-row"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
+                <input type="text" value="@element.TablixColumnGroupSort" placeholder="@T("(column group sort expression)")"
+                       @onchange="@(e => element.TablixColumnGroupSort = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-size:11.5px;" />
+                <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
+                       checked="@element.TablixColumnGroupSortDescending"
+                       @onchange="@(e => element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
+        }
+        <ElementPropertyRow Element="element" Model="model" Path="Cells" Label="Cells" Expanded="true" OnEditExpression="Context.OnEditExpression">
+            <div class="prop-row"><div class="p-label">@T("Corner")</div><div class="p-editor">
+                <input type="text" value="@element.TablixCorner" placeholder="@T("(corner label)")"
+                       @onchange="@(e => element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-size:11.5px;" /></div></div>
+            <MatrixMeasureEditor FieldListId="@_fieldsId" Element="element" OnEditMeasure="Context.OnEditMeasure" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="RowSubtotals" Label="Subtotals" OnEditExpression="Context.OnEditExpression">
+            <label style="font-size:11px;"><input type="checkbox" checked="@element.TablixRowSubtotals"
+                   @onchange="@(e => element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> @T("Group subtotals and grand total")</label>
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="ColumnSubtotals" Label="Column subtotals" OnEditExpression="Context.OnEditExpression">
+            <label style="font-size:11px;"><input type="checkbox" checked="@element.TablixColumnSubtotals"
+                   @onchange="@(e => element.TablixColumnSubtotals = (bool)(e.Value ?? false))" /> @T("Column subtotals and grand total")</label>
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="SubtotalLabel" Label="Subtotal label" OnEditExpression="Context.OnEditExpression">
+            <input type="text" value="@element.TablixSubtotalLabel" placeholder="Total {0}"
+                   @onchange="@(e => element.TablixSubtotalLabel = e.Value?.ToString() ?? string.Empty)"
+                   style="flex:1;font-size:11.5px;" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="GrandTotalLabel" Label="Grand total label" OnEditExpression="Context.OnEditExpression">
+            <input type="text" value="@element.TablixGrandTotalLabel" placeholder="@T("Grand total")"
+                   @onchange="@(e => element.TablixGrandTotalLabel = e.Value?.ToString() ?? string.Empty)"
+                   style="flex:1;font-size:11.5px;" />
+        </ElementPropertyRow>
+    }
+    else
+    {
+        <ElementPropertyRow Element="element" Model="model" Path="Cells" Label="Cells" Expanded="true" OnEditExpression="Context.OnEditExpression">
+            @if (element.FlatRowTemplate is null)
+            {
+                <div style="padding:6px 10px;">
+                    @foreach (var (col, i) in element.TablixColumns.Select((c, i) => (c, i)).ToArray())
+                    {
+                        <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
+                            <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+                                <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">@T("Column {0}", i + 1)</span>
+                                <button class="icon-btn" type="button" title="@T("Remove")"
+                                        @onclick="@(() => element.RemoveTablixColumn(i))"
+                                        style="width:18px;height:18px;color:var(--danger);">×</button>
+                            </div>
+                            <input type="text" value="@col.Header" placeholder="@T("Header")"
+                                   @onchange="@(e => element.SetTablixColumn(i, header: e.Value?.ToString()))"
+                                   style="width:100%;font-size:11px;margin-bottom:4px;" />
+                            <input type="text" list="@_fieldsId" value="@col.Expression" placeholder="Fields.X"
+                                   @onchange="@(e => element.SetTablixColumn(i, expression: e.Value?.ToString()))"
+                                   style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
+
+                        </div>
+                    }
+                    <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
+                            @onclick="@(() => element.AddTablixColumn())">@T("+ Add column")</button>
+                </div>
+            }
+            <FlatTableRowEditor Element="element" />
+        </ElementPropertyRow>
+    }
+    @if (!element.TablixIsMatrix && element.FlatRowTemplate is null)
+    {
+        <ElementPropertyRow Element="element" Model="model" Path="ColumnWidths" Label="Column widths" Expanded="true" OnEditExpression="Context.OnEditExpression">
+            @foreach (var (column, index) in element.TablixColumns.Select((column, index) => (column, index)))
+            {
+                <label>
+                    @T("Column {0}", index + 1)
+                    <input type="number" min="0" step="0.1"
+                           value="@(column.Width > 0 ? column.Width.ToString(CultureInfo.InvariantCulture) : "")"
+                           placeholder="@T("auto")"
+                           @onchange="e => element.SetTablixColumn(index, width: ParseWeight(e.Value?.ToString()))"
+                           title="@T("Relative column width (2 is twice as wide as 1). Leave blank or enter 0 to divide equally.")" />
+                </label>
+            }
+        </ElementPropertyRow>
+    }
+    <ElementPropertyRow Element="element" Model="model" Path="NoRowsMessage" Label="No rows" OnEditExpression="Context.OnEditExpression">
+        <input type="text" value="@element.TablixNoRowsMessage" placeholder="@T("(empty dataset message)")"
+               @onchange="@(e => element.TablixNoRowsMessage = e.Value?.ToString() ?? string.Empty)"
+               title="@T("RDL NoRowsMessage: displayed in the center when the dataset returns no rows. Enter text or an expression (=…).")"
+               style="flex:1;font-size:11.5px;" />
+    </ElementPropertyRow>
+</div>

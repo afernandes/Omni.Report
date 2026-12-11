@@ -1,4 +1,15 @@
 {
+  "Top left to bottom right": "Do canto superior esquerdo ao inferior direito",
+  "Bottom left to top right": "Do canto inferior esquerdo ao superior direito",
+  "All sides": "Todos os lados",
+  "Inherited": "Herdado",
+  "Members of {0}": "Propriedades de {0}",
+  "Add row group field": "Adicionar campo ao grupo de linhas",
+  "Add column group field": "Adicionar campo ao grupo de colunas",
+  "Add field…": "Adicionar campo…",
+  "The binding for {0} conflicts with {1}. Remove the existing binding first.": "A expressão de {0} conflita com a de {1}. Remova o vínculo existente primeiro.",
+  "{0} ({1}): conflicting property bindings: {2}.": "{0} ({1}): expressões de propriedades em conflito: {2}.",
+  "Thickness": "Espessura",
   "Preparation": "Preparação",
   "ReportData": "Dados do relatório",
   "Instance": "Registro ou grupo",
@@ -1100,5 +1111,6 @@
   "Add module": "Adicionar módulo",
   "Enter a unique module name.": "Informe um nome exclusivo para o módulo.",
   "Could not synchronize the code editor.": "Não foi possível sincronizar o editor de código.",
-  "Remove module": "Remover módulo"
+  "Remove module": "Remover módulo",
+  "Opacity of {0} (0–255)": "Opacidade de {0} (0–255)"
 }
