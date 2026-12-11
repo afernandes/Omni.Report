@@ -1,5 +1,7 @@
 # Design — PropertyGrid orientado a metadados (herança automática de propriedades)
 
+Para começar com uma biblioteca pronta para editar, consulte [Criar uma biblioteca de componentes pelo Visual Studio ou dotnet new](template-biblioteca-componentes.md).
+
 ## Etapa A · editores de propriedades implementados
 
 O Designer permite substituir o editor de uma propriedade por um componente Blazor da aplicação. A linha mantém o botão **fx**, a remoção do vínculo e a restauração do valor padrão. O literal e a expressão têm armazenamento independente. Remover a expressão revela o literal anterior. O Designer registra as alterações no histórico para desfazer e refazer.

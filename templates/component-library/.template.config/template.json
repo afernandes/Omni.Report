@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OmniReport contributors",
+  "classifications": [
+    "Reporting",
+    "Library"
+  ],
+  "identity": "Omni.Report.ComponentLibrary.CSharp",
+  "name": "Omni.Report · Report Component Library",
+  "description": "Create an Omni.Report component for the Designer and Code First.",
+  "shortName": "omni-report-componentlib",
+  "sourceName": "ReportComponentLibrary",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "component-name": {
+      "type": "parameter",
+      "datatype": "string",
+      "defaultValue": "StatusBadge",
+      "description": "Component name (a valid C# identifier).",
+      "replaces": "SampleBadge",
+      "fileRename": "SampleBadge"
+    },
+    "component-id": {
+      "type": "parameter",
+      "datatype": "string",
+      "isRequired": true,
+      "description": "Stable unique component ID, for example acme.warranty-badge.",
+      "replaces": "vendor.sample-badge"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "ReportComponentLibrary.csproj"
+    }
+  ]
+}
