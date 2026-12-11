@@ -68,7 +68,7 @@ O importador registra cada perda em `Metadata["ImportWarnings"]`:
   matrix, híbrido tabela+matrix.
 - **`MarkupType=HTML`** em TextRun — achatado para texto.
 - **Drill-down / toggle interativo** — **fora de escopo por decisão de produto**: a saída do OmniReport é
-  sempre um **relatório estático**. Visibilidade **estática** (`Visible`/`VisibleExpression`) funciona.
+  sempre um **relatório estático**. Visibilidade **estática** (`Visible`/`PropertyExpressions["Visible"]`) funciona.
 - **Funções de baixíssimo uso ainda ausentes**: `InScope`, `Level` (recursivo), coleção `DataSets!`.
 
 > **Resumo justo:** o OmniReport oferece um caminho de **migração SSRS→.NET viável e honesto sobre suas
@@ -144,7 +144,7 @@ abaixo sem maquiagem.
 
 - **OmniReport** — linguagem via **NCalc** + conversor VB-SSRS automático: coleções, agregados (incl. `Var`/
   `StDev`/`CountDistinct`), `Lookup`/`LookupSet`/`MultiLookup`, posicionais, formatação. Scripting C# arbitrário
-  via **`CodeElement` + pacote opt-in `Reporting.Expressions.Roslyn`** (executa C# — só fontes confiáveis).
+  via **`ReportDefinition.Scripts` + pacote opt-in `Reporting.Expressions.Roslyn`** (executa C# — só fontes confiáveis).
 - **SSRS** — expressões VB.NET completas + blocos de código e assemblies custom (superconjunto).
 - **DevExpress / Telerik / FastReport / Stimulsoft** — expressões + scripting C#/VB embutido.
 - **JasperReports** — expressões Java/Groovy.

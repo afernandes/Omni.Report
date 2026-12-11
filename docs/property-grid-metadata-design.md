@@ -1,5 +1,85 @@
 # Design — PropertyGrid orientado a metadados (herança automática de propriedades)
 
+## Proposta para aprovação · extensões da aplicação
+
+Uma aplicação que referencia os pacotes do Omni.Report deve poder registrar um componente próprio e editar suas propriedades usando o Designer distribuído. Um segundo caso, independente, é substituir apenas o editor de uma propriedade de um componente existente. A proposta a seguir complementa a migração descrita no histórico deste documento.
+
+### Diagnóstico do checkout
+
+- A grade principal já delega parte do trabalho a `PropertyGridMetaSection`, mas seleciona por tipo os blocos de imagem, código de barras, QR e Tablix. A seção de metadados descobre membros herdados anotados e escolhe editores por tipo. A última escolha ainda é um `switch (d.Editor)` em Razor. Um identificador novo cai no editor de texto. [Grade](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) · [Seção de metadados](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor) · [Descoberta de propriedades](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs)
+- O seletor de enum usa o nome do membro como chave de tradução. O editor atual de borda aplica a mesma configuração aos quatro lados. O modelo já representa lados independentes. O editor precisa conseguir alterar apenas `Style.Border.Top.Color` e preservar as demais arestas e fórmulas. [Editor de borda](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor.cs) · [Modelo da borda](../src/Reporting.Core/Styling/Border.cs)
+- A toolbox é construída a partir dos membros de `DesignerElementKind`. Ao reconstruir um elemento, o caso genérico de `ElementViewModel.FromElement` escolhe `TextBox`. O serializador já descobre certos tipos externos por convenção, mas sua lista de tipos escalares não inclui `DateOnly`, `DateTimeOffset` nem `decimal`. A emissão no layout também possui despacho por tipo. Assim, exibir um editor de data resolve apenas uma parte da experiência. [Toolbox](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ToolboxCatalog.cs) · [Modelo do Designer](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) · [Serialização](../src/Reporting.Serialization/Internal/ElementSerializationRegistry.cs) · [Emissão de elementos](../src/Reporting.Layout/Internal/BandRenderer.cs)
+
+### Referências de mercado
+
+| Produto e superfície consultada | Mecanismo documentado | Aplicação ao Omni.Report |
+|---|---|---|
+| DevExpress Reporting, Designer web para Blazor baseado em JavaScript | A aplicação registra os tipos na toolbox. Os exemplos usam atributos para metadados e serialização. Os editores web também podem receber listas com valor e legenda próprios. [Registro de controle](https://docs.devexpress.com/XtraReports/404446/web-reporting/blazor-reporting/web-report-designer/customization/create-custom-control) · [Enums e propriedades compostas](https://supportcenter.devexpress.com/ticket/details/t1101608/grouping-custom-controls-properties-in-web-report-designer) | Registro explícito pelo host, propriedades herdadas e valores persistidos independentes das legendas. |
+| FastReport Online Designer | O SDK registra o componente, a paleta, os valores iniciais e as propriedades. O plugin do navegador e a classe .NET de execução compartilham a identificação do tipo. O plugin entra no build do Designer. [SDK e exemplo oficial](https://www.fast-report.com/blogs/online-designer-custom-components) | Usar uma identidade estável entre autoria, arquivo e execução. Como nosso Designer é Blazor, um editor pode ser distribuído em uma Razor Class Library referenciada pela aplicação. |
+| Telerik Reporting | Um vínculo especifica o caminho e a expressão, inclusive em membros aninhados como `Style.Font.Bold`. A documentação indica que o suporte depende da propriedade. [Bindings do Telerik](https://www.telerik.com/products/reporting/documentation/designing-reports/connecting-to-data/expressions/using-expressions/bindings) | Reaproveitar os caminhos tipados do Omni.Report e dar acesso direto a **fx** em cada propriedade de autoria. |
+
+### Contrato proposto
+
+```mermaid
+flowchart LR
+    M[Modelo e atributos] --> P[Descritores e caminhos do Core]
+    H[Registro fluente da aplicação] --> E[Registro de editores Blazor]
+    P --> G[Linha da grade com valor e fx]
+    E --> G
+    G --> C[Comando de edição reversível]
+    C --> R[Definição do relatório]
+    F[Code First] --> R
+    R --> V[Validador por fase e paginação]
+    R <--> S[REPX e REPJSON]
+```
+
+1. **Descritores e valores.** Usar o tipo concreto registrado e seus membros herdados. Descobrir as propriedades públicas de autoria por convenção, respeitar `Browsable`, `Category`, `DisplayName`, `Description` e `DefaultValue`, e aproveitar o `PropertyGridAttribute` existente para ordem, editor, agrupamento e dicas. O host pode complementar ou sobrescrever metadados via configuração fluente, inclusive para um tipo que não controla. Manter um único caminho canônico e a fase de avaliação no Core. O cache precisa respeitar a configuração do host.
+2. **Editores substituíveis.** Resolver, nesta ordem, uma configuração do host para a propriedade, a indicação explícita por atributo, o registro para o tipo e a convenção padrão. Um identificador explicitamente configurado e desconhecido deve produzir um diagnóstico identificável. A linha da grade controla expressão, remoção de vínculo, restauração do valor inicial, validação e histórico. O editor Blazor recebe o valor tipado, o contexto e o comando de alteração. Assim, um calendário criado em outra biblioteca recebe **fx** e desfazer/refazer automaticamente.
+3. **Opções e compostos.** Fornecer descrições localizáveis de enum por `Display` ou `Description`, com fallback para o nome. Persistir o valor estável. Aceitar um provedor de opções que entregue pares valor/legenda, suporte listas dependentes de outras propriedades e indique se a lista é fechada ou apenas sugere valores. Expandir objetos compostos em membros. Ao editar um caminho cujo pai é nulo, criar o composto pelo valor inicial ou fábrica registrada. A ação **Todos os lados** deve ser explícita. Para fórmulas simultâneas no pai e num descendente, apresentar o conflito de caminhos e preservar a fórmula existente até a decisão do autor.
+4. **Componente de relatório externo.** Registrar identidade persistente, tipo de modelo, fábrica com valores iniciais, metadados da toolbox e integração de medição/desenho. O Designer mantém o tipo concreto ao selecionar, copiar, colar e reabrir. Quando o componente produz primitivas existentes, Viewer e PDF podem reutilizar o mesmo desenho. Os formatos estruturados podem precisar de um adaptador próprio, conforme a semântica do conteúdo. Registrar no host a implementação disponível para cada tipo de arquivo. O relatório armazena a identidade do componente e seus valores.
+
+### Exemplo da experiência de registro
+
+A sintaxe abaixo ilustra a API proposta para uma aplicação que acrescenta um selo de vencimento. Os nomes dos métodos estão em discussão.
+
+```csharp
+builder.Services.AddOmniReportDesigner(designer =>
+{
+    designer.PropertyEditors.Add("business-calendar", typeof(BusinessCalendarEditor));
+    designer.Element<ExpiryBadgeElement>("acme.expiry-badge")
+        .Toolbox("Expiry badge", category: "Business")
+        .Property(badge => badge.ExpiresOn)
+        .UseEditor("business-calendar");
+});
+```
+
+Na proposta, uma propriedade `DateOnly?` recebe o calendário padrão. Neste exemplo, apenas `ExpiresOn` usa o calendário corporativo. O autor pode escolher uma data literal ou usar **fx** com `Parameters.CutoffDate` quando o parâmetro for do tipo compatível. O arquivo guarda a identidade `acme.expiry-badge`, a data literal e, quando houver, o vínculo por expressão. A escolha do calendário pertence à aplicação. O registro completo do elemento inclui também sua fábrica e seu desenho.
+
+### Editores incluídos na distribuição
+
+| Tipo ou configuração | Comportamento inicial |
+|---|---|
+| Texto, inteiro, decimal e demais numéricos | Texto simples ou multilinha, numérico tipado, cultura de edição e limites declarados. Preservar a precisão de `decimal`. |
+| `bool`, `bool?` | Caixa de seleção; terceiro estado para valor ausente ou herdado quando aplicável. |
+| `enum`, `enum?`, `[Flags]` | Combo com legenda localizada; opção vazia para anuláveis e seleção múltipla para flags. |
+| `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` | Calendário, hora ou combinação; preservar o deslocamento quando o tipo o contém. |
+| Cor, `Unit`, fonte, borda, preenchimento interno | Editores próprios e acesso aos membros independentes dos compostos. |
+| Listas, dicionários e referências a campos, fontes ou estilos | Editor de coleção ou seletor contextual. Preservar chaves, ordem e tipos dos valores. |
+
+### Ordem de entrega e critérios de aceite
+
+| Entrega | Comprovação |
+|---|---|
+| A · Registro de editores e linha comum | Uma aplicação usando os pacotes substitui apenas o calendário de uma propriedade. Outra propriedade do mesmo tipo conserva o calendário padrão. Validar teclado, en/pt-BR, valor nulo, **fx**, desfazer/refazer e restauração do literal. |
+| B · Compostos, opções e migração dos controles nativos | Alterar somente o topo de uma borda assimétrica; selecionar um enum por sua descrição; trocar a fonte e atualizar a lista de campos. Registrar a edição especializada de grupos e medidas do Tablix como seção própria e migrar os blocos específicos de imagem e códigos. Reabrir o mesmo relatório e conferir os valores. |
+| C · Componente externo de ponta a ponta | Exemplo em biblioteca separada, consumindo somente APIs públicas. Inserir um selo de vencimento pelo Designer e pelo Code First, editar data, enum, booleano e borda, vincular uma propriedade por expressão, salvar e reabrir REPX e REPJSON. Conferir a mesma data, borda e posição na prévia e no PDF. Ao abrir sem a extensão, identificar o tipo ausente e evitar conversão silenciosa para outro elemento. |
+
+As etapas são propostas para aprovação. A implementação de A já deve usar uma biblioteca de teste externa para comprovar a API pública dos editores.
+
+---
+
+## Histórico do desenho e das entregas anteriores
+
 > Status: **proposta para revisão** · Autor: análise multi-agente · Alvo: `Reporting.Designer.Blazor`
 >
 > Objetivo: ao criar um elemento que **herda** de um existente, ele deve **automaticamente** ganhar
@@ -27,7 +107,7 @@ helpers como `HasTextContent(Element)`.
 
 ### Insight estrutural decisivo
 
-A **maior parte das props de aparência** (Font, ForeColor, BackColor, Border, Padding, Horizontal/
+A **maior parte das props de aparência** (Font, ForeColor, BackgroundColor, Border, Padding, Horizontal/
 VerticalAlignment, WordWrap, Format) **não fica no record do elemento** — fica no record `Style`
 (`Reporting.Core/Styling/Style.cs`) anexado em `ReportElement.Style`. Ou seja, a "herança de
 aparência" **já existe de fato** via `Style`; o gate `HasTextContent` apenas a **esconde
@@ -137,7 +217,7 @@ public sealed record RectangleElement : ShapeElement
 public sealed record EllipseElement : ShapeElement { }  // ganha FillColor de graça
 ```
 E em `ReportElement.Style` marcar `[PropertyGrid(Category = "Appearance", Nested = true)]` para puxar
-os descritores de `Style` (Font/ForeColor/BackColor/Border/Padding/Align) para **qualquer** elemento —
+os descritores de `Style` (Font/ForeColor/BackgroundColor/Border/Padding/Align) para **qualquer** elemento —
 **matando o gate `HasTextContent`**.
 
 **3) Resolver de editor por tipo + descritor com setter imutável**
@@ -292,7 +372,7 @@ cada tipo** num union (`ColorOrExpression`, `UnitOrExpression`… × 50 props �
 
 - **Modelo:** `ReportElement.PropertyExpressions : EquatableDictionary<string,string>` (path → expressão).
   Reusa o tipo que **já** round-trippa (provado por `SubreportElement.ParameterBindings`). O valor estático
-  permanece como **fallback**. Convive com `VisibleExpression` e `ConditionalFormats` (mantidos como estão).
+  permanece como **fallback**. A chave `Visible` controla a visibilidade. As regras de formatação condicional são aplicadas em seguida.
 - **Render:** `BandRenderer` aplica `ApplyPropertyExpressions` no início do loop, **antes** de
   `IsVisible`/`ResolveStyle`, produzindo um elemento efetivo → **zero mudança** nos renderers especializados.
   O `PropertyPathBinder` (`Reporting.Layout/Internal`) navega o path (`"Style.Font.Size"`), clona a cadeia
@@ -307,10 +387,10 @@ cada tipo** num union (`ColorOrExpression`, `UnitOrExpression`… × 50 props �
 - **Coerção:** centralizada no binder; tipos de domínio (`Color`, `Unit`, enums) + `Convert.ChangeType`,
   respeitando `Nullable<T>` e a cultura do contexto.
 
-### Fase B (designer — próximo passo)
+### Autoria no Designer e no Code First
 
-Reusa a Fase 0: flag `Bindable` no `[PropertyGrid]` (curar quais props aceitam expressão) + `PropertyPath`
-canônico no descriptor + botão `fx` ao lado de cada editor genérico, reusando o `ExpressionEditorDialog`
-existente, gravando em `PropertyExpressions[path]` via um `PropertyExpressionService` isolado (sem tocar o
-`ElementViewModel`). Fase C (opcional): unificar `VisibleExpression`/`ConditionalFormat` como açúcar sobre
-`PropertyExpressions`.
+O Core fornece o contrato por meio de `ReportPropertyPath.Find(tipo, caminho)`. Ele identifica o proprietário, o tipo do resultado, o valor inicial e a primeira fase que precisa do resultado. Por exemplo, `Visible` participa da medição, enquanto `Style.BackgroundColor` pode esperar pelo desenho. O atributo `DrawingProperty` declara essa diferença e evita executar uma fórmula de cor só para medir uma caixa.
+
+Os descritores do Designer usam o tipo e os atributos para escolher o editor, localizar a categoria e o rótulo e mostrar **fx**. O valor restaurado vem de uma instância nova do tipo concreto. Isso preserva os padrões de cada família e permite limpar uma cor local para voltar ao estilo herdado.
+
+O Code First valida o caminho antes de registrar o vínculo. A geometria usa `Bounds.X`, `Bounds.Y`, `Bounds.Width` e `Bounds.Height`. Para uma faixa, use `.Band.Visible(...)` e `.Band.BackgroundColor(...)`. O escopo explícito continua válido depois de adicionar um elemento. [Exemplo de banda zebrada](user-guide.md#fundo-e-visibilidade-de-uma-banda)

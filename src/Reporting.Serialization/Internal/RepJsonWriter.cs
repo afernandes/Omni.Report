@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Reporting.Bands;
+using Reporting.Common;
 using Reporting.Data;
 using Reporting.Elements;
 using Reporting.Geometry;
@@ -55,6 +56,13 @@ internal static class RepJsonWriter
         if (def.ReportFooter is not null)
         {
             obj["reportFooter"] = WriteBand(def.ReportFooter);
+        }
+        if (def.Scripts.Count > 0)
+        {
+            obj["scripts"] = new JsonArray(def.Scripts.Select(module => (JsonNode)new JsonObject
+            {
+                ["name"] = module.Name, ["language"] = module.LanguageId, ["version"] = module.Version, ["source"] = module.Source
+            }).ToArray());
         }
         if (def.Metadata.Count > 0)
         {
@@ -251,9 +259,10 @@ internal static class RepJsonWriter
             ["pageBreak"] = band.PageBreak.ToString(),
             ["elements"] = new JsonArray(band.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
-        if (band.VisibleExpression is not null)
+        WritePropertyExpressions(o, band.PropertyExpressions);
+        if (band.BackgroundColor is { } background)
         {
-            o["visibleExpression"] = band.VisibleExpression;
+            o["backgroundColor"] = Formats.FormatColor(background);
         }
         return o;
     }
@@ -269,9 +278,10 @@ internal static class RepJsonWriter
             ["pageBreak"] = band.PageBreak.ToString(),
             ["elements"] = new JsonArray(band.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
-        if (band.VisibleExpression is not null)
+        WritePropertyExpressions(o, band.PropertyExpressions);
+        if (band.BackgroundColor is { } background)
         {
-            o["visibleExpression"] = band.VisibleExpression;
+            o["backgroundColor"] = Formats.FormatColor(background);
         }
         if (band.NoRowsMessage is not null)
         {
@@ -307,7 +317,11 @@ internal static class RepJsonWriter
             ["printIfEmpty"] = sd.PrintIfEmpty,
             ["elements"] = new JsonArray(sd.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
-        if (sd.VisibleExpression is not null) o["visibleExpression"] = sd.VisibleExpression;
+        WritePropertyExpressions(o, sd.PropertyExpressions);
+        if (sd.BackgroundColor is { } background)
+        {
+            o["backgroundColor"] = Formats.FormatColor(background);
+        }
         if (sd.NoRowsMessage is not null) o["noRowsMessage"] = sd.NoRowsMessage;
         if (sd.FilterExpression is not null) o["filterExpression"] = sd.FilterExpression;
         if (sd.SortExpressions.Count > 0) o["sortExpressions"] = WriteSortExpressions(sd.SortExpressions);
@@ -329,10 +343,7 @@ internal static class RepJsonWriter
             ["visible"] = g.Visible,
             ["pageBreak"] = g.PageBreak.ToString(),
         };
-        if (g.VisibleExpression is not null)
-        {
-            o["visibleExpression"] = g.VisibleExpression;
-        }
+        WritePropertyExpressions(o, g.PropertyExpressions);
         if (g.FilterExpression is not null)
         {
             o["filterExpression"] = g.FilterExpression;
@@ -372,23 +383,12 @@ internal static class RepJsonWriter
         {
             o["name"] = element.Name;
         }
-        if (element.VisibleExpression is not null)
-        {
-            o["visibleExpression"] = element.VisibleExpression;
-        }
+        WritePropertyExpressions(o, element.PropertyExpressions);
         if (element.ConditionalFormats.Count > 0)
         {
             o["conditionalFormats"] = new JsonArray(element.ConditionalFormats.Select(WriteConditionalFormat).ToArray());
         }
-        if (element.PropertyExpressions.Count > 0)
-        {
-            var pe = new JsonObject();
-            foreach (var kv in element.PropertyExpressions)
-            {
-                pe[kv.Key] = kv.Value;
-            }
-            o["propertyExpressions"] = pe;
-        }
+
         // RDL-style extensions on the abstract base — emitted only when set so the common
         // shape stays compact for elements that don't use them (parity with the .repx writer).
         if (element.Action is { } act)
@@ -645,10 +645,6 @@ internal static class RepJsonWriter
                     }).ToArray());
                 }
                 break;
-            case CodeElement code:
-                o["language"] = code.Language.ToString();
-                o["source"] = code.Source;
-                break;
             case MapElement map:
                 if (map.Basemap is not null)
                 {
@@ -769,7 +765,6 @@ internal static class RepJsonWriter
             TableElement => "Table",
             // ── RDL F2 advanced elements ─────────────────────────────────────────
             TablixElement => "Tablix",
-            CodeElement => "Code",
             MapElement => "Map",
             GaugeElement => "Gauge",
             DataBarElement => "DataBar",
@@ -848,9 +843,9 @@ internal static class RepJsonWriter
         {
             o["foreColor"] = Formats.FormatColor(style.ForeColor.Value);
         }
-        if (style.BackColor is not null)
+        if (style.BackgroundColor is not null)
         {
-            o["backColor"] = Formats.FormatColor(style.BackColor.Value);
+            o["backgroundColor"] = Formats.FormatColor(style.BackgroundColor.Value);
         }
         if (style.Padding is not null)
         {
@@ -872,9 +867,9 @@ internal static class RepJsonWriter
         {
             o["backgroundGradient"] = style.BackgroundGradient.ToString();
         }
-        if (style.BackColorEnd is not null)
+        if (style.BackgroundGradientEndColor is not null)
         {
-            o["backColorEnd"] = Formats.FormatColor(style.BackColorEnd.Value);
+            o["backgroundGradientEndColor"] = Formats.FormatColor(style.BackgroundGradientEndColor.Value);
         }
         if (style.BasedOn is not null)
         {
@@ -899,4 +894,16 @@ internal static class RepJsonWriter
             ["thickness"] = Formats.FormatUnit(s.Thickness),
             ["color"] = Formats.FormatColor(s.Color),
         };
+    private static void WritePropertyExpressions(JsonObject o, EquatableDictionary<string, string> bindings)
+    {
+        if (bindings.Count > 0)
+        {
+            var pe = new JsonObject();
+            foreach (var kv in bindings)
+            {
+                pe[kv.Key] = kv.Value;
+            }
+            o["propertyExpressions"] = pe;
+        }
+    }
 }

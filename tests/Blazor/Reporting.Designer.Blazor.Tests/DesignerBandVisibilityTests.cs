@@ -18,6 +18,25 @@ namespace Reporting.Designer.Blazor.Tests;
 public class DesignerBandVisibilityTests
 {
     [Fact]
+    public async Task Build_DesignerDetailVisibility_RendersOnlyMatchingRecords()
+    {
+        var report = ReportBuilder.Create("Inventory")
+            .DataSource("Items", new[] { new { Quantity = 0 }, new { Quantity = 4 } })
+            .DetailDataSet("Items")
+            .Detail(band => band.Height(8).Text("{Fields.Quantity}").Bounds(0, 0, 20, 5))
+            .Build();
+        var designer = new DesignerState();
+        designer.LoadDefinition(report.Definition);
+        designer.Report.Bands.Single(band => band.Kind == DesignerBandKind.Detail).BandVisibleExpr = "Fields.Quantity > 0";
+        var edited = new Report(designer.BuildDefinition(), report.DataSources);
+
+        var pages = await edited.PaginateAsync();
+
+        var texts = Assert.Single(pages.Pages).Primitives.OfType<Reporting.Layout.Primitives.DrawTextPrimitive>();
+        Assert.Equal("4", Assert.Single(texts).Text);
+    }
+
+    [Fact]
     public void Band_visibility_round_trips_through_the_designer()
     {
         // A valid PageSetup from a built report, with a conditionally-hidden report header injected.
@@ -26,7 +45,7 @@ public class DesignerBandVisibilityTests
         {
             ReportHeader = new ReportBand(BandKind.ReportHeader, Unit.FromMm(10),
                 EquatableArray<ReportElement>.Empty,
-                Visible: true, VisibleExpression: "Parameters.Detalhado = true"),
+                Visible: true, PropertyExpressions: Reporting.Common.EquatableDictionary<string, string>.Empty.SetItem("Visible", "Parameters.Detalhado = true")),
         };
 
         // Load → the band view-model surfaces the visibility expression for editing.
@@ -39,6 +58,6 @@ public class DesignerBandVisibilityTests
         band.BandVisible = false;
         var def2 = vm.Build();
         def2.ReportHeader!.Visible.Should().BeFalse("the band's static visibility must be settable in the designer");
-        def2.ReportHeader.VisibleExpression.Should().Be("Parameters.Detalhado = true");
+        def2.ReportHeader.PropertyExpressions.GetValueOrDefault("Visible").Should().Be("Parameters.Detalhado = true");
     }
 }

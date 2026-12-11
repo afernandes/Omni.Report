@@ -145,7 +145,7 @@ Os filtros são aplicados na ordem declarada. Para obter os dois maiores pedidos
   →WordWrap, onde `NoWrap` desliga a quebra), `<BackgroundImage>` External (path/expr esticado),
   `Visibility/Hidden`, `Bookmark`, `DocumentMapLabel`, `Action`, `CanGrow`/`CanShrink`. Propriedades de
   `<Style>` cujo valor é **expressão** (formatação condicional: negativo-em-vermelho, zebra, semáforo) viram
-  `PropertyExpressions` por-propriedade (`Color`→`Style.ForeColor`, `BackgroundColor`→`Style.BackColor`,
+  `PropertyExpressions` por-propriedade (`Color`→`Style.ForeColor`, `BackgroundColor`→`Style.BackgroundColor`,
   `Format`, `TextAlign`/`VerticalAlign`, `FontFamily`) — antes eram descartadas em silêncio; renderizam quando
   a expressão resolve `#hex` (cor nomeada em expressão é follow-up de render).
 - **Expressões** VB → OmniReport (`RdlExpression`): `Fields!X.Value`→`Fields.X`,

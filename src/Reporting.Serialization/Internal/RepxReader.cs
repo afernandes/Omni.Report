@@ -70,6 +70,10 @@ internal static class RepxReader
             Groups = new EquatableArray<GroupBand>(groups),
             PageFooter = pageFooter,
             ReportFooter = reportFooter,
+            Scripts = new EquatableArray<ReportScript>(root.Element("Scripts")?.Elements("Module").Select(module =>
+                new ReportScript((string?)module.Attribute("Name") ?? throw new FormatException("Missing script module name."),
+                    (string?)module.Attribute("Language") ?? throw new FormatException("Missing script module language."),
+                    module.Element("Source")?.Value ?? string.Empty, (int?)module.Attribute("Version") ?? 1)) ?? []),
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };
@@ -196,7 +200,8 @@ internal static class RepxReader
         var elements = ReadElements(el.Element("Elements"));
         return new ReportBand(kind, height, elements,
             Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
-            VisibleExpression: Attr(el, "VisibleExpression"),
+            PropertyExpressions: ReadPropertyExpressions(el),
+            BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
             PrintOnFirstPage: bool.Parse(Attr(el, "PrintOnFirstPage") ?? "true"),
             PrintOnLastPage: bool.Parse(Attr(el, "PrintOnLastPage") ?? "true"),
             PageBreak: ParsePageBreak(Attr(el, "PageBreak")));
@@ -209,7 +214,8 @@ internal static class RepxReader
         return new(Formats.ParseUnit(Attr(el, "Height")),
                    ReadElements(el.Element("Elements")),
                    Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
-                   VisibleExpression: Attr(el, "VisibleExpression"),
+                   PropertyExpressions: ReadPropertyExpressions(el),
+                   BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
                    CanGrow: bool.Parse(Attr(el, "CanGrow") ?? "false"),
                    CanShrink: bool.Parse(Attr(el, "CanShrink") ?? "false"),
                    SubDetails: new EquatableArray<SubDetailBand>(subs),
@@ -244,7 +250,8 @@ internal static class RepxReader
             Header: header,
             Footer: footer,
             Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
-            VisibleExpression: Attr(el, "VisibleExpression"),
+            PropertyExpressions: ReadPropertyExpressions(el),
+            BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
             PrintIfEmpty: bool.Parse(Attr(el, "PrintIfEmpty") ?? "false"),
             NoRowsMessage: Attr(el, "NoRowsMessage"),
             FilterExpression: Attr(el, "FilterExpression"),
@@ -266,7 +273,7 @@ internal static class RepxReader
             NewPageAfter: bool.Parse(Attr(el, "NewPageAfter") ?? "false"),
             RepeatHeaderOnNewPage: bool.Parse(Attr(el, "RepeatHeaderOnNewPage") ?? "false"),
             Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
-            VisibleExpression: Attr(el, "VisibleExpression"),
+            PropertyExpressions: ReadPropertyExpressions(el),
             PageBreak: ParsePageBreak(Attr(el, "PageBreak")),
             FilterExpression: Attr(el, "FilterExpression"),
             SortExpressions: ReadSortExpressions(el.Element("SortExpressions")),
@@ -298,16 +305,13 @@ internal static class RepxReader
         var name = Attr(el, "Name");
         var bounds = Formats.ParseRectangle(Attr(el, "Bounds"));
         var visible = bool.Parse(Attr(el, "Visible") ?? "true");
-        var visibleExpression = Attr(el, "VisibleExpression");
         var style = ReadStyle(el.Element("Style"));
         var conditionalFormats = el.Element("ConditionalFormats")?.Elements("ConditionalFormat")
             .Select(cf => new ConditionalFormat(
                 Attr(cf, "Condition") ?? "true",
                 ReadStyle(cf.Element("Style"))))
             .ToArray() ?? Array.Empty<ConditionalFormat>();
-        var propertyExpressions = el.Element("PropertyExpressions")?.Elements("PropertyExpression")
-            .ToDictionary(x => Attr(x, "Path") ?? string.Empty, x => Attr(x, "Expression") ?? string.Empty)
-            ?? new Dictionary<string, string>();
+
         // RDL-style extensions on the abstract base — optional attrs/child reflecting
         // the additions in ReportElement. Round-trips losslessly when not present.
         var bookmark = Attr(el, "Bookmark");
@@ -341,7 +345,6 @@ internal static class RepxReader
             "Table" => ReadTableElement(el, bounds),
             // ── RDL F2 advanced elements (scaffold) ──────────────────────────────
             "Tablix"    => ReadTablixElement(el, bounds),
-            "Code"      => ReadCodeElement(el, bounds),
             "Map"       => ReadMapElement(el, bounds),
             "Gauge"     => ReadGaugeElement(el, bounds),
             "DataBar"   => ReadDataBarElement(el, bounds),
@@ -359,10 +362,9 @@ internal static class RepxReader
             Id = id,
             Name = name,
             Visible = visible,
-            VisibleExpression = visibleExpression,
             Style = style,
             ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
-            PropertyExpressions = new EquatableDictionary<string, string>(propertyExpressions),
+            PropertyExpressions = ReadPropertyExpressions(el),
             Bookmark = bookmark,
             DocumentMapLabel = documentMapLabel,
             ToggleItemId = toggleItemId,
@@ -388,7 +390,7 @@ internal static class RepxReader
 
     private static LineElement ReadLineElement(XElement el, Rectangle bounds)
     {
-        var direction = Enum.Parse<LineDirection>(el.Element("Direction")?.Value ?? nameof(LineDirection.Horizontal));
+        var direction = Enum.Parse<LineDirection>(el.Element("Direction")?.Value ?? LineElement.DefaultDirection.ToString());
         var penEl = el.Element("Pen");
         BorderSide pen = penEl is null
             ? new BorderSide(BorderLineStyle.Solid, Unit.FromPoint(0.5), Color.Black)
@@ -569,13 +571,6 @@ internal static class RepxReader
         SortExpression: Attr(g, "SortExpression"),
         SortDescending: bool.Parse(Attr(g, "SortDescending") ?? "false"));
 
-    private static CodeElement ReadCodeElement(XElement el, Rectangle bounds) => new()
-    {
-        Bounds = bounds,
-        Source = el.Element("Source")?.Value ?? string.Empty,
-        Language = Enum.Parse<CodeLanguage>(el.Element("Language")?.Value ?? nameof(CodeLanguage.CSharp)),
-    };
-
     private static MapElement ReadMapElement(XElement el, Rectangle bounds) => new()
     {
         Bounds = bounds,
@@ -654,7 +649,7 @@ internal static class RepxReader
         var format = Attr(el, "Format");
         var font = el.Element("Font") is { } fontEl ? ReadFont(fontEl) : null;
         var foreColor = ReadOptionalColor(el.Element("ForeColor"));
-        var backColor = ReadOptionalColor(el.Element("BackColor"));
+        var backgroundColor = ReadOptionalColor(el.Element("BackgroundColor"));
         var padding = el.Element("Padding")?.Value is { } p && !string.IsNullOrEmpty(p)
             ? Formats.ParseThickness(p)
             : (Thickness?)null;
@@ -663,9 +658,9 @@ internal static class RepxReader
             ? new BackgroundImage(Attr(bgEl, "Path"), Attr(bgEl, "Expression"))
             : null;
         var backgroundGradient = Enum.TryParse<BackgroundGradientType>(Attr(el, "BackgroundGradient"), out var bg) ? bg : BackgroundGradientType.None;
-        var backColorEnd = ReadOptionalColor(el.Element("BackColorEnd"));
+        var backgroundGradientEndColor = ReadOptionalColor(el.Element("BackgroundGradientEndColor"));
         var basedOn = Attr(el, "BasedOn");
-        return new Style(font, foreColor, backColor, border, padding, horizontal, vertical, wordWrap, format, backgroundImage, backColorEnd, backgroundGradient, basedOn);
+        return new Style(font, foreColor, backgroundColor, border, padding, horizontal, vertical, wordWrap, format, backgroundImage, backgroundGradientEndColor, backgroundGradient, basedOn);
     }
 
     private static Font ReadFont(XElement el)
@@ -690,4 +685,11 @@ internal static class RepxReader
         => el is null || string.IsNullOrWhiteSpace(el.Value) ? null : Formats.ParseColor(el.Value);
 
     private static string? Attr(XElement el, string name) => el.Attribute(name)?.Value;
+    private static EquatableDictionary<string, string> ReadPropertyExpressions(XElement el)
+    {
+        var propertyExpressions = el.Element("PropertyExpressions")?.Elements("PropertyExpression")
+            .ToDictionary(x => Attr(x, "Path") ?? string.Empty, x => Attr(x, "Expression") ?? string.Empty)
+            ?? new Dictionary<string, string>();
+        return new(propertyExpressions);
+    }
 }

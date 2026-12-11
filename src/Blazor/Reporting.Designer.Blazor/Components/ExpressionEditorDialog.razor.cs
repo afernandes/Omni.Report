@@ -48,9 +48,22 @@ public partial class ExpressionEditorDialog : IDisposable
     /// <summary>Whether the target displays literal text rather than a formula.</summary>
     [Parameter] public bool LiteralText { get; set; }
 
+    [Parameter] public EventCallback<(ScriptFunctionLocation Location, string Draft)> OnGoToDefinition { get; set; }
+
+    private async Task GoToDefinitionAsync(ScriptFunctionLocation location)
+    {
+        string draft = _monaco is null ? _value : await _monaco.GetValueAsync() ?? _value;
+        await OnGoToDefinition.InvokeAsync((location, draft));
+    }
+
+    [Parameter] public IReadOnlyList<ExpressionFunctionExample> ReportFunctions { get; set; } = [];
+
     private IEnumerable<ExpressionFunctionExample> Suggestions =>
         ExpressionFunctionCatalog.BuiltIns.Concat(Functions?.Functions.Select(f =>
-            new ExpressionFunctionExample(f.Category, "Code." + f.Name, f.Signature, f.InsertText, f.Description)) ?? []);
+            new ExpressionFunctionExample(f.Category, "Code." + f.Name, f.Signature, f.InsertText, f.Description)) ?? [])
+            .Concat(ReportFunctions.DistinctBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
+                .Where(f => Functions?.Functions.Any(host =>
+                    string.Equals("Code." + host.Name, f.Name, StringComparison.OrdinalIgnoreCase)) != true));
 
     private static readonly OperatorEntry[] _operators =
     {
@@ -259,6 +272,16 @@ public partial class ExpressionEditorDialog : IDisposable
                         this, () => Insert(insert)));
                     builder.AddContent(19, item.Name);
                     builder.CloseElement();
+                    var declaration = ReportFunctions.FirstOrDefault(f => f.Category == category && f.Name == item.Name)?.Declaration;
+                    if (declaration is not null && OnGoToDefinition.HasDelegate)
+                    {
+                        builder.OpenElement(20, "button");
+                        builder.AddAttribute(21, "type", "button");
+                        builder.AddAttribute(22, "class", "function-definition");
+                        builder.AddAttribute(23, "onclick", EventCallback.Factory.Create(this, () => GoToDefinitionAsync(declaration)));
+                        builder.AddContent(24, T("Go to definition"));
+                        builder.CloseElement();
+                    }
                 }
             }
         }
@@ -302,6 +325,8 @@ public partial class ExpressionEditorDialog : IDisposable
 
     /// <summary>Evaluates the draft in a selected occurrence of the band.</summary>
     [Parameter] public Func<string, int, CancellationToken, Task<Reporting.Layout.ExpressionTestResult>>? TestExpression { get; set; }
+    /// <summary>Validates a draft property binding against the report's layout dependencies.</summary>
+    [Parameter] public Func<string, string?>? ValidateBinding { get; set; }
     private CancellationTokenSource? _testCancellation;
     private Reporting.Layout.ExpressionTestResult? _testResult;
     private int _recordIndex;
@@ -314,7 +339,8 @@ public partial class ExpressionEditorDialog : IDisposable
     private async Task OnValidate()
     {
         await ReadEditorAsync();
-        var error = LiteralText ? null : ExpressionValidator.Validate(_value, DataSources, Parameters, T, IsFormula, CurrentSource, Functions);
+        var error = ValidateBinding?.Invoke(_value) ??
+            (LiteralText ? null : ExpressionValidator.Validate(_value, DataSources, Parameters, T, IsFormula, CurrentSource, Functions));
         _validationResult = new(error is null, error ?? T("The expression is syntactically valid."));
     }
 
@@ -341,7 +367,14 @@ public partial class ExpressionEditorDialog : IDisposable
         }
         catch (Exception ex)
         {
-            if (!cancellation.IsCancellationRequested) _evalResult = new(ex.Message, true);
+            var failure = Reporting.Expressions.Scripting.ReportScriptExecutionException.Find(ex);
+            if (!cancellation.IsCancellationRequested)
+            {
+                var message = ex is Reporting.Expressions.LayoutExpressionValidationException layout
+                    ? layout.Diagnostic.Format(key => T(key))
+                    : failure is null ? ex.Message : $"{T(failure.Message)} {failure.Diagnostic}".TrimEnd();
+                _evalResult = new(message, true);
+            }
         }
         finally
         {
@@ -376,6 +409,11 @@ public partial class ExpressionEditorDialog : IDisposable
             {
                 _value = live;
             }
+        }
+        if (ValidateBinding?.Invoke(_value) is { } error)
+        {
+            _validationResult = new(false, error);
+            return;
         }
         await OnApplied.InvokeAsync(_value);
     }

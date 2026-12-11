@@ -20,7 +20,7 @@ public class NamedStylesRoundTripTests
     {
         var baseStyle = new Style(
             ForeColor: Color.FromRgb(0xC2, 0x41, 0x0E),
-            BackColor: Color.FromRgb(0x1E, 0x3A, 0x8A),
+            BackgroundColor: Color.FromRgb(0x1E, 0x3A, 0x8A),
             HorizontalAlignment: HorizontalAlignment.Center);
         var heading = new Style(Font: new Font("Georgia", 14, FontStyle.Bold), BasedOn: "base"); // chained
         var detail = new Bands.DetailBand(Unit.FromMm(8), EquatableArray.Create<ReportElement>(new TextBoxElement

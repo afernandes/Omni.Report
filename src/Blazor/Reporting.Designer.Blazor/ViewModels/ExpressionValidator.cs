@@ -92,12 +92,12 @@ public static class ExpressionValidator
         var fieldOwners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var ds in sourceList)
         {
-            foreach (var f in ds.Fields)
+            foreach (var fieldName in ds.Fields.Select(f => f.Name).Concat(ds.CalculatedFields.Select(f => f.Name)).Distinct(StringComparer.Ordinal))
             {
-                if (!fieldOwners.TryGetValue(f.Name, out var list))
+                if (!fieldOwners.TryGetValue(fieldName, out var list))
                 {
                     list = new List<string>(2);
-                    fieldOwners[f.Name] = list;
+                    fieldOwners[fieldName] = list;
                 }
                 list.Add(ds.Name);
             }
@@ -116,7 +116,7 @@ public static class ExpressionValidator
             {
                 var ds = sourceList.First(x => x.Name == head);
                 var tailHead = tail.Contains('.') ? tail[..tail.IndexOf('.')] : tail;
-                if (ds.Fields.Count > 0 && !ds.Fields.Any(f => f.Name == tailHead))
+                if (ds.Fields.Count > 0 && !ds.Fields.Any(f => f.Name == tailHead) && !ds.CalculatedFields.Any(f => f.Name == tailHead))
                 {
                     return translate("Field '{0}' does not exist in source '{1}'. Use {2}.", [tailHead, head, $"{{Fields.{head}.<field>}}"]);
                 }

@@ -37,7 +37,6 @@ public class RdlReflectionParityTests
     private static readonly HashSet<string> NotRepresentable = new()
     {
         "BarcodeElement",    // no RDL element; would need CustomReportItem on export
-        "CodeElement",       // native-only (Roslyn snippet), no RDL concept
         "DataBarElement",    // RDL has <CustomReportItem> for these data-viz types…
         "IndicatorElement",  // …but the exporter does not emit them
         "SparklineElement",
@@ -53,7 +52,6 @@ public class RdlReflectionParityTests
         "Style",                // the style projection is partial (not every Style facet maps to RDL <Style>)
         "ConditionalFormats",   // native-only concept — SSRS expresses it as per-property expressions
         "PropertyExpressions",  // ditto: RDL binds expressions per attribute, not as a generic bag
-        "VisibleExpression",    // <Visibility><Hidden> is written, but the expression form is not projected
     };
 
     /// <summary>Extra losses per element type, on top of <see cref="CommonLossy"/>.</summary>
@@ -82,7 +80,7 @@ public class RdlReflectionParityTests
     public void Covers_every_concrete_element_type()
     {
         ((IEnumerable<object[]>)ElementTypes()).Count()
-            .Should().BeGreaterThanOrEqualTo(17, "the RDL net must consider every concrete ReportElement subtype");
+            .Should().BeGreaterThanOrEqualTo(16, "the RDL net must consider every concrete ReportElement subtype");
     }
 
     [Theory]

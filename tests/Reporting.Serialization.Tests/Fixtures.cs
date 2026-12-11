@@ -155,7 +155,7 @@ internal static class Fixtures
                     Text = "Produto",
                 })) with
         {
-            VisibleExpression = "Page.Number > 0",
+            PropertyExpressions = Reporting.Common.EquatableDictionary<string, string>.Empty.SetItem("Visible", "Page.Number > 0"),
         };
 
         var pageFooter = new ReportBand(BandKind.PageFooter, Unit.FromMm(6),

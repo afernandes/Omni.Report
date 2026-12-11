@@ -30,7 +30,7 @@
             <button type="button" class="tb-btn" @onclick="DismissAlert">@T("Close")</button>
         </div>
     }
-    <div class="app">
+    <div class="app designer-shell">
         <TopBar DocumentName="@State.Report.Name"
                 IsDarkTheme="@(State.Theme == "dark")"
                 OnToggleTheme="OnToggleTheme"
@@ -48,6 +48,26 @@
                 Close="OnCloseTab"
                 OnNew="OnNewTab" />
 
+        <div class="view-tabs" role="tablist" data-report-view-tabs aria-label="@T("Report view")">
+            <button id="@(_viewId + "-layout-tab")" type="button" role="tab" aria-selected="@((!ShowCode).ToString().ToLowerInvariant())"
+                    aria-controls="@(_viewId + "-layout")" tabindex="@(ShowCode ? -1 : 0)" @onclick="ShowLayoutAsync">
+                <Icon Name="layout-list" Size="14" />@T("Layout")
+            </button>
+            <button id="@(_viewId + "-code-tab")" type="button" role="tab" aria-selected="@(ShowCode.ToString().ToLowerInvariant())"
+                    aria-controls="@(_viewId + "-code")" tabindex="@(ShowCode ? 0 : -1)" @onclick="OpenScripts">
+                <Icon Name="file-code" Size="14" />@T("Code")
+            </button>
+        </div>
+        @if (ShowCode)
+        {
+            <div class="toolbar">
+                <button type="button" class="tb-btn" title="@T("Undo (Ctrl+Z)")" disabled="@(!State.History.CanUndo)" @onclick="OnUndo"><Icon Name="undo-2" Size="16" /></button>
+                <button type="button" class="tb-btn" title="@T("Redo (Ctrl+Y)")" disabled="@(!State.History.CanRedo)" @onclick="OnRedo"><Icon Name="redo-2" Size="16" /></button>
+                <button type="button" class="tb-btn" @onclick="OnPreview"><Icon Name="play" Size="14" />@T("Preview")</button>
+            </div>
+        }
+        else
+        {
         <Toolbar CanUndo="State.History.CanUndo"
                  CanRedo="State.History.CanRedo"
                  HasSelection="@(State.SelectedElement is not null)"
@@ -87,7 +107,8 @@
                  OnBringToFront="BringToFront"
                  OnSendToBack="SendToBack" />
 
-        <div class="workspace">
+        }
+        <div class="workspace" hidden="@ShowCode" role="tabpanel" id="@(_viewId + "-layout")" aria-labelledby="@(_viewId + "-layout-tab")">
             <LeftPanel DataSources="State.DataSources"
                        OnAddSystemField="OnAddSystemField"
                        OnEditDataSource="OnEditDataSource"
@@ -138,6 +159,13 @@
                         OnOpenExpressionEditor="OpenExpressionEditor" OnEditMeasure="OpenMeasureEditor" />
         </div>
 
+        <section class="code-pane" hidden="@(!ShowCode)" role="tabpanel" id="@(_viewId + "-code")" aria-labelledby="@(_viewId + "-code-tab")">
+            @if (State.ActiveTab.CodeVisited)
+            {
+                <ReportCodeWorkspace @key="State.Report" @ref="_codeEditor" Tab="State.ActiveTab" Active="ShowCode" Providers="@ScriptProviders.ToArray()" Theme="@State.Theme" />
+            }
+        </section>
+
         <StatusBar SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
                    SelectedY="@(State.SelectedElement?.Y.ToMm() ?? 0)"
                    SelectedW="@(State.SelectedElement?.Width.ToMm() ?? 0)"
@@ -175,18 +203,19 @@
                      OnPrint="OnPrintConfirmed"
                      OnClosed="() => _printDialogOpen = false" />
 
-        <ExpressionEditorDialog Visible="_expressionEditorOpen"
-                                InitialExpression="@(_expressionEditorOpen ? CurrentEditedExpression() : string.Empty)"
-                                CurrentSource="@(_expressionEditorOpen ? SourceFor(State.SelectedElement, _measureIndex.HasValue) : null)"
+        <ExpressionEditorDialog OnGoToDefinition="GoToScriptAsync" ReportFunctions="_reportFunctions" Visible="_expressionEditorOpen"
+                                InitialExpression="@(_expressionEditorOpen ? (_expressionDraft ?? CurrentEditedExpression()) : string.Empty)"
+                                CurrentSource="@(_expressionEditorOpen ? (_bindingBand is null ? SourceFor(State.SelectedElement, _measureIndex.HasValue) : SourceForBand(_bindingBand)) : null)"
                                 IsFormula="@(_bindingPath is not null || _measureIndex.HasValue)"
                                 LiteralText="@(State.SelectedElement?.Kind == DesignerElementKind.Label && _bindingPath is null)"
                                 Functions="ActiveFunctions"
                                 TestExpression="TestEditedExpressionAsync"
+                                ValidateBinding="@(_bindingPath is not null || (!_measureIndex.HasValue && State.SelectedElement?.Kind == DesignerElementKind.TextBox) ? ValidateEditedBinding : null)"
                                 DataSources="State.DataSources"
                                 Parameters="State.Parameters"
                                 Theme="@State.Theme"
                                 OnApplied="OnExpressionApplied"
-                                OnClosed="@(() => { _expressionEditorOpen = false; _bindingPath = null; })" />
+                                OnClosed="@(() => { _expressionEditorOpen = false; _expressionDraft = null; _bindingPath = null; _bindingBand = null; })" />
 
         <ContextMenu Visible="_ctxVisible"
                      X="_ctxX" Y="_ctxY"
@@ -219,7 +248,8 @@
         @* RDL band properties — opens via context menu / command palette / outline.
            Surfaces PageBreak (every band), NoRowsMessage (Detail/SubDetail), Filter +
            Sort (Detail/SubDetail/Group), Variables (Group). *@
-        <BandPropertiesDialog Visible="_bandPropsOpen"
+        <BandPropertiesDialog Visible="@(_bandPropsOpen && !_expressionEditorOpen)" OnEditExpression="OpenBandExpression"
+                              UsesLabelLayout="@(State.Report.PageSetup.Labels is not null)"
                               Band="_bandPropsEditing"
                               DataSetNames="State.DataSources.Select(source => source.Name)"
                               OnClose="() => _bandPropsOpen = false" />

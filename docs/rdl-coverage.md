@@ -120,7 +120,7 @@ constroem o valor do zero → `ToElement` emite → `FromElement` recupera):
 
 - Line: orientação (horizontal/vertical/diagonal) · Image: caminho/URL, expressão (data-bound) e
   sizing · Barcode: simbologia, texto e ECC (QR) · Sparkline: categoria · TextBox: autosize
-  (`CanGrow`/`CanShrink`) e visibilidade condicional (`VisibleExpression`) · Chart: cor por série ·
+  (`CanGrow`/`CanShrink`) e visibilidade condicional (`PropertyExpressions["Visible"]`) · Chart: cor por série ·
   Indicator: ícone por estado · Rectangle: cantos arredondados · **Parâmetros do relatório**
   (prompt/obrigatório/multi — antes nem eram salvos) · Visibilidade de banda (estática + expressão).
 

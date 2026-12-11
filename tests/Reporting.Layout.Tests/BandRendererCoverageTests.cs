@@ -81,18 +81,18 @@ public class BandRendererCoverageTests
     }
 
     [Fact]
-    public async Task TextBox_with_BackColor_emits_a_background_fill_behind_the_text()
+    public async Task TextBox_with_BackgroundColor_emits_a_background_fill_behind_the_text()
     {
         var req = WithSingleRowDefinition(new TextBoxElement
         {
             Id = "tb",
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 50.Mm(), 8.Mm()),
             Expression = "'Olá'",
-            Style = Style.Default with { BackColor = Color.LightGray },
+            Style = Style.Default with { BackgroundColor = Color.LightGray },
         });
         var report = await new ReportPaginator().PaginateAsync(req);
         var prims = report.Pages[0].Primitives;
-        // A fill rectangle of the BackColor is emitted, and it comes BEFORE the text (drawn underneath).
+        // A fill rectangle of the BackgroundColor is emitted, and it comes BEFORE the text (drawn underneath).
         var fill = prims.OfType<DrawRectanglePrimitive>().Single(r => r.Fill?.Color == Color.LightGray);
         var fillIdx = prims.ToList().IndexOf(fill);
         var textIdx = prims.ToList().FindIndex(p => p is DrawTextPrimitive);
@@ -281,7 +281,7 @@ public class BandRendererCoverageTests
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 30.Mm(), 5.Mm()), // narrow + short → wraps to many lines
             CanGrow = true,
             Expression = "'Uma frase bem longa que vai quebrar em varias linhas dentro de uma caixa estreita'",
-            Style = Style.Default with { BackColor = Color.LightGray },
+            Style = Style.Default with { BackgroundColor = Color.LightGray },
         });
         var report = await new ReportPaginator().PaginateAsync(req);
         var prims = report.Pages[0].Primitives;
@@ -309,7 +309,7 @@ public class BandRendererCoverageTests
     }
 
     [Fact]
-    public async Task TextBox_without_BackColor_emits_no_background_fill()
+    public async Task TextBox_without_BackgroundColor_emits_no_background_fill()
     {
         var req = WithSingleRowDefinition(new TextBoxElement
         {
@@ -318,7 +318,7 @@ public class BandRendererCoverageTests
             Expression = "'Olá'",
         });
         var report = await new ReportPaginator().PaginateAsync(req);
-        // No BackColor → no fill rectangle (no regression for the default case).
+        // No BackgroundColor → no fill rectangle (no regression for the default case).
         report.Pages[0].Primitives.OfType<DrawRectanglePrimitive>().Should().BeEmpty();
     }
 
@@ -389,7 +389,7 @@ public class BandRendererCoverageTests
             Id = "cond",
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 10.Mm(), 5.Mm()),
             Expression = "Fields.Cliente",
-            VisibleExpression = "Fields.Cliente == 'X'",
+            PropertyExpressions = Reporting.Common.EquatableDictionary<string, string>.Empty.SetItem("Visible", "Fields.Cliente == 'X'"),
         });
         var report = await new ReportPaginator().PaginateAsync(req);
         report.Pages[0].Primitives.OfType<DrawTextPrimitive>().Should().BeEmpty();

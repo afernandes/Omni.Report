@@ -10,11 +10,12 @@ namespace Reporting.Elements;
 public sealed record RectangleElement : ReportElement
 {
     /// <summary>Interior fill. Null leaves the rectangle unfilled, showing whatever is beneath it.</summary>
-    [PropertyGrid(Category = "Shape", Order = 1, Label = "Fill", Bindable = true)]
+    [PropertyGrid(Category = "Shape", Order = 1, Label = "Fill")]
+    [DrawingProperty]
     public Color? FillColor { get; init; }
 
     /// <summary>Corner rounding. Applies to the clip region imposed on <see cref="Children"/>.</summary>
-    [PropertyGrid(Category = "Shape", Order = 2, Label = "Corner radius", Bindable = true)]
+    [PropertyGrid(Category = "Shape", Order = 2, Label = "Corner radius")]
     public Unit CornerRadius { get; init; } = Unit.Zero;
 
     /// <summary>Nested report items, positioned by <see cref="ReportElement.Bounds"/> RELATIVE to this

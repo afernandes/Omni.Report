@@ -31,9 +31,11 @@ public sealed record TextBoxElement : ReportElement
     public required string Expression { get; init; }
 
     /// <summary>If true, the element grows vertically to fit wrapped content.</summary>
+    [PropertyGrid(Category = "Behavior", Order = 1)]
     public bool CanGrow { get; init; }
 
     /// <summary>If true, the element shrinks vertically when content is shorter than bounds.</summary>
+    [PropertyGrid(Category = "Behavior", Order = 2)]
     public bool CanShrink { get; init; }
 
     /// <summary>RDL <c>&lt;TextRuns&gt;</c> — ordered list of formatted runs. Each run

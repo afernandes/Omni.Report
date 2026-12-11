@@ -1,0 +1,72 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+@implements IAsyncDisposable
+
+<div class="code-workspace">
+    <div class="code-tools">
+        @if (Current is { } module)
+        {
+            <label>@T("Module")
+                <select value="@Index" @onchange="SelectModuleAsync">
+                    @for (int i = 0; i < Modules.Count; i++)
+                    {
+                        <option value="@i">@Modules[i].Name</option>
+                    }
+                </select>
+            </label>
+            <span class="language">@module.LanguageId</span>
+            @if (Stored.Count > 0)
+            {
+                <label @key="(module.Name, _nameRevision)">@T("Name") <input aria-label="@T("Module name")" value="@module.Name" @onchange="RenameModule" /></label>
+                <button class="btn" type="button" @onclick="RemoveModuleAsync" aria-label="@T("Remove module")" title="@T("Remove module")"><Icon Name="trash-2" Size="14" /></button>
+            }
+        }
+        @if (Providers.Count > 0)
+        {
+            @if (Providers.Count > 1)
+            {
+                <select aria-label="@T("Language")" @bind="_newProvider">
+                    @for (int i = 0; i < Providers.Count; i++)
+                    {
+                        <option value="@i">@Providers[i].DisplayName</option>
+                    }
+                </select>
+            }
+            <button class="btn" type="button" @onclick="AddModuleAsync"><Icon Name="plus" Size="14" />@T("Add module")</button>
+        }
+        @if (Provider is not null)
+        {
+            <button class="btn" type="button" @onclick="ValidateAsync"><Icon Name="check-circle-2" Size="14" />@T("Validate code")</button>
+        }
+        @if (_symbols.Count > 0)
+        {
+            <select class="function-list" aria-label="@T("Go to function")" value="" @onchange="SelectFunctionAsync">
+                <option value="">@T("Go to function")</option>
+                @for (int i = 0; i < _symbols.Count; i++)
+                {
+                    <option value="@i">@_symbols[i].Name</option>
+                }
+            </select>
+        }
+    </div>
+    @if (Current is { } script)
+    {
+        var revision = _editorKey;
+        <div class="code-surface">
+            <MonacoEditor @key="_editorKey" @ref="_editor" Language="@(Provider?.LanguageId ?? "plaintext")"
+                          Height="100%" Theme="@Theme" Label="@T("Report code")" InitialValue="@script.Source"
+                          ScriptMode="true" ScriptReadOnly="@(Provider is null)" ScriptSession="_session" ScriptDocument="Document"
+                          StartLine="Tab.ScriptLine" StartColumn="Tab.ScriptColumn" OnScriptNavigate="NavigateAsync"
+                          OnValueChanged="@(source => ChangeSourceAsync(revision, source))" />
+        </div>
+        <span role="status" class="code-status">@T(_status)</span>
+        @foreach (var issue in _issues)
+        {
+            <button type="button" class="code-issue" @onclick="() => JumpAsync(issue.Line, issue.Column)">@issue.Line,@issue.Column · @issue.Message</button>
+        }
+    }
+    else
+    {
+        <p role="status">@T("No script provider is registered.")</p>
+    }
+</div>

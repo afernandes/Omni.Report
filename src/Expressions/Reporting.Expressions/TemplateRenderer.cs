@@ -39,6 +39,11 @@ public sealed class TemplateRenderer
 
     private static void Walk(string template, StringBuilder? output, Action<int, int, string?> visit)
     {
+        if (ReportFunctionCall.WithTypedArguments(template) is not null)
+        {
+            visit(0, template.Length, null);
+            return;
+        }
         for (int i = 0; i < template.Length; i++)
         {
             char c = template[i];
@@ -63,39 +68,25 @@ public sealed class TemplateRenderer
         }
     }
 
-    /// <summary>If the template is a SINGLE placeholder spanning the whole (trimmed) string with no inline
-    /// <c>:format</c> — e.g. <c>"{Fields.preco}"</c> — returns true and yields the inner expression. This
-    /// lets a caller evaluate it to a typed value and apply the ELEMENT's own Format property (SSRS-style:
-    /// a textbox bound to a single value is formatted by its Format property). Returns false for mixed
-    /// templates, multiple placeholders, or a placeholder that already carries an inline format (which wins).</summary>
+    /// <summary>Extracts a single value with no result format, so the element can apply its own format.</summary>
     public static bool TryGetSingleExpression(string template, out string expression)
     {
         ArgumentNullException.ThrowIfNull(template);
+        if (TryGetSingleValue(template, out expression, out var format) && format is null) return true;
         expression = string.Empty;
-        var trimmed = template.Trim();
-        if (trimmed.Length < 2 || trimmed[0] != '{' || trimmed[1] == '{' || trimmed[^1] != '}')
-        {
-            return false;
-        }
-        var end = FindClosing(trimmed, 1);
-        if (end != trimmed.Length - 1) // the lone placeholder must close exactly at the end
-        {
-            return false;
-        }
-        var body = trimmed.AsSpan(1, end - 1);
-        if (FindFormatSeparator(body) >= 0) // an inline :format is present → it takes precedence
-        {
-            return false;
-        }
-        expression = body.Trim().ToString();
-        return expression.Length > 0;
+        return false;
     }
 
-    /// <summary>Extracts a single placeholder and its optional format without evaluating it.</summary>
+    /// <summary>Extracts a single placeholder or a complete Code call, with its optional result format.</summary>
     public static bool TryGetSingleValue(string template, out string expression, out string? format)
     {
         expression = string.Empty;
         format = null;
+        if (ReportFunctionCall.WithTypedArguments(template) is { } call)
+        {
+            expression = call;
+            return true;
+        }
         var trimmed = template.Trim();
         if (trimmed.Length < 3 || trimmed[0] != '{' || trimmed[1] == '{' || FindClosing(trimmed, 1) != trimmed.Length - 1) return false;
         var body = trimmed.AsSpan(1, trimmed.Length - 2);
@@ -119,7 +110,7 @@ public sealed class TemplateRenderer
         return false;
     }
 
-    private static int FindClosing(string template, int start)
+    internal static int FindClosing(string template, int start)
     {
         int depth = 1;
         for (int i = start; i < template.Length; i++)
@@ -152,7 +143,7 @@ public sealed class TemplateRenderer
         return -1;
     }
 
-    private static int FindQuoteEnd(ReadOnlySpan<char> text, int start)
+    internal static int FindQuoteEnd(ReadOnlySpan<char> text, int start)
     {
         for (int i = start + 1; i < text.Length; i++)
         {
@@ -162,7 +153,7 @@ public sealed class TemplateRenderer
         return -1;
     }
 
-    private static int FindFormatSeparator(ReadOnlySpan<char> body)
+    internal static int FindFormatSeparator(ReadOnlySpan<char> body)
     {
         int depth = 0;
         int ternaries = 0;

@@ -31,14 +31,22 @@ public static class PropertyGridDescriptors
     {
         var list = new List<PropertyGridDescriptor>();
         Collect(type, chain: [], prefix: null, list);
-        // A text element flattens the SHARED Style's appearance props ("Style.ForeColor", "Style.Font", …)
-        // into its grid. Style lives on the base element (for code-first/low-level), so rather than mark it
-        // [Nested] globally — which would show font/alignment on shapes too — we opt in per type via
-        // [TextStyled] (Inherited: a derived text element gets appearance automatically).
-        if (type.GetCustomAttribute<TextStyledAttribute>(inherit: true) is not null
-            && type.GetProperty(nameof(ReportElement.Style), BindingFlags.Public | BindingFlags.Instance) is { } styleProp)
+        if (typeof(ReportElement).IsAssignableFrom(type) && type.GetProperty(nameof(ReportElement.Style)) is { } style)
         {
-            Collect(styleProp.PropertyType, chain: [styleProp], prefix: styleProp.Name, list);
+            var appearance = new List<PropertyGridDescriptor>();
+            Collect(style.PropertyType, [style], style.Name, appearance);
+            bool textStyle = type.GetCustomAttribute<TextStyledAttribute>(inherit: true) is not null;
+            list.AddRange(appearance.Where(d => textStyle || d.Name is "Style.BackgroundColor" or "Style.BackgroundGradientEndColor" or "Style.BackgroundGradient"));
+        }
+        for (int i = 0; i < list.Count; i++)
+        {
+            var metadata = ReportPropertyPath.Find(type, list[i].Path);
+            list[i] = list[i] with
+            {
+                Bindable = metadata is not null,
+                HasDefault = metadata?.HasDefault == true,
+                DefaultValue = metadata?.DefaultValue,
+            };
         }
         return list.OrderBy(d => d.Order).ThenBy(d => d.Label, StringComparer.Ordinal).ToList();
     }
@@ -74,27 +82,9 @@ public static class PropertyGridDescriptors
                 Order: attr.Order,
                 Get: BuildGetter(nextChain),
                 Set: BuildSetter(nextChain),
-                Bindable: attr.Bindable || IsBindableByDefault(editor),
                 PropertyPath: path));
         }
     }
-
-    /// <summary>Whether a property is expression-bindable (shows an fx toggle) BY DEFAULT, inferred from
-    /// its editor. SSRS-style "bind any property": every scalar VALUE property — colour, unit, enum /
-    /// alignment, boolean, number — can be driven by a report expression (the layout's
-    /// <c>PropertyPathBinder</c> coerces the result to the leaf type and falls back to the static value on
-    /// any error). Excluded:
-    /// strings (<c>text</c>/<c>textarea</c> — which includes the <c>*Expression</c> props that ARE
-    /// expressions already, plus formats), collections (<c>list</c>/<c>dict</c>) and composite editors
-    /// (<c>font</c>/<c>border</c>/<c>padding</c>) that no single expression result could produce. An
-    /// explicit <c>[PropertyGrid(Bindable = true)]</c> still wins. This is what lets a NEW component's
-    /// scalar properties be expression-bindable with ZERO per-property annotation.</summary>
-    internal static bool IsBindableByDefault(string editor) => editor switch
-    {
-        "color-picker" or "color-hex" or "unit-spinner" or "enum"
-            or "h-align" or "v-align" or "toggle" or "number" => true,
-        _ => false,
-    };
 
     /// <summary>Maps a property's CLR type to a default editor id. An explicit
     /// <c>[PropertyGrid(Editor=…)]</c> overrides this.</summary>

@@ -120,7 +120,7 @@ public class PropertyRoundTripTests
         private static ReportBand Band(Random r, BandKind kind)
             => new(kind, Unit.FromMm(r.Next(8) + 4), Elements(r, r.Next(3) + 1))
             {
-                VisibleExpression = r.Next(4) == 0 ? "Page.Number > 0" : null,
+                PropertyExpressions = r.Next(4) == 0 ? Reporting.Common.EquatableDictionary<string, string>.Empty.SetItem("Visible", "Page.Number > 0") : default,
             };
 
         private static EquatableArray<ReportElement> Elements(Random r, int count)
@@ -170,7 +170,7 @@ public class PropertyRoundTripTests
                 Font: new Font(Pick(r, "Arial", "Calibri", "Times New Roman"), r.Next(6) + 8,
                     Pick(r, FontStyle.Regular, FontStyle.Bold, FontStyle.Italic)),
                 ForeColor: Col(r),
-                BackColor: r.Next(3) == 0 ? Col(r) : null,
+                BackgroundColor: r.Next(3) == 0 ? Col(r) : null,
                 HorizontalAlignment: Pick(r, HorizontalAlignment.Left, HorizontalAlignment.Center, HorizontalAlignment.Right),
                 Format: Pick(r, Formats) is { Length: > 0 } f ? f : null);
 

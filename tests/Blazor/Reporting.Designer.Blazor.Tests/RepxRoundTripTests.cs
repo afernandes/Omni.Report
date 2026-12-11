@@ -103,15 +103,15 @@ public class RepxRoundTripTests
             Text = "x", X = Unit.FromMm(5), Y = Unit.FromMm(1),
             Width = Unit.FromMm(40), Height = Unit.FromMm(6),
             ForeColor = Color.FromHex("#9A3209"),
-            BackColor = Color.FromHex("#FFF1E6"),
+            BackgroundColor = Color.FromHex("#FFF1E6"),
         });
         var bytes = state.Save();
         var reloaded = new DesignerState();
         reloaded.Load(bytes);
         var back = reloaded.Report.FindBand(DesignerBandKind.Detail)!.Elements[0];
         back.ForeColor.ToHex().Should().Contain("9A3209");
-        back.BackColor.Should().NotBeNull();
-        back.BackColor!.Value.ToHex().Should().Contain("FFF1E6");
+        back.BackgroundColor.Should().NotBeNull();
+        back.BackgroundColor!.Value.ToHex().Should().Contain("FFF1E6");
     }
 
     [Fact]

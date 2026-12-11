@@ -3,7 +3,49 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.BandContent.Background(Reporting.Styling.Color)</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.BandContent.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.BandContent.Hidden</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.BandContent.VisibleIf(System.String)</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.BandContent.VisibleWhen(System.String)</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.CodeFirst.ParameterListBuilder.Add``1(System.String,System.String,``0,System.Boolean)</Target>
+    <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
+    <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.CodeFirst.SubDetailBuilder.VisibleWhen(System.String)</Target>
     <Left>lib/net10.0/Reporting.CodeFirst.dll</Left>
     <Right>lib/net10.0/Reporting.CodeFirst.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

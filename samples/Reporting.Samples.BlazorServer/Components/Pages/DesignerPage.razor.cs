@@ -19,7 +19,12 @@ namespace Reporting.Samples.BlazorServer.Components.Pages;
 
 public partial class DesignerPage
 {
-    private readonly DesignerState _state = new();
+    private readonly DesignerState _state = new()
+    {
+        // REPX carries the schema. Rebind this sample's public fixture when the file is reopened.
+        ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
+            ? Sample28_OrderScripts.Build().DataSources : null
+    };
     private ReportDesigner? _designer;
     private string _status = "Pronto. Escolha um sample acima ou comece em branco.";
 
@@ -49,6 +54,7 @@ public partial class DesignerPage
                 "store-sales-matrix" => Sample23_StoreSalesMatrix.Build(),
                 "order-schedule" => Sample21_OrderSchedule.Build(),
                 "inventory-labels" => Sample27_InventoryLabels.Build(),
+                "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
                 _ => Sample01_VendasPorCliente.Build(),

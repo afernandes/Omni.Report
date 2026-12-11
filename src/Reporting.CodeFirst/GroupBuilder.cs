@@ -59,7 +59,7 @@ public sealed class GroupBuilder
     public GroupBuilder Detail(Action<BandContent> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        var content = new BandContent();
+        var content = new BandContent(isReportDetail: true);
         configure(content);
         _detail = content;
         return this;
@@ -134,14 +134,14 @@ public sealed class GroupBuilder
             return null;
         }
         var elements = _detail.BuildElements();
-        return new DetailBand(_detail.BandHeight, elements, CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink, VisibleExpression: _detail.VisibleExpression);
+        return new DetailBand(_detail.BandHeight, elements, CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink, Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill);
     }
 
     internal static ReportBand BuildReportBand(BandContent content, BandKind kind)
     {
         var elements = content.BuildElements();
         return new ReportBand(kind, content.BandHeight, elements,
-            Visible: true, VisibleExpression: content.VisibleExpression,
+            Visible: content.Band.IsVisible, PropertyExpressions: content.Band.Expressions, BackgroundColor: content.Band.Fill,
             PrintOnFirstPage: content.PrintOnFirstPage, PrintOnLastPage: content.PrintOnLastPage,
             PageBreak: content.PageBreakRule);
     }

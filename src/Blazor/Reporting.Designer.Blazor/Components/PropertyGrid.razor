@@ -34,10 +34,31 @@ else
                 @T("↳ X/Y relative to the parent rectangle")
             </div>
         }
-        @GeometryRow(nameof(Element.X), Element.X)
-        @GeometryRow(nameof(Element.Y), Element.Y)
-        @GeometryRow(nameof(Element.Width), Element.Width)
-        @GeometryRow(nameof(Element.Height), Element.Height)
+        @foreach (var (name, dimension) in new[] { (nameof(Element.X), Element.X), (nameof(Element.Y), Element.Y),
+            (nameof(Element.Width), Element.Width), (nameof(Element.Height), Element.Height) })
+        {
+            var path = $"Bounds.{name}";
+            var expression = Element.GetPropertyExpression(path);
+            <div class="prop-row @(expression is null ? null : "is-bound")" data-property="@path">
+                <div class="p-label">@T(name)</div>
+                <div class="p-editor">
+                    @if (expression is null)
+                    {
+                        <input type="number" step="0.1" value="@ToMm(dimension)" aria-label="@T(name)"
+                               @onchange="e => SetDimension(name, e.Value?.ToString())" />
+                        <span class="p-unit">mm</span>
+                    }
+                    else
+                    {
+                        <span class="mono" title="@expression">@expression</span>
+                        <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
+                                @onclick="() => Element.SetPropertyExpression(path, null)">×</button>
+                    }
+                    <button class="icon-btn" type="button" aria-label="@($"{T(name)} · {T("Edit expression (fx)")}")"
+                            title="@T("Edit expression (fx)")" @onclick="() => OnOpenExpressionEditor.InvokeAsync(path)">fx</button>
+                </div>
+            </div>
+        }
     </div>
 
     @* Named styles: "Salvar como estilo nomeado" captures this element's style as a reusable one (so OTHER
@@ -137,55 +158,7 @@ else
     }
 
     <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Behavior")</span><span class="count">5</span></div>
-        <div class="prop-row">
-            <div class="p-label">@T("Visible")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(Element!.IsVisible ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsVisible = true)">@T("On")</button>
-                    <button class="@(!Element.IsVisible ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsVisible = false)">@T("Off")</button>
-                </span>
-            </div>
-        </div>
-        <div class="prop-row"><div class="p-label">@T("Visible when")</div><div class="p-editor">
-            <input type="text" value="@Element.VisibleExpr" placeholder="@T("(optional) Fields.Total > 0")"
-                   @onchange="@(e => Element.VisibleExpr = e.Value?.ToString())"
-                   style="flex:1;font-family:var(--font-mono);font-size:11.5px;" /></div></div>
-        <div class="prop-row">
-            <div class="p-label">@T("CanGrow")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(Element.CanGrow ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanGrow = true)">@T("On")</button>
-                    <button class="@(!Element.CanGrow ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanGrow = false)">@T("Off")</button>
-                </span>
-            </div>
-        </div>
-        <div class="prop-row">
-            <div class="p-label">@T("CanShrink")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(Element.CanShrink ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanShrink = true)">@T("On")</button>
-                    <button class="@(!Element.CanShrink ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.CanShrink = false)">@T("Off")</button>
-                </span>
-            </div>
-        </div>
-        <div class="prop-row">
-            <div class="p-label">@T("KeepTogether")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(Element.KeepTogether ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.KeepTogether = true)">@T("On")</button>
-                    <button class="@(!Element.KeepTogether ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.KeepTogether = false)">@T("Off")</button>
-                </span>
-            </div>
-        </div>
+        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Designer")</span></div>
         <div class="prop-row">
             <div class="p-label">@T("Locked")</div>
             <div class="p-editor">
@@ -294,31 +267,6 @@ else
                         }
                     </select></div></div>
             }
-        </div>
-    }
-
-    @* ── Code editor ─────────────────────────────────────────────────────────── *@
-    @if (Element.Kind == DesignerElementKind.Code)
-    {
-        <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Code")</span></div>
-            <div class="prop-row"><div class="p-label">@T("Language")</div><div class="p-editor">
-                <select value="@Element.CodeLang"
-                        @onchange="@(e => Element.CodeLang = Enum.TryParse<CodeLanguage>(e.Value?.ToString(), out var l) ? l : CodeLanguage.CSharp)"
-                        style="flex:1;font-size:11.5px;">
-                    @foreach (var l in Enum.GetValues<CodeLanguage>())
-                    {
-                        <option value="@l" selected="@(Element.CodeLang == l)">@l</option>
-                    }
-                </select></div></div>
-            <div class="prop-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-                <div class="p-label">@T("Font")</div>
-                <textarea value="@Element.CodeSource" placeholder="public static decimal Tax(decimal v) => v * 0.18m;"
-                          @onchange="@(e => Element.CodeSource = e.Value?.ToString() ?? string.Empty)"
-                          rows="8" style="width:100%;font-family:var(--font-mono);font-size:11px;resize:vertical;"></textarea></div>
-            <div style="font-size:10.5px;opacity:.75;padding:4px 8px;line-height:1.4;">
-                @T("⚠ The optional Roslyn package executes embedded C# with the host's permissions. Enable it only for trusted report sources.")
-            </div>
         </div>
     }
 
@@ -472,11 +420,11 @@ else
                         <input type="color" value="@(rule.ForeColor is null ? "#000000" : ColorHex(rule.ForeColor.Value))"
                                @onchange="@(e => rule.ForeColor = TryColor(e.Value?.ToString()))"
                                title="@T("Fore")" style="width:24px;height:16px;cursor:pointer;" />
-                        <input type="color" value="@(rule.BackColor is null ? "#ffffff" : ColorHex(rule.BackColor.Value))"
-                               @onchange="@(e => rule.BackColor = TryColor(e.Value?.ToString()))"
+                        <input type="color" value="@(rule.BackgroundColor is null ? "#ffffff" : ColorHex(rule.BackgroundColor.Value))"
+                               @onchange="@(e => rule.BackgroundColor = TryColor(e.Value?.ToString()))"
                                title="@T("Background (start)")" style="width:24px;height:16px;cursor:pointer;" />
-                        <input type="color" value="@(rule.BackColorEnd is null ? "#ffffff" : ColorHex(rule.BackColorEnd.Value))"
-                               @onchange="@(e => rule.BackColorEnd = TryColor(e.Value?.ToString()))"
+                        <input type="color" value="@(rule.BackgroundGradientEndColor is null ? "#ffffff" : ColorHex(rule.BackgroundGradientEndColor.Value))"
+                               @onchange="@(e => rule.BackgroundGradientEndColor = TryColor(e.Value?.ToString()))"
                                title="@T("Background (gradient end)")" style="width:24px;height:16px;cursor:pointer;" />
                         <select title="@T("Gradient")" style="font-size:10px;"
                                 @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">

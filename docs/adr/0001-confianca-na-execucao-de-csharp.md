@@ -6,14 +6,14 @@
 
 O fluxo padrão avalia expressões do motor. Se um relatório chamar uma função `Code.*` sem resolvedor, a avaliação da expressão falha. Instalar o pacote, importar RDL em modo estrito ou executar outro relatório autorizado mantém esse comportamento padrão.
 
-Para um modelo autorizado, atribua o resolvedor à respectiva `PaginationRequest`. No exemplo, `trustedTemplate` é a definição recuperada do catálogo controlado pelo host e `trustedCodeElements` contém os elementos de código dessa mesma definição.
+Para um modelo autorizado, atribua o resolvedor à respectiva `PaginationRequest`. No exemplo, `trustedTemplate` é a definição recuperada do catálogo controlado pelo host e contém os módulos C# autorizados.
 
 ```csharp
 var request = new PaginationRequest
 {
     Definition = trustedTemplate,
     DataSources = dataSources,
-    CodeFunctionResolver = RoslynCode.CreateResolver(trustedCodeElements)
+    CodeFunctionResolver = RoslynCode.CreateResolver(trustedTemplate.Scripts)
 };
 var report = await paginator.PaginateAsync(request);
 ```

@@ -51,7 +51,7 @@ public class NamedStylesRenderTests
     {
         var (fill, text) = await RenderOne(
             Box(new Style(BasedOn: "titulo")),
-            ("titulo", new Style(ForeColor: Red, BackColor: Blue)));
+            ("titulo", new Style(ForeColor: Red, BackgroundColor: Blue)));
         fill!.Color.Should().Be(Blue, "the background comes from the named style");
         text.ForeColor.Should().Be(Red, "the text colour comes from the named style");
     }
@@ -61,9 +61,9 @@ public class NamedStylesRenderTests
     {
         var (fill, text) = await RenderOne(
             Box(new Style(ForeColor: Green, BasedOn: "titulo")),
-            ("titulo", new Style(ForeColor: Red, BackColor: Blue)));
+            ("titulo", new Style(ForeColor: Red, BackgroundColor: Blue)));
         text.ForeColor.Should().Be(Green, "the element's own ForeColor wins over the named base");
-        fill!.Color.Should().Be(Blue, "the un-overridden BackColor still comes from the base");
+        fill!.Color.Should().Be(Blue, "the un-overridden BackgroundColor still comes from the base");
     }
 
     [Fact]
@@ -89,10 +89,10 @@ public class NamedStylesRenderTests
     [Fact]
     public async Task A_named_style_inherits_from_another_named_style()
     {
-        // 'filho' is based on 'pai'; the element is based on 'filho'. pai → BackColor, filho → ForeColor.
+        // 'filho' is based on 'pai'; the element is based on 'filho'. pai → BackgroundColor, filho → ForeColor.
         var (fill, text) = await RenderOne(
             Box(new Style(BasedOn: "filho")),
-            ("pai", new Style(BackColor: Blue)),
+            ("pai", new Style(BackgroundColor: Blue)),
             ("filho", new Style(ForeColor: Red, BasedOn: "pai")));
         fill!.Color.Should().Be(Blue, "inherited through the chain from 'pai'");
         text.ForeColor.Should().Be(Red, "from 'filho'");

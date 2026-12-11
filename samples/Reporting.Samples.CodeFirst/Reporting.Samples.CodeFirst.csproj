@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Sqlite\Reporting.DataSources.Sqlite.csproj" />
     <!-- Opt-in Roslyn code evaluation for Sample 15 (Code.X compiled at runtime). -->
     <ProjectReference Include="..\..\src\Expressions\Reporting.Expressions.Roslyn\Reporting.Expressions.Roslyn.csproj" />
+    <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
+    <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua.Worker/Reporting.Expressions.Lua.Worker.csproj" />
     <!-- Bundled vector map shapes for Sample 14 (the "brazil" basemap). -->
     <ProjectReference Include="..\..\src\Reporting.Maps\Reporting.Maps.csproj" />
   </ItemGroup>
@@ -47,6 +49,8 @@
        point at them via deterministic relative paths. -->
   <ItemGroup>
     <None Include="SampleData\**\*.*" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Reports/OrderScripts/Presentation.lua" LogicalName="OrderScripts.Presentation.lua" />
+    <EmbeddedResource Include="Reports/OrderScripts/Finance.csx" LogicalName="OrderScripts.Finance.csx" />
   </ItemGroup>
 
 </Project>

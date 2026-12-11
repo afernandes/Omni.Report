@@ -25,7 +25,7 @@ O RDL é tratado como **formato de projeção/intercâmbio**:
 
 ## 0.2. Invariante de saída estática
 
-O OmniReport produz **relatórios estáticos**. A saída renderizada (PDF, imagem, DOCX, texto) **não tem interatividade de runtime**: sem drill-down, sem toggle de expansão, sem ações de servidor. A **visibilidade estática** é suportada (`Visible` / `VisibleExpression`, avaliada uma vez no render), bem como links/bookmarks de navegação *dentro* do documento. Construções do RDL que dependem de interatividade de runtime (ex.: `ToggleItem` de drill-down) são importadas como visibilidade estática ou sinalizadas, nunca emuladas dinamicamente.
+O OmniReport produz **relatórios estáticos**. A saída renderizada (PDF, imagem, DOCX, texto) **não tem interatividade de runtime**: sem drill-down, sem toggle de expansão, sem ações de servidor. A **visibilidade estática** é suportada (`Visible` / `PropertyExpressions["Visible"]`, avaliada uma vez no render), bem como links/bookmarks de navegação *dentro* do documento. Construções do RDL que dependem de interatividade de runtime (ex.: `ToggleItem` de drill-down) são importadas como visibilidade estática ou sinalizadas, nunca emuladas dinamicamente.
 
 ## 0.3. Convenções
 

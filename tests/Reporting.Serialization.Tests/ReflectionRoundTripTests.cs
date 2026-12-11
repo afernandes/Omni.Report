@@ -36,9 +36,9 @@ public class ReflectionRoundTripTests
     public void Covers_every_concrete_element_type()
     {
         // Guards the guard: if reflection silently stops discovering types, the [Theory] would run zero
-        // cases and "pass". There are 18 concrete ReportElement subtypes today; never fewer than 17.
+        // cases and "pass". Report scripts live outside the 16 concrete drawable element types.
         ((IEnumerable<object[]>)ElementTypes()).Count()
-            .Should().BeGreaterThanOrEqualTo(17, "the safety net must cover every concrete ReportElement subtype");
+            .Should().BeGreaterThanOrEqualTo(16, "the safety net must cover every concrete ReportElement subtype");
     }
 
     [Theory]

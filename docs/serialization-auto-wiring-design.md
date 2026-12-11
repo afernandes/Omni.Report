@@ -30,7 +30,7 @@ o trabalho. Isso contraria a meta "simplificar a criação de novos componentes"
 Cerca de **metade** da serialização de cada elemento já é compartilhada e escrita/lida uma única vez:
 
 - **Envelope base** (14 campos de `ReportElement`): `Id`, `Name`, `Bounds`, `Visible`,
-  `VisibleExpression`, `Style`, `ConditionalFormats`, `PropertyExpressions`, `Action`, `Bookmark`,
+  `Style`, `ConditionalFormats`, `PropertyExpressions`, `Action`, `Bookmark`,
   `DocumentMapLabel`, `ToggleItemId`, `InitiallyHidden`. No reader, reaplicado via `element with { ... }`.
 - **Conversores de leaf** (`Formats.cs`): `Unit` (mils), `Rectangle`/`Thickness` ("X,Y,W,H"), `Color`
   (hex), `Type` (AQN+fallback), tudo `InvariantCulture`.
@@ -125,7 +125,7 @@ o caminho genérico cobrir TODOS:
    quinto ponto; precisa cair no registry junto com os outros.
 6. **Exclusão de nomes-de-envelope**: o reader genérico de props específicas deve **ignorar** os nomes
    reservados do envelope (`Style`, `Action`, `ConditionalFormats`, `PropertyExpressions`, `Id`, `Bounds`,
-   `Visible`, `Name`, `VisibleExpression`, `Bookmark`, `DocumentMapLabel`, `ToggleItemId`, `InitiallyHidden`).
+   `Visible`, `Name`, `Bookmark`, `DocumentMapLabel`, `ToggleItemId`, `InitiallyHidden`).
    Se um subtipo novo declarar uma prop com um desses nomes, é **colisão de wire** → o registry deve rejeitar
    em tempo de descoberta.
 7. **Validação pós-construção**: como `required`/`init` são **inertes sob reflexão** (o compilador não

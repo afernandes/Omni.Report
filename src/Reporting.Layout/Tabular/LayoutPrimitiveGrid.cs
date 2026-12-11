@@ -51,12 +51,27 @@ public sealed partial class LayoutPrimitiveGrid
 
         // Phase 1: collect all non-empty text primitives with absolute Y (across pages).
         var entries = new List<(int PageIndex, Unit Y, Unit X, string Text, DrawTextPrimitive Source)>();
+        var backgrounds = new List<(int Page, Rectangle Bounds, Reporting.Styling.Color Color)>();
         Unit pageOffset = Unit.Zero;
         for (int pageIndex = 0; pageIndex < report.PageCount; pageIndex++)
         {
             var page = report.Pages[pageIndex];
             foreach (var p in page.Primitives)
             {
+                if (p is DrawRectanglePrimitive { IsBackground: true, CornerRadius.Mils: 0, Fill: { HasGradient: false, Color.A: 255 } fill })
+                {
+                    var bounds = p.Bounds;
+                    if (p.ClipBounds is { } clip)
+                    {
+                        var left = Math.Max(bounds.X.Mils, clip.X.Mils);
+                        var top = Math.Max(bounds.Y.Mils, clip.Y.Mils);
+                        var right = Math.Min(bounds.Right.Mils, clip.Right.Mils);
+                        var bottom = Math.Min(bounds.Bottom.Mils, clip.Bottom.Mils);
+                        bounds = new Rectangle(new Unit(left), new Unit(top), new Unit(right - left), new Unit(bottom - top));
+                    }
+                    backgrounds.Add((pageIndex, bounds with { Y = bounds.Y + pageOffset }, fill.Color));
+                    continue;
+                }
                 if (p is not DrawTextPrimitive text)
                 {
                     // Not representable in a text grid — tally it so the exporter can report the loss.
@@ -88,9 +103,30 @@ public sealed partial class LayoutPrimitiveGrid
             row.Sources[colIndex] = entry.Source;
         }
 
+        foreach (var (pageIndex, bounds, color) in backgrounds)
+        {
+            int first = grid.Rows.BinarySearch(new GridRow { PageIndex = pageIndex, Y = bounds.Y }, RowPositionComparer);
+            int column = grid.ColumnXs.BinarySearch(bounds.X.Mils);
+            int firstColumn = column < 0 ? ~column : column;
+            for (int i = first < 0 ? ~first : first; i < grid.Rows.Count; i++)
+            {
+                var row = grid.Rows[i];
+                if (row.PageIndex != pageIndex || row.Y >= bounds.Bottom) break;
+                for (int c = firstColumn; c < grid.ColumnCount && grid.ColumnXs[c] < bounds.Right.Mils; c++)
+                {
+                    row.BackgroundColors[c] = color;
+                }
+            }
+        }
         ClassifyRows(grid);
         return grid;
     }
+
+    private static readonly IComparer<GridRow> RowPositionComparer = Comparer<GridRow>.Create((left, right) =>
+    {
+        int page = left.PageIndex.CompareTo(right.PageIndex);
+        return page != 0 ? page : left.Y.Mils.CompareTo(right.Y.Mils);
+    });
 
     private static int AssignColumn(LayoutPrimitiveGrid grid, Unit x)
     {

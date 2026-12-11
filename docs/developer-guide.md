@@ -41,7 +41,7 @@ Para **estender, integrar ou contribuir** com o OmniReport. Para usar a engine, 
 |---|---|
 | `Reporting.Core` | Modelo de domínio: bandas, elementos, `Style`, charts/KPIs, geometria, paleta de cores |
 | `Reporting.Expressions` | Avaliador (NCalc), agregados, `Lookup`, posicionais, contexto de expressão |
-| `Reporting.Expressions.Roslyn` | **Opt-in** — compila `CodeElement` C# (RCE por design; desabilitado por padrão) |
+| `Reporting.Expressions.Roslyn` | **Opt-in** — compila módulos C# de `ReportDefinition.Scripts` (RCE por design; desabilitado por padrão) |
 | `Reporting.Data` / `Reporting.DataSources` | `IReportDataSource`, datasets, campos, relações, parâmetros |
 | `Reporting.Layout` | **Paginador** de duas passadas; `BandRenderer`, `TablixRenderer`, `ChartRenderer`, `KpiRenderer`, `MapRenderer`; `LayoutPrimitive` |
 | `Reporting.Rendering` | Abstrações de desenho: `IRenderingContext`, `IPathBuilder` |

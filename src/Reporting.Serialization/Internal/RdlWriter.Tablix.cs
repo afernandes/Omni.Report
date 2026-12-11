@@ -290,9 +290,9 @@ internal static partial class RdlWriter
         {
             tablix.Add(new XElement(Rdl + "NoRowsMessage", detail.NoRowsMessage)); // literal caption
         }
-        if (detail.CanGrow || detail.CanShrink || detail.VisibleExpression is not null)
+        if (detail.CanGrow || detail.CanShrink || detail.PropertyExpressions.Count > 0 || detail.BackgroundColor is not null)
         {
-            warnings.Add("Flat-table: CanGrow/CanShrink/VisibleExpression do Detail não são re-emitidos no <Tablix> (hint de render perdido).");
+            warnings.Add("Flat-table: Detail growth, background, or property bindings cannot be represented by this Tablix projection.");
         }
         var pageBreak = WritePageBreak(detail.PageBreak);
         if (pageBreak is not null)

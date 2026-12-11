@@ -22,7 +22,9 @@ public sealed record PropertyGridDescriptor(
     Func<object, object?> Get,
     Func<object, object?, object> Set,
     bool Bindable = false,
-    string? PropertyPath = null)
+    string? PropertyPath = null,
+    bool HasDefault = false,
+    object? DefaultValue = null)
 {
     /// <summary>The dotted path used to bind this property to an expression in
     /// <see cref="ReportElement.PropertyExpressions"/>. Equals <see cref="Name"/> for a direct property

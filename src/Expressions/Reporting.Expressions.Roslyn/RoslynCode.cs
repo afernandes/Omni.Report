@@ -1,4 +1,3 @@
-using Reporting.Elements;
 
 namespace Reporting.Expressions.Roslyn;
 
@@ -21,14 +20,16 @@ public static class RoslynCode
     public static Func<string, object?[], object?> CreateResolver(string codeSource)
         => new RoslynCodeEvaluator(codeSource).Invoke;
 
-    /// <summary>Builds a resolver from the report's <see cref="CodeElement"/>s (concatenating their
+    /// <summary>Builds a resolver from the report's <see cref="ReportScript"/>s (concatenating their
     /// sources), or <c>null</c> when the report declares none — after the host has authorized the origin of this definition:
-    /// <c>req.CodeFunctionResolver = RoslynCode.CreateResolver(trustedCodeElements)</c>.</summary>
-    public static Func<string, object?[], object?>? CreateResolver(IEnumerable<CodeElement> codeElements)
+    /// <c>req.CodeFunctionResolver = RoslynCode.CreateResolver(trustedReportScripts)</c>.</summary>
+    public static Func<string, object?[], object?>? CreateResolver(IEnumerable<ReportScript> modules)
     {
-        ArgumentNullException.ThrowIfNull(codeElements);
-        var sources = codeElements
-            .Select(c => c.Source)
+        ArgumentNullException.ThrowIfNull(modules);
+        var sources = modules
+            .Select(c => c.LanguageId == "CSharp" && c.Version == 1
+                ? c.Source
+                : throw new NotSupportedException($"Roslyn cannot execute {c.LanguageId} version {c.Version}."))
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToList();
         return sources.Count == 0 ? null : new RoslynCodeEvaluator(string.Join("\n", sources)).Invoke;

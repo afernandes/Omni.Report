@@ -26,23 +26,7 @@
             var expr = Element.GetPropertyExpression(path);
             var bound = expr is not null;
             var current = Element.GetMetaValue(d);
-            if (d.Editor is "list" or "dict")
-            {
-                // A list/dict spans the full width (label on top, items below) — a label|editor grid is too tight.
-                <div class="prop-row" style="display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px 10px;">
-                    <div class="p-label" style="border:0;padding:0;">@T(d.Label)</div>
-                    @if (d.Editor == "list")
-                    {
-                        <PropertyGridListEditor Element="Element" Descriptor="d" />
-                    }
-                    else
-                    {
-                        <PropertyGridDictEditor Element="Element" Descriptor="d" />
-                    }
-                </div>
-                continue;
-            }
-            <div class="prop-row @(bound ? "is-bound" : null)">
+            <div class="prop-row @(bound ? "is-bound" : null)" data-property="@path">
                 <div class="p-label">@T(d.Label)</div>
                 <div class="p-editor">
                     @if (bound)
@@ -204,6 +188,12 @@
                                 <span class="mono" style="font-size:11px;">@hex</span>
                                 break;
 
+                            case "list":
+                                <PropertyGridListEditor Element="Element" Descriptor="d" />
+                                break;
+                            case "dict":
+                                <PropertyGridDictEditor Element="Element" Descriptor="d" />
+                                break;
                             default:
                                 <input type="text" value="@Convert.ToString(current)" placeholder="@(d.Placeholder is null ? null : T(d.Placeholder))"
                                        @onchange="@(e => Element.ApplyMetaSet(d, e.Value?.ToString()))"
@@ -211,9 +201,17 @@
                                 break;
                         }
                     }
+                    @if (!bound && d.HasDefault && !Equals(current, d.DefaultValue))
+                    {
+                        <button class="icon-btn" type="button" title="@T("Restore default value")"
+                                @onclick="() => Element.ApplyMetaSet(d, d.DefaultValue)">
+                            <Icon Name="undo-2" Size="12" />
+                        </button>
+                    }
                     @if (d.Bindable)
                     {
                         <button class="icon-btn" type="button"
+                                aria-label="@($"{T(d.Label)} · {T("Edit expression (fx)")}")"
                                 title="@(bound ? T("Edit expression (fx)") : T("Bind to expression (fx)"))"
                                 @onclick="@(() => OnEditExpression.InvokeAsync(path))"
                                 style="width:18px;height:18px;border-radius:3px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;cursor:pointer;color:@(bound ? "var(--bg-canvas)" : "var(--data-bound)");background:@(bound ? "var(--data-bound)" : "var(--data-bound-soft)");">@T("fx")</button>

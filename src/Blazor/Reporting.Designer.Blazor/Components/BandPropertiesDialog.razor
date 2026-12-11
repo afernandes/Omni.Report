@@ -26,6 +26,43 @@
         }
         else
         {
+            @if (Band.Kind == DesignerBandKind.Detail && !UsesLabelLayout)
+            {
+                var heightPath = nameof(DetailBand.Height);
+                var expression = Band.PropertyExpressions.GetValueOrDefault(heightPath);
+                <div class="bp-section">
+                    <div class="bp-section-head"><span>@T("Layout")</span></div>
+                    <div class="bp-row" data-property="Height">
+                        <label for="@(_detailSourceId + heightPath)">@T("Height (mm)")</label>
+                        <div class="bp-property-value">
+                            @if (expression is null)
+                            {
+                                <input id="@(_detailSourceId + heightPath)" type="number" min="0" step="any"
+                                       @bind:get="@(Math.Round(Band.Height.ToMm(), 3))" @bind:set="SetDetailHeight" />
+                            }
+                            else
+                            {
+                                <button class="bp-formula" type="button" title="@expression"
+                                        @onclick="() => OnEditExpression.InvokeAsync(heightPath)">@expression</button>
+                                <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
+                                        @onclick="() => Band.SetExpression(heightPath, null)">×</button>
+                            }
+                            <button class="icon-btn bp-fx" type="button"
+                                    aria-label="@($"{T("Height (mm)")} · {T("Edit expression (fx)")}")"
+                                    @onclick="() => OnEditExpression.InvokeAsync(heightPath)">fx</button>
+                        </div>
+                    </div>
+                    <div class="bp-row">
+                        <label for="@(_detailSourceId + "-grow")">@T("CanGrow")</label>
+                        <input id="@(_detailSourceId + "-grow")" type="checkbox" @bind="Band.CanGrow" />
+                        <span class="bp-hint">@T("Flow details expand to fit their content even when this flag is off.")</span>
+                    </div>
+                    <div class="bp-row">
+                        <label for="@(_detailSourceId + "-shrink")">@T("CanShrink")</label>
+                        <input id="@(_detailSourceId + "-shrink")" type="checkbox" @bind="Band.CanShrink" />
+                    </div>
+                </div>
+            }
             <div class="bp-section">
                 <div class="bp-section-head">
                     <Icon Name="separator-horizontal" Size="14" CssClass="icon icon-14" />
@@ -51,20 +88,41 @@
             <div class="bp-section">
                 <div class="bp-section-head">
                     <Icon Name="eye" Size="14" CssClass="icon icon-14" />
-                    <span>@T("Visibility")</span>
+                    <span>@T("Appearance")</span>
                 </div>
-                <div class="bp-row">
-                    <label title="@T("Clear to hide the entire band.")">@T("Visible")</label>
-                    <input type="checkbox" checked="@Band.BandVisible"
-                           @onchange="@(e => Band.BandVisible = (bool)(e.Value ?? true))" />
-                </div>
-                <div class="bp-row">
-                    <label title="@T("RDL <Visibility>: render the band when this expression is true.")">@T("Visible when")</label>
-                    <input type="text" value="@(Band.BandVisibleExpr ?? "")"
-                           @onchange="@(e => Band.BandVisibleExpr = AsNullable(e.Value?.ToString()))"
-                           placeholder="@T("e.g. Parameters.Detailed = true")"
-                           style="font-family:var(--font-mono);" />
-                </div>
+                @foreach (var path in AppearanceProperties)
+                {
+                    var formula = Band.PropertyExpressions.GetValueOrDefault(path);
+                    var label = T(path == nameof(IBand.Visible) ? "Visible" : "Background color");
+                    <div class="bp-row">
+                        <label for="@(_detailSourceId + path)">@label</label>
+                        <div class="bp-property-value">
+                            @if (formula is not null)
+                            {
+                                <button type="button" class="bp-formula" title="@formula"
+                                        @onclick="() => OnEditExpression.InvokeAsync(path)">@formula</button>
+                                <button type="button" class="icon-btn" title="@T("Remove expression (use fixed value)")"
+                                        @onclick="() => Band.SetExpression(path, null)">×</button>
+                            }
+                            else if (path == nameof(IBand.Visible))
+                            {
+                                <input id="@(_detailSourceId + path)" type="checkbox" checked="@Band.BandVisible"
+                                       @onchange="e => Band.BandVisible = (bool)(e.Value ?? true)" />
+                            }
+                            else
+                            {
+                                <input id="@(_detailSourceId + path)" type="color" value="@(Band.BackgroundColor is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : "#ffffff")"
+                                       @onchange="e => Band.BackgroundColor = Reporting.Styling.Color.FromHex((string)e.Value!)" />
+                                @if (Band.BackgroundColor.HasValue)
+                                {
+                                    <button class="icon-btn" type="button" title="@T("Clear")" @onclick="() => Band.BackgroundColor = null">×</button>
+                                }
+                            }
+                            <button type="button" class="icon-btn bp-fx" aria-label="@($"{label} · {T("Edit expression (fx)")}")"
+                                    @onclick="() => OnEditExpression.InvokeAsync(path)">fx</button>
+                        </div>
+                    </div>
+                }
             </div>
 
             @if (Band.Kind is DesignerBandKind.Detail)

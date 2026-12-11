@@ -597,7 +597,7 @@ public class RdlImporterTests
         tb.Style.Font.Size.Should().Be(14);
         tb.Style.Font.Style.Should().HaveFlag(Reporting.Styling.FontStyle.Bold);
         tb.Style.ForeColor.Should().Be(Reporting.Styling.Color.FromHex("#FF0000"));
-        tb.Style.BackColor.Should().Be(Reporting.Styling.Color.FromRgb(255, 255, 0));
+        tb.Style.BackgroundColor.Should().Be(Reporting.Styling.Color.FromRgb(255, 255, 0));
         tb.Style.HorizontalAlignment.Should().Be(Reporting.Styling.HorizontalAlignment.Right);
         tb.Style.VerticalAlignment.Should().Be(Reporting.Styling.VerticalAlignment.Middle);
         tb.Style.Border!.Top.IsVisible.Should().BeTrue();
@@ -609,8 +609,8 @@ public class RdlImporterTests
     {
         var def = new RdlImporter().ImportXml(Styled);
         var tb = def.ReportHeader!.Elements.OfType<TextBoxElement>().Single();
-        // RDL Hidden=expr → VisibleExpression = !(converted).
-        tb.VisibleExpression.Should().Be("!(Fields.Oculto)");
+        // RDL Hidden=expr → Visible binding = !(converted).
+        tb.PropertyExpressions.GetValueOrDefault("Visible").Should().Be("!(Fields.Oculto)");
         tb.Bookmark.Should().Be("bm-total");
         tb.Action.Should().NotBeNull();
         tb.Action!.Hyperlink.Should().Be("Fields.Url");
@@ -649,12 +649,12 @@ public class RdlImporterTests
     }
 
     [Fact]
-    public void Custom_properties_and_report_code_are_preserved_in_metadata()
+    public void Import_ReportCodeAndCustomProperties_StoresModuleAndMetadata()
     {
         var def = new RdlImporter().ImportXml(ReportLevel);
         def.Metadata["Autor"].Should().Be("Equipe BI");
-        def.Metadata.ContainsKey("RdlCode").Should().BeTrue();
-        def.Metadata["RdlCode"].Should().Contain("Dobro");
+        def.Scripts.Single().LanguageId.Should().Be("VisualBasic");
+        def.Scripts.Single().Source.Should().Contain("Dobro");
     }
 
     [Theory]
@@ -1236,7 +1236,7 @@ public class RdlImporterTests
         body.Expression.Should().Be("Sum(Fields.Total)");
         body.Style.Format.Should().Be("C", "the body cell keeps its RDL Format instead of the N2 default");
         // Common props on the Tablix itself are applied (the ApplyCommon TablixElement arm).
-        t.VisibleExpression.Should().Be("!(Fields.Oculto)");
+        t.PropertyExpressions.GetValueOrDefault("Visible").Should().Be("!(Fields.Oculto)");
         def.Metadata.ContainsKey("ImportWarnings").Should().BeFalse("a clean matrix has nothing to warn about");
     }
 

@@ -87,18 +87,18 @@ public class DesignerBasicElementAuthorabilityTests
         var vm = new ElementViewModel(DesignerElementKind.TextBox, "t1")
         {
             Expression = "Fields.X",
-            VisibleExpr = "Fields.Total > 0",
             CanGrow = true,
             CanShrink = true,
         };
 
+        vm.SetPropertyExpression("Visible", "Fields.Total > 0");
         var tb = vm.ToElement().Should().BeOfType<TextBoxElement>().Subject;
-        tb.VisibleExpression.Should().Be("Fields.Total > 0", "a conditional-visibility expression must be settable, not just Visible on/off");
+        tb.PropertyExpressions.GetValueOrDefault("Visible").Should().Be("Fields.Total > 0", "a conditional-visibility expression must be settable, not just Visible on/off");
         tb.CanGrow.Should().BeTrue();
         tb.CanShrink.Should().BeTrue();
 
         var back = ElementViewModel.FromElement(tb);
-        back.VisibleExpr.Should().Be("Fields.Total > 0");
+        back.GetPropertyExpression("Visible").Should().Be("Fields.Total > 0");
         back.CanGrow.Should().BeTrue();
         back.CanShrink.Should().BeTrue();
     }

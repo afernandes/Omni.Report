@@ -186,7 +186,7 @@ public class RdlRoundTripTests
         var box = imported.ReportHeader!.Elements.OfType<TextBoxElement>().Single();
         box.Visible.Should().BeFalse();        // <Hidden>true</Hidden>
         box.Bookmark.Should().NotBeNullOrEmpty();
-        box.Style.BackColor.Should().NotBeNull();
+        box.Style.BackgroundColor.Should().NotBeNull();
         box.Style.Padding.Should().NotBeNull();
         box.Style.Border.Should().NotBeNull();
 

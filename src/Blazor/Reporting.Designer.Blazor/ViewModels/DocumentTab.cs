@@ -16,6 +16,12 @@ public sealed class DocumentTab : Notifying, IDisposable
         Variables.CollectionChanged += OnCatalogChanged;
         History.Changed += RaiseChanged;
     }
+    internal bool CodeVisited { get; set; }
+    internal bool CodeView { get; set; }
+    internal int ScriptIndex { get; set; }
+    internal int ScriptLine { get; set; } = 1;
+    internal int ScriptColumn { get; set; } = 1;
+
     private string _fileName;
     public string FileName { get => _fileName; set => Set(ref _fileName, value); }
     private ReportDefinitionViewModel _report;

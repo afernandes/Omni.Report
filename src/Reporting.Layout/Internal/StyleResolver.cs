@@ -94,28 +94,28 @@ internal static class StyleResolver
     public static Style Merge(Style baseStyle, Style overlay)
     {
         // The background fill is a coherent unit (start + end + direction). An overlay that sets a gradient
-        // replaces the whole trio; an overlay that sets only a solid BackColor wins as a CLEAN solid (clearing any
+        // replaces the whole trio; an overlay that sets only a solid BackgroundColor wins as a CLEAN solid (clearing any
         // base gradient, so e.g. a "negative → red" conditional format paints solid red, not red→oldEnd); otherwise
         // the base fill is kept intact.
-        Color? backColor;
-        Color? backColorEnd;
+        Color? backgroundColor;
+        Color? backgroundGradientEndColor;
         BackgroundGradientType gradient;
         if (overlay.BackgroundGradient != BackgroundGradientType.None)
         {
-            backColor = overlay.BackColor ?? baseStyle.BackColor;
-            backColorEnd = overlay.BackColorEnd;
+            backgroundColor = overlay.BackgroundColor ?? baseStyle.BackgroundColor;
+            backgroundGradientEndColor = overlay.BackgroundGradientEndColor;
             gradient = overlay.BackgroundGradient;
         }
-        else if (overlay.BackColor is not null)
+        else if (overlay.BackgroundColor is not null)
         {
-            backColor = overlay.BackColor;
-            backColorEnd = null;
+            backgroundColor = overlay.BackgroundColor;
+            backgroundGradientEndColor = null;
             gradient = BackgroundGradientType.None;
         }
         else
         {
-            backColor = baseStyle.BackColor;
-            backColorEnd = baseStyle.BackColorEnd;
+            backgroundColor = baseStyle.BackgroundColor;
+            backgroundGradientEndColor = baseStyle.BackgroundGradientEndColor;
             gradient = baseStyle.BackgroundGradient;
         }
 
@@ -123,8 +123,8 @@ internal static class StyleResolver
         {
             Font = overlay.Font ?? baseStyle.Font,
             ForeColor = overlay.ForeColor ?? baseStyle.ForeColor,
-            BackColor = backColor,
-            BackColorEnd = backColorEnd,
+            BackgroundColor = backgroundColor,
+            BackgroundGradientEndColor = backgroundGradientEndColor,
             BackgroundGradient = gradient,
             Border = overlay.Border ?? baseStyle.Border,
             Padding = overlay.Padding ?? baseStyle.Padding,
@@ -136,16 +136,16 @@ internal static class StyleResolver
     }
 
     /// <summary>The background fill for a resolved style as a <see cref="BrushStyle"/>, or null when there is no
-    /// fill at all. Centralises the band/Tablix logic: <c>BackColor</c> is the (gradient) start; when it is unset
+    /// fill at all. Centralises the band/Tablix logic: <c>BackgroundColor</c> is the (gradient) start; when it is unset
     /// but an end colour exists (e.g. an RDL with a gradient type but no <c>BackgroundColor</c>) the end colour
     /// stands in as a solid so nothing is silently dropped.</summary>
     public static BrushStyle? BackgroundBrush(Style style)
     {
-        var start = style.BackColor ?? style.BackColorEnd;
+        var start = style.BackgroundColor ?? style.BackgroundGradientEndColor;
         if (start is null)
         {
             return null;
         }
-        return new BrushStyle(start.Value, style.BackColorEnd, style.BackgroundGradient);
+        return new BrushStyle(start.Value, style.BackgroundGradientEndColor, style.BackgroundGradient);
     }
 }

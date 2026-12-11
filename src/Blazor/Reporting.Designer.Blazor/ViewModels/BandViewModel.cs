@@ -20,6 +20,12 @@ public sealed class BandViewModel : Notifying
     private Unit _height;
     public Unit Height { get => _height; set => Set(ref _height, value); }
 
+    private bool _canGrow;
+    public bool CanGrow { get => _canGrow; set => Set(ref _canGrow, value); }
+
+    private bool _canShrink;
+    public bool CanShrink { get => _canShrink; set => Set(ref _canShrink, value); }
+
     /// <summary>For <see cref="DesignerBandKind.GroupHeader"/> / <see cref="DesignerBandKind.GroupFooter"/>: the
     /// name of the group (e.g. <c>"Cliente"</c>). Ignored for other band kinds.</summary>
     private string? _groupName;
@@ -54,10 +60,26 @@ public sealed class BandViewModel : Notifying
     /// <summary>RDL <c>&lt;Visibility&gt;&lt;Hidden&gt;</c> (static): when false the whole band is suppressed.</summary>
     public bool BandVisible { get => _bandVisible; set => Set(ref _bandVisible, value); }
 
-    private string? _bandVisibleExpr;
+    private EquatableDictionary<string, string> _propertyExpressions;
+    private Reporting.Styling.Color? _backgroundColor;
+
+    public Reporting.Styling.Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
+
+    public EquatableDictionary<string, string> PropertyExpressions
+    {
+        get => _propertyExpressions;
+        set => Set(ref _propertyExpressions, value);
+    }
+
+    public void SetExpression(string path, string? expression)
+    {
+        PropertyExpressions = string.IsNullOrWhiteSpace(expression)
+            ? PropertyExpressions.Remove(path)
+            : PropertyExpressions.SetItem(path, expression);
+    }
     /// <summary>RDL <c>&lt;Visibility&gt;</c> expression — when set, the band renders only when it
     /// evaluates to true (layered on top of <see cref="BandVisible"/>).</summary>
-    public string? BandVisibleExpr { get => _bandVisibleExpr; set => Set(ref _bandVisibleExpr, value); }
+    public string? BandVisibleExpr { get => PropertyExpressions.GetValueOrDefault(nameof(IBand.Visible)); set => SetExpression(nameof(IBand.Visible), value); }
 
     private string? _noRowsMessage;
     /// <summary>RDL <c>&lt;NoRows&gt;</c>: message shown when the bound data set produces
@@ -106,7 +128,8 @@ public sealed class BandViewModel : Notifying
         => new(targetKind, Height,
             new EquatableArray<ReportElement>(Elements.Select(e => e.ToElement())),
             Visible: BandVisible,
-            VisibleExpression: string.IsNullOrWhiteSpace(BandVisibleExpr) ? null : BandVisibleExpr,
+            PropertyExpressions: PropertyExpressions,
+            BackgroundColor: BackgroundColor,
             PageBreak: PageBreak);
 
     internal DetailBand BuildDetailBand()
@@ -118,7 +141,10 @@ public sealed class BandViewModel : Notifying
         return new DetailBand(Height,
             new EquatableArray<ReportElement>(Elements.Select(e => e.ToElement())),
             Visible: BandVisible,
-            VisibleExpression: string.IsNullOrWhiteSpace(BandVisibleExpr) ? null : BandVisibleExpr,
+            CanGrow: CanGrow,
+            CanShrink: CanShrink,
+            PropertyExpressions: PropertyExpressions,
+            BackgroundColor: BackgroundColor,
             NoRowsMessage: string.IsNullOrWhiteSpace(NoRowsMessage) ? null : NoRowsMessage,
             FilterExpression: string.IsNullOrWhiteSpace(FilterExpression) ? null : FilterExpression,
             SortExpressions: sorts,
@@ -138,7 +164,8 @@ public sealed class BandViewModel : Notifying
             Header: null,
             Footer: null,
             Visible: BandVisible,
-            VisibleExpression: string.IsNullOrWhiteSpace(BandVisibleExpr) ? null : BandVisibleExpr,
+            PropertyExpressions: PropertyExpressions,
+            BackgroundColor: BackgroundColor,
             PrintIfEmpty: PrintIfEmpty);
 
     /// <summary>Loads a <see cref="SubDetailBand"/> into a designer band of kind
@@ -152,7 +179,8 @@ public sealed class BandViewModel : Notifying
             GroupName = band.Name, // reuse GroupName as the sub-band's display name
             PrintIfEmpty = band.PrintIfEmpty,
             BandVisible = band.Visible,
-            BandVisibleExpr = band.VisibleExpression,
+            PropertyExpressions = band.PropertyExpressions,
+            BackgroundColor = band.BackgroundColor,
         };
         foreach (var e in band.Elements)
         {
@@ -167,7 +195,8 @@ public sealed class BandViewModel : Notifying
         {
             PageBreak = band.PageBreak,
             BandVisible = band.Visible,
-            BandVisibleExpr = band.VisibleExpression,
+            PropertyExpressions = band.PropertyExpressions,
+            BackgroundColor = band.BackgroundColor,
         };
         foreach (var e in band.Elements)
         {
@@ -180,8 +209,11 @@ public sealed class BandViewModel : Notifying
     {
         var vm = new BandViewModel(DesignerBandKind.Detail, band.Height)
         {
+            CanGrow = band.CanGrow,
+            CanShrink = band.CanShrink,
             BandVisible = band.Visible,
-            BandVisibleExpr = band.VisibleExpression,
+            PropertyExpressions = band.PropertyExpressions,
+            BackgroundColor = band.BackgroundColor,
             NoRowsMessage = band.NoRowsMessage,
             FilterExpression = band.FilterExpression,
             PageBreak = band.PageBreak,

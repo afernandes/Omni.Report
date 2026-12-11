@@ -157,20 +157,6 @@ public class AdvancedElementsRoundTripTests
         AssertRoundTrip(Wrap(tablix));
     }
 
-    [Fact]
-    public void Code_element_preserves_source_with_special_chars()
-    {
-        var code = new CodeElement
-        {
-            Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(1), Unit.FromMm(1)),
-            Language = CodeLanguage.CSharp,
-            Source = """
-                // Markdown-flavoured math: a < b && b > c, plus a "quoted" string.
-                public static double FormatCurrency(double v) => v >= 0 ? v : -v;
-                """,
-        };
-        AssertRoundTrip(Wrap(code));
-    }
 
     [Fact]
     public void Map_with_geo_columns_round_trips()
@@ -251,6 +237,55 @@ public class AdvancedElementsRoundTripTests
                 new IndicatorState("66",  "100", "circle-green")),
         };
         AssertRoundTrip(Wrap(ind));
+    }
+
+    [Theory]
+    [InlineData("lua", 1)]
+    [InlineData("future-language", 7)]
+    [InlineData("CSharp", 1)]
+    public void RoundTrip_VersionedCode_PreservesLanguageAndSource(string language, int version)
+    {
+        var definition = ReportDefinition.Empty("Script test") with
+        {
+            Scripts = EquatableArray.Create(new ReportScript("Shipping", language, "return 'a < b & c'\n", version))
+        };
+        AssertRoundTrip(definition);
+    }
+
+    [Fact]
+    public void Save_RemoveBand_PreservesSingleRootModuleAndSurvivingReference()
+    {
+        var script = new ReportScript("Shipping", "lua", "function DeliveryLabel(q) return q end");
+        var field = new TextBoxElement { Expression = "{Code.DeliveryLabel(4)}" };
+        var definition = Wrap(field) with
+        {
+            Scripts = EquatableArray.Create(script),
+            ReportHeader = new ReportBand(BandKind.ReportHeader, Unit.FromMm(10), EquatableArray.Create<ReportElement>(field))
+        };
+        var afterDeletion = definition with { ReportHeader = null };
+
+        var xml = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(Repx.SaveToBytes(afterDeletion)).TrimStart('\uFEFF'));
+        Assert.Single(xml.Root!.Element("Scripts")!.Elements("Module"));
+        Assert.Empty(xml.Root!.Element("Detail")!.Descendants("Module"));
+        AssertRoundTrip(afterDeletion);
+    }
+
+    [Fact]
+    public void SaveRdl_ReportScripts_ExportsVisualBasicAndReportsUnsupportedLanguages()
+    {
+        var definition = ReportDefinition.Empty("Scripts") with
+        {
+            Scripts = EquatableArray.Create(new ReportScript("Main", "VisualBasic", "Function Twice(v)\nReturn v * 2\nEnd Function"),
+                new ReportScript("Shipping", "lua", "return 4"))
+        };
+        using var stream = new MemoryStream();
+        var exporter = new RdlExporter();
+        exporter.Save(definition, stream);
+        Assert.Contains(exporter.Warnings, warning => warning.Contains("Shipping"));
+        stream.Position = 0;
+        var imported = exporter.Load(stream);
+        Assert.Equal(definition.Scripts[0], Assert.Single(imported.Scripts));
+        Assert.Throws<RdlMigrationException>(() => new RdlExporter { StrictMode = true }.Save(definition, stream));
     }
 
     /// <summary>Wraps an element in a minimal definition so the serializer has a Detail

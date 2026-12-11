@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report SchemaVersion="1.0" Name="Order scripts">
+  <PageSetup Orientation="Portrait" Margins="551,551,551,551" Columns="1" ColumnSpacing="0">
+    <Paper Name="A4" Width="8268" Height="11693" />
+  </PageSetup>
+  <DataSources>
+    <DataSource Name="OrderScriptLines">
+      <Fields>
+        <Field Name="OrderNumber" Type="System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="Item" Type="System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="Ordered" Type="System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="Available" Type="System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="UnitPrice" Type="System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="GrossBefore" Type="System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="OrderGross" Type="System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+        <Field Name="OrderDiscount" Type="System.Decimal, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e" />
+      </Fields>
+    </DataSource>
+  </DataSources>
+  <ReportHeader Kind="ReportHeader" Height="709" Visible="true" PrintOnFirstPage="true" PrintOnLastPage="true">
+    <Elements>
+      <Label Id="Title" Bounds="0,0,7165,394" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="18" Style="Bold" />
+          <ForeColor>#173A58</ForeColor>
+        </Style>
+        <Text>Order fulfillment</Text>
+      </Label>
+      <Label Id="Subtitle" Bounds="0,433,7165,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+        <Text>Availability, allocated discount and amount payable by order</Text>
+      </Label>
+    </Elements>
+  </ReportHeader>
+  <PageHeader Kind="PageHeader" Height="354" Visible="true" PrintOnFirstPage="true" PrintOnLastPage="true">
+    <Elements>
+      <Label Id="ItemHeader" Bounds="0,0,1850,276" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Item</Text>
+      </Label>
+      <Label Id="StockHeader" Bounds="1850,0,1024,276" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Order / stock</Text>
+      </Label>
+      <Label Id="StatusHeader" Bounds="2992,0,945,276" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Status</Text>
+      </Label>
+      <Label Id="GrossHeader" Bounds="3937,0,866,276" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Gross</Text>
+      </Label>
+      <Label Id="DiscountHeader" Bounds="4843,0,945,276" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Discount</Text>
+      </Label>
+      <Label Id="NetHeader" Bounds="5827,0,1339,276" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Text>Customer total</Text>
+      </Label>
+    </Elements>
+  </PageHeader>
+  <Groups>
+    <Group Name="Order" GroupExpression="Fields.OrderNumber" KeepTogether="false" NewPageBefore="false" NewPageAfter="false" RepeatHeaderOnNewPage="false" Visible="true">
+      <Header Kind="GroupHeader" Height="354" Visible="true" PrintOnFirstPage="true" PrintOnLastPage="true">
+        <Elements>
+          <TextBox Id="OrderNumber" Bounds="0,39,7165,276" Visible="true">
+            <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+              <Font Family="Arial" Size="10" Style="Bold" />
+              <ForeColor>#173A58</ForeColor>
+            </Style>
+            <Expression>Order {Fields.OrderNumber}</Expression>
+          </TextBox>
+        </Elements>
+      </Header>
+      <Footer Kind="GroupFooter" Height="433" Visible="true" PrintOnFirstPage="true" PrintOnLastPage="true">
+        <Elements>
+          <TextBox Id="OrderTotal" Bounds="2953,39,4213,276" Visible="true">
+            <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true">
+              <Font Family="Arial" Size="10" Style="Bold" />
+              <ForeColor>#173A58</ForeColor>
+            </Style>
+            <Expression>Order total  {Sum(Code.LineNet(Code.LineGross(Fields.Ordered, Fields.UnitPrice), Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount)), 'Group'):C}</Expression>
+          </TextBox>
+        </Elements>
+      </Footer>
+    </Group>
+  </Groups>
+  <Detail Height="512" Visible="true" CanGrow="false" CanShrink="false" DataSetName="OrderScriptLines">
+    <Elements>
+      <TextBox Id="Item" Bounds="0,0,1811,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="10" Style="Bold" />
+        </Style>
+        <Expression>{Fields.Item}</Expression>
+      </TextBox>
+      <TextBox Id="UnitPrice" Bounds="0,236,1811,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="9" Style="Regular" />
+        </Style>
+        <Expression>Code.PriceLabel(IIF(Fields.UnitPrice = Round(Fields.UnitPrice, 2), {Fields.UnitPrice:C}, {Fields.UnitPrice:C3}))</Expression>
+      </TextBox>
+      <TextBox Id="Stock" Bounds="1850,0,1024,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+        <Expression>{Fields.Ordered} / {Fields.Available}</Expression>
+      </TextBox>
+      <TextBox Id="PriceCategory" Bounds="1850,236,1220,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true">
+          <Font Family="Arial" Size="9" Style="Regular" />
+        </Style>
+        <Expression>Code.PriceCategory({Fields.UnitPrice})</Expression>
+      </TextBox>
+      <TextBox Id="ShippingStatus" Bounds="2992,0,945,236" Visible="true">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+        <Expression>Code.ShippingStatus(Fields.Ordered, Fields.Available)</Expression>
+      </TextBox>
+      <TextBox Id="LineGross" Bounds="3937,0,866,236" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true" />
+        <Expression>{Code.LineGross(Fields.Ordered, Fields.UnitPrice):C}</Expression>
+      </TextBox>
+      <TextBox Id="DiscountShare" Bounds="4843,0,945,236" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true" />
+        <Expression>{Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount):C}</Expression>
+      </TextBox>
+      <TextBox Id="Payable" Bounds="5827,0,1339,236" Visible="true">
+        <Style HorizontalAlignment="Right" VerticalAlignment="Top" WordWrap="true" />
+        <Expression>Code.PayableLabel(Format(Code.LineNet(Code.LineGross(Fields.Ordered, Fields.UnitPrice), Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount)), 'C'))</Expression>
+      </TextBox>
+    </Elements>
+  </Detail>
+  <Scripts>
+    <Module Name="Presentation" Language="lua" Version="1">
+      <Source><![CDATA[---@param ordered integer
+---@param available integer
+---@return string
+function ShippingStatus(ordered, available)
+    if available >= ordered then return "Ready" end
+    if available > 0 then return "Partial" end
+    return "Backorder"
+end
+
+---@param unitPrice number
+---@return string
+function PriceCategory(unitPrice)
+    if unitPrice == 0 then return "Complimentary" end
+    return "Standard"
+end
+
+---@param formattedPrice string
+---@return string
+function PriceLabel(formattedPrice)
+    return "Unit price " .. formattedPrice
+end
+
+---@param formattedNet string
+---@return string
+function PayableLabel(formattedNet)
+    return "Payable " .. formattedNet
+end
+]]></Source>
+    </Module>
+    <Module Name="Finance" Language="CSharp" Version="1">
+      <Source><![CDATA[public decimal LineGross(int ordered, decimal unitPrice)
+    => Math.Round(ordered * unitPrice, 2, MidpointRounding.ToEven);
+
+public decimal DiscountShare(decimal grossBefore, decimal lineGross, decimal orderGross, decimal discount)
+{
+    if (orderGross == 0m && discount == 0m) return 0m;
+    if (orderGross <= 0m || discount < 0m || discount > orderGross ||
+        grossBefore < 0m || lineGross < 0m || grossBefore + lineGross > orderGross)
+    {
+        throw new ArgumentOutOfRangeException(nameof(orderGross), "Invalid order allocation basis.");
+    }
+
+    decimal DiscountThrough(decimal gross)
+        => Math.Round(discount * gross / orderGross, 2, MidpointRounding.ToEven);
+
+    // Adjacent lines share an endpoint. Their rounded differences add up to the exact order discount.
+    return DiscountThrough(grossBefore + lineGross) - DiscountThrough(grossBefore);
+}
+
+public decimal LineNet(decimal lineGross, decimal allocatedDiscount) => lineGross - allocatedDiscount;
+]]></Source>
+    </Module>
+  </Scripts>
+  <Metadata>
+    <Entry Key="Language" Value="pt-BR" />
+  </Metadata>
+</Report>

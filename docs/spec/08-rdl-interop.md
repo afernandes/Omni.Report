@@ -177,7 +177,7 @@ report item:
 |---|---|---|
 | Nome | atributo `Name` | `ReportElement.Name` (alimenta `ReportItems!N.Value`) |
 | Estilo | `<Style>` (Font/Color/Border/Padding/Align/Format/WrapMode/BackgroundImage) | `Style` |
-| Visibilidade | `<Visibility><Hidden>` (const ou expr) | `Visible` / `VisibleExpression` (**inverso** de `Hidden`, `:1071-1085`) |
+| Visibilidade | `<Visibility><Hidden>` (const ou expr) | `Visible` / `PropertyExpressions["Visible"]` (**inverso** de `Hidden`, `:1071-1085`) |
 | Bookmark | `<Bookmark>` | `Bookmark` |
 | Doc map | `<DocumentMapLabel>` | `DocumentMapLabel` |
 | Ação | `<Action>` (Hyperlink/BookmarkLink/Drillthrough) | `ElementAction` |
@@ -211,12 +211,12 @@ para não confundir gaps de *shape* com perda de valor:
   predicados e operações de conjunto, conforme o [guia de migração](../rdl-import.md)), `SortExpressions`, `Query` (`_sql`/`_storedProc`/`param:*` —
   convenção viva do designer, `:168-189`).
 - **Variáveis:** `<Variables>` de escopo Report → `ReportVariable` (`:316-324`).
-- **Estilo/comportamento por item:** Font, ForeColor, BackColor, Border (4 lados), Padding, Align H/V,
+- **Estilo/comportamento por item:** Font, ForeColor, BackgroundColor, Border (4 lados), Padding, Align H/V,
   Format, WrapMode, BackgroundImage (`External`), Visibility (const+expr), Bookmark, DocumentMapLabel,
   Action (Hyperlink/BookmarkLink/Drillthrough), PageBreak (forma 2008+ `BreakLocation` e booleanos 2005),
   NoRowsMessage, ColSpan.
 - **Metadados report-level:** `<Language>`, `<Description>`, `<Author>`, `<AutoRefresh>`,
-  `<CustomProperties>`, `<Code>` (preservado em `Metadata["RdlCode"]`, não executado) — via `Metadata`
+  `<CustomProperties>` são preservados em `Metadata`. O fonte de `<Code>` integra `ReportDefinition.Scripts` como módulo Visual Basic.
   (`:358-396`).
 - **Tablix subtotais:** `RowSubtotals`/`ColumnSubtotals` *detectados* (membro `<Group/>` vazio) e
   *re-emitidos* (`:679-704`, `WriteTablixHierarchy :745-748`).
@@ -256,7 +256,7 @@ expressão convertida, `ReadStyleExpressions :1013-1030`); o exporter faz o inve
 | Sub-prop RDL | Path OmniReport |
 |---|---|
 | `Color` | `Style.ForeColor` |
-| `BackgroundColor` | `Style.BackColor` |
+| `BackgroundColor` | `Style.BackgroundColor` |
 | `Format` | `Style.Format` |
 | `TextAlign` | `Style.HorizontalAlignment` |
 | `VerticalAlign` | `Style.VerticalAlignment` |

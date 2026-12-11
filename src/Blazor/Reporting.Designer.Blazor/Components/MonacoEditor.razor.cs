@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Reporting.Expressions.Scripting;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -45,6 +47,66 @@ public partial class MonacoEditor
     /// <summary>Accessible name of the editor, read by screen readers (e.g. "Expressão", "SQL query").</summary>
     [Parameter] public string Label { get; set; } = "Code editor";
 
+    [Parameter] public bool ScriptMode { get; set; }
+    [Parameter] public bool ScriptReadOnly { get; set; }
+    [Parameter] public IScriptEditorSession? ScriptSession { get; set; }
+    [Parameter] public int ScriptDocument { get; set; }
+    [Parameter] public int StartLine { get; set; } = 1;
+    [Parameter] public int StartColumn { get; set; } = 1;
+    [Parameter] public EventCallback<(int Document, int Line, int Column)> OnScriptNavigate { get; set; }
+    private readonly CancellationTokenSource _lifetime = new();
+
+    [JSInvokable]
+    public async Task<JsonElement?> QueryScript(ScriptEditorQuery query, int line, int character)
+    {
+        if (ScriptSession is null || !Enum.IsDefined(query))
+        {
+            return null;
+        }
+        try { return await ScriptSession.QueryAsync(query, ScriptDocument, line, character, _lifetime.Token); }
+        catch (Exception) { return null; }
+    }
+
+    [JSInvokable]
+    public Task NavigateScript(int document, int line, int column) => OnScriptNavigate.InvokeAsync((document, line, column));
+
+    [JSInvokable]
+    public async Task UpdateScript(IJSStreamReference text)
+    {
+        await using (text)
+        {
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(text.Length, 256 * 1024);
+            var source = await ReadScriptAsync(text);
+            if (!ScriptReadOnly) await OnEditorValueChanged(source);
+        }
+    }
+
+    private static async Task<string> ReadScriptAsync(IJSStreamReference text)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(text.Length, 256 * 1024);
+        await using var stream = await text.OpenReadStreamAsync(256 * 1024);
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
+    }
+
+    public Task<int[]?> FlushScriptAsync() => _fallback ? Task.FromResult<int[]?>(null)
+        : Js.InvokeAsync<int[]?>("omniMonaco.flushScript", DomId).AsTask();
+
+    public Task RevealAsync(int line, int column) =>
+        Js.InvokeVoidAsync("omniMonaco.reveal", DomId, line, column).AsTask();
+
+    public async Task<JsonElement?> RefreshScriptMarkersAsync()
+    {
+        if (_mounted)
+        {
+            var diagnostics = await QueryScript(ScriptEditorQuery.Diagnostics, 0, 0);
+            try { await Js.InvokeVoidAsync("omniMonaco.mark", DomId, diagnostics); }
+            catch (JSException) { }
+            return diagnostics;
+        }
+        return null;
+    }
+
     private string AccessibleLabel => Label == "Code editor" ? T("Code editor") : Label;
 
     private DotNetObjectReference<MonacoEditor>? _selfRef;
@@ -65,7 +127,8 @@ public partial class MonacoEditor
             {
                 await Js.InvokeVoidAsync("omniMonaco.mount", new
                 {
-                    domId = DomId,
+                    definitionLabel = T("Go to definition"),
+                    domId = DomId, script = ScriptMode, readOnly = ScriptReadOnly, startLine = StartLine, startColumn = StartColumn,
                     initialValue = InitialValue,
                     theme = Theme,
                     language = Language,
@@ -98,6 +161,15 @@ public partial class MonacoEditor
         if (_fallback)
         {
             return _fallbackValue;
+        }
+        if (ScriptMode)
+        {
+            try
+            {
+                await using var reference = await Js.InvokeAsync<IJSStreamReference?>("omniMonaco.scriptText", DomId);
+                return reference is null ? null : await ReadScriptAsync(reference);
+            }
+            catch (JSException) { return null; }
         }
         try { return await Js.InvokeAsync<string?>("omniMonaco.getValue", DomId); }
         catch { return null; }
@@ -145,6 +217,8 @@ public partial class MonacoEditor
             try { await Js.InvokeVoidAsync("omniMonaco.unmount", DomId); }
             catch { }
         }
+        await _lifetime.CancelAsync();
         _selfRef?.Dispose();
+        _lifetime.Dispose();
     }
 }

@@ -349,7 +349,7 @@ public class PropertyExpressionRenderTests
             ConditionalFormats = new EquatableArray<ConditionalFormat>(new[]
             {
                 new ConditionalFormat("Fields.Tamanho > 5",
-                    Style.Default with { ForeColor = Color.Red, BackColor = Color.FromHex("#FFFF00") }),
+                    Style.Default with { ForeColor = Color.Red, BackgroundColor = Color.FromHex("#FFFF00") }),
             }),
         };
         var tablix = new TablixElement
@@ -368,7 +368,7 @@ public class PropertyExpressionRenderTests
         cell.Style.ForeColor.Should().Be(Color.Red, "the matching conditional format colours the cell text");
         report.Pages[0].Primitives.OfType<DrawRectanglePrimitive>()
             .Should().Contain(r => r.Fill != null && r.Fill.Color == Color.FromHex("#FFFF00"),
-                "and emits a background highlight fill for the conditional BackColor");
+                "and emits a background highlight fill for the conditional BackgroundColor");
     }
 
     private static async Task<DrawTextPrimitive> RenderCustom(TextBoxElement tb, StyledRow row)

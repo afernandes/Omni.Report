@@ -11,7 +11,7 @@ using Xunit;
 namespace Reporting.Serialization.Tests;
 
 /// <summary>
-/// Round-trip of the two-colour background gradient (Style.BackColor → Style.BackColorEnd along
+/// Round-trip of the two-colour background gradient (Style.BackgroundColor → Style.BackgroundGradientEndColor along
 /// Style.BackgroundGradient) across all three serializers: .repx and .repjson (full structural equality)
 /// and .rdl (BackgroundColor / BackgroundGradientType / BackgroundGradientEndColor, both directions).
 /// </summary>
@@ -33,7 +33,7 @@ public class GradientRoundTripTests
     }
 
     private static Style Gradient(BackgroundGradientType kind)
-        => new(BackColor: Start, BackColorEnd: End, BackgroundGradient: kind);
+        => new(BackgroundColor: Start, BackgroundGradientEndColor: End, BackgroundGradient: kind);
 
     [Theory]
     [InlineData(BackgroundGradientType.TopBottom)]
@@ -85,19 +85,19 @@ public class GradientRoundTripTests
             """;
         var style = new RdlImporter().ImportXml(rdl).ReportHeader!.Elements.Single().Style;
         style.BackgroundGradient.Should().Be(BackgroundGradientType.TopBottom);
-        style.BackColor.Should().Be(Start);
-        style.BackColorEnd.Should().Be(End);
+        style.BackgroundColor.Should().Be(Start);
+        style.BackgroundGradientEndColor.Should().Be(End);
     }
 
     [Fact]
     public void A_solid_style_keeps_gradient_none_and_no_end_color()
     {
-        var def = ReportWith(new Style(BackColor: Start));
+        var def = ReportWith(new Style(BackgroundColor: Start));
         var s = new RepxSerializer();
         var back = s.LoadFromBytes(s.SaveToBytes(def));
         var style = back.Detail.Elements[0].Style;
         style.BackgroundGradient.Should().Be(BackgroundGradientType.None);
-        style.BackColorEnd.Should().BeNull();
+        style.BackgroundGradientEndColor.Should().BeNull();
         back.Should().Be(def, "a solid fill round-trips unchanged — no gradient noise");
     }
 }

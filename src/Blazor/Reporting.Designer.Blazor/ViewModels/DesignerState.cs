@@ -184,6 +184,9 @@ public sealed class DesignerState : Notifying
     /// precedence. Cleared automatically whenever the active report is replaced.</summary>
     public Reporting.DataSources.DataSourceRegistry? PreviewDataRegistry { get => ActiveTab.PreviewDataRegistry; set => ActiveTab.PreviewDataRegistry = value; }
 
+    /// <summary>Supplies application-owned preview rows when a definition is loaded, including from REPX.</summary>
+    public Func<ReportDefinition, Reporting.DataSources.DataSourceRegistry?>? ResolvePreviewDataSources { get; init; }
+
     public bool IsDirty => ActiveTab.IsDirty;
 
     public void ToggleTheme() => Theme = Theme == "dark" ? "light" : "dark";
@@ -303,6 +306,7 @@ public sealed class DesignerState : Notifying
         {
             Variables.Add(DesignerVariable.From(v));
         }
+        PreviewDataRegistry = ResolvePreviewDataSources?.Invoke(definition);
         ActiveTab.IsDirty = false;
     }
 

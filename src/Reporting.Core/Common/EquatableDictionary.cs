@@ -47,6 +47,12 @@ public readonly struct EquatableDictionary<TKey, TValue>
     /// <summary>Looks up a key without throwing when it is absent.</summary>
     public bool TryGetValue(TKey key, [MaybeNullWhen(false)] out TValue value) => Items.TryGetValue(key, out value);
 
+    /// <summary>Returns a dictionary with the given key set to the supplied value.</summary>
+    public EquatableDictionary<TKey, TValue> SetItem(TKey key, TValue value) => new(Items.SetItem(key, value));
+
+    /// <summary>Returns a dictionary without the given key.</summary>
+    public EquatableDictionary<TKey, TValue> Remove(TKey key) => new(Items.Remove(key));
+
     /// <summary>Enumerates the entries.</summary>
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => Items.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
