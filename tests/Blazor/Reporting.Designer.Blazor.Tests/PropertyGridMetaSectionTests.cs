@@ -88,7 +88,7 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
             .Add(x => x.Element, new ElementViewModel(DesignerElementKind.Rectangle, "r1"))
             .Add(x => x.OnEditExpression, EventCallback.Factory.Create<string>(this, path => requestedPath = path)));
 
-        cut.FindAll("button").First(b => b.TextContent.Trim() == "fx").Click();
+        cut.FindAll("[data-property=FillColor] button").Single(b => b.TextContent.Trim() == "fx").Click();
 
         requestedPath.Should().Be("FillColor", "fx asks the host to open the Monaco editor for that property's binding");
     }

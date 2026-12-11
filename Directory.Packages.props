@@ -9,6 +9,9 @@
     <PackageVersion Include="AndersonN.Omni.Localization" Version="0.12.0" />
 
     <!-- Expressions -->
+    <PackageVersion Include="MoonSharp" Version="2.0.0" />
+    <PackageVersion Include="Loretta.CodeAnalysis.Lua" Version="0.2.13" />
+    <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
     <PackageVersion Include="NCalcSync" Version="7.1.0" />
     <!-- Opt-in Roslyn code evaluation (Reporting.Expressions.Roslyn only) -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />

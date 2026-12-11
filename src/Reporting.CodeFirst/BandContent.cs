@@ -38,21 +38,49 @@ public sealed class BandContent
     /// <summary>Whether report/page header/footer is printed on the last page (default true).</summary>
     public bool PrintOnLastPage { get; private set; } = true;
 
-    /// <summary>Optional visibility expression for the entire band.</summary>
-    public string? VisibleExpression { get; private set; }
+    /// <summary>Configures properties of the band itself, even after selecting an element.</summary>
+    public BandAppearanceBuilder Band { get; }
+
+    /// <summary>Creates an empty band and its appearance editor.</summary>
+    public BandContent() : this(false) { }
+
+    private readonly bool _isReportDetail;
+
+    internal BandContent(bool isReportDetail)
+    {
+        _isReportDetail = isReportDetail;
+        Band = new(this);
+    }
 
     /// <summary>RDL PageBreak rule for this band (None default — drives the paginator).</summary>
     public Reporting.Bands.PageBreak PageBreakRule { get; private set; }
 
     // ── Band-level configuration ────────────────────────────────────────────────
 
-    /// <summary>Fixes the band's height to the given <see cref="Unit"/>, overriding the auto-fit default. Returns the builder for chaining.</summary>
-    public BandContent Height(Unit height) { Flush(); BandHeight = height; return this; }
+    /// <summary>Sets the band's nominal height and clears any height expression. Content may still grow.</summary>
+    public BandContent Height(Unit height)
+    {
+        Flush();
+        Band.ClearHeightExpression();
+        BandHeight = height;
+        return this;
+    }
 
-    /// <summary>Fixes the band's height to <paramref name="mm"/> millimeters, overriding the auto-fit default. Returns the builder for chaining.</summary>
+    /// <summary>Sets the band's nominal height in millimeters and clears any height expression.</summary>
     public BandContent Height(double mm) => Height(Unit.FromMm(mm));
 
-    /// <summary>Lets the detail band grow taller than its nominal height when content overflows. Returns the builder for chaining.</summary>
+    /// <summary>Binds the flow detail's nominal height to a measure or a number in millimeters.</summary>
+    public BandContent Height(string expression)
+    {
+        if (!_isReportDetail)
+        {
+            throw new InvalidOperationException("Height expressions are supported on the report detail band.");
+        }
+        Flush();
+        return Band.BindHeight(expression);
+    }
+
+    /// <summary>Sets the detail's CanGrow flag. Flow layout always accommodates growing content.</summary>
     public BandContent CanGrow(bool value = true) { Flush(); DetailCanGrow = value; return this; }
 
     /// <summary>Lets the detail band shrink below its nominal height when content is shorter. Returns the builder for chaining.</summary>
@@ -63,9 +91,6 @@ public sealed class BandContent
 
     /// <summary>Suppresses this header/footer band on the last page. Returns the builder for chaining.</summary>
     public BandContent NotOnLastPage() { Flush(); PrintOnLastPage = false; return this; }
-
-    /// <summary>Makes the whole band conditional on <paramref name="expression"/> — the band renders only when it evaluates truthy. Returns the builder for chaining.</summary>
-    public BandContent VisibleWhen(string expression) { Flush(); VisibleExpression = expression; return this; }
 
     /// <summary>Sets the band's RDL PageBreak rule. Defaults to None — set to
     /// <see cref="Reporting.Bands.PageBreak.Start"/> for "start on new page",
@@ -97,7 +122,7 @@ public sealed class BandContent
     public BandContent Line()
     {
         Flush();
-        _pending = new LineElement { Bounds = Reporting.Geometry.Rectangle.Empty, Direction = LineDirection.Horizontal };
+        _pending = new LineElement { Bounds = Reporting.Geometry.Rectangle.Empty };
         return this;
     }
 
@@ -190,13 +215,22 @@ public sealed class BandContent
     public BandContent Name(string name)
         => MutatePending(e => e with { Name = name });
 
-    /// <summary>Hides the pending element unconditionally (it is not rendered).</summary>
-    public BandContent Hidden()
-        => MutatePending(e => e with { Visible = false });
+    /// <summary>Sets a stable element identifier for repeatable definitions and record tests.</summary>
+    public BandContent Id(string id)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        return MutatePending(e => e with { Id = id });
+    }
 
     /// <summary>Makes the pending element conditional on <paramref name="expression"/> — it renders only when the expression evaluates truthy.</summary>
-    public BandContent VisibleIf(string expression)
-        => MutatePending(e => e with { VisibleExpression = expression });
+    public BandContent Visible(string expression) => Bind(nameof(ReportElement.Visible), expression);
+
+    /// <summary>Sets literal visibility and clears the selected element's visibility binding.</summary>
+    public BandContent Visible(bool value) => MutatePending(element => element with
+    {
+        Visible = value,
+        PropertyExpressions = element.PropertyExpressions.Remove(nameof(ReportElement.Visible)),
+    });
 
     // ── Text / typography helpers (mutate Style on Pending) ──────────────────────
 
@@ -220,12 +254,19 @@ public sealed class BandContent
     public BandContent Color(Color color) => MutateStyle(s => s with { ForeColor = color });
 
     /// <summary>Sets the pending element's solid background colour.</summary>
-    public BandContent Background(Color color) => MutateStyle(s => s with { BackColor = color });
+    public BandContent BackgroundColor(Color color) => MutatePending(element => element with
+        {
+            Style = element.Style with { BackgroundColor = color },
+            PropertyExpressions = element.PropertyExpressions.Remove("Style.BackgroundColor"),
+        });
+
+    /// <summary>Binds the selected element's background color.</summary>
+    public BandContent BackgroundColor(string expression) => Bind("Style.BackgroundColor", expression);
 
     /// <summary>Two-colour gradient background: <paramref name="start"/> blends to <paramref name="end"/>
     /// along <paramref name="type"/> (default top→bottom; <see cref="BackgroundGradientType.Center"/> is radial).</summary>
     public BandContent BackgroundGradient(Color start, Color end, BackgroundGradientType type = BackgroundGradientType.TopBottom)
-        => MutateStyle(s => s with { BackColor = start, BackColorEnd = end, BackgroundGradient = type });
+        => MutateStyle(s => s with { BackgroundColor = start, BackgroundGradientEndColor = end, BackgroundGradient = type });
 
     /// <summary>Inherits a report-level named style (defined via <c>ReportBuilderRoot.NamedStyle</c>): it becomes the
     /// base, and any inline style set here overlays it. See <see cref="Style.BasedOn"/>.</summary>
@@ -597,7 +638,7 @@ public sealed class BandContent
     /// No-op unless the pending element is a <see cref="SubreportElement"/>.</summary>
     public BandContent SubreportParameter(string name, string valueExpression)
         => MutatePending(e => e is SubreportElement s
-            ? s with { ParameterBindings = AddBinding(s.ParameterBindings, name, valueExpression) }
+            ? s with { ParameterBindings = s.ParameterBindings.SetItem(name, valueExpression) }
             : e);
 
     /// <summary>Binds the child's data to an expression in the parent context. No-op unless the
@@ -612,14 +653,21 @@ public sealed class BandContent
     /// static value (set the normal way) remains the fallback when the expression fails. Works on any
     /// element; static and bound values coexist on the same element.</summary>
     public BandContent Bind(string propertyPath, string expression)
-        => MutatePending(e => e with { PropertyExpressions = AddBinding(e.PropertyExpressions, propertyPath, expression) });
-
-    private static EquatableDictionary<string, string> AddBinding(
-        EquatableDictionary<string, string> existing, string key, string value)
     {
-        var dict = existing.ToDictionary(kv => kv.Key, kv => kv.Value);
-        dict[key] = value;
-        return new EquatableDictionary<string, string>(dict);
+        ArgumentException.ThrowIfNullOrWhiteSpace(propertyPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(expression);
+        if (_pending is null)
+        {
+            throw new InvalidOperationException("Select an element before binding one of its properties.");
+        }
+        if (Reporting.Metadata.ReportPropertyPath.Find(_pending.GetType(), propertyPath) is null)
+        {
+            throw new ArgumentException($"Unknown report property '{_pending.GetType().Name}.{propertyPath}'.", nameof(propertyPath));
+        }
+        return MutatePending(element => element with
+        {
+            PropertyExpressions = element.PropertyExpressions.SetItem(propertyPath, expression),
+        });
     }
 
     // ── Internals ───────────────────────────────────────────────────────────────

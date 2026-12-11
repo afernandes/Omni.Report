@@ -339,14 +339,16 @@
         if (hoverDisposable)      { hoverDisposable.dispose();      hoverDisposable = null; }
 
         completionDisposable = monaco.languages.registerCompletionItemProvider("omnireport-expression", {
-            // No trigger characters — only provide on explicit Ctrl+Space and on typing.
-            // Returning the COMPLETE list every call is the simplest contract and avoids
-            // any "incomplete: true → Monaco re-queries → loading" loops.
+            triggerCharacters: ["."],
             provideCompletionItems: function (model, position) {
-                const word = model.getWordUntilPosition(position);
-                const range = new monaco.Range(
-                    position.lineNumber, word.startColumn,
-                    position.lineNumber, word.endColumn);
+                const line = model.getLineContent(position.lineNumber);
+                const before = line.slice(0, position.column - 1);
+                const after = line.slice(position.column - 1);
+                const prefix = before.match(/[A-Za-z_][\w.]*$/)?.[0] || "";
+                const suffix = after.match(/^[\w.]*/)[0];
+                const hasArguments = /^\s*\(/.test(after.slice(suffix.length));
+                const range = new monaco.Range(position.lineNumber, position.column - prefix.length,
+                    position.lineNumber, position.column + suffix.length);
 
                 const suggestions = [];
                 for (let i = 0; i < _activeItems.length; i++) {
@@ -355,7 +357,7 @@
                     suggestions.push({
                         label: String(it.label),
                         kind: monacoKind(it.kind),
-                        insertText: String(it.insertText || it.label),
+                        insertText: hasArguments && it.kind === "function" ? String(it.label) : String(it.insertText || it.label),
                         detail: it.detail ? String(it.detail) : undefined,
                         documentation: it.documentation ? String(it.documentation) : undefined,
                         range: range,
@@ -423,8 +425,7 @@
 
         // Dispose any prior editor on the same element (StateHasChanged re-renders).
         if (editors.has(domId)) {
-            editors.get(domId).editor.dispose();
-            editors.delete(domId);
+            unmount(domId);
         }
 
         // Conservative editor options. Anything added beyond this baseline was
@@ -439,7 +440,8 @@
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             wordWrap: "on",
-            lineNumbers: "off",
+            lineNumbers: opts.script ? "on" : "off",
+            readOnly: !!opts.readOnly,
             glyphMargin: false,
             folding: false,
             lineDecorationsWidth: 4,
@@ -469,7 +471,13 @@
         // Always (re)register so the language has a fresh provider per editor mount —
         // even with zero items, this prevents Monaco from waiting forever on a stale
         // disposed provider and showing a permanent "Loading…" placeholder.
-        registerCompletion(Array.isArray(completions) ? completions : []);
+        if (opts.script) {
+            const connection = attachScript(editor, language, dotnetRef, opts.readOnly, opts.definitionLabel);
+            editors.set(domId, { editor, connection });
+            reveal(domId, opts.startLine, opts.startColumn);
+            return;
+        }
+        if (language === "omnireport-expression") registerCompletion(Array.isArray(completions) ? completions : []);
 
         editor.onDidChangeModelContent(() => {
             const value = editor.getValue();
@@ -486,6 +494,7 @@
     function unmount(domId) {
         const ent = editors.get(domId);
         if (ent) {
+            ent.connection?.dispose();
             ent.editor.dispose();
             editors.delete(domId);
         }
@@ -518,5 +527,115 @@
         monaco.editor.setTheme(theme === "dark" ? "omnireport-dark" : "omnireport-light");
     }
 
-    window.omniMonaco = { mount, unmount, getValue, setValue, insertAtCursor, setTheme };
+    function reveal(id, lineNumber, column) {
+        const view = editors.get(id)?.editor;
+        if (!view) {
+            const box = document.getElementById(id);
+            if (box instanceof HTMLTextAreaElement) {
+                const lines = box.value.split("\n");
+                const offset = lines.slice(0, lineNumber - 1).reduce((sum, text) => sum + text.length + 1, 0) + column - 1;
+                box.focus();
+                box.setSelectionRange(offset, offset);
+            }
+            return;
+        }
+        const position = { lineNumber, column };
+        view.setPosition(position);
+        view.revealPositionInCenterIfOutsideViewport(position);
+        view.focus();
+    }
+
+    function mark(id, diagnostics) {
+        const model = editors.get(id)?.editor.getModel();
+        if (!model) return;
+        const severity = [0, monaco.MarkerSeverity.Error, monaco.MarkerSeverity.Warning, monaco.MarkerSeverity.Info, monaco.MarkerSeverity.Hint];
+        monaco.editor.setModelMarkers(model, "report-script", (diagnostics || []).map(d => ({
+            startLineNumber: d.range.start.line + 1, startColumn: d.range.start.character + 1,
+            endLineNumber: d.range.end.line + 1, endColumn: d.range.end.character + 1,
+            severity: severity[d.severity] || monaco.MarkerSeverity.Info, message: d.message
+        })));
+    }
+
+    function scriptText(id) {
+        const source = getValue(id);
+        return source === null ? null : new TextEncoder().encode(source);
+    }
+
+    function attachScript(editor, language, remote, readOnly, definitionLabel) {
+        if (readOnly) return { dispose() {} };
+        const model = editor.getModel();
+        let timer, disposed = false, sent = model.getVersionId(), pending = Promise.resolve();
+        function sync() {
+            if (disposed || sent === model.getVersionId()) return pending;
+            sent = model.getVersionId();
+            const bytes = new TextEncoder().encode(model.getValue());
+            pending = pending.catch(() => {}).then(async () => {
+                if (!disposed) await remote.invokeMethodAsync("UpdateScript", DotNet.createJSStreamReference(bytes));
+            });
+            return pending;
+        }
+        async function query(kind, position) {
+            await sync();
+            if (!disposed) return remote.invokeMethodAsync("QueryScript", kind, position.lineNumber - 1, position.column - 1);
+        }
+        const registrations = [
+            model.onDidChangeContent(() => {
+                monaco.editor.setModelMarkers(model, "report-script", []);
+                clearTimeout(timer);
+                timer = setTimeout(() => sync().catch(() => {}), 160);
+            }),
+            monaco.languages.registerHoverProvider(language, {
+                async provideHover(target, position) {
+                    if (target !== model) return;
+                    const result = await query(0, position);
+                    if (!result?.contents) return;
+                    const items = Array.isArray(result.contents) ? result.contents : [result.contents];
+                    // Treat report annotations as plain text, including Markdown links and images.
+                    return { contents: items.map(item => {
+                        const raw = typeof item === "string" ? item : item.value;
+                        const value = raw.replace(/^```(?:lua)?\r?\n([\s\S]*?)\r?\n```$/g, "$1");
+                        return { value: value.split("\n").map(line => "    " + line).join("\n"), isTrusted: false, supportHtml: false };
+                    }) };
+                }
+            }),
+            monaco.languages.registerCompletionItemProvider(language, {
+                triggerCharacters: [".", ":", "@"],
+                async provideCompletionItems(target, position) {
+                    if (target !== model) return;
+                    const result = await query(1, position);
+                    const word = model.getWordUntilPosition(position);
+                    const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, position.column);
+                    return { suggestions: (result?.items || result || []).slice(0, 250).map(item => ({
+                        label: item.label, detail: item.detail, sortText: item.sortText, filterText: item.filterText,
+                        insertText: item.textEdit?.newText || item.insertText || item.label,
+                        range: item.textEdit?.range ? new monaco.Range(item.textEdit.range.start.line + 1, item.textEdit.range.start.character + 1,
+                            item.textEdit.range.end.line + 1, item.textEdit.range.end.character + 1) : range,
+                        kind: item.kind === 3 ? monaco.languages.CompletionItemKind.Function : monaco.languages.CompletionItemKind.Text
+                    })) };
+                }
+            }),
+            editor.addAction({
+                id: "report-script-definition", label: definitionLabel,
+                keybindings: [monaco.KeyCode.F12], contextMenuGroupId: "navigation",
+                async run() {
+                    const targets = await query(2, editor.getPosition());
+                    if (targets?.length && !disposed) {
+                        const target = targets[0], start = target.range.start;
+                        await remote.invokeMethodAsync("NavigateScript", target.document, start.line + 1, start.character + 1);
+                    }
+                }
+            })
+        ];
+        return { sync, dispose() { disposed = true; clearTimeout(timer); registrations.forEach(r => r.dispose()); } };
+    }
+
+    async function flushScript(id) {
+        const entry = editors.get(id);
+        if (!entry) return null;
+        await entry.connection?.sync?.();
+        const position = entry.editor.getPosition();
+        return [position.lineNumber, position.column];
+    }
+
+    window.omniMonaco = { flushScript, reveal, mark, scriptText, mount, unmount, getValue, setValue, insertAtCursor, setTheme };
 })();

@@ -16,11 +16,10 @@ public abstract record ReportElement
     /// <summary>Position and size relative to the band's top-left corner.</summary>
     public Rectangle Bounds { get; init; }
 
-    /// <summary>Static visibility flag. Combined with <see cref="VisibleExpression"/> at runtime.</summary>
+    /// <summary>Whether this occurrence participates in layout. A binding overrides the literal.</summary>
+    [System.ComponentModel.DefaultValue(true)]
+    [Reporting.Metadata.PropertyGrid(Category = "Behavior", Order = 0)]
     public bool Visible { get; init; } = true;
-
-    /// <summary>Expression that, if non-empty, must evaluate to <c>true</c> for the element to render.</summary>
-    public string? VisibleExpression { get; init; }
 
     /// <summary>Inline style. Members left null inherit — from the named style named by
     /// <c>Style.BasedOn</c>, and ultimately from the type defaults.</summary>

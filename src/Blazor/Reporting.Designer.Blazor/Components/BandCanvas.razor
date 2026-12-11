@@ -61,7 +61,7 @@
                      data-band-kind="@band.Kind"
                      title="@T("Drag to resize ({0})", FormatMm(band.Height.ToMm()))"
                      @ref="_bandResizeRefs[band]"></div>
-                <div class="band-content" style="@(area is null ? null : $"width:{PxStr(area.Width.ToMm())}px;height:{PxStr(area.Height.ToMm())}px")"
+                <div class="band-content" style="@BandContentStyle(band, area)"
                      data-band-kind="@band.Kind"
                      @ref="_bandRefs[band]"
                      @onclick="@(e => OnBandClicked(band, e))"

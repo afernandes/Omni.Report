@@ -656,7 +656,7 @@ internal static partial class TablixRenderer
         IReadOnlyDictionary<string, Style>? namedStyles = null, double heightMm = RowHeightMm)
     {
         var s = content is null ? null : StyleResolver.Resolve(content, ev, ctx, namedStyles);
-        // Honour the cell's gradient (BackColor → BackColorEnd) — not just the solid start — so Tablix cells match band fills.
+        // Honour the cell's gradient (BackgroundColor → BackgroundGradientEndColor) — not just the solid start — so Tablix cells match band fills.
         if (s is not null && StyleResolver.BackgroundBrush(s) is { } bgBrush)
         {
             list.Add(new DrawRectanglePrimitive

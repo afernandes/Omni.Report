@@ -169,6 +169,9 @@ public sealed partial class RdlImporter
             PageFooter = pageFooter,
             Variables = new EquatableArray<ReportVariable>(variables),
             DataSources = new EquatableArray<DataSourceDefinition>(dataSources),
+            Scripts = El(report, "Code") is { } code
+                ? EquatableArray.Create(new ReportScript("Main", "VisualBasic", code.Value))
+                : EquatableArray<ReportScript>.Empty,
             Metadata = new EquatableDictionary<string, string>(MetadataWithWarnings(report)),
         };
     }
@@ -354,8 +357,6 @@ public sealed partial class RdlImporter
         return map;
     }
 
-    // RDL <CustomProperties> → Metadata; report-level <Code> is preserved under "RdlCode" (a VB function
-    // module — executing it is a follow-up, but the source must not be lost on import).
     private static Dictionary<string, string> ReadMetadata(XElement report)
     {
         var meta = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -367,10 +368,6 @@ public sealed partial class RdlImporter
             {
                 meta[name] = Val(cp, "Value") ?? string.Empty;
             }
-        }
-        if (Val(report, "Code") is { Length: > 0 } code)
-        {
-            meta["RdlCode"] = code;
         }
         // RDL <Report><Language> (e.g. "en-US") → the report's authoring culture. Drives Format/FormatDateTime
         // at render via the expression context. Carried in Metadata (round-trips generically); opt-in — when
@@ -645,30 +642,26 @@ public sealed partial class RdlImporter
         {
             name = null; // a @Name the exporter synthesized for XSD validity — not part of the model
         }
-        var withCommon = el switch
+        var bindings = ReadStyleExpressions(item);
+        if (!string.IsNullOrEmpty(visExpr))
         {
-            TextBoxElement t => t with { Style = style ?? t.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            LabelElement l => l with { Style = style ?? l.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            RectangleElement r => r with { Style = style ?? r.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            ImageElement im => im with { Style = style ?? im.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            // A line's color/width come from its style border; map the first visible side to the Pen.
-            LineElement ln => ln with { Pen = StyleBorderToPen(style) ?? ln.Pen, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            TablixElement tx => tx with { Style = style ?? tx.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            ChartElement ch => ch with { Style = style ?? ch.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            GaugeElement g => g with { Style = style ?? g.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            SubreportElement sr => sr with { Style = style ?? sr.Style, Visible = visible, VisibleExpression = visExpr, Bookmark = bookmark, DocumentMapLabel = docMap, Action = action, ToggleItemId = toggleItemId, InitiallyHidden = initiallyHidden },
-            // INVARIANT: every element type AddItem can produce must have an arm above — otherwise its
-            // Style/Visibility/Bookmark/Action/Toggle would be silently dropped. Keep this in sync with AddItem.
-            _ => el,
-        };
-        // Style properties whose RDL value is an EXPRESSION (conditional formatting: negative-in-red, zebra,
-        // threshold colouring) map to per-property bindings — previously these were silently dropped because
-        // ReadStyle only parses literals. PropertyExpressions already round-trips and renders in every mode.
-        var styleBindings = ReadStyleExpressions(item);
-        if (styleBindings.Count > 0)
-        {
-            withCommon = withCommon with { PropertyExpressions = new EquatableDictionary<string, string>(styleBindings) };
+            bindings[nameof(ReportElement.Visible)] = visExpr;
         }
+        if (el is LineElement line && StyleBorderToPen(style) is { } pen)
+        {
+            el = line with { Pen = pen };
+        }
+        var withCommon = el with
+        {
+            Style = style ?? el.Style,
+            Visible = visible,
+            PropertyExpressions = new EquatableDictionary<string, string>(bindings),
+            Bookmark = bookmark,
+            DocumentMapLabel = docMap,
+            Action = action,
+            ToggleItemId = toggleItemId,
+            InitiallyHidden = initiallyHidden,
+        };
         // Model fields with no native RDL slot are restored from the element's <CustomProperties> (the inverse of
         // RdlWriter.WriteCustomProperties) — keeping the RDL round-trip lossless without leaving the XSD.
         var custom = ReadElementCustomProperties(item);
@@ -810,7 +803,7 @@ public sealed partial class RdlImporter
     private static readonly (string Rdl, string Path)[] StyleExpressionPaths =
     {
         ("Color", "Style.ForeColor"),
-        ("BackgroundColor", "Style.BackColor"),
+        ("BackgroundColor", "Style.BackgroundColor"),
         ("Format", "Style.Format"),
         ("TextAlign", "Style.HorizontalAlignment"),
         ("VerticalAlign", "Style.VerticalAlignment"),
@@ -846,9 +839,9 @@ public sealed partial class RdlImporter
         };
     }
 
-    // RDL <Visibility><Hidden> is the inverse of OmniReport's Visible/VisibleExpression: a constant maps
-    // to the Visible bool; an expression becomes VisibleExpression = !(converted Hidden).
-    private static (bool Visible, string? VisibleExpression) ReadVisibility(XElement item)
+    // RDL <Visibility><Hidden> is the inverse of OmniReport's Visible property: a constant maps
+    // to the Visible bool; a binding stores the negated Hidden expression.
+    private static (bool Visible, string? Binding) ReadVisibility(XElement item)
     {
         var hidden = Val(El(item, "Visibility"), "Hidden");
         if (string.IsNullOrWhiteSpace(hidden))
@@ -1139,7 +1132,7 @@ public sealed partial class RdlImporter
         var style = new Style(
             Font: font,
             ForeColor: ParseColor(Val(s, "Color")),
-            BackColor: ParseColor(Val(s, "BackgroundColor")),
+            BackgroundColor: ParseColor(Val(s, "BackgroundColor")),
             Border: ReadBorder(s),
             Padding: ReadPadding(s),
             HorizontalAlignment: ParseHAlign(Val(s, "TextAlign")),
@@ -1147,7 +1140,7 @@ public sealed partial class RdlImporter
             WordWrap: ParseWrapMode(Val(s, "WrapMode")),
             Format: Val(s, "Format") is { Length: > 0 } fmt ? fmt : null,
             BackgroundImage: ReadBackgroundImage(s),
-            BackColorEnd: ParseColor(Val(s, "BackgroundGradientEndColor")),
+            BackgroundGradientEndColor: ParseColor(Val(s, "BackgroundGradientEndColor")),
             // RDL has a couple of extra directions (HorizontalCenter/VerticalCenter) we don't model — fall back to None.
             BackgroundGradient: Enum.TryParse<BackgroundGradientType>(Val(s, "BackgroundGradientType"), out var gt) ? gt : BackgroundGradientType.None);
         return style == Style.Default ? null : style;

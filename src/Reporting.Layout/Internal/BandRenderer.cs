@@ -69,7 +69,7 @@ internal sealed class BandRenderer
 
     /// <summary>Renders <paramref name="band"/> at the given origin and returns the resulting
     /// primitives along with the actual band height.</summary>
-    public BandLayout Render(IBand band, Point origin, IReportExpressionContext ctx, MatrixPlans? matrixPlans = null)
+    public BandLayout Render(IBand band, Point origin, IReportExpressionContext ctx, MatrixPlans? matrixPlans = null, Unit width = default)
     {
         var primitives = new List<LayoutPrimitive>();
         // Accumulate the true content extent from zero (each element's effective bottom, grown/shrunk).
@@ -84,7 +84,36 @@ internal sealed class BandRenderer
 
         // Band-level CanShrink (opt-in) lets the band collapse below its declared height to wrap its content,
         // pulling the next band up. Without it, band.Height stays the floor (historical grow-only behaviour).
-        return new BandLayout(primitives, EffectiveBandHeight(band, contentExtent));
+        var height = EffectiveBandHeight(band, contentExtent);
+        return new BandLayout(WithBandBackground(band, origin, width, height, ctx, primitives), height);
+    }
+
+    internal IReadOnlyList<LayoutPrimitive> WithBandBackground(IBand band, Point origin, Unit width, Unit height,
+        IReportExpressionContext context, IReadOnlyList<LayoutPrimitive> content)
+    {
+        if (width <= Unit.Zero || height <= Unit.Zero) return content;
+        Color? color = band switch
+        {
+            DetailBand detail => detail.BackgroundColor,
+            ReportBand section => section.BackgroundColor,
+            _ => null,
+        };
+        if (band.PropertyExpressions.TryGetValue(nameof(DetailBand.BackgroundColor), out var expression))
+        {
+            var raw = _evaluator.Evaluate(expression, context);
+            if (!PropertyPathBinder.TryCoerce(raw, typeof(Color?), context.Culture, out var value))
+            {
+                throw new InvalidOperationException("BackgroundColor requires a report color or a hex color string.");
+            }
+            color = (Color?)value;
+        }
+        if (color is not { A: > 0 } fill) return content;
+        return [new DrawRectanglePrimitive
+        {
+            Bounds = new Rectangle(origin.X, origin.Y, width, height),
+            Fill = new BrushStyle(fill),
+            IsBackground = true,
+        }, .. content];
     }
 
     /// <summary>Renders a SUBSET of a band's elements at a shifted <paramref name="origin"/>. The paginator's
@@ -191,8 +220,8 @@ internal sealed class BandRenderer
     {
         var element = rawElement.PropertyExpressions.Count == 0
             ? rawElement
-            : ApplyPropertyExpressions(rawElement, ctx);
-        if (!IsVisible(element, ctx))
+            : ApplyPropertyExpressions(rawElement, ctx, measuring: true);
+        if (!element.Visible)
         {
             return Unit.Zero;
         }
@@ -286,7 +315,7 @@ internal sealed class BandRenderer
             ? rawElement
             : ApplyPropertyExpressions(rawElement, ctx);
 
-        if (!IsVisible(element, ctx))
+        if (!element.Visible)
         {
             return actualHeight;
         }
@@ -300,11 +329,11 @@ internal sealed class BandRenderer
         ObserveExpression(rawElement, ctx, effectiveStyle.Format);
         var style = BuildTextStyle(effectiveStyle);
 
-        // Style.BackColor paints as a background fill behind the element (previously dropped everywhere
+        // Style.BackgroundColor paints as a background fill behind the element (previously dropped everywhere
         // except Tablix cells). Emitted before the content so text/image draws on top; its bounds are
         // patched below if the element grows (CanGrow), so the fill always matches the final size.
         int bgIndex = -1;
-        // BackColor (start) → BackColorEnd (end) along BackgroundGradient; BackgroundBrush centralises the
+        // BackgroundColor (start) → BackgroundGradientEndColor (end) along BackgroundGradient; BackgroundBrush centralises the
         // null-start fallback so an imported gradient without a BackgroundColor still paints.
         if (StyleResolver.BackgroundBrush(effectiveStyle) is { } bgBrush)
         {
@@ -314,12 +343,13 @@ internal sealed class BandRenderer
                 Bounds = elementBounds,
                 SourceElementId = element.Id,
                 Fill = bgBrush,
+                IsBackground = true,
                 CornerRadius = element is RectangleElement rounded ? rounded.CornerRadius : Unit.Zero,
             });
         }
 
-        // Style.BackgroundImage paints behind the content (on top of any BackColor), stretched to bounds.
-        // Like BackColor, it sits before linkFrom so it gets no Action/link, and is grown with CanGrow below.
+        // Style.BackgroundImage paints behind the content (on top of any BackgroundColor), stretched to bounds.
+        // Like BackgroundColor, it sits before linkFrom so it gets no Action/link, and is grown with CanGrow below.
         int bgImageIndex = -1;
         if (effectiveStyle.BackgroundImage is { } bgImage)
         {
@@ -615,11 +645,15 @@ internal sealed class BandRenderer
     /// <summary>Resolves each of the element's per-property expression bindings against the current
     /// row context and overlays the results onto a copy. A binding whose expression fails to evaluate
     /// is skipped (the property keeps its static value) — a bad binding never breaks the render.</summary>
-    private ReportElement ApplyPropertyExpressions(ReportElement element, IReportExpressionContext ctx)
+    internal ReportElement ApplyPropertyExpressions(ReportElement element, IReportExpressionContext ctx, bool measuring = false)
     {
         var result = element;
         foreach (var (path, expression) in element.PropertyExpressions)
         {
+            if (measuring && Reporting.Metadata.ReportPropertyPath.Find(element.GetType(), path)?.Phase == Reporting.Metadata.ReportEvaluationPhase.Drawing)
+            {
+                continue;
+            }
             object? raw;
             try
             {
@@ -632,19 +666,6 @@ internal sealed class BandRenderer
             result = PropertyPathBinder.Apply(result, path, raw, ctx.Culture);
         }
         return result;
-    }
-
-    private bool IsVisible(ReportElement element, IReportExpressionContext ctx)
-    {
-        if (!element.Visible)
-        {
-            return false;
-        }
-        if (string.IsNullOrEmpty(element.VisibleExpression))
-        {
-            return true;
-        }
-        return _evaluator.Evaluate<bool>(element.VisibleExpression, ctx);
     }
 
     private readonly ConcurrentDictionary<string, bool> _knownLiteral = new(StringComparer.Ordinal);

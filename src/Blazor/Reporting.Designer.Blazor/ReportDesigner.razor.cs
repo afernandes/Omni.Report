@@ -429,12 +429,12 @@ public partial class ReportDesigner
         }
     }
 
-    private static ElementViewModel NewElement(DesignerElementKind kind, Unit x, Unit y)
+    private ElementViewModel NewElement(DesignerElementKind kind, Unit x, Unit y)
     {
         // Per-kind creation defaults (size, placeholder text/expression) live on the [ToolboxElement]
         // annotation — see ToolboxCatalog. A new element only needs that one annotation, not edits here.
         var spec = ToolboxCatalog.For(kind);
-        return new(kind, Guid.NewGuid().ToString("n"))
+        var element = new ElementViewModel(kind, Guid.NewGuid().ToString("n"))
         {
             X = x,
             Y = y,
@@ -443,6 +443,7 @@ public partial class ReportDesigner
             Text = spec.DefaultText ?? string.Empty,
             Expression = spec.DefaultExpression ?? string.Empty,
         };
+        return element;
     }
 
     private void OnDeleteSelected()
@@ -466,8 +467,20 @@ public partial class ReportDesigner
         }
     }
 
-    private void OnUndo() => State.History.Undo();
-    private void OnRedo() => State.History.Redo();
+    private async Task OnUndo()
+    {
+        if (await FlushCodeAsync())
+        {
+            State.History.Undo();
+        }
+    }
+    private async Task OnRedo()
+    {
+        if (await FlushCodeAsync())
+        {
+            State.History.Redo();
+        }
+    }
 
     private void OnOpenPageSetup() => _pageSetupOpen = true;
     private void OnPageSetupApplied(Reporting.Paper.PageSetup ps)
@@ -557,18 +570,31 @@ public partial class ReportDesigner
 
     // When set, the expression editor edits a per-property binding (PropertyExpressions[path]) instead of
     // the element's primary Text/Expression — this is what the metadata grid's "fx" buttons target.
+    private BandViewModel? _bindingBand;
     private string? _bindingPath;
     private int? _measureIndex;
 
-    private void OpenExpressionEditor(string? bindingPath = null)
+    private async Task OpenExpressionEditor(string? bindingPath = null)
     {
+        _expressionDraft = null;
+        _expressionOwner = null;
         _measureIndex = null;
+        _bindingBand = null;
         _bindingPath = bindingPath;
+        await LoadReportFunctionsAsync();
         _expressionEditorOpen = true;
+    }
+
+    private async Task OpenBandExpression(string path)
+    {
+        await OpenExpressionEditor(path);
+        _bindingBand = _bandPropsEditing;
     }
 
     private string CurrentEditedExpression()
     {
+        if (_bindingBand is not null && _bindingPath is not null)
+            return _bindingBand.PropertyExpressions.GetValueOrDefault(_bindingPath) ?? string.Empty;
         if (State.SelectedElement is not { } el)
         {
             return string.Empty;
@@ -582,7 +608,15 @@ public partial class ReportDesigner
 
     private void OnExpressionApplied(string expression)
     {
-        if (State.SelectedElement is { } el)
+        _expressionDraft = null;
+        _expressionOwner = null;
+        if (_bindingBand is { } band && _bindingPath is { } bandPath)
+        {
+            State.History.Push(new ChangePropertyCommand<string?>("Edit band expression",
+                () => band.PropertyExpressions.GetValueOrDefault(bandPath),
+                value => band.SetExpression(bandPath, value), expression));
+        }
+        else if (State.SelectedElement is { } el)
         {
             var path = _bindingPath;
             if (_measureIndex is int index)
@@ -604,6 +638,7 @@ public partial class ReportDesigner
                 State.History.Push(new ChangePropertyCommand<string>("Edit expression", () => el.Expression, value => el.Expression = value, expression));
             }
         }
+        _bindingBand = null;
         _bindingPath = null;
         _measureIndex = null;
         _expressionEditorOpen = false;
@@ -952,13 +987,32 @@ public partial class ReportDesigner
     private void OnOpenPalette() => State.CommandPaletteOpen = true;
 
     // ─── Tab management ─────────────────────────────────────────────────────────
-    private void OnActivateTab(DocumentTab tab) => State.ActiveTab = tab;
-    private void OnCloseTab(DocumentTab tab) => State.CloseTab(tab);
-    private void OnNewTab() => State.OpenNewDocument("New");
+    private async Task<bool> LeaveDocumentAsync()
+    {
+        if (!await FlushCodeAsync()) return false;
+        if (_codeEditor is { } editor && editor.Tab == State.ActiveTab) await editor.SuspendAsync();
+        return true;
+    }
+
+    private async Task OnActivateTab(DocumentTab tab)
+    {
+        if (tab != State.ActiveTab && await LeaveDocumentAsync()) State.ActiveTab = tab;
+    }
+
+    private async Task OnCloseTab(DocumentTab tab)
+    {
+        if (tab != State.ActiveTab || await LeaveDocumentAsync()) State.CloseTab(tab);
+    }
+
+    private async Task OnNewTab()
+    {
+        if (await LeaveDocumentAsync()) State.OpenNewDocument("New");
+    }
 
     // ─── File ───────────────────────────────────────────────────────────────────
     private async Task OnSave()
     {
+        if (!await FlushCodeAsync()) return;
         var bytes = State.Save();
         var fileName = (State.Report.Name ?? "report") + ".repx";
         try { await Js.InvokeVoidAsync("omniViewer.download", fileName, "application/xml", bytes); }
@@ -1033,7 +1087,13 @@ public partial class ReportDesigner
     // ─── Preview ────────────────────────────────────────────────────────────────
     // Preview button, F5 and the Preview command. Ignored while an export runs: preparing again would replace the
     // document the export is reading.
-    private Task OnPreview() => _exportingFormat is not null ? Task.CompletedTask : PreviewAsync();
+    private async Task OnPreview()
+    {
+        if (_exportingFormat is null && await FlushCodeAsync())
+        {
+            await PreviewAsync();
+        }
+    }
 
     /// <summary>Paginates the current report for preview. If any report parameter has no cached value and the
     /// user hasn't explicitly skipped prompting, opens the <see cref="ParameterPromptDialog"/>
@@ -1055,6 +1115,7 @@ public partial class ReportDesigner
                 {
                     return false; // user cancelled
                 }
+                _layoutDiagnostics = null;
                 foreach (var kv in values)
                 {
                     _paramValues[kv.Key] = kv.Value;
@@ -1073,7 +1134,10 @@ public partial class ReportDesigner
             // A broken expression, data source or host service must reach the author, not just the server's stderr.
             // PaginateAndRenderAsync turns the Designer's own cancellation into `false`; a cancellation that still
             // arrives here came from elsewhere — a data source's timeout — and is a failure like any other.
-            _alert = new("Preview failed", ex.Message);
+            var failure = Reporting.Expressions.Scripting.ReportScriptExecutionException.Find(ex);
+            _alert = new("Preview failed", ex is Reporting.Expressions.LayoutExpressionValidationException layout
+                ? layout.Diagnostic.Format(key => T(key))
+                : failure is null ? ex.Message : $"{T(failure.Message)} {failure.Diagnostic}".TrimEnd());
             Reporting.Designer.Blazor.Services.DesignerLog.PreviewFailed(Logger, ex);
             return false;
         }
@@ -1112,6 +1176,7 @@ public partial class ReportDesigner
         _promptRegistry = null;
         if (result.Remember)
         {
+            _layoutDiagnostics = null;
             foreach (var kv in result.Values)
             {
                 _paramValues[kv.Key] = kv.Value;
@@ -1181,10 +1246,12 @@ public partial class ReportDesigner
             // to the declared CLR type (DateTime, decimal, bool).
             var runtimeParams = CoerceParameterValues();
 
+            using var scripts = OpenScriptRun(definition, cancellation.Token);
             var rendered = await paginator.PrepareAsync(new Reporting.Layout.PaginationRequest
             {
                 Definition = definition,
                 Functions = ActiveFunctions,
+                ReportScriptResolver = ScriptResolver(definition, scripts),
                 Limits = PreviewLimits,
                 DataSources = registry,
                 Parameters = runtimeParams,
@@ -1279,6 +1346,10 @@ public partial class ReportDesigner
         var dict = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var p in State.Parameters)
         {
+            if (!_paramValues.ContainsKey(p.Name) && p.DefaultValue is null && !string.IsNullOrEmpty(p.DefaultValueExpression))
+            {
+                continue;
+            }
             var raw = _paramValues.GetValueOrDefault(p.Name) ?? p.DefaultValue;
             dict[p.Name] = CoerceTo(raw, p.Type);
         }
@@ -1477,7 +1548,8 @@ public partial class ReportDesigner
         }
         // Designer-wide shortcuts: they work from anywhere, a text field included.
         if (e.Key == "F5") { await OnPreview(); return; }
-        if (e.Key == "F8") { OpenExpressionEditor(); return; }
+        if (ShowCode && !(e.CtrlKey || e.MetaKey)) return;
+        if (e.Key == "F8") { await OpenExpressionEditor(); return; }
         if (e.CtrlKey || e.MetaKey)
         {
             switch (e.Key.ToLowerInvariant())
@@ -1497,7 +1569,7 @@ public partial class ReportDesigner
 
         // The rest edit the report or the selection. Typed in a text field they edit the text instead: Backspace in
         // the property grid must erase a character, not delete the selected element.
-        if (_focusInTextField)
+        if (_focusInTextField || ShowCode)
         {
             return;
         }
@@ -1513,8 +1585,8 @@ public partial class ReportDesigner
         {
             switch (e.Key.ToLowerInvariant())
             {
-                case "z": OnUndo(); return;
-                case "y": OnRedo(); return;
+                case "z": await OnUndo(); return;
+                case "y": await OnRedo(); return;
                 case "x": OnCut(); return;
                 case "c": OnCopy(); return;
                 case "v": OnPaste(); return;
@@ -1768,7 +1840,7 @@ public partial class ReportDesigner
     {
         switch (id)
         {
-            case "file.new": OnNewTab(); break;
+            case "file.new": await OnNewTab(); break;
             case "file.save": await OnSave(); break;
             case "file.saveas": await OnSave(); break;
             // RDL export is a definition serializer, not a render exporter — handle it before the generic
@@ -1801,8 +1873,8 @@ public partial class ReportDesigner
                     await OnPrint();
                 }
                 break;
-            case "edit.undo": OnUndo(); break;
-            case "edit.redo": OnRedo(); break;
+            case "edit.undo": await OnUndo(); break;
+            case "edit.redo": await OnRedo(); break;
             case "edit.cut": OnCut(); break;
             case "edit.copy": OnCopy(); break;
             case "edit.paste": OnPaste(); break;
@@ -1842,6 +1914,7 @@ public partial class ReportDesigner
             case "arrange.order.backward": ChangeZOrder(-1); break;
             case "arrange.order.back": SendToBack(); break;
             case "report.pagesetup": _pageSetupOpen = true; break;
+            case "report.code": OpenScripts(); break;
             case "report.validate": ValidateExpressions(); break;
             // RDL band properties dialog — opens for the currently active band, falling
             // back to the Detail band when nothing is selected (the dialog itself adapts
@@ -1917,6 +1990,7 @@ public partial class ReportDesigner
     private DocumentTab? _visibleTab;
     private void OnDesignerChanged()
     {
+        _layoutDiagnostics = null;
         if (!ReferenceEquals(_visibleTab, State.ActiveTab) || !ReferenceEquals(_visibleReport, State.Report))
         {
             _visibleTab = State.ActiveTab;

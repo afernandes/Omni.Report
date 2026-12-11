@@ -66,6 +66,10 @@ internal static class RepJsonReader
             Groups = new EquatableArray<GroupBand>(groups),
             PageFooter = pageFooter,
             ReportFooter = reportFooter,
+            Scripts = new EquatableArray<ReportScript>(ReadArray(root, "scripts", n =>
+                new ReportScript((string?)n["name"] ?? throw new FormatException("Missing script module name."),
+                    (string?)n["language"] ?? throw new FormatException("Missing script module language."),
+                    (string?)n["source"] ?? string.Empty, (int?)n["version"] ?? 1))),
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };
@@ -218,7 +222,8 @@ internal static class RepJsonReader
                Formats.ParseUnit((string?)o["height"]),
                ReadElements(o["elements"]),
                Visible: (bool?)o["visible"] ?? true,
-               VisibleExpression: (string?)o["visibleExpression"],
+               PropertyExpressions: ReadPropertyExpressions(o),
+               BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
                PrintOnFirstPage: (bool?)o["printOnFirstPage"] ?? true,
                PrintOnLastPage: (bool?)o["printOnLastPage"] ?? true,
                PageBreak: Enum.Parse<PageBreak>((string?)o["pageBreak"] ?? nameof(PageBreak.None)));
@@ -227,7 +232,8 @@ internal static class RepJsonReader
         => new(Formats.ParseUnit((string?)o["height"]),
                ReadElements(o["elements"]),
                Visible: (bool?)o["visible"] ?? true,
-               VisibleExpression: (string?)o["visibleExpression"],
+               PropertyExpressions: ReadPropertyExpressions(o),
+               BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
                CanGrow: (bool?)o["canGrow"] ?? false,
                CanShrink: (bool?)o["canShrink"] ?? false,
                SubDetails: new EquatableArray<SubDetailBand>(
@@ -246,7 +252,8 @@ internal static class RepJsonReader
                Header: o["header"] is JsonObject h ? ReadReportBand(h, BandKind.GroupHeader) : null,
                Footer: o["footer"] is JsonObject f ? ReadReportBand(f, BandKind.GroupFooter) : null,
                Visible: (bool?)o["visible"] ?? true,
-               VisibleExpression: (string?)o["visibleExpression"],
+               PropertyExpressions: ReadPropertyExpressions(o),
+               BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
                PrintIfEmpty: (bool?)o["printIfEmpty"] ?? false,
                NoRowsMessage: (string?)o["noRowsMessage"],
                FilterExpression: (string?)o["filterExpression"],
@@ -262,7 +269,7 @@ internal static class RepJsonReader
                NewPageAfter: (bool?)o["newPageAfter"] ?? false,
                RepeatHeaderOnNewPage: (bool?)o["repeatHeaderOnNewPage"] ?? false,
                Visible: (bool?)o["visible"] ?? true,
-               VisibleExpression: (string?)o["visibleExpression"],
+               PropertyExpressions: ReadPropertyExpressions(o),
                PageBreak: Enum.Parse<PageBreak>((string?)o["pageBreak"] ?? nameof(PageBreak.None)),
                FilterExpression: (string?)o["filterExpression"],
                SortExpressions: ReadSorts(o),
@@ -295,17 +302,9 @@ internal static class RepJsonReader
         var name = (string?)o["name"];
         var bounds = Formats.ParseRectangle((string?)o["bounds"]);
         var visible = (bool?)o["visible"] ?? true;
-        var visibleExpression = (string?)o["visibleExpression"];
         var style = ReadStyle(o["style"]?.AsObject());
         var conditionalFormats = ReadArray(o, "conditionalFormats", ReadConditionalFormat);
-        var propertyExpressions = new Dictionary<string, string>();
-        if (o["propertyExpressions"] is JsonObject peObj)
-        {
-            foreach (var kv in peObj)
-            {
-                propertyExpressions[kv.Key] = (string?)kv.Value ?? string.Empty;
-            }
-        }
+
         // RDL-style extensions on the abstract base — optional; round-trip losslessly when absent.
         var bookmark = (string?)o["bookmark"];
         var documentMapLabel = (string?)o["documentMapLabel"];
@@ -352,12 +351,6 @@ internal static class RepJsonReader
             "Table" => ReadTable(o, bounds),
             // ── RDL F2 advanced elements ─────────────────────────────────────────
             "Tablix" => ReadTablix(o, bounds),
-            "Code" => new CodeElement
-            {
-                Bounds = bounds,
-                Source = (string?)o["source"] ?? "",
-                Language = Enum.Parse<CodeLanguage>((string?)o["language"] ?? nameof(CodeLanguage.CSharp)),
-            },
             "Map" => new MapElement
             {
                 Bounds = bounds,
@@ -400,10 +393,9 @@ internal static class RepJsonReader
             Id = id,
             Name = name,
             Visible = visible,
-            VisibleExpression = visibleExpression,
             Style = style,
             ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
-            PropertyExpressions = new EquatableDictionary<string, string>(propertyExpressions),
+            PropertyExpressions = ReadPropertyExpressions(o),
             Bookmark = bookmark,
             DocumentMapLabel = documentMapLabel,
             ToggleItemId = toggleItemId,
@@ -444,7 +436,7 @@ internal static class RepJsonReader
 
     private static LineElement ReadLine(JsonObject o, Rectangle bounds)
     {
-        var direction = Enum.Parse<LineDirection>((string?)o["direction"] ?? nameof(LineDirection.Horizontal));
+        var direction = Enum.Parse<LineDirection>((string?)o["direction"] ?? LineElement.DefaultDirection.ToString());
         var penObj = o["pen"]?.AsObject();
         BorderSide pen = penObj is null
             ? new BorderSide(BorderLineStyle.Solid, Unit.FromPoint(0.5), Color.Black)
@@ -657,7 +649,7 @@ internal static class RepJsonReader
         return new Style(
             font,
             (string?)o["foreColor"] is { } fc ? Formats.ParseColor(fc) : null,
-            (string?)o["backColor"] is { } bc ? Formats.ParseColor(bc) : null,
+            (string?)o["backgroundColor"] is { } bc ? Formats.ParseColor(bc) : null,
             border,
             padding,
             Enum.Parse<HorizontalAlignment>((string?)o["horizontalAlignment"] ?? nameof(HorizontalAlignment.Left)),
@@ -665,7 +657,7 @@ internal static class RepJsonReader
             (bool?)o["wordWrap"] ?? true,
             (string?)o["format"],
             backgroundImage,
-            (string?)o["backColorEnd"] is { } bce ? Formats.ParseColor(bce) : null,
+            (string?)o["backgroundGradientEndColor"] is { } bce ? Formats.ParseColor(bce) : null,
             Enum.TryParse<BackgroundGradientType>((string?)o["backgroundGradient"], out var bg) ? bg : BackgroundGradientType.None,
             (string?)o["basedOn"]);
     }
@@ -679,5 +671,18 @@ internal static class RepJsonReader
                 Formats.ParseColor((string?)so["color"]))
             : BorderSide.None;
         return new Border(Side("left"), Side("top"), Side("right"), Side("bottom"));
+    }
+
+    private static EquatableDictionary<string, string> ReadPropertyExpressions(JsonObject o)
+    {
+        var propertyExpressions = new Dictionary<string, string>();
+        if (o["propertyExpressions"] is JsonObject peObj)
+        {
+            foreach (var kv in peObj)
+            {
+                propertyExpressions[kv.Key] = (string?)kv.Value ?? string.Empty;
+            }
+        }
+        return new(propertyExpressions);
     }
 }

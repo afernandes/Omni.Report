@@ -140,7 +140,7 @@ public sealed class TablixBuilder
     /// given intersection, <paramref name="style"/> overlays the base cell style. The condition sees that cell's
     /// aggregate as <c>Value</c> (or <c>Fields.Value</c>) — e.g.
     /// <c>.CellConditionalFormat("Value &lt; 0", Style.Default with { ForeColor = Color.Red })</c> paints the
-    /// negative cells red, or a <c>BackColor</c> overlay makes a heat-map. Call more than once; formats apply in
+    /// negative cells red, or a <c>BackgroundColor</c> overlay makes a heat-map. Call more than once; formats apply in
     /// declaration order. Matrix mode only.</summary>
     public TablixBuilder CellConditionalFormat(string condition, Style style)
     {

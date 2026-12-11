@@ -12,7 +12,7 @@ O engine cobre os 17 report items com render nativo (8 tipos de chart, matrix/pi
 
 > **Princípio de paridade:** todo item ao ser implementado deve funcionar nos 3 modos — code-first (`ReportBuilder`), low-level (records imutáveis) e Designer.
 
-> **Constraint de produto:** o **output é SEMPRE estático** (raster Skia / layout determinístico). Itens que exigem interatividade em runtime (drill-down clicável, toggle expandir/colapsar) ficam **fora de escopo por decisão de produto** — a visibilidade *estática* (`Visible`/`VisibleExpression`) é suportada; o *toggle interativo* não.
+> **Constraint de produto:** o **output é SEMPRE estático** (raster Skia / layout determinístico). Itens que exigem interatividade em runtime (drill-down clicável, toggle expandir/colapsar) ficam **fora de escopo por decisão de produto** — a visibilidade *estática* (`Visible`/`PropertyExpressions["Visible"]`) é suportada; o *toggle interativo* não.
 
 ## Tier 1 — núcleo de compatibilidade RDL
 
@@ -44,11 +44,11 @@ O engine cobre os 17 report items com render nativo (8 tipos de chart, matrix/pi
 | 13 | **`ReportItems.X`** | ✅ **DONE** | `ExpressionEvaluator.cs:104`, `ReportExpressionContext.cs:234-242` (Get/SetReportItem) | Integrado no render |
 | 14 | **Globals / Variables** | ⚠️ **PARTIAL** | PageNumber/TotalPages/Now/Today/UserName/ReportName/Language ✅; ReportVariable (Row/Report/Group) ✅. **Falta** `Globals.RenderFormat` (awkward: o layout é format-agnóstico, paginado uma vez p/ todos os formatos) | parcial |
 | 15 | **Named/reusable styles** (`Style[@Name]`) | ✅ **DONE** (low-level + code-first + Designer completo) | `ReportDefinition.NamedStyles` + `Style.BasedOn`; resolução via `StyleResolver.FlattenNamedStyles`/`MergeNamedBase` (PR #181/182/183). UI no Designer: picker `BasedOn` + criar (#188/189) + **renomear/excluir com atualização de referências** | Sim |
-| 16 | **Gradients** (linear/radial) | ✅ **DONE** | fill 2 cores + direção (`Style.BackColorEnd`/`BackgroundGradient`, RDL-aligned); render Skia linear/radial; 3 modos (PR #179/180). GDI = follow-up | Sim |
+| 16 | **Gradients** (linear/radial) | ✅ **DONE** | fill 2 cores + direção (`Style.BackgroundGradientEndColor`/`BackgroundGradient`, RDL-aligned); render Skia linear/radial; 3 modos (PR #179/180). GDI = follow-up | Sim |
 | 17 | **Shared data sources / datasets** | ⚠️ **PARTIAL (por design)** | tudo embedded (`ReportDefinition.cs:25`) — escolha arquitetural (arquivo único); RDL separa | — |
 | 18 | **Export Word `.docx`** | ✅ **DONE** | `DocxExporter.cs` (grid tabular + rasterização de charts/gauges via `RegionRasterizer`) | Sim (`DocxExporterTests`, 13) |
 | 19 | **Export imagem público (PNG + TIFF) + XML** | ✅ **DONE** | PNG + **TIFF multi-página** (`Reporting.Output.Image`, encoder baseline manual sem dep, decode verificado via GDI+) + **XML** (`Reporting.Output.Xml`, PR #185), todos públicos | Sim (estrutural cross-plat + decode Windows) |
-| — | **Tablix matrix style-aware** | ✅ **DONE** | células de valor da matrix honram ForeColor/Font/alinhamento do template (antes só `Format`); `.Cell(expr, style)` no code-first (PR #184). **Fill** (BackColor/gradiente, #204) e **conditional format por-célula** via `Value`/`Fields.Value` (`.CellConditionalFormat`, #206) FEITOS | Sim (`TablixMatrixTests`) |
+| — | **Tablix matrix style-aware** | ✅ **DONE** | células de valor da matrix honram ForeColor/Font/alinhamento do template (antes só `Format`); `.Cell(expr, style)` no code-first (PR #184). **Fill** (BackgroundColor/gradiente, #204) e **conditional format por-célula** via `Value`/`Fields.Value` (`.CellConditionalFormat`, #206) FEITOS | Sim (`TablixMatrixTests`) |
 
 ## Trabalho genuinamente restante (verificado)
 

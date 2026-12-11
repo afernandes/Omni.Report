@@ -41,7 +41,7 @@ public class GradientFillRenderTests
             Id = "tb",
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 50.Mm(), 10.Mm()),
             Expression = "x",
-            Style = new Style(BackColor: Red, BackColorEnd: Blue, BackgroundGradient: BackgroundGradientType.TopBottom),
+            Style = new Style(BackgroundColor: Red, BackgroundGradientEndColor: Blue, BackgroundGradient: BackgroundGradientType.TopBottom),
         });
         fill.HasGradient.Should().BeTrue("the band fill must carry the gradient through to the renderer");
         fill.Color.Should().Be(Red);
@@ -59,9 +59,9 @@ public class GradientFillRenderTests
             Id = "tb",
             Bounds = new Rectangle(0.Mm(), 0.Mm(), 50.Mm(), 10.Mm()),
             Expression = "x",
-            Style = new Style(BackColor: Blue, BackColorEnd: Red, BackgroundGradient: BackgroundGradientType.TopBottom),
+            Style = new Style(BackgroundColor: Blue, BackgroundGradientEndColor: Red, BackgroundGradient: BackgroundGradientType.TopBottom),
             ConditionalFormats = EquatableArray.Create(
-                new ConditionalFormat("Fields.Total >= 1", new Style(BackColor: Red))),
+                new ConditionalFormat("Fields.Total >= 1", new Style(BackgroundColor: Red))),
         });
         fill.HasGradient.Should().BeFalse("a solid conditional-format override clears the base gradient");
         fill.Color.Should().Be(Red);

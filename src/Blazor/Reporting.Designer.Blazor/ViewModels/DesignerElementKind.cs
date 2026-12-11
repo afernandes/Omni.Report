@@ -46,6 +46,4 @@ public enum DesignerElementKind
     Map,
     [ToolboxElement("Advanced", "Subreport", "files", "Embedded subreport", PreviewLabel = "📄 Subreport")]
     Subreport,
-    [ToolboxElement("Advanced", "Code", "code", "Embedded C# helper methods (Code.Method) for the optional Roslyn evaluator", PreviewLabel = "Code block")]
-    Code,
 }

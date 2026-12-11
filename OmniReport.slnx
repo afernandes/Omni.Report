@@ -36,6 +36,8 @@
     <Project Path="src/DataSources/Reporting.DataSources/Reporting.DataSources.csproj" />
   </Folder>
   <Folder Name="/src/Expressions/">
+    <Project Path="src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
+    <Project Path="src/Expressions/Reporting.Expressions.Lua.Worker/Reporting.Expressions.Lua.Worker.csproj" />
     <Project Path="src/Expressions/Reporting.Expressions.Roslyn/Reporting.Expressions.Roslyn.csproj" />
     <Project Path="src/Expressions/Reporting.Expressions/Reporting.Expressions.csproj" />
   </Folder>
@@ -90,6 +92,7 @@
     <Project Path="tests/DataSources/Reporting.DataSources.Tests/Reporting.DataSources.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Expressions/">
+    <Project Path="tests/Expressions/Reporting.Expressions.Lua.Tests/Reporting.Expressions.Lua.Tests.csproj" />
     <Project Path="tests/Expressions/Reporting.Expressions.Roslyn.Tests/Reporting.Expressions.Roslyn.Tests.csproj" />
     <Project Path="tests/Expressions/Reporting.Expressions.Tests/Reporting.Expressions.Tests.csproj" />
   </Folder>

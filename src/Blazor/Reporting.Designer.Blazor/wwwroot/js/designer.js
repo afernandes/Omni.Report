@@ -113,7 +113,7 @@
     }
 
     listen(root, "keydown", ev => {
-        const tab = ev.target.closest?.("[data-page-setup-tabs] [role=tab]");
+        const tab = ev.target.closest?.("[data-page-setup-tabs] [role=tab], [data-report-view-tabs] [role=tab]");
         if (!tab || ev.altKey || ev.ctrlKey || ev.metaKey) return;
         const tabs = Array.from(tab.parentElement.querySelectorAll("[role=tab]:not(:disabled)"));
         const index = tabs.indexOf(tab);

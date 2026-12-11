@@ -125,47 +125,13 @@ public partial class PropertyGrid
         }
     }
 
-    private RenderFragment GeometryRow(string property, Unit current)
-        => Row(property, ToMm(current), raw =>
-        {
-            if (Element is not null && ParseMm(raw) is { } value)
-            {
-                BandDesignArea.EditProperty(Report, Element, property, value);
-            }
-        });
-
-    private RenderFragment Row(string label, string value, Action<string?> setter) => builder =>
+    private void SetDimension(string property, string? raw)
     {
-        builder.OpenElement(0, "div");
-        builder.AddAttribute(1, "class", "prop-row");
+        if (Element is not null && ParseMm(raw) is { } value)
         {
-            builder.OpenElement(2, "div");
-            builder.AddAttribute(3, "class", "p-label");
-            builder.AddContent(4, label);
-            builder.CloseElement();
-
-            builder.OpenElement(5, "div");
-            builder.AddAttribute(6, "class", "p-editor");
-            {
-                builder.OpenElement(7, "input");
-                builder.AddAttribute(8, "type", "number");
-                builder.AddAttribute(9, "step", "0.1");
-                builder.AddAttribute(10, "value", value);
-                builder.AddAttribute(11, "style", "flex:1;font-family:var(--font-mono);font-size:11.5px;");
-                builder.AddAttribute(12, "onchange", Microsoft.AspNetCore.Components.EventCallback.Factory.Create<ChangeEventArgs>(
-                    this, e => setter(e.Value?.ToString())));
-                builder.SetUpdatesAttributeName("value");
-                builder.CloseElement();
-
-                builder.OpenElement(13, "span");
-                builder.AddAttribute(14, "class", "p-unit");
-                builder.AddContent(15, "mm");
-                builder.CloseElement();
-            }
-            builder.CloseElement();
+            BandDesignArea.EditProperty(Report, Element, property, value);
         }
-        builder.CloseElement();
-    };
+    }
 
     private static string ToMm(Unit u) => u.ToMm().ToString("F1", CultureInfo.InvariantCulture);
 

@@ -80,8 +80,8 @@ public class BandContentTests
         var b = Build(c => c.Text("e").BackgroundGradient(
             Color.FromRgb(255, 0, 0), Color.FromRgb(0, 0, 255), BackgroundGradientType.LeftRight));
         var tb = (TextBoxElement)b.BuildElements()[0];
-        tb.Style.BackColor.Should().Be(Color.FromRgb(255, 0, 0), "start is the BackColor");
-        tb.Style.BackColorEnd.Should().Be(Color.FromRgb(0, 0, 255));
+        tb.Style.BackgroundColor.Should().Be(Color.FromRgb(255, 0, 0), "start is the BackgroundColor");
+        tb.Style.BackgroundGradientEndColor.Should().Be(Color.FromRgb(0, 0, 255));
         tb.Style.BackgroundGradient.Should().Be(BackgroundGradientType.LeftRight);
     }
 
@@ -113,10 +113,10 @@ public class BandContentTests
     [Fact]
     public void Color_and_background()
     {
-        var b = Build(c => c.Text("e").Color(Color.Red).Background(Color.LightGray));
+        var b = Build(c => c.Text("e").Color(Color.Red).BackgroundColor(Color.LightGray));
         var tb = (TextBoxElement)b.BuildElements()[0];
         tb.Style.ForeColor.Should().Be(Color.Red);
-        tb.Style.BackColor.Should().Be(Color.LightGray);
+        tb.Style.BackgroundColor.Should().Be(Color.LightGray);
     }
 
     [Fact]
@@ -228,11 +228,11 @@ public class BandContentTests
     public void Element_visible_if_and_hidden_flags()
     {
         var b = Build(c => c
-            .Label("a").Hidden()
-            .Label("b").VisibleIf("Fields.X > 0"));
+            .Label("a").Visible(false)
+            .Label("b").Visible("Fields.X > 0"));
         var elements = b.BuildElements();
         elements[0].Visible.Should().BeFalse();
-        elements[1].VisibleExpression.Should().Be("Fields.X > 0");
+        elements[1].PropertyExpressions.GetValueOrDefault("Visible").Should().Be("Fields.X > 0");
     }
 
     [Fact]
@@ -264,8 +264,8 @@ public class BandContentTests
     [Fact]
     public void Band_visible_when()
     {
-        var b = Build(c => c.VisibleWhen("Parameters.Mostrar"));
-        b.VisibleExpression.Should().Be("Parameters.Mostrar");
+        var b = Build(c => c.Band.Visible("Parameters.Mostrar"));
+        b.Band.Expressions.GetValueOrDefault("Visible").Should().Be("Parameters.Mostrar");
     }
 
     [Fact]

@@ -369,7 +369,7 @@ public sealed record BackgroundImage(string? Path = null, string? Expression = n
 
 O doc-comment (`BackgroundImage.cs:3-6`) declara: **Phase B** suporta a fonte **External** (caminho estático ou expressão por-linha), **esticada às bounds** (`ImageSizing.Stretch`). **Não** implementados ainda (phase C): imagens embutidas (embedded), tiling (`BackgroundRepeat`) e tamanho máximo.
 
-No render (`BandRenderer.cs:188-205`), a `BackgroundImage` é pintada **depois** do `BackColor` (portanto por cima dele) e **antes** do conteúdo, esticada às bounds do elemento; cresce/encolhe junto com a banda quando `CanGrow`/`CanShrink` alteram a altura final (`BandRenderer.cs:230-233`). A resolução de bytes (`ResolveBackgroundBytes`, `BandRenderer.cs:671-672`) segue: expressão por-linha tem precedência sobre `Path`.
+No render (`BandRenderer.cs:188-205`), a `BackgroundImage` é pintada **depois** do `BackgroundColor` (portanto por cima dele) e **antes** do conteúdo, esticada às bounds do elemento; cresce/encolhe junto com a banda quando `CanGrow`/`CanShrink` alteram a altura final (`BandRenderer.cs:230-233`). A resolução de bytes (`ResolveBackgroundBytes`, `BandRenderer.cs:671-672`) segue: expressão por-linha tem precedência sobre `Path`.
 
 ---
 
@@ -381,7 +381,7 @@ No render (`BandRenderer.cs:188-205`), a `BackgroundImage` é pintada **depois**
 public sealed record Style(
     Font? Font = null,
     Color? ForeColor = null,
-    Color? BackColor = null,
+    Color? BackgroundColor = null,
     Border? Border = null,
     Thickness? Padding = null,
     HorizontalAlignment HorizontalAlignment = HorizontalAlignment.Left,
@@ -395,7 +395,7 @@ public sealed record Style(
 |-------|------|---------|------------|-----------|
 | `Font` | `Font?` | `null` | sim (null) | Fonte do texto. Fallback de render: `Font.Default` (`Arial 10`). |
 | `ForeColor` | `Color?` | `null` | sim (null) | Cor do texto. Fallback de render: `Color.Black`. **Bindable.** |
-| `BackColor` | `Color?` | `null` | sim (null) | Cor de fundo. Sem fundo quando `null` (nenhum retângulo de fill é emitido — `BandRenderer.cs:177`). **Bindable.** |
+| `BackgroundColor` | `Color?` | `null` | sim (null) | Cor de fundo. Sem fundo quando `null` (nenhum retângulo de fill é emitido — `BandRenderer.cs:177`). **Bindable.** |
 | `Border` | `Border?` | `null` | sim (null) | Borda. Sem pen quando `null`. Render usa só o lado `Top` (5.5.4). |
 | `Padding` | `Thickness?` | `null` | sim (null) | Espaçamento interno do texto. Fallback de render: `Thickness.Zero`. |
 | `HorizontalAlignment` | `HorizontalAlignment` | `Left` | **não** (valor, nunca null) | Alinhamento horizontal do texto. |
@@ -410,13 +410,13 @@ public sealed record Style(
 
 ### 5.8.1. Distinção valor-vs-inherit — **normativo**
 
-Os campos **nullable** (`Font`, `ForeColor`, `BackColor`, `Border`, `Padding`, `Format`, `BackgroundImage`) usam `null` como sinal de **herdar**. Os campos **não-nullable de layout** (`HorizontalAlignment`, `VerticalAlignment`, `WordWrap`) **sempre** carregam um valor concreto e, portanto, **não distinguem "não definido" de "default"**. Isto tem consequência direta na sobreposição de estilos (5.9) e em serialização: um `WordWrap = true` explícito é indistinguível do default.
+Os campos **nullable** (`Font`, `ForeColor`, `BackgroundColor`, `Border`, `Padding`, `Format`, `BackgroundImage`) usam `null` como sinal de **herdar**. Os campos **não-nullable de layout** (`HorizontalAlignment`, `VerticalAlignment`, `WordWrap`) **sempre** carregam um valor concreto e, portanto, **não distinguem "não definido" de "default"**. Isto tem consequência direta na sobreposição de estilos (5.9) e em serialização: um `WordWrap = true` explícito é indistinguível do default.
 
 > Observação de fidelidade (memória do projeto): o Designer/VM **materializa** alguns campos no load (ex. normaliza `ForeColor = Black` e `Font = Arial-10`), perdendo o estado `null`/"inherit". É comportamento pré-existente do VM, fora do escopo deste modelo de dados.
 
 ### 5.8.2. Metadados de PropertyGrid
 
-Cada propriedade escalar/enum de `Style` carrega `[PropertyGrid(...)]` (`Style.cs:13-30`) para ser **achatada** (flattened) na grade de metadados do elemento quando este expõe seu `Style` via `[PropertyGrid(Nested = true)]`. `Font`, `Border` e `Padding` **não** são achatados (são records complexos com editores dedicados: `"font"`, `"border"`, `"padding"`). `ForeColor`, `BackColor`, `WordWrap` e `Format` são marcados `Bindable = true` (podem ser dirigidos por expressão). Estes atributos são **puro metadado de designer**: não participam de construção, render nem serialização (ver `PropertyGridAttribute.cs:12-13`).
+Cada propriedade escalar/enum de `Style` carrega `[PropertyGrid(...)]` (`Style.cs:13-30`) para ser **achatada** (flattened) na grade de metadados do elemento quando este expõe seu `Style` via `[PropertyGrid(Nested = true)]`. `Font`, `Border` e `Padding` **não** são achatados (são records complexos com editores dedicados: `"font"`, `"border"`, `"padding"`). `ForeColor`, `BackgroundColor`, `WordWrap` e `Format` são marcados `Bindable = true` (podem ser dirigidos por expressão). Estes atributos são **puro metadado de designer**: não participam de construção, render nem serialização (ver `PropertyGridAttribute.cs:12-13`).
 
 ---
 
@@ -453,7 +453,7 @@ Um `ReportElement` carrega um `EquatableArray<ConditionalFormat> ConditionalForm
 
 `Merge(baseStyle, overlay)` (`StyleResolver.cs:33-45`) combina dois estilos com **duas regras distintas**:
 
-- **Campos nullable** (`Font`, `ForeColor`, `BackColor`, `Border`, `Padding`, `Format`): o overlay vence **somente se definido** — `overlay.X ?? baseStyle.X`. Um `null` no overlay preserva o valor base.
+- **Campos nullable** (`Font`, `ForeColor`, `BackgroundColor`, `Border`, `Padding`, `Format`): o overlay vence **somente se definido** — `overlay.X ?? baseStyle.X`. Um `null` no overlay preserva o valor base.
 - **Campos de layout** (`HorizontalAlignment`, `VerticalAlignment`, `WordWrap`): o overlay **sempre** vence — o valor do overlay é tomado incondicionalmente.
 
 Esta assimetria é consequência direta de 5.8.1: como os campos de layout não têm estado "inherit", o overlay não consegue dizer "não mexa"; portanto ele sempre sobrescreve.
@@ -462,7 +462,7 @@ Esta assimetria é consequência direta de 5.8.1: como os campos de layout não 
 Merge(base, overlay):
   Font     = overlay.Font     ?? base.Font
   ForeColor= overlay.ForeColor?? base.ForeColor
-  BackColor= overlay.BackColor?? base.BackColor
+  BackgroundColor= overlay.BackgroundColor?? base.BackgroundColor
   Border   = overlay.Border   ?? base.Border
   Padding  = overlay.Padding  ?? base.Padding
   Format   = overlay.Format   ?? base.Format
@@ -552,7 +552,7 @@ public sealed record TextStyle(
 | `WordWrap` | `WordWrap` | (sempre presente) |
 | `Padding` | `Padding` | `Thickness.Zero` |
 
-> Note que `BackColor`, `Border`, `Format` e `BackgroundImage` **não** entram no `TextStyle`: são tratados em estágios separados do render (fill de retângulo, pen, formatação de valor e imagem de fundo, respectivamente).
+> Note que `BackgroundColor`, `Border`, `Format` e `BackgroundImage` **não** entram no `TextStyle`: são tratados em estágios separados do render (fill de retângulo, pen, formatação de valor e imagem de fundo, respectivamente).
 
 ### 5.11.2. `PenStyle`
 
@@ -580,7 +580,7 @@ public sealed record BrushStyle(Color Color);
 | `BrushStyle.Black`/`White`/`Transparent` | cores correspondentes | Constantes. |
 | `IsVisible` | `bool` | `Color.A > 0` (alfa positivo). |
 
-Atualmente **apenas preenchimento sólido**; gradientes/padrões são reservados para o futuro (doc-comment `Styles.cs:36`). Usado para o fill de `BackColor` (`new BrushStyle(backColor)`, `BandRenderer.cs:184`) e fills de formas (`RectangleElement.FillColor`, `EllipseElement.FillColor`).
+Atualmente **apenas preenchimento sólido**; gradientes/padrões são reservados para o futuro (doc-comment `Styles.cs:36`). Usado para o fill de `BackgroundColor` (`new BrushStyle(backgroundColor)`, `BandRenderer.cs:184`) e fills de formas (`RectangleElement.FillColor`, `EllipseElement.FillColor`).
 
 ---
 
@@ -588,7 +588,7 @@ Atualmente **apenas preenchimento sólido**; gradientes/padrões são reservados
 
 - **Unidade única:** todo comprimento é `Unit` (mils inteiros). Aritmética de layout é exata; conversões mm sofrem quantização ≤ 0.0127 mm.
 - **`Style.Default` = tudo inherit:** nullable em `null`, `HorizontalAlignment=Left`, `VerticalAlignment=Top`, `WordWrap=true`. É o estilo inicial de todo elemento.
-- **Fallbacks de render** (quando `null`): `Font.Default` (Arial 10), `ForeColor=Black`, `Padding=Zero`, `BackColor`→sem fundo, `Border`→sem pen.
+- **Fallbacks de render** (quando `null`): `Font.Default` (Arial 10), `ForeColor=Black`, `Padding=Zero`, `BackgroundColor`→sem fundo, `Border`→sem pen.
 - **`Merge`/condicional:** nullable usa `??` (overlay-se-definido); layout sobrescreve sempre.
 - **`Format` é universal:** honrado por band/Tablix/KPI/chart/templates via `ValueFormatter` único; consumido antes do `TextStyle` (que não o carrega).
 - **`Color` round-trip:** `FromHex(c.ToHex()) == c`; `ToHex` omite alfa quando opaco; `FromName` compartilha a paleta CSS3/RDL (gray/grey ambos).

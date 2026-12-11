@@ -16,10 +16,12 @@ public sealed record ReportBand(
     Unit Height,
     EquatableArray<ReportElement> Elements,
     bool Visible = true,
-    string? VisibleExpression = null,
+    EquatableDictionary<string, string> PropertyExpressions = default,
     bool PrintOnFirstPage = true,
     bool PrintOnLastPage = true,
-    PageBreak PageBreak = PageBreak.None)
+    PageBreak PageBreak = PageBreak.None,
+    [property: Reporting.Metadata.DrawingProperty]
+    Reporting.Styling.Color? BackgroundColor = null)
     : IBand
 {
     /// <summary>A zero-height band of the given kind with no elements — a placeholder that renders nothing.</summary>

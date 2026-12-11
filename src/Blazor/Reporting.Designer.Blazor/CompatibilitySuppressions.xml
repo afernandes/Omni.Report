@@ -64,4 +64,12 @@
     <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <!-- Report-level script modules replace the former drawable code element. -->
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>F:Reporting.Designer.Blazor.ViewModels.DesignerElementKind.Code</Target>
+    <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
+    <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

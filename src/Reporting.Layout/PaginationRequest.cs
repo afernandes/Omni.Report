@@ -36,6 +36,9 @@ public sealed class PaginationRequest
     /// enable custom code. Carries the security implications of running embedded C#.</summary>
     public Func<string, object?[], object?>? CodeFunctionResolver { get; init; }
 
+    /// <summary>Resolver authorized for this definition only. Subreports do not inherit it.</summary>
+    public Func<string, object?[], object?>? ReportScriptResolver { get; init; }
+
     /// <summary>Optional resolver for <see cref="Reporting.Elements.SubreportElement"/> elements
     /// that reference a child report by id (<c>ReportId</c>). Returns the child definition, or
     /// <c>null</c> to skip rendering it. Inline subreports (<c>InlineDefinition</c>) render without

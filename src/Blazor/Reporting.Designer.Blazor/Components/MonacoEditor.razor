@@ -7,7 +7,7 @@
 {
     <div class="monaco-fallback">
         <textarea id="@DomId" class="monaco-fallback-input" style="@($"height:{Height};")"
-                  aria-label="@AccessibleLabel" spellcheck="false"
+                  readonly="@ScriptReadOnly" aria-label="@AccessibleLabel" spellcheck="false"
                   value="@_fallbackValue" @oninput="OnFallbackInput"></textarea>
         <p class="monaco-fallback-note" role="status">
             @T("Advanced editor unavailable. You can still edit the expression without highlighting or autocomplete.")

@@ -10,4 +10,4 @@ using Reporting.Styling;
 
 namespace Reporting.Layout.Internal;
 
-internal readonly record struct BandLayout(List<LayoutPrimitive> Primitives, Unit Height);
+internal readonly record struct BandLayout(IReadOnlyList<LayoutPrimitive> Primitives, Unit Height);

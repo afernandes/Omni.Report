@@ -121,6 +121,14 @@ public partial class BandCanvas
     /// <summary>Always-invariant px-string. Critical: server-side Blazor in pt-BR would otherwise
     /// format <c>154.35</c> as <c>"154,35px"</c> — CSS invalid — and every band would collapse
     /// to height 0, stacking every element on the same Y.</summary>
+    private static string BandContentStyle(BandViewModel band, BandDesignArea? area)
+    {
+        var size = area is null ? string.Empty : $"width:{PxStr(area.Width.ToMm())}px;height:{PxStr(area.Height.ToMm())}px;";
+        return band.BackgroundColor is { } color
+            ? $"{size}background-color:#{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2};"
+            : size;
+    }
+
     private static string PxStr(double mm)
         => (mm * PxPerMm).ToString("F2", CultureInfo.InvariantCulture);
 
@@ -464,7 +472,6 @@ public partial class BandCanvas
                 break;
 
             case DesignerElementKind.Subreport:
-            case DesignerElementKind.Code:
                 builder.OpenElement(0, "span");
                 builder.AddAttribute(1, "style", "display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:var(--bg-panel);border:1px dashed var(--text-tertiary);color:var(--text-tertiary);font-size:11px;");
                 // Placeholder caption from the single per-element source ([ToolboxElement] via ToolboxCatalog).

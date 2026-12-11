@@ -26,7 +26,7 @@ public sealed record GroupBand(
     bool NewPageAfter = false,
     bool RepeatHeaderOnNewPage = false,
     bool Visible = true,
-    string? VisibleExpression = null,
+    EquatableDictionary<string, string> PropertyExpressions = default,
     PageBreak PageBreak = PageBreak.None,
     string? FilterExpression = null,
     EquatableArray<SortDescriptor> SortExpressions = default,

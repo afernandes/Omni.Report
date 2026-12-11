@@ -79,14 +79,14 @@ public class RdlToggleRoundTripTests
         var rdl = new RdlExporter();
         var imported = rdl.LoadFromBytes(Encoding.UTF8.GetBytes(ConditionalToggleRdl));
         var detail = imported.ReportHeader!.Elements.OfType<TextBoxElement>().Single(e => e.ToggleItemId is not null);
-        detail.VisibleExpression.Should().NotBeNullOrEmpty("the importer reads the expression-valued Hidden");
+        detail.PropertyExpressions.GetValueOrDefault("Visible").Should().NotBeNullOrEmpty("the importer reads the expression-valued Hidden");
 
         var xml = Encoding.UTF8.GetString(rdl.SaveToBytes(imported));
         var reloaded = rdl.LoadFromBytes(Encoding.UTF8.GetBytes(xml))
             .ReportHeader!.Elements.OfType<TextBoxElement>().Single(e => e.ToggleItemId is not null);
 
         xml.Should().Contain("Fields!Oculto.Value");
-        reloaded.VisibleExpression.Should().NotBeNullOrEmpty("the condition must survive a second save");
+        reloaded.PropertyExpressions.GetValueOrDefault("Visible").Should().NotBeNullOrEmpty("the condition must survive a second save");
         reloaded.ToggleItemId.Should().Be("Cab");
         reloaded.InitiallyHidden.Should().BeFalse();
     }
@@ -102,12 +102,12 @@ public class RdlToggleRoundTripTests
             Bounds = new Rectangle(Unit.Zero, Unit.FromMm(8), Unit.FromMm(60), Unit.FromMm(6)),
             ToggleItemId = "Cabecalho",
             InitiallyHidden = true,
-            VisibleExpression = "Fields.Ativo",
+            PropertyExpressions = Reporting.Common.EquatableDictionary<string, string>.Empty.SetItem("Visible", "Fields.Ativo"),
         }, out var xml);
 
         xml.Should().Contain("<Name>omni:InitiallyHidden</Name>");
         element.InitiallyHidden.Should().BeTrue();
-        element.VisibleExpression.Should().NotBeNullOrEmpty();
+        element.PropertyExpressions.GetValueOrDefault("Visible").Should().NotBeNullOrEmpty();
     }
 
     [Fact]

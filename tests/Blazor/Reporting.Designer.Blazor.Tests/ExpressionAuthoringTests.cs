@@ -42,6 +42,20 @@ public sealed class ExpressionAuthoringTests : BunitContext
     }
 
     [Fact]
+    public void Validate_FunctionWithFormattedField_ChecksTheWholeCallWithoutExecution()
+    {
+        var sources = new[] { new DesignerDataSource("Sales", [new DesignerField("Price", DesignerFieldType.Money)]) };
+        static string DeliveryLabel(decimal price) => throw new InvalidOperationException("Validation must not execute report code.");
+        var registry = new ExpressionFunctionRegistry().Register("DeliveryLabel", DeliveryLabel);
+
+        Assert.Null(ExpressionValidator.Validate("Code.DeliveryLabel({Fields.Price:C})", sources, [], Format, functions: registry));
+        Assert.Contains("Invalid arguments", ExpressionValidator.Validate("Code.DeliveryLabel({Fields.Price:C}, 0)", sources, [], Format, functions: registry));
+        Assert.Contains("Fields.Missing", ExpressionValidator.Validate("Code.DeliveryLabel({Fields.Missing:C})", sources, [], Format, functions: registry));
+
+        static string Format(string message, object?[] args) => string.Format(System.Globalization.CultureInfo.InvariantCulture, message, args);
+    }
+
+    [Fact]
     public void Validate_AllCatalogExamples_AcceptsEverySuggestion()
     {
         var sources = new[] { new DesignerDataSource("Sales", [new DesignerField("Total", DesignerFieldType.Money)]) };

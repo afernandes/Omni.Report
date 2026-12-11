@@ -829,14 +829,18 @@ public sealed partial class ExpressionEvaluator
     public bool RequiresReportContext(string expression)
     {
         var parsed = _compiler.Compile(expression);
-        return parsed.GetFunctionNames().Any(name => AggregateNames.Contains(name)
-            || name.ToUpperInvariant() is "LOOKUP" or "LOOKUPSET" or "MULTILOOKUP" or "PREVIOUS"
-                or "RUNNINGVALUE" or "COUNTROWS" or "ROWNUMBER" or "PAGENUMBER" or "TOTALPAGES")
+        return parsed.GetFunctionNames().Any(RequiresRows)
             || parsed.GetParameterNames().Any(name => name.StartsWith("Page.", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("ReportItems.", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("Variables.", StringComparison.OrdinalIgnoreCase)
                 || name.ToUpperInvariant() is "PAGENUMBER" or "TOTALPAGES" or "GROUPKEY");
     }
+
+    internal static bool IsAggregateFunction(string name) => AggregateNames.Contains(name);
+
+    internal static bool RequiresRows(string name) => IsAggregateFunction(name)
+        || name.ToUpperInvariant() is "LOOKUP" or "LOOKUPSET" or "MULTILOOKUP" or "PREVIOUS"
+            or "RUNNINGVALUE" or "COUNTROWS" or "ROWNUMBER" or "PAGENUMBER" or "TOTALPAGES";
 
     private static readonly HashSet<string> AggregateNames =
         new(StringComparer.OrdinalIgnoreCase) { "Sum", "Avg", "Average", "Count", "Min", "Max", "RunningTotal", "First", "Last", "CountDistinct", "Var", "VarP", "StDev", "StDevP" };

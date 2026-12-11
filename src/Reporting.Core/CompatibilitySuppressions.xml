@@ -71,4 +71,19 @@
     <Right>lib/net10.0/Reporting.Core.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <!-- Report-level script modules replace the former drawable code element. -->
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:Reporting.Elements.CodeElement</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:Reporting.Elements.CodeLanguage</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

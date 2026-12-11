@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Suppressions>
+  <!-- Report-level script modules replace the former drawable code element. -->
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Expressions.Roslyn.RoslynCode.CreateResolver(System.Collections.Generic.IEnumerable{Reporting.Elements.CodeElement})</Target>
+    <Left>lib/net10.0/Reporting.Expressions.Roslyn.dll</Left>
+    <Right>lib/net10.0/Reporting.Expressions.Roslyn.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

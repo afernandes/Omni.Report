@@ -102,20 +102,20 @@ ReportDefinition  (record raiz, imutável)
 │
 ├─ ReportHeader : ReportBand?     ─┐
 ├─ PageHeader   : ReportBand?      │  ReportBand { Kind, Height, Elements,
-│                                  │               Visible, VisibleExpression?,
+│                                  │               Visible, PropertyExpressions,
 ├─ Groups : EquatableArray<GroupBand>     PrintOnFirstPage, PrintOnLastPage, PageBreak }
 │   └─ GroupBand { Name, GroupExpression, Header: ReportBand?, Footer: ReportBand?,
 │                  KeepTogether, NewPageBefore, NewPageAfter, RepeatHeaderOnNewPage,
-│                  Visible, VisibleExpression?, PageBreak, FilterExpression?,
+│                  Visible, PropertyExpressions, PageBreak, FilterExpression?,
 │                  SortExpressions, Variables }
 │
 ├─ Detail : DetailBand
-│   ├─ Height · Elements · Visible · VisibleExpression?
+│   ├─ Height · Elements · Visible · PropertyExpressions
 │   ├─ CanGrow · CanShrink
 │   ├─ NoRowsMessage? · FilterExpression? · SortExpressions · PageBreak · DataSetName?
 │   └─ SubDetails : EquatableArray<SubDetailBand>
 │        └─ SubDetailBand { Name, DataMember, Height, Elements, Header?, Footer?,
-│                          Visible, VisibleExpression?, PrintIfEmpty, NoRowsMessage?,
+│                          Visible, PropertyExpressions, PrintIfEmpty, NoRowsMessage?,
 │                          FilterExpression?, SortExpressions }
 │
 ├─ PageFooter   : ReportBand?     ─┘
@@ -131,7 +131,7 @@ public interface IBand
     BandKind Kind { get; }
     Unit Height { get; }
     bool Visible { get; }
-    string? VisibleExpression { get; }
+    EquatableDictionary<string, string> PropertyExpressions { get; }
     EquatableArray<ReportElement> Elements { get; }
 }
 ```

@@ -91,6 +91,7 @@ internal static class DesignerCommandCatalog
 
             new("report.pagesetup", translate("Page setup…"), "Report", "file-cog"),
             new("view.preview", translate("Preview"), "Report", "play", "F5"),
+            new("report.code", translate("Report code"), "Report", "file-code"),
             new("report.validate", translate("Validate expressions"), "Report", "check-circle-2"),
 
             new("help.shortcuts", translate("Keyboard shortcuts"), "Help", "keyboard", "Ctrl+/"),

@@ -1,6 +1,9 @@
 using System.Globalization;
 using Reporting.Designer.Blazor.DataConnect;
 using Reporting.Designer.Blazor.Services;
+using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Samples.CodeFirst.Reports;
+using Reporting.Samples.CodeFirst.Reports.OrderScripts;
 using Reporting.Output;
 using Reporting.Samples.BlazorServer.Components;
 using Reporting.Viewer.Blazor;
@@ -18,6 +21,18 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.Configure<ReportViewerOptions>(builder.Configuration.GetSection("ReportViewer"));
 builder.Services.AddOmniReportViewer();
+builder.Services.AddSingleton<Reporting.Expressions.Scripting.IReportScriptProvider>(
+    new Reporting.Expressions.Lua.LuaScriptProvider(builder.Configuration["Reporting:Lua:LanguageServerPath"]));
+// The local development sandbox opts in for each draft. Deployed hosts supply their own authorization policy.
+builder.Services.AddSingleton<Reporting.Expressions.Scripting.IReportScriptExecutionHost>(_ =>
+{
+    var template = Sample28_OrderScripts.Build().Definition;
+    var designer = new DesignerState();
+    designer.LoadDefinition(template);
+    return new OrderScriptExecutionHost(
+        () => builder.Environment.IsDevelopment() && builder.Configuration.GetValue("Reporting:Lua:EnablePreview", true),
+        template, designer.BuildDefinition());
+});
 builder.Services.AddSingleton(new Reporting.Expressions.ExpressionFunctionRegistry()
     .Register("NetAmount", (decimal gross, decimal discount) => gross - discount,
         "Sales", "Returns the amount after discount."));

@@ -33,22 +33,15 @@ internal static partial class PropertyPathBinder
 
     private static Plan? BuildPlan(Type rootType, string path)
     {
-        var segments = path.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (segments.Length == 0)
-        {
-            return null;
-        }
-        var levels = new Level[segments.Length];
+        var property = Reporting.Metadata.ReportPropertyPath.Find(rootType, path);
+        if (property is null) return null;
+        var members = property.Members;
+        var levels = new Level[members.Count];
         var cur = rootType;
-        for (int i = 0; i < segments.Length; i++)
+        for (int i = 0; i < members.Count; i++)
         {
-            // Navigate through a Nullable<T> intermediate by its underlying type (e.g. Style.Padding is Thickness?).
             var owner = Nullable.GetUnderlyingType(cur) ?? cur;
-            var p = owner.GetProperty(segments[i], BindingFlags.Public | BindingFlags.Instance);
-            if (p is null)
-            {
-                return null; // unknown segment
-            }
+            var p = members[i];
             var clone = owner.GetMethod("<Clone>$", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (clone is not null)
             {
@@ -114,7 +107,7 @@ internal static partial class PropertyPathBinder
     /// <see cref="Color"/> (from a <c>#hex</c> string) and <see cref="Unit"/> (a bare number = mm), any
     /// enum (by name or number, case-insensitive), and everything else via <see cref="Convert.ChangeType(object?, Type, IFormatProvider?)"/>.
     /// Returns false (caller skips, keeping the static value) on any failure.</summary>
-    private static bool TryCoerce(object? raw, Type target, CultureInfo culture, out object? value)
+    internal static bool TryCoerce(object? raw, Type target, CultureInfo culture, out object? value)
     {
         value = null;
         var u = Nullable.GetUnderlyingType(target) ?? target;

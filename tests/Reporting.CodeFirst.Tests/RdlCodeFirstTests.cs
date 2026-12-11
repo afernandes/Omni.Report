@@ -23,6 +23,20 @@ public sealed record Pedido(int Id, string Cliente, decimal Total);
 public class RdlCodeFirstTests
 {
     [Fact]
+    public void Script_VersionedBlock_PreservesCodeAndAdjacentElements()
+    {
+        var definition = ReportBuilder.Create("Script test")
+            .Script("lua", "return 42", name: "Shipping")
+            .Detail(band => band.Text("Before").Text("After")).Build().Definition;
+        Assert.Equal(2, definition.Detail.Elements.Count);
+        var block = Assert.Single(definition.Scripts);
+        Assert.Equal("Shipping", block.Name);
+        Assert.Equal("lua", block.LanguageId);
+        Assert.Equal(1, block.Version);
+        Assert.Equal("return 42", block.Source);
+    }
+
+    [Fact]
     public void Element_bookmark_and_document_map_label_are_set()
     {
         var def = ReportBuilder.Create("test")

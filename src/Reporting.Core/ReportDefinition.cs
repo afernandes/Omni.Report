@@ -29,6 +29,9 @@ public sealed record ReportDefinition(
     /// <summary>Data sources available for explicit band and element bindings.</summary>
     public EquatableArray<DataSourceDefinition> DataSources { get; init; } = EquatableArray<DataSourceDefinition>.Empty;
 
+    /// <summary>Ordered source modules shared by all bands and expressions.</summary>
+    public EquatableArray<ReportScript> Scripts { get; init; } = EquatableArray<ReportScript>.Empty;
+
     /// <summary>Report-level variables — expressions evaluated once and reusable anywhere.</summary>
     public EquatableArray<ReportVariable> Variables { get; init; } = EquatableArray<ReportVariable>.Empty;
 

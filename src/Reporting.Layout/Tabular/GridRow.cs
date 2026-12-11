@@ -19,6 +19,9 @@ public sealed class GridRow
     /// the quantizer for clustering, exposed for ordering / debugging.</summary>
     public Unit Y { get; set; }
 
+    /// <summary>Explicit solid background fills keyed by column, including empty cells.</summary>
+    public Dictionary<int, Reporting.Styling.Color> BackgroundColors { get; } = new();
+
     /// <summary>Row classification — drives header bold, total formulas, group header color etc.</summary>
     public RowKind Kind { get; set; } = RowKind.Detail;
 }

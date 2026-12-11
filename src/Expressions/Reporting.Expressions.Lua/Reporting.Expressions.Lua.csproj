@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Optional MoonSharp syntax analysis and LuaLS editing services for OmniReport.</Description>
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Reporting.Expressions/Reporting.Expressions.csproj" />
+    <PackageReference Include="MoonSharp" />
+    <PackageReference Include="Loretta.CodeAnalysis.Lua" />
+    <PackageReference Include="StreamJsonRpc" />
+  </ItemGroup>
+</Project>

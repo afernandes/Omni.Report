@@ -66,6 +66,12 @@ internal static class RepxWriter
             root.Add(WriteBand("ReportFooter", definition.ReportFooter));
         }
 
+        if (definition.Scripts.Count > 0)
+        {
+            root.Add(new XElement("Scripts", definition.Scripts.Select(module => new XElement("Module",
+                new XAttribute("Name", module.Name), new XAttribute("Language", module.LanguageId),
+                new XAttribute("Version", module.Version), new XElement("Source", new XCData(module.Source))))));
+        }
         if (definition.Metadata.Count > 0)
         {
             root.Add(new XElement("Metadata",
@@ -235,9 +241,10 @@ internal static class RepxWriter
             new XAttribute("Visible", band.Visible),
             new XAttribute("PrintOnFirstPage", band.PrintOnFirstPage),
             new XAttribute("PrintOnLastPage", band.PrintOnLastPage));
-        if (band.VisibleExpression is not null)
+        WritePropertyExpressions(el, band.PropertyExpressions);
+        if (band.BackgroundColor is { } background)
         {
-            el.SetAttributeValue("VisibleExpression", band.VisibleExpression);
+            el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
         }
         if (band.PageBreak != PageBreak.None)
         {
@@ -254,9 +261,10 @@ internal static class RepxWriter
             new XAttribute("Visible", band.Visible),
             new XAttribute("CanGrow", band.CanGrow),
             new XAttribute("CanShrink", band.CanShrink));
-        if (band.VisibleExpression is not null)
+        WritePropertyExpressions(el, band.PropertyExpressions);
+        if (band.BackgroundColor is { } background)
         {
-            el.SetAttributeValue("VisibleExpression", band.VisibleExpression);
+            el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
         }
         if (band.PageBreak != PageBreak.None)
         {
@@ -297,9 +305,10 @@ internal static class RepxWriter
             new XAttribute("Height", Formats.FormatUnit(sd.Height)),
             new XAttribute("Visible", sd.Visible),
             new XAttribute("PrintIfEmpty", sd.PrintIfEmpty));
-        if (sd.VisibleExpression is not null)
+        WritePropertyExpressions(el, sd.PropertyExpressions);
+        if (sd.BackgroundColor is { } background)
         {
-            el.SetAttributeValue("VisibleExpression", sd.VisibleExpression);
+            el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
         }
         if (sd.NoRowsMessage is not null)
         {
@@ -341,10 +350,7 @@ internal static class RepxWriter
             new XAttribute("NewPageAfter", g.NewPageAfter),
             new XAttribute("RepeatHeaderOnNewPage", g.RepeatHeaderOnNewPage),
             new XAttribute("Visible", g.Visible));
-        if (g.VisibleExpression is not null)
-        {
-            el.SetAttributeValue("VisibleExpression", g.VisibleExpression);
-        }
+        WritePropertyExpressions(el, g.PropertyExpressions);
         if (g.PageBreak != PageBreak.None)
         {
             el.SetAttributeValue("PageBreak", g.PageBreak);
@@ -418,7 +424,6 @@ internal static class RepxWriter
             TableElement table => ("Table", WriteTableContent(table)),
             // ── RDL F2 advanced elements (scaffold) ─────────────────────────────
             TablixElement tablix => ("Tablix", WriteTablixContent(tablix)),
-            CodeElement code => ("Code", WriteCodeContent(code)),
             MapElement map => ("Map", WriteMapContent(map)),
             GaugeElement gauge => ("Gauge", WriteGaugeContent(gauge)),
             DataBarElement bar => ("DataBar", WriteDataBarContent(bar)),
@@ -438,10 +443,7 @@ internal static class RepxWriter
         {
             el.SetAttributeValue("Name", element.Name);
         }
-        if (element.VisibleExpression is not null)
-        {
-            el.SetAttributeValue("VisibleExpression", element.VisibleExpression);
-        }
+        WritePropertyExpressions(el, element.PropertyExpressions);
         // TextBox autosize — read back as attributes (see RepxReader.ReadTextBoxElement); emitted
         // only when set so the common element shape stays cheap.
         if (element is TextBoxElement tbAuto)
@@ -473,11 +475,7 @@ internal static class RepxWriter
             el.Add(new XElement("ConditionalFormats", element.ConditionalFormats.Select(cf =>
                 new XElement("ConditionalFormat", new XAttribute("Condition", cf.Condition), WriteStyle(cf.Style)))));
         }
-        if (element.PropertyExpressions.Count > 0)
-        {
-            el.Add(new XElement("PropertyExpressions", element.PropertyExpressions.Select(kv =>
-                new XElement("PropertyExpression", new XAttribute("Path", kv.Key), new XAttribute("Expression", kv.Value)))));
-        }
+
         // Action is serialized as a child element (rather than attribute) because it has
         // its own sub-tree for drillthrough parameters.
         if (element.Action is { } act)
@@ -653,9 +651,9 @@ internal static class RepxWriter
         {
             el.Add(new XElement("ForeColor", Formats.FormatColor(style.ForeColor.Value)));
         }
-        if (style.BackColor is not null)
+        if (style.BackgroundColor is not null)
         {
-            el.Add(new XElement("BackColor", Formats.FormatColor(style.BackColor.Value)));
+            el.Add(new XElement("BackgroundColor", Formats.FormatColor(style.BackgroundColor.Value)));
         }
         if (style.Padding is not null)
         {
@@ -677,9 +675,9 @@ internal static class RepxWriter
         {
             el.SetAttributeValue("BackgroundGradient", style.BackgroundGradient);
         }
-        if (style.BackColorEnd is not null)
+        if (style.BackgroundGradientEndColor is not null)
         {
-            el.Add(new XElement("BackColorEnd", Formats.FormatColor(style.BackColorEnd.Value)));
+            el.Add(new XElement("BackgroundGradientEndColor", Formats.FormatColor(style.BackgroundGradientEndColor.Value)));
         }
         if (style.BasedOn is not null)
         {
@@ -803,16 +801,6 @@ internal static class RepxWriter
         return ge;
     }
 
-    private static XElement[] WriteCodeContent(CodeElement code)
-    {
-        var content = new List<XElement>
-        {
-            new("Language", code.Language.ToString()),
-            new("Source", new XCData(code.Source)),
-        };
-        return [.. content];
-    }
-
     private static XElement[] WriteMapContent(MapElement map)
     {
         var content = new List<XElement>();
@@ -882,5 +870,13 @@ internal static class RepxWriter
                 new XAttribute("Icon", st.IconName)))));
         }
         return [.. content];
+    }
+    private static void WritePropertyExpressions(XElement el, EquatableDictionary<string, string> bindings)
+    {
+        if (bindings.Count > 0)
+        {
+            el.Add(new XElement("PropertyExpressions", bindings.Select(kv =>
+                new XElement("PropertyExpression", new XAttribute("Path", kv.Key), new XAttribute("Expression", kv.Value)))));
+        }
     }
 }

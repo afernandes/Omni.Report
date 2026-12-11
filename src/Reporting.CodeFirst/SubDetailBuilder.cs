@@ -16,7 +16,6 @@ public sealed class SubDetailBuilder
     private BandContent? _header;
     private BandContent? _detail;
     private BandContent? _footer;
-    private string? _visibleExpression;
     private bool _printIfEmpty;
 
     internal SubDetailBuilder(string dataMember, string name)
@@ -65,24 +64,16 @@ public sealed class SubDetailBuilder
         return this;
     }
 
-    /// <summary>Optional boolean expression — when it evaluates to false at runtime, the
-    /// sub-band is skipped for that parent row.</summary>
-    public SubDetailBuilder VisibleWhen(string expression)
-    {
-        _visibleExpression = expression;
-        return this;
-    }
-
     internal SubDetailBand Build()
     {
         var detail = _detail ?? new BandContent();
         var elements = detail.BuildElements();
         ReportBand? header = _header is null
             ? null
-            : new ReportBand(BandKind.Detail, _header.BandHeight, _header.BuildElements());
+            : GroupBuilder.BuildReportBand(_header, BandKind.Detail);
         ReportBand? footer = _footer is null
             ? null
-            : new ReportBand(BandKind.Detail, _footer.BandHeight, _footer.BuildElements());
+            : GroupBuilder.BuildReportBand(_footer, BandKind.Detail);
         return new SubDetailBand(
             Name: _name,
             DataMember: _dataMember,
@@ -90,8 +81,9 @@ public sealed class SubDetailBuilder
             Elements: elements,
             Header: header,
             Footer: footer,
-            Visible: true,
-            VisibleExpression: _visibleExpression,
+            Visible: detail.Band.IsVisible,
+            PropertyExpressions: detail.Band.Expressions,
+            BackgroundColor: detail.Band.Fill,
             PrintIfEmpty: _printIfEmpty);
     }
 }

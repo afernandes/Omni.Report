@@ -640,3 +640,11 @@
 .shortcuts-table { border-collapse: collapse; font-size: 13px; min-width: 360px; }
 .shortcuts-table td { padding: 4px 12px 4px 0; vertical-align: top; }
 .shortcuts-table kbd { white-space: nowrap; }
+
+.designer-shell { grid-template-rows: var(--h-topbar) var(--h-tabbar) auto var(--h-toolbar) minmax(0, 1fr) var(--h-statusbar); }
+.designer-shell > [hidden] { display: none; }
+.view-tabs { display: flex; gap: 4px; padding: 3px 8px 0; background: var(--bg-panel); border-bottom: 1px solid var(--border); }
+.view-tabs button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; background: transparent; color: var(--text-secondary); border: 1px solid transparent; border-bottom: 2px solid transparent; cursor: pointer; }
+.view-tabs button:hover { background: var(--bg-surface); }
+.view-tabs button[aria-selected="true"] { color: var(--text-primary); background: var(--bg-surface); border-color: var(--border); border-bottom-color: var(--accent); font-weight: 600; }
+.code-pane { min-height: 0; overflow: hidden; }

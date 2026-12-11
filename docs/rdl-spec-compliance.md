@@ -42,7 +42,7 @@ exóticos (TablixHeader/Body nativos, RowSpan, repeat headers de matrix). O roun
 | Indicador | Antes (#88) | Agora (#157) | Comentário |
 |---|:--:|:--:|---|
 | **Round-trip interno (`.repx`/`.repjson`)** | ~98% | **~98%** | Praticamente lossless; auto-wiring por convenção |
-| **Render** | ~90% | **~96%** | BackColor, BackgroundGradient, TextDecoration, Image Sizing, multi-coluna snake, ColSpan, Rectangle-container + clip; paginação completa (PrintOnLastPage, CanShrink encolhe banda, split de banda por elemento, **paginação row-level do Tablix/matrix + header repetido**); faltam marcas de escala do medidor e RowSpan explícito na matriz dinâmica |
+| **Render** | ~90% | **~96%** | BackgroundColor, BackgroundGradient, TextDecoration, Image Sizing, multi-coluna snake, ColSpan, Rectangle-container + clip; paginação completa (PrintOnLastPage, CanShrink encolhe banda, split de banda por elemento, **paginação row-level do Tablix/matrix + header repetido**); faltam marcas de escala do medidor e RowSpan explícito na matriz dinâmica |
 | **Code-first** | ~88% | **~91%** | API cobre quase tudo; faltam spans no Tablix builder fluente, edição aninhada |
 | **Designer** | ~82% | **~85%** | Toolbox completo + edição aninhada de Rectangle; faltam editores ricos (TextRuns, Tablix inline, spans) e canvas WYSIWYG real |
 | **Model** | ~80% | **~85%** | Hidden/Nullable/AllowBlank, DataSetName, ColSpan/RowSpan, Sizing, IsVisual; faltam TablixHeader/Body nativos, N-DetailBands, ReportSections |
@@ -85,7 +85,7 @@ honestamente em vez de entregues pela metade:
 > **Veredito de consolidação:** conformidade global **~85%** (importador **~80%**), patamar sólido para
 > migração SSRS→OmniReport e autoria nos 3 modos. Os itens acima são XL (decisão de produto) ou de encaixe
 > ruim; nenhum bloqueia uso real. Drill-down/toggle **interativo** está fora de escopo por decisão de produto
-> (a saída é sempre um relatório **estático**) — visibilidade estática (`Visible`/`VisibleExpression`) funciona.
+> (a saída é sempre um relatório **estático**) — visibilidade estática (`Visible`/`PropertyExpressions["Visible"]`) funciona.
 
 ### Antes vs. Depois (#89–#122, 34 PRs)
 
@@ -128,7 +128,7 @@ Legenda: ✅ pleno · 🟡 parcial · 🔴 ausente/crítico. (% e dimensões atu
 | Body / ReportItems | 🟡 | ✅ | ✅ | 🟡 | ✅ | ✅ | ✅ | Body livre mapeado p/ banda `ReportHeader` (muda contexto de render) | L | 2 |
 | ReportSections (2016+) | 🔴 | 🔴 | n/a | 🔴 | n/a | n/a | n/a | Sem multi-seção; `PageSetup` único por report | XL | 3 |
 | EmbeddedImages | 🟡 | 🟡 | 🟡 | ✅ | ✅ | 🔴 | 🔴 | Importa bytes inline (#90 `ReadEmbeddedImages` → `ImageElement.InlineData`); falta UI de embed no code-first/Designer | M | 1 |
-| Code (VB/C#) | 🟡 | ✅ | ✅ | 🟡 | 🟡 | ✅ | ✅ | Round-trip ok; importa `<Code>` p/ `Metadata["RdlCode"]` (#90); **não executa** sem Roslyn (opt-in) | L | 1 |
+| Code (VB/C#) | 🟡 | ✅ | ✅ | 🟡 | 🟡 | ✅ | ✅ | Round-trip ok; importa `<Code>` p/ `ReportDefinition.Scripts` (#90); **não executa** sem Roslyn (opt-in) | L | 1 |
 | CustomProperties | 🟡 | 🟡 | ✅ | ✅ | ✅ | ✅ | ✅ | Modelado como `Metadata`; importa CustomProperties + Description/Author/AutoRefresh/Language (#120) | S | 2 |
 | DocumentMap / Label | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Emite dados de outline; viewer renderiza TOC | S | 1 |
 | ReportParameters (coleção) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
@@ -250,7 +250,7 @@ Legenda: ✅ pleno · 🟡 parcial · 🔴 ausente/crítico. (% e dimensões atu
 
 | Elemento | Status | model | serial | import | render | code-first | designer | Gap | Esf. | Pri |
 |---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|:--:|:--:|
-| Font / ForeColor / BackColor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
+| Font / ForeColor / BackgroundColor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
 | Border (4 lados) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
 | Padding | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | S | 1 |
 | Format | 🟡 | 🟡 | ✅ | ✅ | 🟡 | ✅ | 🟡 | Importa `<Style><Format>` (#89); suporte a custom format SSRS ainda limitado | M | 2 |
@@ -338,7 +338,7 @@ Nota 3-modos: nada novo a criar — apenas alinhar `import` ao que code-first/De
 **PR-2 — Report-level: EmbeddedImages + CustomProperties + Code (import)**
 Dimensões: `import` (+ `code-first`/`designer` de embed de imagem).
 Escopo: (a) parsear `<EmbeddedImages>` → mapa por Name → `ImageElement.InlineData`;
-(b) `<CustomProperties>` → `ReportDefinition.Metadata`; (c) `<Code>` (Source+Language) → `CodeElement`.
+(b) `<CustomProperties>` → `ReportDefinition.Metadata`; (c) `<Code>` (Source+Language) → `ReportDefinition.Scripts`.
 Adicionar UI de upload/embed de imagem no Designer + helper code-first.
 Dependência: independente. Valor alto p/ migração (logos embarcados são quase universais).
 

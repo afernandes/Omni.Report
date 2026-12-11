@@ -90,7 +90,7 @@ public class StylingTests
         var s = new Style(
             Font: Font.Default.WithSize(12),
             ForeColor: Color.Red,
-            BackColor: Color.White,
+            BackgroundColor: Color.White,
             Border: Border.None,
             Padding: Thickness.Uniform(1.Mm()),
             HorizontalAlignment: HorizontalAlignment.Right,

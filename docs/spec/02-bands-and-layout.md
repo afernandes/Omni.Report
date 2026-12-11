@@ -31,7 +31,7 @@ Superfície comum a qualquer banda (`Bands.cs:20`):
 | `Kind` | `BandKind` | Categoria (acima). |
 | `Height` | `Unit` | Altura **declarada** da banda. É um *piso* no layout (a banda nunca encolhe abaixo dela, salvo `CanShrink` opt-in — §2.3.4). |
 | `Visible` | `bool` | Quando `false`, a banda inteira é omitida (estático). |
-| `VisibleExpression` | `string?` | Expressão booleana de visibilidade (campo do modelo). Ver §2.4 sobre estado de implementação por banda. |
+| `PropertyExpressions` | Mapa de caminhos e expressões. A chave `Visible` substitui o valor literal para a ocorrência. |
 | `Elements` | `EquatableArray<ReportElement>` | Elementos desenhados na banda, posicionados em **band-space** (origem `(0,0)` no canto superior-esquerdo da banda). |
 
 ### 2.1.3. `ReportBand`
@@ -44,7 +44,7 @@ Superfície comum a qualquer banda (`Bands.cs:20`):
 | `Height` | `Unit` | — (obrigatório) | Altura declarada. |
 | `Elements` | `EquatableArray<ReportElement>` | — (obrigatório) | Elementos. |
 | `Visible` | `bool` | `true` | Renderização estática. |
-| `VisibleExpression` | `string?` | `null` | Expressão de visibilidade (modelo). |
+| `PropertyExpressions` | `EquatableDictionary<string, string>` | vazio | Fórmulas da banda, incluindo `Visible`. |
 | `PrintOnFirstPage` | `bool` | `true` | Quando `false`, **suprime** a banda na página 1. Aplicado a `PageHeader`/`PageFooter` (§2.3.5). |
 | `PrintOnLastPage` | `bool` | `true` | Quando `false`, **suprime** a banda na última página — exige 2 passes (§2.3.5). |
 | `PageBreak` | `PageBreak` | `PageBreak.None` | Quebra de página em torno da emissão da banda (§2.1.6). |
@@ -62,7 +62,7 @@ Fábrica: `ReportBand.Empty(BandKind kind)` → banda de altura zero e sem eleme
 | `Height` | `Unit` | — (obrigatório) | Altura declarada (piso). |
 | `Elements` | `EquatableArray<ReportElement>` | — (obrigatório) | Elementos por linha. |
 | `Visible` | `bool` | `true` | Estático. |
-| `VisibleExpression` | `string?` | `null` | Expressão de visibilidade (campo do modelo). **Não consultada** pelo paginador para a banda de detalhe — ver §2.4. |
+| `PropertyExpressions` | `EquatableDictionary<string, string>` | vazio | Fórmulas da banda, incluindo `Visible`. |
 | `CanGrow` | `bool` | `false` | Campo do modelo. O *crescimento real* é decidido por elemento (`TextBoxElement.CanGrow`), não por este flag de banda — §2.3.4. |
 | `CanShrink` | `bool` | `false` | Opt-in que permite a banda **colapsar abaixo** da `Height` declarada para envolver o conteúdo (§2.3.4). Consultado pela engine. |
 | `SubDetails` | `EquatableArray<SubDetailBand>` | `default` (vazio) | Sub-bandas aninhadas (§2.1.7). |
@@ -91,7 +91,7 @@ Constante: `DetailBand.Empty` = `new(Unit.Zero, EquatableArray<ReportElement>.Em
 | `NewPageAfter` | `bool` | `false` | Legado: quebra depois da instância. |
 | `RepeatHeaderOnNewPage` | `bool` | `false` | Campo do modelo. **Não implementado** no paginador — §2.4. |
 | `Visible` | `bool` | `true` | Estático. |
-| `VisibleExpression` | `string?` | `null` | Expressão de visibilidade (modelo). |
+| `PropertyExpressions` | `EquatableDictionary<string, string>` | vazio | Fórmulas da banda, incluindo `Visible`. |
 | `PageBreak` | `PageBreak` | `PageBreak.None` | Controle unificado moderno; vence sobre os bools (§2.1.6). |
 | `FilterExpression` | `string?` | `null` | Omite instâncias de grupo cujas linhas não passam (campo do modelo). |
 | `SortExpressions` | `EquatableArray<SortDescriptor>` | `default` (vazio) | Ordena qual instância de grupo renderiza primeiro (campo do modelo). |
@@ -146,7 +146,7 @@ Enum de quebra de página de uma região de dados (banda/grupo) (`src/Reporting.
 | `Header` | `ReportBand?` | `null` | Renderizado **uma vez** antes da primeira linha-filha. |
 | `Footer` | `ReportBand?` | `null` | Renderizado **uma vez** após a última linha-filha. |
 | `Visible` | `bool` | `true` | Quando `false`, a sub-banda não renderiza (consultado — `ReportPaginator.cs:250`). |
-| `VisibleExpression` | `string?` | `null` | Quando presente e avalia `false`, a sub-banda é pulada para aquela linha-pai (consultado — `ReportPaginator.cs:251`). |
+| `PropertyExpressions` | `EquatableDictionary<string, string>` | vazio | Fórmulas da banda, incluindo `Visible`. |
 | `PrintIfEmpty` | `bool` | `false` | Quando `true`, renderiza header/footer mesmo sem linhas-filhas casadas (`ReportPaginator.cs:299`). |
 | `NoRowsMessage` | `string?` | `null` | Campo do modelo (mensagem para zero linhas). **Não usado** pelo caminho atual de `EmitSubDetails` — §2.4. |
 | `FilterExpression` | `string?` | `null` | Campo do modelo. **Não aplicado** em `EmitSubDetails` (o casamento é só por relação) — §2.4. |
@@ -261,7 +261,7 @@ A cada quebra de página (`BreakPage`, `ReportPaginator.cs:920`) a sequência é
 
 ### 2.3.4. Crescimento, encolhimento e split de banda
 
-**Crescimento por elemento** — `TextBoxElement.CanGrow`: o measurer mede o texto na largura disponível; se exceder `Bounds.Height`, a altura do textbox cresce e empurra o `contentExtent` da banda (`BandRenderer.cs:107`, `577`). O fill `BackColor`/`BackgroundImage` é corrigido para a altura final (`BandRenderer.cs:226`). `Tablix` cresce à altura do grid; um `Rectangle` container cresce aos filhos.
+**Crescimento por elemento** — `TextBoxElement.CanGrow`: o measurer mede o texto na largura disponível; se exceder `Bounds.Height`, a altura do textbox cresce e empurra o `contentExtent` da banda (`BandRenderer.cs:107`, `577`). O fill `BackgroundColor`/`BackgroundImage` é corrigido para a altura final (`BandRenderer.cs:226`). `Tablix` cresce à altura do grid; um `Rectangle` container cresce aos filhos.
 
 **Encolhimento de banda** (`CanShrink`, opt-in **shrink-safe**) — `BandAllowsShrink(band)` (`BandRenderer.cs:122`) é `true` apenas quando:
 - `band is DetailBand { CanShrink: true }`, **e**
@@ -336,7 +336,6 @@ Por precisão de spec, os campos abaixo **existem** no modelo e fazem round-trip
 | `GroupBand.Variables` (`ReportVariable` com `VariableScope.Group`) | `context.Variables` é resolvível pelo evaluator (`ExpressionEvaluator.cs:96`), porém o paginador **não materializa** `group.Variables` no contexto durante o ciclo de vida do grupo. |
 | `GroupBand.FilterExpression` / `GroupBand.SortExpressions` | Campos do modelo (doc-comment descreve a intenção RDL); o `ExecutePass` aplica filtro/sort apenas nos níveis **data source** e **Detail** — não há passo equivalente em torno da transição de grupo. |
 | `SubDetailBand.NoRowsMessage` / `FilterExpression` / `SortExpressions` | Não aplicados em `EmitSubDetails` — o casamento de filhos é só por relação; sem filtro/sort/no-rows local. |
-| `DetailBand.VisibleExpression` / `DetailBand.CanGrow` | `VisibleExpression` da banda de detalhe não é avaliado pelo loop (visibilidade é decidida por elemento, via `BandRenderer.IsVisible`); o crescimento real vem de `TextBoxElement.CanGrow`, não do flag de banda. |
 | `ReportBand.PrintOnFirstPage` / `PrintOnLastPage` em `ReportHeader`/`ReportFooter` | Lidos apenas para `PageHeader`/`PageFooter`; nas bandas de relatório os flags existem mas a engine não os consulta. |
 
 ## 2.5. Exemplo (code-first / records)

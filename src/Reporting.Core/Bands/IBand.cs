@@ -14,12 +14,11 @@ public interface IBand
     /// <summary>Declared height. May grow or shrink at render when the band allows it.</summary>
     Unit Height { get; }
 
-    /// <summary>Static visibility. False hides the band without evaluating any expression.</summary>
+    /// <summary>Literal visibility when no expression is bound.</summary>
     bool Visible { get; }
 
-    /// <summary>Optional expression evaluated per emission; when it returns false the band is skipped.
-    /// Null means "use <see cref="Visible"/> alone".</summary>
-    string? VisibleExpression { get; }
+    /// <summary>Expression bindings evaluated for this band occurrence.</summary>
+    EquatableDictionary<string, string> PropertyExpressions { get; }
 
     /// <summary>The elements drawn inside the band, positioned relative to its top-left corner.</summary>
     EquatableArray<ReportElement> Elements { get; }

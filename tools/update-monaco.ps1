@@ -5,7 +5,7 @@
 .DESCRIPTION
     O Designer carrega o Monaco do próprio pacote, para o editor de expressões funcionar offline e sem liberar CDN
     na Content-Security-Policy. Só o necessário é copiado: o núcleo do editor, o worker do editor, a fonte de ícones
-    e a linguagem SQL (editor de consultas). As demais linguagens e os serviços de linguagem (TypeScript, JSON, CSS,
+    e as linguagens SQL (consultas) e Lua (código do relatório). As demais linguagens e os serviços de linguagem (TypeScript, JSON, CSS,
     HTML) ficam de fora — somam ~7 MB e o Designer não os usa.
 
     Requer o npm no PATH. O pacote é baixado com `npm pack` (sem executar scripts de instalação) numa pasta
@@ -34,6 +34,7 @@ $files = @(
     'min/vs/base/common/worker/simpleWorker.nls.js',
     'min/vs/base/browser/ui/codicons/codicon/codicon.ttf',
     'min/vs/basic-languages/sql/sql.js',
+    'min/vs/basic-languages/lua/lua.js',
     'LICENSE',
     'ThirdPartyNotices.txt'
 )

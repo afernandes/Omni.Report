@@ -20,12 +20,12 @@ public sealed class ConditionalFormatRule : Notifying
     private Color? _foreColor;
     public Color? ForeColor { get => _foreColor; set => Set(ref _foreColor, value); }
 
-    private Color? _backColor;
-    public Color? BackColor { get => _backColor; set => Set(ref _backColor, value); }
+    private Color? _backgroundColor;
+    public Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
 
-    private Color? _backColorEnd;
-    /// <summary>Gradient end colour for the conditional fill (start = <see cref="BackColor"/>).</summary>
-    public Color? BackColorEnd { get => _backColorEnd; set => Set(ref _backColorEnd, value); }
+    private Color? _backgroundGradientEndColor;
+    /// <summary>Gradient end colour for the conditional fill (start = <see cref="BackgroundColor"/>).</summary>
+    public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
 
     private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
     /// <summary>Conditional fill gradient direction (None = solid). StyleResolver.Merge applies it on match.</summary>
@@ -45,8 +45,8 @@ public sealed class ConditionalFormatRule : Notifying
         var style = new Style(
             Font: fontStyle == FontStyle.Regular ? null : new Font("Arial", 10, fontStyle),
             ForeColor: ForeColor,
-            BackColor: BackColor,
-            BackColorEnd: BackColorEnd,
+            BackgroundColor: BackgroundColor,
+            BackgroundGradientEndColor: BackgroundGradientEndColor,
             BackgroundGradient: BackgroundGradient);
         return new ConditionalFormat(Condition, style);
     }
@@ -57,8 +57,8 @@ public sealed class ConditionalFormatRule : Notifying
         {
             Condition = cf.Condition,
             ForeColor = cf.Style.ForeColor,
-            BackColor = cf.Style.BackColor,
-            BackColorEnd = cf.Style.BackColorEnd,
+            BackgroundColor = cf.Style.BackgroundColor,
+            BackgroundGradientEndColor = cf.Style.BackgroundGradientEndColor,
             BackgroundGradient = cf.Style.BackgroundGradient,
         };
         if (cf.Style.Font is { } f)

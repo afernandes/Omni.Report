@@ -17,8 +17,7 @@ Convenções desta seção:
 | `Id` | `string` | `Guid.NewGuid().ToString("n")` | Identificador estável (32 hex, sem hífens) gerado por instância. Usado pelo designer e pela serialização para referenciar o elemento. Não há garantia de unicidade imposta pelo modelo — o produtor deve mantê-la. |
 | `Name` | `string?` | `null` | Nome opcional, exibido na árvore de outline do designer. Puramente descritivo; não é chave. |
 | `Bounds` | `Rectangle` | `default` ( = `Rectangle.Empty`, todos os campos `Unit.Zero`) | Posição e tamanho **relativos ao canto superior-esquerdo da banda** (ou do `RectangleElement` pai, quando aninhado — ver §3.6). Ver §3.1.1. |
-| `Visible` | `bool` | `true` | Flag de visibilidade estática. Combinada com `VisibleExpression` em runtime. |
-| `VisibleExpression` | `string?` | `null` | Expressão que, se não-vazia, deve avaliar para `true` para o elemento renderizar. Combina com `Visible` (ambos devem permitir a renderização). |
+| `Visible` | `bool` | `true` | A expressão em `PropertyExpressions["Visible"]` substitui o valor literal na ocorrência. |
 | `Style` | `Style` | `Style.Default` (todos os campos nulos/herdados) | Estilo visual (fonte, cores, bordas, alinhamento, formato). Ver §3.1.2. |
 | `ConditionalFormats` | `EquatableArray<ConditionalFormat>` | `Empty` | Regras de formatação condicional avaliadas **em ordem**; cada regra que casa sobrepõe (layer) o seu `Style` sobre o `Style` base. Ver §3.1.3. |
 | `PropertyExpressions` | `EquatableDictionary<string,string>` | `Empty` | Bindings por-propriedade estilo SSRS: *path da propriedade* → *expressão* avaliada por instância em render time, cujo resultado sobrescreve o valor estático. Ver §3.1.4. |
@@ -44,7 +43,7 @@ Construtores de `Unit`: `FromMm`, `FromCm`, `FromInch`, `FromPoint` (1pt = 1/72"
 |---|---|---|---|
 | `Font` | `Font?` | `null` | Descritor lógico de fonte `Font(string Family, double Size, FontStyle Style)`. `Font.Default = ("Arial", 10, Regular)`. `FontStyle` é `[Flags]`: `Regular=0, Bold, Italic, Underline, Strikeout`. |
 | `ForeColor` | `Color?` | `null` | Cor do texto/traço. |
-| `BackColor` | `Color?` | `null` | Cor de fundo. |
+| `BackgroundColor` | `Color?` | `null` | Cor de fundo. |
 | `Border` | `Border?` | `null` | Quatro `BorderSide(BorderLineStyle Style, Unit Thickness, Color Color)`. `BorderLineStyle`: `None, Solid, Dashed, Dotted, DashDot, Double`. |
 | `Padding` | `Thickness?` | `null` | Espaçamento interno por lado (`Left/Top/Right/Bottom` em `Unit`). |
 | `HorizontalAlignment` | `HorizontalAlignment` | `Left` | Valores: `Left, Center, Right, Justify`. |
@@ -300,18 +299,9 @@ Os tipos a seguir (`AdvancedElements.cs`) carregam cada *kind* RDL que o rendere
 
 > **Status.** O basemap por tiles (OpenStreetMap) tem suporte implementado (tarefa concluída); o basemap vetorial offline é dirigido pelos campos `ShapesGeoJson`/`ShapeSet`/graticule.
 
-### 3.14.2. `CodeElement` — bloco de código custom
+### 3.14.2. Módulos de código do relatório
 
-`sealed record CodeElement : ReportElement` (`AdvancedElements.cs:111-119`). RDL `Code`: bloco de C# (originalmente VB.NET em SSRS) declarando funções-helper alcançáveis das expressões como `Code.MethodName(...)`.
-
-| Campo | Tipo | Default | Semântica |
-|---|---|---|---|
-| `Source` | `string` | `string.Empty` | Texto-fonte do bloco de código. |
-| `Language` | `CodeLanguage` | `CSharp` | `CSharp` (default) ou `VisualBasic` (interop SSRS legado). |
-
-`CodeLanguage` (`AdvancedElements.cs:121`): `CSharp`, `VisualBasic`.
-
-> **Status.** Scaffold: o fonte é preservado verbatim; chamadas `Code.X` em expressões atualmente lançam `NotImplementedException` (compile/load via Roslyn é fase futura). O designer já tem editor de `Source`+`Language` e entrada de toolbox.
+A definição mantém os módulos em `ReportDefinition.Scripts`. Cada `ReportScript` contém nome, linguagem, versão e fonte. As bandas referenciam funções nas expressões com `Code.Nome(...)`. [Edição e persistência dos módulos](../scripts-lua-no-designer.md)
 
 ### 3.14.3. `DataBarElement`
 
@@ -407,7 +397,6 @@ ElementAction.ToDrillthrough("DetalhePedido",
 | `ChartElement` | Sim | `Kind`, `Title`, `ShowLegend`, `Series` |
 | `GaugeElement` | Placeholder/scaffold | `Kind`, `Min/Max/ValueExpression`, `Ranges` |
 | `MapElement` | Parcial (tiles + vetor) | geo expressions, GeoJSON/shape-set, graticule |
-| `CodeElement` | Scaffold (sem compile) | `Source`, `Language` |
 | `DataBarElement` | Placeholder/scaffold | `Value/Min/MaxExpression`, `FillColor` |
 | `SparklineElement` | Placeholder/scaffold | `Kind`, `DataSetName`, `Value/CategoryExpression` |
 | `IndicatorElement` | Placeholder/scaffold | `Kind`, `ValueExpression`, `States` |

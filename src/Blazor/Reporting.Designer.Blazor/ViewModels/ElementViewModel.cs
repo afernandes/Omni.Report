@@ -112,7 +112,7 @@ public sealed partial class ElementViewModel : Notifying
     internal static bool IsOpaqueAdvanced(DesignerElementKind kind) => kind
         is DesignerElementKind.Tablix or DesignerElementKind.Gauge or DesignerElementKind.DataBar
         or DesignerElementKind.Sparkline or DesignerElementKind.Indicator or DesignerElementKind.Map
-        or DesignerElementKind.Subreport or DesignerElementKind.Code;
+        or DesignerElementKind.Subreport;
 
     private string? _name;
     public string? Name { get => _name; set => Set(ref _name, value); }
@@ -168,13 +168,13 @@ public sealed partial class ElementViewModel : Notifying
     private Color? _fillColor;
     public Color? FillColor { get => _fillColor; set => Set(ref _fillColor, value); }
 
-    private Color? _backColor;
-    /// <summary>Background colour of the text/data element (<see cref="Style.BackColor"/>) — the gradient start.</summary>
-    public Color? BackColor { get => _backColor; set => Set(ref _backColor, value); }
+    private Color? _backgroundColor;
+    /// <summary>Background colour of the text/data element (<see cref="Style.BackgroundColor"/>) — the gradient start.</summary>
+    public Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
 
-    private Color? _backColorEnd;
-    /// <summary>Gradient end colour (<see cref="Style.BackColorEnd"/>); blends from <see cref="BackColor"/>.</summary>
-    public Color? BackColorEnd { get => _backColorEnd; set => Set(ref _backColorEnd, value); }
+    private Color? _backgroundGradientEndColor;
+    /// <summary>Gradient end colour (<see cref="Style.BackgroundGradientEndColor"/>); blends from <see cref="BackgroundColor"/>.</summary>
+    public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
 
     private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
     /// <summary>Background gradient direction (<see cref="Style.BackgroundGradient"/>); None = solid fill.</summary>
@@ -202,11 +202,6 @@ public sealed partial class ElementViewModel : Notifying
 
     private bool _isVisible = true;
     public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
-
-    private string? _visibleExpr;
-    /// <summary>RDL <c>&lt;Visibility&gt;</c> expression — when non-empty the element renders only when
-    /// it evaluates to true (layered on top of <see cref="IsVisible"/>). Base-element parameter.</summary>
-    public string? VisibleExpr { get => _visibleExpr; set => Set(ref _visibleExpr, value); }
 
     private double _cornerRadiusMm;
     /// <summary>Rounded-corner radius in millimetres for a <see cref="DesignerElementKind.Rectangle"/>.</summary>
@@ -315,7 +310,7 @@ public sealed partial class ElementViewModel : Notifying
 
     // ── Line (DesignerElementKind.Line) ─────────────────────────────────────────
 
-    private LineDirection _lineDir = LineDirection.Horizontal;
+    private LineDirection _lineDir = LineElement.DefaultDirection;
     /// <summary>Line orientation (horizontal / vertical / diagonal). Applies when
     /// <see cref="Kind"/> is <see cref="DesignerElementKind.Line"/>.</summary>
     public LineDirection LineDir { get => _lineDir; set => Set(ref _lineDir, value); }
@@ -391,11 +386,7 @@ public sealed partial class ElementViewModel : Notifying
     public string MapBasemap { get => Src<MapElement>()?.Basemap ?? string.Empty; set => Mutate<MapElement>(e => e with { Basemap = string.IsNullOrWhiteSpace(value) ? null : value }); }
 
     // Code (custom C#/VB block; evaluated via the opt-in Reporting.Expressions.Roslyn package)
-    /// <summary>Source text of the code block — helper methods reachable as <c>Code.Method(...)</c>
-    /// (<see cref="CodeElement.Source"/>).</summary>
-    public string CodeSource { get => Src<CodeElement>()?.Source ?? string.Empty; set => Mutate<CodeElement>(e => e with { Source = value }); }
-    /// <summary>Source language of the code block (<see cref="CodeElement.Language"/>).</summary>
-    public CodeLanguage CodeLang { get => Src<CodeElement>()?.Language ?? CodeLanguage.CSharp; set => Mutate<CodeElement>(e => e with { Language = value }); }
+
 
     // Subreport (embeds a child report at the element's bounds)
     /// <summary>Registry id of the child report (<see cref="SubreportElement.ReportId"/>).</summary>
@@ -888,7 +879,7 @@ public sealed partial class ElementViewModel : Notifying
             // silently detach the element from its named style.
             Font: _fontInherited ? null : new Font(FontFamily, FontSize, fontStyle),
             ForeColor: _foreColorInherited ? null : ForeColor,
-            BackColor: BackColor,
+            BackgroundColor: BackgroundColor,
             Border: Border,
             Padding: Padding,
             HorizontalAlignment: HorizontalAlignment,
@@ -896,7 +887,7 @@ public sealed partial class ElementViewModel : Notifying
             WordWrap: WordWrap,
             Format: Format,
             BackgroundImage: _backgroundImage,
-            BackColorEnd: BackColorEnd,
+            BackgroundGradientEndColor: BackgroundGradientEndColor,
             BackgroundGradient: BackgroundGradient,
             BasedOn: BasedOn);
 
@@ -945,7 +936,6 @@ public sealed partial class ElementViewModel : Notifying
             Name = Name,
             Style = effectiveStyle,
             Visible = IsVisible,
-            VisibleExpression = string.IsNullOrWhiteSpace(VisibleExpr) ? null : VisibleExpr,
             ConditionalFormats = conditionalFormats,
             PropertyExpressions = _propertyExpressions.Count == 0
                 ? Reporting.Common.EquatableDictionary<string, string>.Empty
@@ -967,7 +957,6 @@ public sealed partial class ElementViewModel : Notifying
         DesignerElementKind.Indicator => new IndicatorElement(),
         DesignerElementKind.Map => new MapElement(),
         DesignerElementKind.Subreport => new SubreportElement(),
-        DesignerElementKind.Code => new CodeElement(),
         _ => new TextBoxElement { Expression = string.Empty },
     };
 
@@ -992,8 +981,8 @@ public sealed partial class ElementViewModel : Notifying
             FontSize = FontSize,
             ForeColor = ForeColor,
             FillColor = FillColor,
-            BackColor = BackColor,
-            BackColorEnd = BackColorEnd,
+            BackgroundColor = BackgroundColor,
+            BackgroundGradientEndColor = BackgroundGradientEndColor,
             BackgroundGradient = BackgroundGradient,
             BasedOn = BasedOn,
             HorizontalAlignment = HorizontalAlignment,
@@ -1003,7 +992,6 @@ public sealed partial class ElementViewModel : Notifying
             Border = Border,
             Format = Format,
             IsVisible = IsVisible,
-            VisibleExpr = VisibleExpr,
             CanGrow = CanGrow,
             CanShrink = CanShrink,
             KeepTogether = KeepTogether,
@@ -1030,7 +1018,7 @@ public sealed partial class ElementViewModel : Notifying
             {
                 Condition = rule.Condition,
                 ForeColor = rule.ForeColor,
-                BackColor = rule.BackColor,
+                BackgroundColor = rule.BackgroundColor,
                 Bold = rule.Bold,
                 Italic = rule.Italic,
             });
@@ -1101,7 +1089,6 @@ public sealed partial class ElementViewModel : Notifying
             // own kinds (vs. the TextBox catch-all) routes them through the opaque _sourceElement
             // path so a load → edit → save cycle keeps their config intact.
             SubreportElement => DesignerElementKind.Subreport,
-            CodeElement => DesignerElementKind.Code,
             // QR is a separate designer kind so the toolbox / outline / property grid can
             // give it dedicated affordances (ECC picker, square sizing default, no text strip).
             BarcodeElement { Symbology: BarcodeSymbology.QrCode } => DesignerElementKind.QrCode,
@@ -1135,8 +1122,8 @@ public sealed partial class ElementViewModel : Notifying
         // ToElement can write null back (see the _foreColorInherited/_fontInherited fields). Assigning through
         // the properties clears the flags, so they are set AFTER every assignment below.
         ForeColor = element.Style.ForeColor ?? Color.Black;
-        BackColor = element.Style.BackColor;
-        BackColorEnd = element.Style.BackColorEnd;
+        BackgroundColor = element.Style.BackgroundColor;
+        BackgroundGradientEndColor = element.Style.BackgroundGradientEndColor;
         BackgroundGradient = element.Style.BackgroundGradient;
         BasedOn = element.Style.BasedOn;
         _backgroundImage = element.Style.BackgroundImage; // preserved (no editor yet) so edits don't drop it
@@ -1153,7 +1140,6 @@ public sealed partial class ElementViewModel : Notifying
         Format = element.Style.Format;
         Border = element.Style.Border;
         IsVisible = element.Visible;
-        VisibleExpr = element.VisibleExpression;
         // Set LAST: the assignments above go through the property setters, which clear these flags.
         _foreColorInherited = element.Style.ForeColor is null;
         _fontInherited = element.Style.Font is null;

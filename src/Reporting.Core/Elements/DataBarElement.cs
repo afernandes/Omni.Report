@@ -23,5 +23,6 @@ public sealed record DataBarElement : ReportElement
     public string MaximumExpression { get; init; } = "100";
     /// <summary>Fill colour expression (hex literal or expression returning hex).</summary>
     [PropertyGrid(Category = "Data bar", Order = 4, Label = "Fill", Editor = "color-hex")]
+    [Reporting.Metadata.DrawingProperty]
     public string FillColor { get; init; } = "#C2410C";
 }

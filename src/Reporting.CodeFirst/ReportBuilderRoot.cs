@@ -29,6 +29,7 @@ public sealed class ReportBuilderRoot
     private readonly List<GroupBuilder> _groups = [];
     private readonly Dictionary<string, string> _metadata = [];
     private readonly Dictionary<string, Style> _namedStyles = [];
+    private readonly List<ReportScript> _scripts = [];
     private readonly List<Reporting.Parameters.ReportVariable> _variables = [];
 
     private BandContent? _reportHeader;
@@ -63,6 +64,18 @@ public sealed class ReportBuilderRoot
     {
         ArgumentNullException.ThrowIfNull(configure);
         configure(_parameters);
+        return this;
+    }
+
+    /// <summary>Adds a named report-wide module, accessible from any band.</summary>
+    public ReportBuilderRoot Script(string languageId, string source, string? name = null, int version = 1)
+    {
+        var module = new ReportScript(name ?? ReportScript.NextName(_scripts), languageId, source, version);
+        if (_scripts.Any(existing => string.Equals(existing.Name, module.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException($"A script module named '{name}' already exists.", nameof(name));
+        }
+        _scripts.Add(module);
         return this;
     }
 
@@ -161,7 +174,7 @@ public sealed class ReportBuilderRoot
     /// <summary>Defines the detail band — content rendered once per row of the bound data source.
     /// Returns this builder for chaining.</summary>
     public ReportBuilderRoot Detail(Action<BandContent> configure)
-        => Configure(ref _detail, configure);
+        => Configure(ref _detail, configure, isReportDetail: true);
 
     /// <summary>RDL <c>&lt;NoRows&gt;</c>: message rendered centered in the Detail position
     /// when the bound data source produces zero rows (after filter).</summary>
@@ -370,7 +383,7 @@ public sealed class ReportBuilderRoot
             : new DetailBand(
                 _detail.BandHeight, _detail.BuildElements(),
                 CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink,
-                VisibleExpression: _detail.VisibleExpression,
+                Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill,
                 SubDetails: subDetails,
                 NoRowsMessage: _detailNoRows,
                 FilterExpression: _detailFilter,
@@ -389,15 +402,16 @@ public sealed class ReportBuilderRoot
             ReportFooter = _reportFooter is null ? null : GroupBuilder.BuildReportBand(_reportFooter, BandKind.ReportFooter),
             Metadata = new EquatableDictionary<string, string>(_metadata),
             NamedStyles = new EquatableDictionary<string, Style>(_namedStyles),
+            Scripts = new EquatableArray<ReportScript>(_scripts),
             Variables = new EquatableArray<Reporting.Parameters.ReportVariable>(_variables),
         };
         return new Report(definition, _dataSources) { Functions = _functions };
     }
 
-    private ReportBuilderRoot Configure(ref BandContent? slot, Action<BandContent> configure)
+    private ReportBuilderRoot Configure(ref BandContent? slot, Action<BandContent> configure, bool isReportDetail = false)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        var content = new BandContent();
+        var content = new BandContent(isReportDetail);
         configure(content);
         slot = content;
         return this;

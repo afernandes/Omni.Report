@@ -208,14 +208,14 @@ follow-up; a saída final é completa.
 
 Capacidades **transversais** a (quase) todos os elementos:
 
-- **`Style`** — `Font` (família/tamanho/negrito/itálico/sublinhado/tachado), `ForeColor`/`BackColor`,
+- **`Style`** — `Font` (família/tamanho/negrito/itálico/sublinhado/tachado), `ForeColor`/`BackgroundColor`,
   `Border`, `Padding`, `HorizontalAlignment`/`VerticalAlignment`, `Format` (`C`/`N`/`P`/`d`/custom),
   `BackgroundImage`. Cores aceitam `#hex` **ou nome CSS/RDL** (Maroon/Teal/SteelBlue/… — paleta completa).
 - **`PropertyExpressions`** — bind **qualquer propriedade** a uma expressão (ex.: `Style.ForeColor` =
   `=IIf(Fields.Total<0,"Red","Black")`), estilo-SSRS. Funciona nos 5 caminhos (model/serial/3 modos).
 - **`ConditionalFormats`** — merge aditivo de estilo por condição (negativo-em-vermelho, zebra, semáforo).
 - **`Action`** — hyperlink, bookmark-link ou drillthrough (no PDF/HTML viram links navegáveis).
-- **`Visible`/`VisibleExpression`** — visibilidade **estática** (resolvida no render; sem toggle interativo).
+- **`Visible`** aceita um booleano ou uma expressão pelo botão **fx**. A expressão decide a visibilidade de cada ocorrência durante a preparação do relatório.
 - **`Bookmark`/`DocumentMapLabel`** — âncoras e mapa do documento (TOC).
 - **`CanGrow`/`CanShrink`** — o elemento (e a banda, com opt-in) cresce/encolhe conforme o conteúdo.
 
@@ -263,8 +263,7 @@ Recursos:
 
 - **Multi-coluna (snake)** — `Columns(n)`; contínuo (rolo térmico) força coluna única.
 - **`PrintOnFirstPage`/`PrintOnLastPage`** — suprime header/footer na 1ª/última página.
-- **`CanGrow`** — a banda cresce com o conteúdo; **`CanShrink`** (opt-in) — a banda **encolhe** e puxa a
-  próxima para cima.
+- O detalhe de fluxo acomoda os controles que crescem. Com **`CanShrink`** ativo, o detalhe também pode encolher e aproximar o próximo registro. [Altura do detalhe por registro](#altura-do-detalhe-por-registro)
 - **Split de banda por elemento** — uma banda mais alta que a página é fatiada elemento-a-elemento entre
   páginas (cada elemento permanece inteiro); um único elemento maior que a página é emitido inteiro (sem loop).
 - **`PageBreak`** (Start/End/StartAndEnd) em Detail/Group; **`KeepTogether`**; **`RepeatHeaderOnNewPage`**.
@@ -363,3 +362,90 @@ O importador cobre ~80% de um `.rdl` real (DataSets, Tablix flat+matrix, Chart/G
 CustomReportItem, estilo, cores nomeadas, cultura, formatação condicional). O que é lossy gera **aviso
 explícito**. Detalhes e limites em [rdl-spec-compliance.md](rdl-spec-compliance.md) e
 [comparison.md](comparison.md).
+
+## Fundo e visibilidade de uma banda
+
+No Designer, clique com o botão direito na faixa da banda e abra **Propriedades da banda**. Em **Aparência**, escolha uma **Cor de fundo** ou use **fx** para calcular a cor. Para ocultar registros, use **fx** ao lado de **Visível**. O editor permite testar a expressão no registro selecionado. Remover a expressão recupera o valor fixo.
+
+Por exemplo, uma banda de detalhe vinculada a `Items` pode alternar a cor de acordo com a posição do registro. A mesma definição em Code First fica assim.
+
+```csharp
+var report = ReportBuilder.Create("Stock")
+    .DataSource("Items", new[] { new { Name = "Pen", Quantity = 1 },
+                                new { Name = "Paper", Quantity = 2 } })
+    .DetailDataSet("Items")
+    .Detail(b => b.Height(8)
+        .Band.Visible("Fields.Quantity > 0")
+        .Band.BackgroundColor("IIF(RowNumber() % 2 = 0, '#DDEEFF', '#FFFFFF')")
+        .Text("{Fields.Name}").Bounds(0, 0, 50, 6))
+    .Build();
+```
+
+`b.Band.BackgroundColor(...)` define o fundo da faixa. Para destacar somente uma caixa, encadeie `.BackgroundColor(...)` após `.Text(...)`. O fundo da caixa tem precedência na sua área. `RowNumber()` conta registros da fonte, inclusive os ocultados por `Visible`. Por isso, após ocultar registros, duas linhas exibidas podem ter a mesma cor. Para alternar pela sequência de dados filtrados, aplique um filtro à fonte antes da paginação.
+
+O REPX e o REPJSON preservam a fórmula e o valor literal. Nos arquivos próprios, o caminho da banda é `BackgroundColor`, o do elemento é `Style.BackgroundColor` e o de visibilidade é `Visible`. O Excel aplica os fundos sólidos opacos nas linhas e colunas identificadas na planilha, incluindo células vazias entre colunas existentes.
+
+## Altura do detalhe por registro
+
+Use **Altura (mm)** para reservar espaço para cada registro do detalhe principal em fluxo. No Designer, clique com o botão direito na faixa **Detalhe**, abra **Propriedades da banda → Layout** e clique em **fx** ao lado da altura. Digite, por exemplo, `IIF(Fields.Quantity > 10, 18, 8)`. **Testar** mostra a altura nominal do registro selecionado, arredondada à precisão da unidade interna (milésimo de polegada). **Aplicar** grava a fórmula. A altura fixa continua disponível ao remover a expressão.
+
+Em Code First, a mesma configuração usa a sobrecarga de `Height` com uma expressão.
+
+```csharp
+var report = ReportBuilder.Create("Dispatch")
+    .DataSource("Items", new[]
+    {
+        new { Quantity = 4, Description = "Blue pen" },
+        new { Quantity = 12, Description = "Notebook with a reinforced cover and numbered pages" }
+    })
+    .DetailDataSet("Items")
+    .Detail(band => band.Height(8).Height("IIF(Fields.Quantity > 10, 18, 8)")
+        .Text("{Fields.Description}").Bounds(0, 0, 35, 5).ElementCanGrow())
+    .Build();
+```
+
+- **Altura nominal e espaço ocupado.** O motor avalia a expressão no contexto do registro visível e então mede os controles. Uma caixa de texto com `CanGrow` pode ultrapassar a altura nominal. O detalhe acomoda esse conteúdo mesmo com o `CanGrow` da banda desativado. Se o registro inteiro couber em uma página nova, mas exceder o espaço livre na página atual, ele começa na próxima coluna ou página. A prévia e o PDF usam essa mesma decisão.
+- **Encolhimento.** O `CanShrink` da caixa permite reduzir a caixa ao conteúdo. O `CanShrink` da banda permite reduzir o espaço até o controle visível mais baixo, quando há conteúdo mensurável. Uma banda com Tablix ou retângulo com filhos conserva a altura nominal como mínimo. O Designer preserva as opções da banda e dos controles ao abrir e salvar o relatório.
+- **Valores da expressão.** Use um número finito em milímetros, maior ou igual a zero, ou uma medida `Unit` devolvida por uma função da aplicação. Texto, valor nulo, altura negativa ou fora do intervalo da unidade geram um erro em `Detail.Height`. A altura é calculada antes de escolher a página. Referências à página, ao total de páginas ou a `ReportItems`, inclusive por variáveis declaradas, são rejeitadas nessa fase.
+- **Etiquetas.** Em folhas de etiquetas, a altura física e o espaçamento da folha determinam o passo entre registros. A expressão fica guardada e volta a ser usada ao retornar ao detalhe de fluxo. Cabeçalhos, rodapés e subdetalhes continuam com a configuração de altura própria.
+
+O REPX e o REPJSON preservam a altura fixa e a expressão da propriedade `Height`. No Code First, chamar `Height(8)` depois de `Height("...")` remove o vínculo e restaura uma altura fixa de 8 mm.
+
+## Validação das expressões por fase
+
+O botão **Validar** do editor **fx** verifica se a propriedade pode usar os valores citados na fórmula. **Testar** verifica a mesma regra antes de avaliar o registro. **Aplicar** mantém o editor aberto quando a dependência é inválida. Ao abrir um REPX com um erro existente, use **Validar expressões** ou abra a prévia para ver a propriedade e o caminho até a causa.
+
+| Fase | O que está disponível | Exemplo |
+|---|---|---|
+| Preparação | Valores literais e parâmetros já preparados. Um valor fornecido pela aplicação substitui a fórmula padrão daquele parâmetro. | Um parâmetro pode usar `Parameters.BaseHeight + 2` se `BaseHeight` já estiver preparado. |
+| Configuração da página | Contexto anterior aos registros. O catálogo identifica os membros de `PageSetup` nessa fase. | O validador aceita um parâmetro para uma medida e rejeita `Fields.Quantity`. A autoria de margens e papel por **fx** continua prevista no roadmap. |
+| Dados do relatório | Conjunto de registros para agregados de variáveis de escopo de relatório. | `Sum(Fields.Quantity)` pode usar todos os registros. Uma leitura direta de `Fields.Quantity` exige uma linha corrente. |
+| Instância | Registro ou grupo já aberto, antes de decidir a posição final. | Um campo calculado ou uma variável por registro pode alimentar uma propriedade. Se ela participar da medição, suas dependências também precisam estar disponíveis no layout. |
+| Layout | Dados e variáveis do registro ou grupo disponíveis para decidir posição, visibilidade e tamanho. | `IIF(Fields.Quantity > 10, 18, 8)` pode definir `Detail.Height`. `Page.Total` e `CountRows('Page')` dependem da paginação. |
+| Desenho | Página, total final de páginas e valores de caixas de texto já emitidas. | `IIF(Page.Number = Page.Total, '#DDFFDD', '#FFFFFF')` pode definir a cor de fundo. |
+
+Uma caixa de texto com tamanho fixo pode exibir `Página {Page.Number} de {Page.Total}`. Ao habilitar `CanGrow` ou `CanShrink`, o texto participa da medição e passa pelas regras de layout. A mesma verificação alcança os trechos formatados do texto. Para um agregado cujo escopo vem de um parâmetro, o validador considera o valor literal ou fornecido pelo host. Se a escolha da página depender de um escopo que só será conhecido ao executar a fórmula, a medição apresenta um diagnóstico.
+
+Uma regra de formatação condicional que muda a fonte de uma caixa expansível também participa da medição. Se a regra mudar somente a cor, ela pode consultar o total de páginas no desenho.
+
+Se `Detail.Height` usar `Variables.RowHeight` e essa variável depender de um campo calculado que volta a usar `Variables.RowHeight`, o diagnóstico mostra o ciclo inteiro.
+
+```text
+Detail.Height (Layout): dependência circular: Detail.Height -> Variables.RowHeight -> Fields.Orders.Size -> Variables.RowHeight.
+```
+
+O Code First aplica a mesma validação ao paginar. Uma aplicação que oferece seu próprio editor pode consultar os diagnósticos antes de abrir a fonte de dados ou executar scripts.
+
+```csharp
+var validator = new LayoutExpressionValidator(
+    report.Definition,
+    new Dictionary<string, object?>(),
+    new ExpressionCompiler());
+
+foreach (var diagnostic in validator.Validate())
+{
+    Console.WriteLine(diagnostic.Format());
+}
+```
+
+`LayoutExpressionValidator` e `ExpressionCompiler` pertencem a `Reporting.Expressions`. Passe ao validador as mesmas substituições de parâmetros usadas na execução. Na paginação, a primeira falha lança `LayoutExpressionValidationException`; sua propriedade `Diagnostic` expõe a propriedade afetada, a fase, o código e a cadeia de referências. A verificação acompanha os argumentos de funções `Code.*`. O retorno da função e os valores de fontes sem esquema declarado são conhecidos durante a execução.

@@ -6,7 +6,7 @@ using Row = System.Collections.Generic.IReadOnlyList<System.Collections.Generic.
 namespace Reporting.Layout.Internal;
 
 /// <summary>Observes emitted occurrences on the final pass. Measurement passes never publish results.</summary>
-internal sealed class ExpressionTest(string elementId, string expression, int recordIndex, bool template, int? measureIndex, bool useElementFormat)
+internal sealed class ExpressionTest(string? elementId, string expression, int recordIndex, bool template, int? measureIndex, bool useElementFormat)
 {
     private const int RecordLimit = 100;
     private readonly List<string> _records = [];
@@ -17,15 +17,22 @@ internal sealed class ExpressionTest(string elementId, string expression, int re
     internal string Expression => expression;
     internal bool Matches(ReportElement element) => element.Id == elementId;
     internal bool TestsMeasure => measureIndex.HasValue;
+    internal bool TestsDetailHeight => elementId is null;
 
-    internal void Observe(ReportElement element, IReportExpressionContext context, ExpressionEvaluator evaluator,
-        IReadOnlyList<Row>? rows, string? masterField, string? masterSource,
-        IReadOnlyDictionary<string, Style>? styles, CancellationToken cancellationToken, string? elementFormat = null)
+    internal void ObserveDetailHeight(Geometry.Unit height, IReportExpressionContext context)
+    {
+        if (SelectRecord(context, null, null))
+        {
+            _value = string.Format(context.Culture, "{0:0.##} mm", height.ToMm());
+        }
+    }
+
+    private bool SelectRecord(IReportExpressionContext context, string? masterField, string? masterSource)
     {
         if (_records.Count == RecordLimit)
         {
             _limited = true;
-            return;
+            return false;
         }
         string label = (_records.Count + 1).ToString(context.Culture);
         if (masterSource is not null && masterField is not null)
@@ -33,7 +40,14 @@ internal sealed class ExpressionTest(string elementId, string expression, int re
         else if (context.Fields.Keys.FirstOrDefault() is { } field)
             label += $" · {field} = {context.Fields[field]}";
         _records.Add(label);
-        if (_records.Count - 1 != recordIndex) return;
+        return _records.Count - 1 == recordIndex;
+    }
+
+    internal void Observe(ReportElement element, IReportExpressionContext context, ExpressionEvaluator evaluator,
+        IReadOnlyList<Row>? rows, string? masterField, string? masterSource,
+        IReadOnlyDictionary<string, Style>? styles, CancellationToken cancellationToken, string? elementFormat = null)
+    {
+        if (!SelectRecord(context, masterField, masterSource)) return;
         if (measureIndex is { } index && element is TablixElement matrix)
         {
             if (!string.IsNullOrWhiteSpace(matrix.MasterRelation) && masterSource is null)

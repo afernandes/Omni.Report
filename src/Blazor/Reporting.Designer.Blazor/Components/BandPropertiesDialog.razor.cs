@@ -19,9 +19,11 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class BandPropertiesDialog
 {
     [Parameter] public bool Visible { get; set; }
+    [Parameter] public bool UsesLabelLayout { get; set; }
     [Parameter] public BandViewModel? Band { get; set; }
     [Parameter] public IEnumerable<string> DataSetNames { get; set; } = [];
     private readonly string _detailSourceId = $"detail-source-{Guid.NewGuid():N}";
+    [Parameter] public EventCallback<string> OnEditExpression { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     /// <summary>True when the band is a region that consumes rows — Detail and SubDetail.
@@ -29,7 +31,18 @@ public partial class BandPropertiesDialog
     /// but NOT NoRowsMessage (RDL ties the "no rows" message to a data region, not a group).</summary>
     private bool IsDataRegion => Band?.Kind is DesignerBandKind.Detail or DesignerBandKind.SubDetail;
 
+    private static readonly string[] AppearanceProperties = [nameof(IBand.Visible), nameof(DetailBand.BackgroundColor)];
+
     private bool IsGroup => Band?.Kind is DesignerBandKind.GroupHeader;
+
+    private void SetDetailHeight(double millimeters)
+    {
+        if (Band is not null && double.IsFinite(millimeters) && millimeters >= 0
+            && millimeters <= new Unit(int.MaxValue).ToMm())
+        {
+            Band.Height = Unit.FromMm(millimeters);
+        }
+    }
 
     private string DialogTitle => Band?.Kind switch
     {

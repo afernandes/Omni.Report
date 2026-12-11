@@ -74,6 +74,7 @@ public sealed partial class ReportPaginator
             PrimaryDataSource = request.PrimaryDataSource,
             Functions = request.Functions,
             CodeFunctionResolver = request.CodeFunctionResolver,
+            ReportScriptResolver = request.ReportScriptResolver,
             SubreportResolver = request.SubreportResolver,
             MapTileResolver = request.MapTileResolver,
             SubreportDepth = request.SubreportDepth

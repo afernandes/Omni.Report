@@ -209,7 +209,7 @@ Se `<PageSetup>`/`pageSetup` estiver totalmente ausente, o reader usa `PageSetup
 | `Visible` | `Visible` | `visible` | `true` |
 | `PrintOnFirstPage` | `PrintOnFirstPage` | `printOnFirstPage` | `true` |
 | `PrintOnLastPage` | `PrintOnLastPage` | `printOnLastPage` | `true` |
-| `VisibleExpression` | `VisibleExpression` (se `!= null`) | `visibleExpression` | `null` |
+| `PropertyExpressions` | elemento `PropertyExpressions` | objeto `propertyExpressions` | vazio |
 | `PageBreak` | `PageBreak` (se `!= None`) | `pageBreak` (sempre no JSON) | `None` |
 | elementos | `<Elements>` | `elements` | vazio |
 
@@ -225,7 +225,7 @@ Se `<PageSetup>`/`pageSetup` estiver totalmente ausente, o reader usa `PageSetup
 | `Visible` | attr `Visible` | `visible` | `true` |
 | `CanGrow` | attr `CanGrow` | `canGrow` | `false` |
 | `CanShrink` | attr `CanShrink` | `canShrink` | `false` |
-| `VisibleExpression` | attr (opt) | `visibleExpression` | `null` |
+| `PropertyExpressions` | elemento `PropertyExpressions` | objeto `propertyExpressions` | vazio |
 | `PageBreak` | attr (se `!= None`) | `pageBreak` | `None` |
 | `NoRowsMessage` | attr (opt) | `noRowsMessage` | `null` |
 | `DataSetName` | attr (opt) | `dataSetName` | `null` |
@@ -238,11 +238,11 @@ Se `<PageSetup>`/`pageSetup` estiver totalmente ausente, o reader usa `PageSetup
 
 ### 7.7.3 `SubDetail` (master-detail)
 
-Cada `<SubDetail>` carrega `Name`, `DataMember`, `Height`, `Visible`, `PrintIfEmpty`, mais `VisibleExpression`/`NoRowsMessage`/`FilterExpression`/`SortExpressions` opcionais, seus próprios `<Elements>`, e `<Header>`/`<Footer>` opcionais (`RepxWriter.cs:273`). No XML, `Header`/`Footer` reusam a forma de banda mas **anexados como filhos** do `<SubDetail>` para manter a árvore compacta; o reader os reconstrói como `ReportBand` com `BandKind.Detail` (`RepxReader.cs:208`).
+Cada `<SubDetail>` carrega `Name`, `DataMember`, `Height`, `Visible`, `PrintIfEmpty`, mais `PropertyExpressions`/`NoRowsMessage`/`FilterExpression`/`SortExpressions` opcionais, seus próprios `<Elements>`, e `<Header>`/`<Footer>` opcionais (`RepxWriter.cs:273`). No XML, `Header`/`Footer` reusam a forma de banda mas **anexados como filhos** do `<SubDetail>` para manter a árvore compacta; o reader os reconstrói como `ReportBand` com `BandKind.Detail` (`RepxReader.cs:208`).
 
 ### 7.7.4 `Group`
 
-`GroupBand` round-trip-a `Name`, `GroupExpression`, flags (`KeepTogether`, `NewPageBefore`, `NewPageAfter`, `RepeatHeaderOnNewPage`, `Visible`), `VisibleExpression`/`PageBreak`/`FilterExpression`/`SortExpressions` opcionais, `Variables` (escopo de grupo) e `Header`/`Footer` opcionais (`RepxWriter.cs:315`).
+`GroupBand` round-trip-a `Name`, `GroupExpression`, flags (`KeepTogether`, `NewPageBefore`, `NewPageAfter`, `RepeatHeaderOnNewPage`, `Visible`), `PropertyExpressions`/`PageBreak`/`FilterExpression`/`SortExpressions` opcionais, `Variables` (escopo de grupo) e `Header`/`Footer` opcionais (`RepxWriter.cs:315`).
 
 ## 7.8 Elementos — envelope comum
 
@@ -258,7 +258,6 @@ Todo `ReportElement` é serializado por `WriteElement` (`RepxWriter.cs:358`, `Re
 | `Bounds` | attr `Bounds` (`X,Y,W,H` mils) | `bounds` | `Rectangle.Empty` | sempre |
 | `Visible` | attr `Visible` | `visible` | `true` | sempre |
 | `Name` | attr `Name` | `name` | `null` | só se `!= null` |
-| `VisibleExpression` | attr | `visibleExpression` | `null` | só se `!= null` |
 | `Style` | `<Style>` | `style` | `Style.Default` | sempre |
 | `ConditionalFormats` | `<ConditionalFormats>` | `conditionalFormats` | vazio | só se `Count > 0` |
 | `PropertyExpressions` | `<PropertyExpressions>` (`Path`/`Expression`) | `propertyExpressions` (obj) | vazio | só se `Count > 0` |
@@ -283,7 +282,7 @@ Todo `ReportElement` é serializado por `WriteElement` (`RepxWriter.cs:358`, `Re
 | `WordWrap` | sempre | bool (default leitura `true`) |
 | `Format` | só se `!= null` | string (format string) |
 | `Font` | só se `!= null` | `Family`/`Size`/`Style`(enum `FontStyle`); default leitura `Arial`/`10`/`Regular` |
-| `ForeColor`/`BackColor` | só se `!= null` | `#hex`; **`null` round-trip-a como ausência** (= "inherit") |
+| `ForeColor`/`BackgroundColor` | só se `!= null` | `#hex`; **`null` round-trip-a como ausência** (= "inherit") |
 | `Padding` | só se `!= null` | `Thickness` mils |
 | `Border` | só se `!= null` | 4 lados `Side` (`Position`/`Style`/`Thickness`/`Color`) |
 | `BackgroundImage` | só se `!= null` | `Path`/`Expression` |
@@ -307,7 +306,6 @@ Para cada subtipo conhecido, `WriteElement` tem um *braço* (switch) que emite s
 | `Subreport` | `ReportId`; `InlineDefinition` (um `<Report>`/objeto aninhado completo — recursivo); `DataExpression`; `ParameterBindings` | `RepxWriter.cs:560` |
 | `Table` | `HeaderHeight`/`DetailHeight`/`FooterHeight`; `DataExpression`; `Columns` (`Name`/`Width` + `HeaderText`/`DetailExpression`/`FooterExpression` opcionais) | `RepxWriter.cs:583` |
 | `Tablix` | `DataSetName`; `RowSubtotals`/`ColumnSubtotals` (só se `true`); `SubtotalLabel`/`GrandTotalLabel`/`NoRowsMessage`; `HeaderRowCount` e `DetailRowCount` quando diferentes de 1; `ColumnWidths` (`<W>`/números); `RowGroups`/`ColumnGroups`; `Cells` (`RowIndex`/`ColumnIndex` + `ColumnSpan`/`RowSpan` se `!= 1` + `Content` = um elemento aninhado) | `RepxWriter.cs:708` |
-| `Code` | `Language` (enum `CodeLanguage`); `Source` (no XML em `<![CDATA[…]]>`) | `RepxWriter.cs:764` |
 | `Map` | `Basemap`/`DataSetName`/`Latitude`/`Longitude`/`ShapeSet`/`ShapesGeoJson`(CDATA) opcionais; `ShowGraticule`; `ShapeFill`/`ShapeStroke` | `RepxWriter.cs:774` |
 | `Gauge` | `Kind`(JSON `gaugeKind`); `Minimum`/`Maximum`/`Value`; `Ranges` (`Start`/`End`/`Color`) | `RepxWriter.cs:789` |
 | `DataBar` | `Value`/`Minimum`/`Maximum`/`FillColor` | `RepxWriter.cs:808` |
@@ -345,7 +343,7 @@ Os switches em `WriteElement`/`ReadElement` cobrem os tipos hand-wired. Para um 
 
 1. O tipo é subclasse **direta** e **concreta** de `ReportElement` (`BaseType == typeof(ReportElement)`); intermediários abstratos são descartados.
 2. Tem **construtor sem parâmetros** (positional-only é incremento futuro, `…:305`).
-3. Nenhuma propriedade colide com nomes do envelope (`EnvelopeNames`: `Id`, `Name`, `Bounds`, `Visible`, `VisibleExpression`, `Style`, `ConditionalFormats`, `PropertyExpressions`, `Bookmark`, `DocumentMapLabel`, `Action`, `ToggleItemId`, `InitiallyHidden` — `…:37`).
+3. Nenhuma propriedade colide com nomes do envelope (`EnvelopeNames`: `Id`, `Name`, `Bounds`, `Visible`, `Style`, `ConditionalFormats`, `PropertyExpressions`, `Bookmark`, `DocumentMapLabel`, `Action`, `ToggleItemId`, `InitiallyHidden` — `…:37`).
 4. Toda propriedade declarada (`DeclaredOnly`, gravável) tem shape serializável.
 
 `TagFor` lança `InvalidOperationException("Unsupported element type: …")` para um tipo não auto-serializável e sem braço (mesma falha que os switches originais davam) — `…:64`. `TryGetType` resolve tag→tipo na leitura (`…:68`); falha → `FormatException("Unknown element tag/kind …")` em ambos os formatos.
@@ -452,3 +450,5 @@ Relatório `"Vendas"`, A4 retrato (margens 20mm), com um `Detail` de 25,4mm (1in
 ```
 
 > Note as duas diferenças sintáticas: (1) o tipo do elemento é a **tag** no XML e o campo **`kind`** no JSON; (2) `pageBreak`/`canGrow`/`canShrink` aparecem **sempre** no JSON do `Detail`/`TextBox`, ao passo que no XML `PageBreak` é sparse (omitido quando `None`). Ambos carregam exatamente a mesma informação e satisfazem `Load(Save(def)).Equals(def)`.
+
+Os módulos de código ficam na raiz da definição, em `Scripts/Module` (REPX) e `scripts` (REPJSON). [Guia de autoria](../scripts-lua-no-designer.md)

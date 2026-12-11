@@ -34,7 +34,7 @@ public class ElementsTests
     public void Line_default_pen_is_solid_thin_black()
     {
         var line = new LineElement { Bounds = Rectangle.Empty };
-        line.Direction.Should().Be(LineDirection.TopLeftToBottomRight);
+        line.Direction.Should().Be(LineDirection.Horizontal);
         line.Pen.Style.Should().Be(BorderLineStyle.Solid);
         line.Pen.IsVisible.Should().BeTrue();
     }

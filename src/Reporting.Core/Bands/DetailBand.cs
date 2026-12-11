@@ -23,7 +23,7 @@ public sealed record DetailBand(
     Unit Height,
     EquatableArray<ReportElement> Elements,
     bool Visible = true,
-    string? VisibleExpression = null,
+    EquatableDictionary<string, string> PropertyExpressions = default,
     bool CanGrow = false,
     bool CanShrink = false,
     EquatableArray<SubDetailBand> SubDetails = default,
@@ -32,7 +32,9 @@ public sealed record DetailBand(
     EquatableArray<SortDescriptor> SortExpressions = default,
     PageBreak PageBreak = PageBreak.None,
     // A named dataset drives detail iteration. An unbound detail has one virtual row with no fields.
-    string? DataSetName = null)
+    string? DataSetName = null,
+    [property: Reporting.Metadata.DrawingProperty]
+    Reporting.Styling.Color? BackgroundColor = null)
     : IBand
 {
     /// <summary>Always <see cref="BandKind.Detail"/>.</summary>

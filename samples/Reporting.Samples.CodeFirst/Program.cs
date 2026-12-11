@@ -15,6 +15,7 @@ using Reporting.Printing;
 using Reporting.Printing.EscPos;
 using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
+using Reporting.Samples.CodeFirst.Reports.OrderScripts;
 using Reporting.Serialization;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
@@ -23,8 +24,15 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
 // Register the bundled vector map shapes so Sample14's Map can resolve ShapeSet("brazil").
 Reporting.Maps.MapShapes.RegisterBuiltIns();
 
+if (args is ["--sample", "28"] or ["--sample", "28", _])
+{
+    await OrderScriptExample.RunAsync(args.Length == 3 ? args[2] : "out");
+    return;
+}
+
 var outputDir = args.Length > 0 ? args[0] : "out";
 Directory.CreateDirectory(outputDir);
+await OrderScriptExample.RunAsync(outputDir);
 
 Console.WriteLine($"OmniReport · gerando samples em: {Path.GetFullPath(outputDir)}");
 Console.WriteLine();
@@ -266,7 +274,7 @@ foreach (var (name, build) in samples)
     {
         Definition = report.Definition,
         DataSources = report.DataSources,
-        CodeFunctionResolver = RoslynCode.CreateResolver(Sample15_CodigoCustomizado.CodeSource),
+        CodeFunctionResolver = RoslynCode.CreateResolver(report.Definition.Scripts),
     };
     var rendered = await paginator.PaginateAsync(request);
 

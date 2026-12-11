@@ -42,12 +42,12 @@ internal static partial class RdlWriter
     private static XElement? WriteVisibility(ReportElement el)
     {
         bool toggled = !string.IsNullOrEmpty(el.ToggleItemId);
-        string? expressionHidden = string.IsNullOrEmpty(el.VisibleExpression)
+        var visibleExpression = el.PropertyExpressions.GetValueOrDefault(nameof(ReportElement.Visible));
+        string? expressionHidden = string.IsNullOrEmpty(visibleExpression)
             ? null
-            : "=Not(" + RdlExpressionReverse.ToRdl(el.VisibleExpression)[1..] + ")"; // drop the leading '='
+            : "=Not(" + RdlExpressionReverse.ToRdl(visibleExpression)[1..] + ")"; // drop the leading '='
         string? hidden = toggled ? expressionHidden ?? (el.InitiallyHidden ? "true" : null)
-            : !el.Visible ? "true"
-            : expressionHidden;
+            : expressionHidden ?? (!el.Visible ? "true" : null);
         if (hidden is null && !toggled)
         {
             return null;
@@ -71,6 +71,16 @@ internal static partial class RdlWriter
         var page = def.PageSetup;
         var report = new XElement(Rdl + "Report",
             new XAttribute(XNamespace.Xmlns + "rd", RdlDesigner));
+
+        var vbModules = def.Scripts.Where(module => module.LanguageId == "VisualBasic" && module.Version == 1).ToArray();
+        if (vbModules.Length > 0)
+        {
+            report.Add(new XElement(Rdl + "Code", string.Join("\n", vbModules.Select(module => module.Source))));
+        }
+        foreach (var module in def.Scripts.Except(vbModules))
+        {
+            warnings.Add($"RDL cannot represent script module '{module.Name}' ({module.LanguageId}, version {module.Version}).");
+        }
 
         // The Body is RDL's flat design canvas. The importer turns free Body items into a ReportHeader band,
         // so the inverse writes ReportHeader (and any static ReportFooter) items back into Body.ReportItems.
@@ -928,7 +938,7 @@ internal static partial class RdlWriter
         {
             props.Add(("omni:Visible", "false")); // see WriteVisibility: Hidden is taken by the initial toggle state
         }
-        if (el.InitiallyHidden && !string.IsNullOrEmpty(el.ToggleItemId) && !string.IsNullOrEmpty(el.VisibleExpression))
+        if (el.InitiallyHidden && !string.IsNullOrEmpty(el.ToggleItemId) && el.PropertyExpressions.ContainsKey(nameof(ReportElement.Visible)))
         {
             props.Add(("omni:InitiallyHidden", "true")); // see WriteVisibility: Hidden is taken by the expression
         }
@@ -1048,14 +1058,14 @@ internal static partial class RdlWriter
         {
             s.Add(new XElement(Rdl + "Color", fore.ToHex()));
         }
-        if (style.BackColor is { } back)
+        if (style.BackgroundColor is { } back)
         {
             s.Add(new XElement(Rdl + "BackgroundColor", back.ToHex()));
         }
         // RDL gradient: BackgroundColor (above) is the start; emit type + end colour only as a complete pair, so a
         // None gradient never carries a dangling end colour on RDL round-trip (the canonical .repx/.repjson keep both
         // independently for full losslessness).
-        if (style.BackgroundGradient != BackgroundGradientType.None && style.BackColorEnd is { } backEnd)
+        if (style.BackgroundGradient != BackgroundGradientType.None && style.BackgroundGradientEndColor is { } backEnd)
         {
             s.Add(new XElement(Rdl + "BackgroundGradientType", style.BackgroundGradient.ToString()));
             s.Add(new XElement(Rdl + "BackgroundGradientEndColor", backEnd.ToHex()));
@@ -1150,7 +1160,7 @@ internal static partial class RdlWriter
     private static readonly (string Path, string Rdl)[] StyleExpressionPaths =
     {
         ("Style.ForeColor", "Color"),
-        ("Style.BackColor", "BackgroundColor"),
+        ("Style.BackgroundColor", "BackgroundColor"),
         ("Style.Format", "Format"),
         ("Style.HorizontalAlignment", "TextAlign"),
         ("Style.VerticalAlignment", "VerticalAlign"),

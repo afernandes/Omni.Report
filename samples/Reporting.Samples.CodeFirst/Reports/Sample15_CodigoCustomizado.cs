@@ -7,7 +7,7 @@ namespace Reporting.Samples.CodeFirst.Reports;
 /// <summary>
 /// Demonstrates the opt-in Roslyn Code feature: a C# helper block is compiled at runtime and its
 /// methods are called from expressions as <c>Code.MethodName(...)</c>. The runner wires the
-/// resolver via <c>PaginationRequest.CodeFunctionResolver = RoslynCode.CreateResolver(CodeSource)</c>.
+/// resolver via <c>PaginationRequest.CodeFunctionResolver = RoslynCode.CreateResolver(report.Definition.Scripts)</c>.
 /// </summary>
 /// <remarks>
 /// ⚠ Executes C# embedded in the report definition — only enable for report sources you trust.
@@ -24,6 +24,7 @@ public static class Sample15_CodigoCustomizado
     public static Report Build(IEnumerable<ItemTributo>? rows = null) =>
         ReportBuilder
             .Create("Tributos (Code / Roslyn)")
+            .Script("CSharp", CodeSource, name: "Taxes")
             .Page(p => p.A4().Portrait().Margins(18))
             .DataSource("Itens", rows ?? DashboardData.ItensTributo())
             .DetailDataSet("Itens")

@@ -76,6 +76,14 @@ public sealed class ExcelExporter : IReportExporter
         {
             ApplyZebraStripes(ws, grid);
         }
+        for (int row = 0; row < grid.Rows.Count; row++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            foreach (var (column, color) in grid.Rows[row].BackgroundColors)
+            {
+                ws.Cell(row + 1, column + 1).Style.Fill.BackgroundColor = XLColor.FromArgb(color.R, color.G, color.B);
+            }
+        }
         ws.Columns().AdjustToContents();
         wb.SaveAs(output);
     }

@@ -36,7 +36,7 @@ internal static partial class ElementSerializationRegistry
     /// names would clash on the wire, so such a type is excluded from the generic path.</summary>
     private static readonly HashSet<string> EnvelopeNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Id", "Name", "Bounds", "Visible", "VisibleExpression", "Style", "ConditionalFormats",
+        "Id", "Name", "Bounds", "Visible", "Style", "ConditionalFormats",
         "PropertyExpressions", "Bookmark", "DocumentMapLabel", "Action", "ToggleItemId", "InitiallyHidden",
     };
 

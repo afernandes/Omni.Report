@@ -27,6 +27,7 @@ internal static partial class ExpressionRewriter
     public static string Rewrite(string expression)
     {
         ArgumentNullException.ThrowIfNull(expression);
+        expression = ReportFunctionCall.WithTypedArguments(expression) ?? expression;
         return Tokenizer().Replace(expression, m =>
         {
             if (m.Groups["str"].Success || m.Groups["br"].Success)

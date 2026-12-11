@@ -3,14 +3,15 @@ using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
 using Reporting.Expressions;
 using Reporting.Layout;
+using Reporting.Metadata;
 
 namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
 {
-    private void OpenMeasureEditor(int index)
+    private async Task OpenMeasureEditor(int index)
     {
-        OpenExpressionEditor();
+        await OpenExpressionEditor();
         _measureIndex = index;
     }
 
@@ -32,6 +33,12 @@ public partial class ReportDesigner
             var relation = State.Relations.FirstOrDefault(r => r.Name == element.TablixMasterRelation);
             return relation?.ChildSource ?? detail?.DataSetName ?? State.DataSources.FirstOrDefault()?.Name;
         }
+        return SourceForBand(band);
+    }
+
+    private string? SourceForBand(BandViewModel? band)
+    {
+        var detail = State.Report.Bands.FirstOrDefault(b => b.Kind == DesignerBandKind.Detail);
         if (band?.Kind == DesignerBandKind.SubDetail)
             return State.Relations.FirstOrDefault(r => r.Name == band.DataMember)?.ChildSource ?? band.DataMember;
         if (band?.Kind == DesignerBandKind.Detail && State.Relations.Count > 0 && !State.Report.Bands.Any(b => b.Kind == DesignerBandKind.SubDetail)
@@ -42,9 +49,64 @@ public partial class ReportDesigner
         return detail?.DataSetName;
     }
 
-    private IEnumerable<string> ExpressionProblems() => State.Report.AllElements().SelectMany(ElementProblems);
+    private readonly ExpressionCompiler _bindingCompiler = new();
+    private IReadOnlyList<LayoutExpressionDiagnostic>? _layoutDiagnostics;
 
-    private string? FirstProblem(ElementViewModel element) => ElementProblems(element).FirstOrDefault();
+    private IReadOnlyList<LayoutExpressionDiagnostic> LayoutDiagnostics => _layoutDiagnostics ??=
+        new LayoutExpressionValidator(State.BuildDefinition(), BindingParameterOverrides(), _bindingCompiler).Validate().ToArray();
+
+    private IEnumerable<string> ExpressionProblems()
+    {
+        foreach (var message in State.Report.AllElements().SelectMany(ElementProblems)) yield return message;
+        foreach (var error in LayoutDiagnostics) yield return error.Format(key => T(key));
+    }
+
+    private IReadOnlyDictionary<string, object?> BindingParameterOverrides()
+        => _paramValues.ToDictionary(pair => pair.Key, pair => (object?)pair.Value);
+
+    private string? ValidateEditedBinding(string expression)
+    {
+        if (string.IsNullOrWhiteSpace(expression)) return null;
+        var path = _bindingPath;
+        var definition = State.BuildDefinition();
+        // A named text box can be referenced by another box. Check the graph with the draft value installed.
+        if (path is null && State.SelectedElement is { Kind: DesignerElementKind.TextBox } selected)
+        {
+            var copy = ReportDefinitionViewModel.FromDefinition(definition);
+            copy.AllElements().Single(e => e.Id == selected.Id).Expression = expression;
+            definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables);
+        }
+        var validator = new LayoutExpressionValidator(definition, BindingParameterOverrides(), _bindingCompiler);
+        LayoutExpressionTarget? target;
+        if (_bindingBand is { } band)
+        {
+            int index = State.Report.Bands.Where(b => b.Kind == band.Kind).TakeWhile(b => b != band).Count();
+            target = validator.Targets.Where(t => t.Owner switch
+            {
+                Reporting.Bands.DetailBand => band.Kind == DesignerBandKind.Detail,
+                Reporting.Bands.SubDetailBand => band.Kind == DesignerBandKind.SubDetail,
+                Reporting.Bands.ReportBand section => section.Kind.ToString() == band.Kind.ToString()
+                    && !t.Name.StartsWith("SubDetail[", StringComparison.Ordinal),
+                _ => false
+            }).ElementAtOrDefault(index);
+        }
+        else
+        {
+            target = validator.Targets.FirstOrDefault(t => t.Owner is ReportElement e && e.Id == State.SelectedElement?.Id);
+        }
+        if (target is null) return null;
+        if (path is null && target.Owner is TextBoxElement box)
+        {
+            return validator.ValidateText(target.Name + ".Expression", expression, LayoutExpressionValidator.TextPhase(box), target.Source)
+                ?.Format(key => T(key));
+        }
+        if (path is null || ReportPropertyPath.Find(target.Owner.GetType(), path) is not { } descriptor) return null;
+        return validator.Validate(target.Name + "." + path, expression, descriptor.Phase, target.Source)?.Format(key => T(key));
+    }
+
+    private string? FirstProblem(ElementViewModel element) => LayoutDiagnostics.FirstOrDefault(diagnostic =>
+        diagnostic.Property.StartsWith((element.Name ?? element.Id) + ".", StringComparison.Ordinal))?.Format(key => T(key))
+        ?? ElementProblems(element).FirstOrDefault();
 
     private IEnumerable<string> ElementProblems(ElementViewModel element)
     {
@@ -59,8 +121,6 @@ public partial class ReportDesigner
             if (Check(value, true, source) is { } propertyError)
                 yield return $"{name}.{path}: {propertyError}";
         }
-        if (!string.IsNullOrWhiteSpace(element.VisibleExpr) && Check(element.VisibleExpr, true, source) is { } visibilityError)
-            yield return $"{name}.Visible: {visibilityError}";
         if (!element.TablixIsMatrix) yield break;
         foreach (var cell in element.MatrixMeasures)
         {
@@ -72,23 +132,71 @@ public partial class ReportDesigner
     private async Task<ExpressionTestResult> TestEditedExpressionAsync(string expression, int record,
         CancellationToken cancellationToken)
     {
-        var element = State.SelectedElement ?? throw new InvalidOperationException(T("Select an element to test its expression."));
         var registry = BuildRuntimeRegistry();
-        var definition = State.BuildDefinition();
+        var copy = ReportDefinitionViewModel.FromDefinition(State.BuildDefinition());
+        bool testHeight = _bindingBand?.Kind == DesignerBandKind.Detail && _bindingPath == nameof(Reporting.Bands.DetailBand.Height);
+        ElementViewModel? target = null;
+        if (_bindingBand is { } band)
+        {
+            var copyBand = copy.Bands[State.Report.Bands.IndexOf(band)];
+            if (testHeight)
+            {
+                copyBand.SetExpression(nameof(Reporting.Bands.DetailBand.Height), expression);
+            }
+            else
+            {
+                // A zero-size probe needs an emitted band, including when testing its visibility itself.
+                copyBand.BandVisible = true;
+                copyBand.BandVisibleExpr = null;
+                target = new ElementViewModel(DesignerElementKind.Label, Guid.NewGuid().ToString("N"));
+                copyBand.AddElement(target);
+            }
+        }
+        else
+        {
+            var selected = State.SelectedElement ?? throw new InvalidOperationException(T("Select an element to test its expression."));
+            target = copy.AllElements().Single(e => e.Id == selected.Id);
+            if (_measureIndex is int measure)
+            {
+                target.SetMatrixMeasure(measure, expression: expression);
+            }
+            else if (_bindingPath == nameof(ReportElement.Visible))
+            {
+                target.IsVisible = true;
+                target.SetPropertyExpression(nameof(ReportElement.Visible), null);
+            }
+            else if (_bindingPath is { } path)
+            {
+                target.SetPropertyExpression(path, expression);
+            }
+            else if (target.Kind == DesignerElementKind.Label)
+            {
+                target.Text = expression;
+            }
+            else
+            {
+                target.Expression = expression;
+            }
+        }
+        var definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables);
         var parameters = CoerceParameterValues();
-        var source = SourceFor(element, _measureIndex.HasValue);
+        var source = _bindingBand is not null ? SourceForBand(_bindingBand) : SourceFor(State.SelectedElement, _measureIndex.HasValue);
         bool template = _bindingPath is null && !_measureIndex.HasValue &&
             ExpressionValidator.IsTextTemplate(expression);
         bool unavailable = source is not null && !registry.TryGet(source, out _);
-        if (_measureIndex.HasValue && element.TablixMasterRelation.Length > 0 &&
+        if (_measureIndex.HasValue && target is { TablixMasterRelation.Length: > 0 } &&
             definition.Detail.DataSetName is { } master && !registry.TryGet(master, out _))
         {
             unavailable = true;
         }
         if (unavailable)
         {
-            var evaluator = new ExpressionEvaluator { CodeFunctionResolver = ActiveFunctions?.CreateResolver() };
-            if (element.Kind == DesignerElementKind.Label && _bindingPath is null)
+            using var simulatedRun = OpenScriptRun(definition, cancellationToken);
+            var fallback = ScriptResolver(definition, simulatedRun);
+            var compiler = new ExpressionCompiler();
+            var evaluator = new ExpressionEvaluator(compiler) { CodeFunctionResolver = ActiveFunctions?.CreateResolver(fallback) ?? fallback };
+            var heightBinding = testHeight ? DetailHeightExpression.Prepare(expression, compiler, definition, parameters) : null;
+            if (target?.Kind == DesignerElementKind.Label && _bindingPath is null)
             {
                 return new ExpressionTestResult([source ?? ""], expression, false, false) { IsSimulated = true };
             }
@@ -119,8 +227,13 @@ public partial class ReportDesigner
                 context.SetCurrentRow(row);
                 context.SetSourceCurrentRow(source!, row);
             }
+            if (heightBinding is not null)
+            {
+                var height = heightBinding.Evaluate(evaluator, context);
+                return new ExpressionTestResult([source ?? ""], string.Format(context.Culture, "{0:0.##} mm", height.ToMm()), false, false) { IsSimulated = true };
+            }
             object? raw;
-            string? format = _bindingPath is null ? element.ToElement().Style.Format : null;
+            string? format = _bindingPath is null ? target?.ToElement().Style.Format : null;
             if (template && TemplateRenderer.TryGetSingleValue(expression, out var single, out var inlineFormat))
             {
                 raw = evaluator.Evaluate(single, context);
@@ -134,22 +247,19 @@ public partial class ReportDesigner
             return new ExpressionTestResult([source ?? ""], valueText, false, false) { IsSimulated = true };
         }
 
-        // Apply the draft to an isolated definition so that layout measures the text being tested.
-        var copy = ReportDefinitionViewModel.FromDefinition(definition);
-        var target = copy.AllElements().Single(e => e.Id == element.Id);
-        if (_measureIndex is int measure) target.SetMatrixMeasure(measure, expression: expression);
-        else if (_bindingPath is { } path) target.SetPropertyExpression(path, expression);
-        else if (element.Kind == DesignerElementKind.Label) target.Text = expression;
-        else target.Expression = expression;
+        using var scripts = OpenScriptRun(definition, cancellationToken);
         var request = new PaginationRequest
         {
-            Definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables),
+            Definition = definition,
+            ReportScriptResolver = ScriptResolver(definition, scripts),
             DataSources = registry,
             Functions = ActiveFunctions,
             Limits = PreviewLimits,
             Parameters = parameters
         };
-        return await new ReportPaginator().TestExpressionAsync(request, target.Id, expression, record,
+        var paginator = new ReportPaginator();
+        if (testHeight) return await paginator.TestDetailHeightAsync(request, record, cancellationToken);
+        return await paginator.TestExpressionAsync(request, target!.Id, expression, record,
             template, _measureIndex, cancellationToken, useElementFormat: _bindingPath is null);
     }
 

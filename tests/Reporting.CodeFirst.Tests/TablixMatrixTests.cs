@@ -87,7 +87,7 @@ public class TablixMatrixTests
     [Fact]
     public async Task Matrix_value_cells_render_the_template_background_fill()
     {
-        // The cell template's BackColor used to be ignored on value cells (only ForeColor/Font/alignment applied).
+        // The cell template's BackgroundColor used to be ignored on value cells (only ForeColor/Font/alignment applied).
         var fill = Color.FromRgb(254, 243, 199); // amber-100 background
         var report = ReportBuilder.Create("Crosstab")
             .DataSource("Vendas", Rows)
@@ -96,14 +96,14 @@ public class TablixMatrixTests
                     .RowGroup("Fields.Regiao")
                     .ColumnGroup("Fields.Mes")
                     .Corner("Região")
-                    .Cell("Fields.Total", s => s with { BackColor = fill }))
+                    .Cell("Fields.Total", s => s with { BackgroundColor = fill }))
                 .At(0, 0).Size(150, 40))
             .Build();
 
         var prims = (await report.PaginateAsync()).Pages.SelectMany(p => p.Primitives).ToList();
         prims.OfType<DrawRectanglePrimitive>()
             .Where(r => r.Fill is { } b && b.Color == fill)
-            .Should().NotBeEmpty("each value cell fills with the body template's BackColor");
+            .Should().NotBeEmpty("each value cell fills with the body template's BackgroundColor");
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class TablixMatrixTests
                     .ColumnGroup("Fields.Mes")
                     .Corner("R")
                     .Cell("Fields.Total")
-                    .CellConditionalFormat("Value >= 100", Style.Default with { BackColor = amber }))
+                    .CellConditionalFormat("Value >= 100", Style.Default with { BackgroundColor = amber }))
                 .At(0, 0).Size(150, 40))
             .Build();
 

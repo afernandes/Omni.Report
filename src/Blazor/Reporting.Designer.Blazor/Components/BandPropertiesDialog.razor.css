@@ -1,0 +1,20 @@
+
+.bp-property-value {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    min-width: 0;
+}
+
+.bp-formula {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--data-bound);
+    font-family: var(--font-mono);
+}
+
+.bp-fx {
+    color: var(--data-bound);
+    background: var(--data-bound-soft);
+}
