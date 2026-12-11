@@ -15,6 +15,17 @@ public sealed class ParameterEditorDialogTests : BunitContext
         _state.Parameters.Clear();
     }
 
+    [Fact]
+    public void Render_StandaloneAddCallback_ShowsOnlyWhenProvided()
+    {
+        var calls = 0;
+        var list = Render<ParametersList>(p => p.Add(c => c.Parameters, _state.Parameters));
+        Assert.Empty(list.FindAll(".parameter-add"));
+        list.Render(p => p.Add(c => c.Parameters, _state.Parameters).Add(c => c.OnAdd, () => { calls++; }));
+        list.Find(".parameter-add").Click();
+        Assert.Equal(1, calls);
+    }
+
     private IRenderedComponent<ParameterEditorDialog> Editor() =>
         Render<ParameterEditorDialog>(p => p.Add(x => x.Parameters, _state.Parameters)
             .AddCascadingValue(_state.History));

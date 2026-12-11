@@ -25,4 +25,8 @@
     {
         <div class="empty">@T("No parameters")</div>
     }
+    @if (OnAdd.HasDelegate)
+    {
+        <button type="button" class="btn parameter-add" @onclick="() => OnAdd.InvokeAsync()">@T("+ Add parameter")</button>
+    }
 </div>
