@@ -13,6 +13,21 @@ namespace Reporting.Designer.Blazor.Tests;
 public class IconCatalogTests : Bunit.BunitContext
 {
     [Fact]
+    public void Render_ComponentWithEmbeddedIcon_UsesImageWithOriginalSvg()
+    {
+        var icon = Render<Icon>(p => p.Add(x => x.ComponentType, typeof(IconCatalogTests))
+            .Add(x => x.Name, "file").Add(x => x.Size, 16));
+        var image = icon.Find("img");
+        const string prefix = "data:image/svg+xml;base64,";
+        var source = image.GetAttribute("src")!;
+        Assert.StartsWith(prefix, source);
+        var svg = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(source[prefix.Length..]));
+        Assert.Equal("<svg xmlns=\"http://www.w3.org/2000/svg\"><circle r=\"6\"/></svg>", svg);
+        Assert.Equal("16", image.GetAttribute("width"));
+        Assert.Empty(icon.FindAll("svg"));
+    }
+
+    [Fact]
     public void Render_ExportIcons_ShowDistinctGlyphsForEveryFormat()
     {
         string[] icons = ["file", "file-pdf", "file-spreadsheet", "file-word", "file-code",

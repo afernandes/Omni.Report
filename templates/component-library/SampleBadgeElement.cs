@@ -6,7 +6,8 @@ using Reporting.Metadata;
 
 namespace ReportComponentLibrary;
 
-[ReportComponent("vendor.sample-badge", "SampleBadge", "calendar")]
+// Replace SampleBadgeIcon.svg to change the icon. The catalog name is the fallback.
+[ReportComponent("vendor.sample-badge", "SampleBadge", "layers")]
 [TextStyled]
 public sealed record SampleBadgeElement : ReportComponentElement
 {

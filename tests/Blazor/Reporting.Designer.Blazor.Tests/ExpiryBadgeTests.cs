@@ -25,6 +25,8 @@ public sealed class ExpiryBadgeTests : BunitContext
         var toolbox = Render<ElementToolbox>(p => p.Add(x => x.Components, Catalog)
             .Add(x => x.OnAddComponent, registration => created = registration.Create()));
         var button = toolbox.Find("button[data-kind='sample.expiry-badge']");
+        Assert.NotNull(button.QuerySelector("svg rect"));
+        Assert.NotNull(button.QuerySelector("svg path[d='M7 3v4m10-4v4M3 10h18']"));
         button.Click();
         var first = Assert.IsType<ExpiryBadgeElement>(created);
         button.Click();

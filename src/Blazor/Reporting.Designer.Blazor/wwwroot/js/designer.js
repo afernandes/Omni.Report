@@ -798,40 +798,51 @@
         ev.dataTransfer.effectAllowed = "copy";
     });
 
-    function setupCanvasDropZone(bandContent, bandKind) {
-        const accepts = t => t.includes("application/x-omni-toolbox-kind")
-                          || t.includes("application/x-omni-field");
-
-        listen(bandContent, "dragover", ev => {
-            if (accepts(ev.dataTransfer.types)) {
-                ev.preventDefault();
-                ev.dataTransfer.dropEffect = "copy";
-                bandContent.classList.add("is-drop-target");
-            }
-        });
-        listen(bandContent, "dragleave", () => bandContent.classList.remove("is-drop-target"));
-        listen(bandContent, "drop", ev => {
-            ev.preventDefault();
-            bandContent.classList.remove("is-drop-target");
-
-            const rect = bandContent.getBoundingClientRect();
-            const x = ev.clientX - rect.left;
-            const y = ev.clientY - rect.top;
-
-            const kind = ev.dataTransfer.getData("application/x-omni-toolbox-kind");
-            const field = ev.dataTransfer.getData("application/x-omni-field");
-
-            if (state.dotnetRef && kind) {
-                state.dotnetRef.invokeMethodAsync("OnToolboxDrop", {
-                    kind, bandKind, xMm: px2mm(x), yMm: px2mm(y),
-                }).catch(err => console.warn("[designer] toolbox drop failed", err));
-            } else if (state.dotnetRef && field) {
-                state.dotnetRef.invokeMethodAsync("OnFieldDrop", {
-                    fieldName: field, bandKind, xMm: px2mm(x), yMm: px2mm(y),
-                }).catch(err => console.warn("[designer] field drop failed", err));
-            }
-        });
+    // Blazor can reuse a band node for a different band when the report changes.
+    // Resolve the live target for each event, including drops over child elements.
+    function dropZone(ev) {
+        const types = ev.dataTransfer?.types;
+        if (!types?.includes("application/x-omni-toolbox-kind") && !types?.includes("application/x-omni-field")) return null;
+        return ev.target.closest?.(".band-content[data-band-kind]");
     }
+
+    listen(root, "dragover", ev => {
+        const band = dropZone(ev);
+        if (!band) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = "copy";
+        band.classList.add("is-drop-target");
+    });
+
+    listen(root, "dragleave", ev => {
+        const band = ev.target.closest?.(".band-content.is-drop-target");
+        if (band && !band.contains(ev.relatedTarget)) band.classList.remove("is-drop-target");
+    });
+
+    listen(root, "drop", ev => {
+        const band = dropZone(ev);
+        if (!band) return;
+        ev.preventDefault();
+        band.classList.remove("is-drop-target");
+        if (!state.dotnetRef) return;
+
+        const rect = band.getBoundingClientRect();
+        const zoom = getCanvasZoom();
+        const position = {
+            bandKind: band.dataset.bandKind,
+            xMm: px2mm((ev.clientX - rect.left) / zoom),
+            yMm: px2mm((ev.clientY - rect.top) / zoom),
+        };
+        const kind = ev.dataTransfer.getData("application/x-omni-toolbox-kind");
+        const fieldName = ev.dataTransfer.getData("application/x-omni-field");
+        if (kind) {
+            state.dotnetRef.invokeMethodAsync("OnToolboxDrop", { kind, ...position })
+                .catch(err => console.warn("[designer] toolbox drop failed", err));
+        } else if (fieldName) {
+            state.dotnetRef.invokeMethodAsync("OnFieldDrop", { fieldName, ...position })
+                .catch(err => console.warn("[designer] field drop failed", err));
+        }
+    });
 
     function setupFieldDrag(element, fieldName) {
         element.setAttribute("draggable", "true");
@@ -1624,7 +1635,6 @@
 
         attachToolbox(item, kind)               { setupToolboxDrag(item, kind); },
         attachField(element, fieldName)         { setupFieldDrag(element, fieldName); },
-        attachDropZone(bandContent, bandKind)   { setupCanvasDropZone(bandContent, bandKind); },
         attachBandResize(handle, bandKind)      { setupBandResize(handle, bandKind); },
         attachPageMarquee(pageEl)               { setupPageMarquee(pageEl); },
         attachRulers(hCanvas, vCanvas, scrollEl){ setupRulers(hCanvas, vCanvas, scrollEl); },
@@ -1716,7 +1726,7 @@
             instances.delete(root);
         }
     };
-    for (const method of ["attachElement", "attachToolbox", "attachField", "attachDropZone", "attachBandResize", "attachPageMarquee", "attachRulers", "focus", "openFile", "positionContextMenu", ...scoped]) {
+    for (const method of ["attachElement", "attachToolbox", "attachField", "attachBandResize", "attachPageMarquee", "attachRulers", "focus", "openFile", "positionContextMenu", ...scoped]) {
         api[method] = (...args) => {
             const root = resolve(args);
             if (scoped.has(method) && rootOf(args.at(-1))) args.pop();

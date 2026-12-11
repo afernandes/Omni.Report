@@ -18,6 +18,7 @@ namespace Reporting.Designer.Blazor.Icons;
 
 public partial class Icon
 {
+    [Parameter] public Type? ComponentType { get; set; }
     [Parameter, EditorRequired] public string Name { get; set; } = default!;
     [Parameter] public int Size { get; set; } = 14;
     [Parameter] public string CssClass { get; set; } = "icon";

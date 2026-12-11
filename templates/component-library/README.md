@@ -2,6 +2,10 @@
 
 A biblioteca fornece o componente SampleBadge. O identificador `vendor.sample-badge` é gravado nos relatórios. Preserve-o ao renomear a classe.
 
+## Ícone do componente
+
+Substitua o conteúdo de `SampleBadgeIcon.svg` pelo seu desenho, mantenha o nome e recompile a biblioteca. A toolbox, a árvore **Estrutura** e o cabeçalho de **Propriedades** usam essa imagem. O arquivo `SampleBadgeElement.resx` incorpora o SVG ao assembly. O terceiro argumento de `[ReportComponent]` define o ícone alternativo do catálogo.
+
 ## Code First
 
 ```csharp

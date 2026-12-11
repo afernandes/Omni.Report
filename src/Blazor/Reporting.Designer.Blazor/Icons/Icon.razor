@@ -1,14 +1,21 @@
 @namespace Reporting.Designer.Blazor.Icons
 
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="@Size" height="@Size"
-     viewBox="0 0 24 24"
-     fill="none"
-     stroke="currentColor"
-     stroke-width="1.5"
-     stroke-linecap="round"
-     stroke-linejoin="round"
-     class="@CssClass"
-     aria-hidden="true">
-    @((MarkupString)IconCatalog.GetPath(Name))
-</svg>
+@if (ComponentType is not null && ComponentIconResource.GetImageSource(ComponentType) is { } source)
+{
+    <img src="@source" alt="" aria-hidden="true" width="@Size" height="@Size" class="@CssClass" />
+}
+else
+{
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="@Size" height="@Size"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.5"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         class="@CssClass"
+         aria-hidden="true">
+        @((MarkupString)IconCatalog.GetPath(Name))
+    </svg>
+}
