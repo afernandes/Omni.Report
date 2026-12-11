@@ -33,5 +33,62 @@ public partial class LeftPanel
     [Parameter] public EventCallback OnAddDataSource { get; set; }
     [Parameter] public EventCallback<DesignerDataSource> OnEditDataSource { get; set; }
 
+    [Parameter] public EventCallback<DesignerParameter> OnEditParameter { get; set; }
+
     private int _tab;
+    private bool _sourcesOpen = true;
+    private bool _parametersOpen = true;
+    private bool _variablesOpen;
+    private bool _focusParameters;
+    private string _search = "";
+    private DataGroup? _parameterGroup;
+
+    public void ShowParameters()
+    {
+        _tab = 1;
+        _search = "";
+        _parametersOpen = true;
+        _focusParameters = true;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusParameters && _parameterGroup is not null)
+        {
+            _focusParameters = false;
+            await _parameterGroup.FocusAsync();
+        }
+    }
+
+    private bool Matches(string? text) =>
+        string.IsNullOrEmpty(_search) || text?.Contains(_search, StringComparison.OrdinalIgnoreCase) == true;
+
+    private void Search(ChangeEventArgs args)
+    {
+        _search = args.Value?.ToString() ?? "";
+        if (_search.Length > 0)
+            _sourcesOpen = _parametersOpen = _variablesOpen = true;
+    }
+
+    private Task AddSource()
+    {
+        _sourcesOpen = true;
+        _search = "";
+        return OnAddDataSource.InvokeAsync();
+    }
+
+    private Task AddParameter()
+    {
+        _parametersOpen = true;
+        _search = "";
+        return OnAddParameter.InvokeAsync();
+    }
+
+    private Task AddVariable()
+    {
+        _variablesOpen = true;
+        _search = "";
+        return OnAddVariable.InvokeAsync();
+    }
 }

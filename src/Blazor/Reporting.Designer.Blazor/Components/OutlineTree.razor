@@ -75,73 +75,43 @@
             </div>
         }
 
-        @foreach (var el in band.Elements)
+        @foreach (var el in OutlineElements(band))
         {
-            var captured = el;
-            var hasError = (ExpressionDiagnostic is null ? ExpressionValidator.Validate(el.Expression, DataSources, Parameters) : ExpressionDiagnostic(el)) is not null;
-            <div class="outline-row depth-1 @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
-                 @onclick="@(() => OnSelect.InvokeAsync(captured))">
+            var child = el.ParentElement is not null;
+            var label = string.IsNullOrEmpty(el.Name) ? T(el.KindLabel) : el.Name;
+            var error = ExpressionDiagnostic is null
+                ? ExpressionValidator.Validate(el.Expression, DataSources, Parameters)
+                : ExpressionDiagnostic(el);
+            <div @key="el" class="outline-row @(child ? "depth-2" : "depth-1") @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
+                 @onclick="@(() => OnSelect.InvokeAsync(el))">
                 <span></span>
-                <Icon Name="@KindIcon(el)" ComponentType="@(el.ExternalComponentType)" Size="12" CssClass="type-i icon icon-12" />
-                <span class="outline-label">@(string.IsNullOrEmpty(el.Name) ? T(el.KindLabel) : el.Name)</span>
-                @if (hasError)
-                {
-                    <span class="outline-err" title="@T("Invalid expression")">⚠</span>
-                }
-                <button class="outline-btn @(el.IsVisible ? null : "is-off")"
-                        type="button"
-                        title="@(el.IsVisible ? T("Hide") : T("Show"))"
-                        @onclick="@(() => captured.IsVisible = !captured.IsVisible)"
-                        @onclick:stopPropagation="true">
-                    <Icon Name="@(el.IsVisible ? "eye" : "eye-off")" Size="11" CssClass="icon icon-12" />
-                </button>
-                <button class="outline-btn @(el.IsLocked ? "is-on" : null)"
-                        type="button"
-                        title="@(el.IsLocked ? T("Unlock") : T("Lock"))"
-                        @onclick="@(() => captured.IsLocked = !captured.IsLocked)"
-                        @onclick:stopPropagation="true">
-                    @(el.IsLocked ? "🔒" : "🔓")
-                </button>
-                <button class="outline-btn outline-del"
-                        type="button"
-                        title="@T("Delete element")"
-                        @onclick="@(() => RemoveElement(capturedBand, captured))"
-                        @onclick:stopPropagation="true">×</button>
-            </div>
-
-            @* Container-rectangle children, indented one level (depth-2). Selecting a child row drives the
-               same OnSelect → PropertyGrid; deleting removes it from its parent's Children. *@
-            @if (el.Kind == DesignerElementKind.Rectangle && el.Children.Count > 0)
-            {
-                @foreach (var childEl in el.Children)
-                {
-                    var capturedChild = childEl;
-                    var capturedParent = el;
-                    var childErr = (ExpressionDiagnostic is null ? ExpressionValidator.Validate(childEl.Expression, DataSources, Parameters) : ExpressionDiagnostic(childEl)) is not null;
-                    <div class="outline-row depth-2 @(ReferenceEquals(childEl, SelectedElement) ? "is-selected" : null)"
-                         @onclick="@(() => OnSelect.InvokeAsync(capturedChild))">
-                        <span></span>
-                        <Icon Name="@KindIcon(childEl)" ComponentType="@(childEl.ExternalComponentType)" Size="12" CssClass="type-i icon icon-12" />
-                        <span class="outline-label">@(string.IsNullOrEmpty(childEl.Name) ? childEl.Kind.ToString() : childEl.Name)</span>
-                        @if (childErr)
-                        {
-                            <span class="outline-err" title="@T("Invalid expression")">⚠</span>
-                        }
-                        <button class="outline-btn @(childEl.IsVisible ? null : "is-off")"
-                                type="button"
-                                title="@(childEl.IsVisible ? T("Hide") : T("Show"))"
-                                @onclick="@(() => capturedChild.IsVisible = !capturedChild.IsVisible)"
-                                @onclick:stopPropagation="true">
-                            <Icon Name="@(childEl.IsVisible ? "eye" : "eye-off")" Size="11" CssClass="icon icon-12" />
+                <Icon Name="@KindIcon(el)" ComponentType="@el.ExternalComponentType" Size="12" CssClass="type-i icon icon-12" />
+                <button type="button" class="outline-label" title="@label">@label</button>
+                <div class="outline-actions" @onclick:stopPropagation="true">
+                    @if (error is not null)
+                    {
+                        <span class="outline-err" title="@T("Invalid expression")">⚠</span>
+                    }
+                    <button class="outline-btn @(el.IsVisible ? null : "is-off")" type="button"
+                            title="@(el.IsVisible ? T("Hide") : T("Show"))"
+                            @onclick="@(() => ToggleVisibility(el))">
+                        <Icon Name="@(el.IsVisible ? "eye" : "eye-off")" Size="14" CssClass="icon" />
+                    </button>
+                    @if (!child)
+                    {
+                        <button class="outline-btn @(el.IsLocked ? "is-on" : null)" type="button"
+                                title="@(el.IsLocked ? T("Unlock") : T("Lock"))"
+                                @onclick="@(() => ToggleLock(el))">
+                            <Icon Name="@(el.IsLocked ? "lock" : "unlock")" Size="14" CssClass="icon" />
                         </button>
-                        <button class="outline-btn outline-del"
-                                type="button"
-                                title="@T("Delete rectangle child")"
-                                @onclick="@(() => RemoveChild(capturedParent, capturedChild))"
-                                @onclick:stopPropagation="true">×</button>
-                    </div>
-                }
-            }
+                    }
+                    <button class="outline-btn outline-del" type="button"
+                            title="@(child ? T("Delete rectangle child") : T("Delete element"))"
+                            @onclick="@(() => RemoveElementAsync(capturedBand, el))">
+                        <Icon Name="trash-2" Size="14" CssClass="icon" />
+                    </button>
+                </div>
+            </div>
         }
     }
 </div>

@@ -1,0 +1,219 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+
+<DesignerModal Visible="@(_open && !_fx)" Title="@Title" OnClose="Close" HeadIcon="settings">
+    <ChildContent>
+        @if (_delete)
+        {
+            <p class="delete-message">@T("Remove {0} from this report? Expressions that use this parameter may stop working.", _draft.Name)</p>
+        }
+        else
+        {
+            <div class="parameter-editor" @oninput="ClearError" @onchange="ClearError">
+                <nav aria-label="@T("Parameter settings")">
+                    <button type="button" aria-pressed="@(_section == Section.General ? "true" : "false")"
+                            @onclick="() => _section = Section.General">@T("General")</button>
+                    <button type="button" aria-pressed="@(_section == Section.Default ? "true" : "false")"
+                            @onclick="() => _section = Section.Default">@T("Default value")</button>
+                    @if (ShowChoices)
+                    {
+                        <button type="button" aria-pressed="@(_section == Section.Available ? "true" : "false")"
+                                @onclick="() => _section = Section.Available">@T("Available values")</button>
+                    }
+                </nav>
+                @if (_error is not null)
+                {
+                    <div class="validation" role="alert" tabindex="-1" @ref="_errorRef">@_error</div>
+                }
+                @if (_section == Section.General)
+                {
+                    <div class="pair">
+                        <label>@T("Name")
+                            <input type="text" class="parameter-name" @ref="_nameRef" @bind="_draft.Name" @bind:event="oninput" />
+                        </label>
+                        <label>@T("Data type")
+                            <select class="parameter-type" @bind="_draft.Type">
+                                @foreach (var type in Enum.GetValues<DesignerFieldType>())
+                                {
+                                    <option value="@type">@T(DesignerFieldTypeLabel.Of(type))</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                    <label>@T("Prompt")
+                        <input type="text" class="parameter-prompt" @bind="_draft.Prompt" placeholder="@_draft.Name" />
+                    </label>
+                    <fieldset>
+                        <legend>@T("Behavior")</legend>
+                        <div class="pair">
+                            <label class="flag"><input type="checkbox" @bind="_draft.Required" />@T("Required")</label>
+                            <label class="flag"><input type="checkbox" @bind="_draft.AllowMultiple" />@T("Allow multiple values")</label>
+                            <label class="flag"><input type="checkbox" @bind="_draft.Hidden" />@T("Hidden")</label>
+                            <label class="flag"><input type="checkbox" @bind="_draft.Nullable" />@T("Nullable")</label>
+                            @if (_draft.Type == DesignerFieldType.Text)
+                            {
+                                <label class="flag"><input type="checkbox" @bind="_draft.AllowBlank" />@T("Allow empty text")</label>
+                            }
+                        </div>
+                        <p>@T("Required asks for a value. Nullable accepts null. Empty text is a separate value.")</p>
+                    </fieldset>
+                    @if (!ShowChoices)
+                    {
+                        <button type="button" class="dlg-btn" @onclick="() => _section = Section.Available">
+                            @T("Configure available dates")
+                        </button>
+                    }
+                }
+                else if (_section == Section.Default)
+                {
+                    <label>@T("Default value")
+                        <select class="default-mode" @bind="_mode">
+                            <option value="None">@T("No default")</option>
+                            <option value="Literal">@T("Fixed value")</option>
+                            <option value="Expression">@T("Expression")</option>
+                            @if (_original?.DefaultValue is not null && !string.IsNullOrWhiteSpace(_original.DefaultValueExpression))
+                            {
+                                <option value="Both">@T("Fixed value takes precedence over expression")</option>
+                            }
+                        </select>
+                    </label>
+                    @if (_mode is DefaultMode.Literal or DefaultMode.Both)
+                    {
+                        <label>@T(DesignerFieldTypeLabel.Of(_draft.Type))
+                            @if (_draft.AllowMultiple)
+                            {
+                                <textarea class="literal" rows="4" @ref="_literalRef" @bind="_draft.DefaultValue"
+                                          placeholder="@T("One value per line")"></textarea>
+                                <small>@T("One value per line")</small>
+                            }
+                            else if (_draft.Type == DesignerFieldType.Bool)
+                            {
+                                <select class="literal" @ref="_literalRef" @bind="_draft.DefaultValue">
+                                    <option value="">@T("— select —")</option>
+                                    <option value="True">@T("true")</option>
+                                    <option value="False">@T("false")</option>
+                                </select>
+                            }
+                            else
+                            {
+                                var inputType = _draft.Type switch
+                                {
+                                    DesignerFieldType.Date => "date",
+                                    DesignerFieldType.Money or DesignerFieldType.Number => "number",
+                                    _ => "text"
+                                };
+                                <input class="literal" @ref="_literalRef" type="@inputType" step="@(inputType == "number" ? "any" : null)"
+                                       value="@LiteralText" @onchange="e => _draft.DefaultValue = e.Value?.ToString()" />
+                            }
+                        </label>
+                    }
+                    @if (_mode is DefaultMode.Expression or DefaultMode.Both)
+                    {
+                        <div class="formula">
+                            <label>@T("Expression")
+                                <input type="text" @ref="_expressionRef" @bind="_draft.DefaultValueExpression" placeholder="Today()" />
+                            </label>
+                            <button class="btn" type="button" title="@T("Edit expression")" @onclick="() => _fx = true">fx</button>
+                        </div>
+                        <p>@T("Defaults are evaluated before the first row. Only earlier parameters are available.")</p>
+                    }
+                }
+                else
+                {
+                    <div class="choice-heading">
+                        <strong>@T("Fixed list")</strong>
+                        <button type="button" class="btn add-choice" @onclick="() => _choices.Add(new())">@T("+ Add value")</button>
+                    </div>
+                    @foreach (var choice in _choices)
+                    {
+                        <div class="choice" @key="choice">
+                            <input type="text" aria-label="@T("Value")" placeholder="@T("Value")" @bind="choice.Value" />
+                            <input type="text" aria-label="@T("Label")" placeholder="@T("Label")" @bind="choice.Label" />
+                            <button type="button" class="icon-btn" title="@T("Remove")" @onclick="() => _choices.Remove(choice)">
+                                <Icon Name="trash-2" Size="14" />
+                            </button>
+                        </div>
+                    }
+                    <label class="flag"><input type="checkbox" class="use-source" @bind="_query" />@T("Load values from a data source")</label>
+                    @if (_query)
+                    {
+                        @if (_choices.Count > 0)
+                        {
+                            <p>@T("Fixed values appear before values from the data source.")</p>
+                        }
+                        <label>@T("Data source")
+                            <input type="text" list="@(_prefix + "-sources")" @bind="_draft.AvailableValuesDataSet" />
+                        </label>
+                        <datalist id="@(_prefix + "-sources")">
+                            @foreach (var source in DataSources)
+                            {
+                                <option value="@source.Name"></option>
+                            }
+                        </datalist>
+                        @if (!string.IsNullOrWhiteSpace(_draft.AvailableValuesDataSet) && !Fields.Any())
+                        {
+                            <p>@T("No field metadata available. Verify field names with the data provider.")</p>
+                        }
+                        <datalist id="@(_prefix + "-fields")">
+                            @foreach (var field in Fields)
+                            {
+                                <option value="@field"></option>
+                            }
+                        </datalist>
+                        <div class="pair">
+                            <label>@T("Value field")
+                                <input type="text" list="@(_prefix + "-fields")" @bind="_draft.AvailableValuesValueField" />
+                            </label>
+                            <label>@T("Label field")
+                                <input type="text" list="@(_prefix + "-fields")" @bind="_draft.AvailableValuesLabelField" />
+                            </label>
+                        </div>
+                        <fieldset>
+                            <legend>@T("Cascade")</legend>
+                            <div class="pair">
+                                <label>@T("Parent parameter")
+                                    <select @bind="_draft.AvailableValuesDependsOn">
+                                        <option value="">@T("None")</option>
+                                        @foreach (var parent in Parents)
+                                        {
+                                            <option value="@parent">@parent</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label>@T("Filter field")
+                                    <input type="text" list="@(_prefix + "-fields")" @bind="_draft.AvailableValuesFilterField" />
+                                </label>
+                            </div>
+                        </fieldset>
+                    }
+                }
+            </div>
+        }
+        @if (ShowUses)
+        {
+            <div class="parameter-uses">
+                <strong>@T("References ({0})", _uses.Count)</strong>
+                @if (!_delete)
+                {
+                    <p>@T("Structured references will be renamed when you apply.")</p>
+                }
+                <ul>
+                    @foreach (var use in _uses)
+                    {
+                        <li>@use.Location @if (use.Rename is null) { <strong>@T("Review manually")</strong> }</li>
+                    }
+                </ul>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="Close">@T("Cancel")</button>
+        <button type="button" class="btn primary parameter-apply" @onclick="Apply">@(_delete ? T("Delete") : T("Apply"))</button>
+    </Footer>
+</DesignerModal>
+@if (_fx)
+{
+    <ExpressionEditorDialog Visible="true" InitialExpression="@(_draft.DefaultValueExpression ?? "")"
+                            IsFormula="true" Theme="@Theme" Functions="Functions" Parameters="EarlierParameters"
+                            ValidateBinding="ValidateExpression" OnApplied="ApplyExpression" OnClosed="() => _fx = false" />
+}

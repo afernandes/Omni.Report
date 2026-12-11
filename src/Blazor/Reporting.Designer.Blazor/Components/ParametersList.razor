@@ -1,95 +1,28 @@
 @inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
-<div style="padding:8px;">
-    @if (Parameters is null || Parameters.Count == 0)
+<div class="parameter-list">
+    @foreach (var parameter in Parameters)
     {
-        <div class="param-row"><div class="p-name">@T("No parameters")</div><div></div></div>
+        var type = T(DesignerFieldTypeLabel.Of(parameter.Type));
+        var label = string.IsNullOrWhiteSpace(parameter.Prompt) ? type : $"{parameter.Prompt} · {type}";
+        <div class="parameter-row" @key="parameter">
+            <button type="button" class="parameter-edit" title="@($"{parameter.Name} — {label}")"
+                    aria-label="@T("Edit parameter {0}", parameter.Name)" @onclick="() => OnEdit.InvokeAsync(parameter)">
+                <span>
+                    <strong>@parameter.Name</strong>
+                    <small>@label</small>
+                </span>
+                <Icon Name="pencil" Size="14" CssClass="icon" />
+            </button>
+            <button type="button" class="parameter-delete" title="@T("Delete parameter {0}", parameter.Name)"
+                    @onclick="() => OnRemove.InvokeAsync(parameter)">
+                <Icon Name="trash-2" Size="14" CssClass="icon" />
+            </button>
+        </div>
     }
-    else
+    @if (Parameters.Count == 0)
     {
-        @foreach (var p in Parameters)
-        {
-            <div style="border:1px solid var(--border-soft);border-radius:var(--r-2);padding:5px 6px;margin-bottom:5px;">
-                <div style="display:grid;grid-template-columns:1fr 68px 80px 24px;gap:4px;align-items:center;">
-                    <input type="text" value="@p.Name"
-                           @onchange="@(e => p.Name = e.Value?.ToString() ?? p.Name)"
-                           style="font-family:var(--font-mono);font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    <select @onchange="@(e => p.Type = ParseType(e.Value?.ToString()))"
-                            style="font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);">
-                        @foreach (var t in Enum.GetValues<DesignerFieldType>())
-                        {
-                            <option value="@t" selected="@(p.Type == t)">@T(DesignerFieldTypeLabel.Of(t))</option>
-                        }
-                    </select>
-                    <input type="text" placeholder="@T("default")" value="@p.DefaultValue"
-                           @onchange="@(e => p.DefaultValue = e.Value?.ToString())"
-                           style="font-family:var(--font-mono);font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    <input type="text" placeholder="@T("=Today() (expr)")" value="@p.DefaultValueExpression"
-                           @onchange="@(e => p.DefaultValueExpression = e.Value?.ToString())"
-                           title="@T("Default expression (=Today(), =DateAdd(...)) evaluated when no literal default or prompted value is supplied")"
-                           style="font-family:var(--font-mono);font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    <button class="icon-btn" type="button" title="@T("Remove")"
-                            @onclick="@(() => OnRemove.InvokeAsync(p))"
-                            style="width:18px;height:18px;color:var(--danger);cursor:pointer;">×</button>
-                </div>
-                <div style="display:flex;gap:8px;align-items:center;margin-top:4px;">
-                    <input type="text" value="@p.Prompt" placeholder="@T("Prompt (label shown to the user)")"
-                           @onchange="@(e => p.Prompt = e.Value?.ToString())"
-                           style="flex:1;font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    <label style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">
-                        <input type="checkbox" checked="@p.Required"
-                               @onchange="@(e => p.Required = (bool)(e.Value ?? false))" /> @T("Required")</label>
-                    <label style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;">
-                        <input type="checkbox" checked="@p.AllowMultiple"
-                               @onchange="@(e => p.AllowMultiple = (bool)(e.Value ?? false))" /> @T("Multi")</label>
-                    <label style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;" title="@T("Hide from the prompt (RDL Hidden)")">
-                        <input type="checkbox" checked="@p.Hidden"
-                               @onchange="@(e => p.Hidden = (bool)(e.Value ?? false))" /> @T("Hidden")</label>
-                    <label style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;" title="@T("Allow a null value (RDL Nullable)")">
-                        <input type="checkbox" checked="@p.Nullable"
-                               @onchange="@(e => p.Nullable = (bool)(e.Value ?? false))" /> @T("Nullable")</label>
-                    <label style="font-size:10.5px;color:var(--text-secondary);white-space:nowrap;" title="@T("Allow empty text (RDL AllowBlank)")">
-                        <input type="checkbox" checked="@p.AllowBlank"
-                               @onchange="@(e => p.AllowBlank = (bool)(e.Value ?? false))" /> @T("Blank")</label>
-                </div>
-                @* A date has no sensible list of allowed values; the prompt offers a date picker instead. A date that
-                   already has values (switched from Text, or loaded so) keeps the block, so they can be cleared. *@
-                @if (p.Type != DesignerFieldType.Date || HasAvailableValues(p))
-                {
-                <div style="margin-top:4px;">
-                    <div style="font-size:10px;color:var(--text-secondary);margin-bottom:2px;">@T("Allowed values (one per line:") <code>@T("value")</code> @T("or") <code>@T("value|label")</code>)</div>
-                    <textarea value="@p.AvailableValuesText" placeholder="@AvailableValuesPlaceholder" rows="2"
-                              @onchange="@(e => p.AvailableValuesText = e.Value?.ToString())"
-                              style="width:100%;font-family:var(--font-mono);font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;resize:vertical;box-sizing:border-box;"></textarea>
-                    <div style="display:flex;gap:4px;align-items:center;margin-top:3px;">
-                        <input type="text" value="@p.AvailableValuesDataSet" placeholder="@T("…or dataset")"
-                               @onchange="@(e => p.AvailableValuesDataSet = e.Value?.ToString())"
-                               style="flex:1;font-size:10.5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                        <input type="text" value="@p.AvailableValuesValueField" placeholder="@T("value field")"
-                               @onchange="@(e => p.AvailableValuesValueField = e.Value?.ToString())"
-                               style="flex:1;font-size:10.5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                        <input type="text" value="@p.AvailableValuesLabelField" placeholder="@T("label field")"
-                               @onchange="@(e => p.AvailableValuesLabelField = e.Value?.ToString())"
-                               style="flex:1;font-size:10.5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    </div>
-                    @* Cascading (dependent) parameter: restrict the query domain by a parent parameter's value. *@
-                    <div style="display:flex;gap:4px;align-items:center;margin-top:3px;" title="@T("Cascade: filter the dataset by another parameter (e.g. City depends on State)")">
-                        <span style="font-size:10px;color:var(--text-muted);">@T("↳ cascade")</span>
-                        <input type="text" value="@p.AvailableValuesDependsOn" placeholder="@T("depends on parameter")"
-                               @onchange="@(e => p.AvailableValuesDependsOn = e.Value?.ToString())"
-                               style="flex:1;font-size:10.5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                        <input type="text" value="@p.AvailableValuesFilterField" placeholder="@T("filter field")"
-                               @onchange="@(e => p.AvailableValuesFilterField = e.Value?.ToString())"
-                               style="flex:1;font-size:10.5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
-                    </div>
-                </div>
-                }
-            </div>
-        }
+        <div class="empty">@T("No parameters")</div>
     }
-    <button class="btn" type="button" @onclick="@(() => OnAdd.InvokeAsync())"
-            style="margin-top:8px;width:100%;padding:5px;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:11px;border-radius:var(--r-2);">
-        @T("+ Add parameter")
-    </button>
 </div>

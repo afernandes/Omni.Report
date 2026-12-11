@@ -1,0 +1,20 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+
+<section class="data-group">
+    <div class="group-header">
+        <button type="button" class="group-toggle" @ref="_toggle" aria-expanded="@(Expanded ? "true" : "false")"
+                @onclick="() => ExpandedChanged.InvokeAsync(!Expanded)">
+            <Icon Name="chevron-down" Size="12" CssClass="icon" />
+            <span>@Title</span>
+            <small>@Count</small>
+        </button>
+        <button type="button" class="group-add" title="@AddLabel" @onclick="OnAdd">
+            <Icon Name="plus" Size="14" CssClass="icon" />
+        </button>
+    </div>
+    @if (Expanded)
+    {
+        @ChildContent
+    }
+</section>

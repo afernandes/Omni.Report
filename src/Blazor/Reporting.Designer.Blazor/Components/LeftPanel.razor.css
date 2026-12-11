@@ -1,0 +1,13 @@
+.catalog-search { padding: 8px; }
+.catalog-search input {
+    width: 100%;
+    min-width: 0;
+    height: 28px;
+    padding: 0 8px;
+    font: inherit;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+}
+.catalog-search input:focus { outline: 1px solid var(--accent); }

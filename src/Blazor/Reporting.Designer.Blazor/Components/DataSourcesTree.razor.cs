@@ -23,6 +23,30 @@ public partial class DataSourcesTree
     [Parameter] public ObservableCollection<DesignerRelation>? Relations { get; set; }
     [Parameter] public EventCallback<DesignerDataSource> OnEdit { get; set; }
 
+    [Parameter] public string Filter { get; set; } = "";
+
+    private readonly HashSet<DesignerDataSource> _collapsed = [];
+
+    private readonly HashSet<DesignerDataSource> _filteredCollapsed = [];
+    private string _previousFilter = "";
+    private HashSet<DesignerDataSource> CurrentCollapsed => Filter.Length == 0 ? _collapsed : _filteredCollapsed;
+
+    protected override void OnParametersSet()
+    {
+        _collapsed.RemoveWhere(source => !DataSources.Contains(source));
+        if (_previousFilter != Filter)
+        {
+            _filteredCollapsed.Clear();
+            _previousFilter = Filter;
+        }
+    }
+
+    private void ToggleSource(DesignerDataSource source)
+    {
+        if (!CurrentCollapsed.Remove(source))
+            CurrentCollapsed.Add(source);
+    }
+
     /// <summary>Builds the entire visible tree as a flat ordered list. Each parent emits its
     /// source-row, its fields, and then recursively every child relation pair (badge + nested
     /// source-row + nested fields). The recursion is in plain C# — Razor only sees the
@@ -44,6 +68,8 @@ public partial class DataSourcesTree
 
     private void EmitSource(List<TreeRow> rows, DesignerDataSource ds, int depth, string? viaLabel)
     {
+        var start = rows.Count;
+        var matches = ds.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase);
         var depthClass = depth == 0 ? "depth-0" : "depth-1";
         var fieldDepthClass = depth == 0 ? "depth-1" : "depth-2";
 
@@ -53,19 +79,18 @@ public partial class DataSourcesTree
         }
 
         rows.Add(new SourceRow(depthClass, ds));
+        if (CurrentCollapsed.Contains(ds) && Filter.Length == 0) return;
 
         foreach (var f in ds.Fields)
         {
+            if (!matches && !f.Name.Contains(Filter, StringComparison.OrdinalIgnoreCase)) continue;
             rows.Add(new FieldRow(fieldDepthClass, ds, f, IsAmbiguous(f.Name)));
         }
 
         // Recurse into nested children — every relation where this source is the parent.
-        if (Relations is null)
-        {
-            return;
-        }
+        var headerEnd = start + (viaLabel is null ? 1 : 2);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var r in Relations)
+        foreach (var r in Relations ?? [])
         {
             if (!string.Equals(r.ParentSource, ds.Name, StringComparison.Ordinal))
             {
@@ -85,6 +110,10 @@ public partial class DataSourcesTree
                             : $"via {r.ParentField} → {r.ChildField}";
             EmitSource(rows, child, depth + 1, via);
         }
+        if (!matches && rows.Count == headerEnd)
+            rows.RemoveRange(start, headerEnd - start);
+        else if (CurrentCollapsed.Contains(ds))
+            rows.RemoveRange(headerEnd, rows.Count - headerEnd);
     }
 
     /// <summary>Sources that appear as the child side of at least one relation — these are

@@ -1418,6 +1418,10 @@ public sealed partial class ReportPaginator : IReportPaginator
         {
             throw new LayoutExpressionValidationException(error);
         }
+        if (Reporting.Parameters.ParameterDependencies.Check(request.Definition.Parameters, overrides: request.Parameters) is { } problem)
+        {
+            throw new InvalidOperationException(problem);
+        }
     }
 
     private void ApplyParameters(ReportExpressionContext ctx, PaginationRequest request)

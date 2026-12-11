@@ -71,7 +71,6 @@
     padding: 10px 12px;
     background: var(--surface-2);
     border-left: 3px solid var(--accent);
-    border-radius: 4px;
     color: var(--text-secondary);
     font-size: 13px;
 }

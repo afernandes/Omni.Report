@@ -52,8 +52,39 @@ public sealed class DocumentTab : Notifying, IDisposable
         : FileName.Contains("DRE", StringComparison.OrdinalIgnoreCase) ? "bar-chart-3" : "file-text";
     private readonly HashSet<Notifying> _catalogItems = new(ReferenceEqualityComparer.Instance);
     private void OnReportChanged() { IsDirty = true; RaiseChanged(); }
+    private void InvalidateParameterValues(NotifyCollectionChangedEventArgs change)
+    {
+        if (change.Action == NotifyCollectionChangedAction.Reset)
+        {
+            ParameterValues.Clear();
+            return;
+        }
+
+        var affected = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var items in new[] { change.OldItems, change.NewItems })
+        {
+            if (items is null) continue;
+            foreach (DesignerParameter item in items) affected.Add(item.Name);
+        }
+        int count;
+        do
+        {
+            count = affected.Count;
+            foreach (var parameter in Parameters)
+            {
+                if ((parameter.AvailableValuesDependsOn is { } parent && affected.Contains(parent))
+                    || Reporting.Parameters.ParameterReferences.Names(parameter.DefaultValueExpression).Any(affected.Contains))
+                {
+                    affected.Add(parameter.Name);
+                }
+            }
+        } while (count != affected.Count);
+        foreach (var name in affected) ParameterValues.Remove(name);
+    }
+
     private void OnCatalogChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (ReferenceEquals(sender, Parameters) && ParameterValues.Count > 0) InvalidateParameterValues(e);
         foreach (var item in _catalogItems) item.Changed -= OnReportChanged;
         _catalogItems.Clear();
         foreach (var item in DataSources.Cast<Notifying>().Concat(Relations).Concat(Parameters).Concat(Variables))

@@ -1,0 +1,59 @@
+.parameter-editor {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-height: min(320px, 50vh);
+}
+nav, .choice-heading { display: flex; align-items: center; flex-wrap: wrap; }
+nav { gap: 2px; border-bottom: 1px solid var(--border); }
+nav button {
+    padding: 8px 10px;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: inherit;
+    cursor: pointer;
+}
+nav button:hover { background: var(--bg-panel); }
+nav button[aria-pressed=true] {
+    border-bottom-color: var(--accent);
+    color: var(--text-primary);
+    font-weight: 600;
+}
+label { display: grid; gap: 5px; color: var(--text-secondary); min-width: 0; }
+.flag { display: flex; align-items: center; cursor: pointer; }
+.flag input { accent-color: var(--accent); margin: 0 3px 0 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+fieldset { border: 1px solid var(--border); margin: 0; min-width: 0; padding: 14px; }
+legend { font-weight: 600; padding: 0 4px; }
+.parameter-editor :is(input:not([type=checkbox]), select) {
+    min-width: 0;
+    width: 100%;
+    height: 30px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: var(--r-1);
+    padding: 4px 6px;
+}
+.formula, .choice { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: end; gap: 6px; }
+.choice { grid-template-columns: repeat(2, minmax(0, 1fr)) 28px; align-items: center; }
+.choice-heading { justify-content: space-between; }
+.btn { height: 30px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+p { margin: 0; color: var(--text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
+fieldset p { margin-top: 12px; }
+.validation { color: var(--danger); padding: 8px; background: var(--danger-soft, #c0392b12); }
+
+.parameter-uses {
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+    padding-top: 10px;
+    overflow-wrap: anywhere;
+}
+.parameter-uses ul { margin: 6px 0; padding-left: 18px; }
+.parameter-uses li strong { color: var(--accent); }
+.parameter-uses li { padding: 2px 0; }

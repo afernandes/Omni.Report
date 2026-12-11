@@ -23,8 +23,8 @@ public sealed class ReportLocalizationTests : BunitContext
         var parameters = new ObservableCollection<DesignerParameter> { new("Data inicial", DesignerFieldType.Date) };
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters, parameters));
 
-        Assert.Equal("Data inicial", list.Find("input").GetAttribute("value"));
-        Assert.Equal(expectedType, list.Find("option[value=Date]").TextContent);
+        Assert.Equal("Data inicial", list.Find(".parameter-edit strong").TextContent);
+        Assert.Equal(expectedType, list.Find(".parameter-edit small").TextContent);
     }
 
     [Fact]
@@ -77,6 +77,6 @@ public sealed class ReportLocalizationTests : BunitContext
         Assert.Equal("Viewing 1,25 of 2", localizer["Page {0} of {1}", 1.25m, 2]);
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
             new ObservableCollection<DesignerParameter> { new("Prazo", DesignerFieldType.Date) }));
-        Assert.Equal("Calendar date", list.Find("option[value=Date]").TextContent);
+        Assert.Equal("Calendar date", list.Find(".parameter-edit small").TextContent);
     }
 }

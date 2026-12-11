@@ -127,7 +127,12 @@ internal static class RepxWriter
         if (p.Nullable) { el.SetAttributeValue("Nullable", "true"); }
         if (p.AllowBlank) { el.SetAttributeValue("AllowBlank", "true"); }
         if (p.Hidden) { el.SetAttributeValue("Hidden", "true"); }
-        if (p.DefaultValue is not null)
+        if (p.AllowMultiple && p.DefaultValue is System.Collections.IEnumerable values and not string)
+        {
+            el.Add(new XElement("DefaultValues", values.Cast<object?>().Select(value =>
+                new XElement("Value", Formats.FormatDefault(value)))));
+        }
+        else if (p.DefaultValue is not null)
         {
             el.Add(new XElement("DefaultValue",
                 new XAttribute("Value", Convert.ToString(p.DefaultValue, Inv) ?? string.Empty)));

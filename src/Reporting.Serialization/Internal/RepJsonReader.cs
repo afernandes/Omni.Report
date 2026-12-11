@@ -126,7 +126,9 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         var prompt = (string?)o["prompt"];
         var required = (bool?)o["required"] ?? true;
         var allowMultiple = (bool?)o["allowMultiple"] ?? false;
-        object? defaultValue = (string?)o["defaultValue"] is { } dv
+        object? defaultValue = allowMultiple && o["defaultValues"] is JsonArray defaults
+            ? Formats.ParseDefaults(defaults.Select(item => (string?)item ?? string.Empty), type)
+            : (string?)o["defaultValue"] is { } dv
             ? Convert.ChangeType(dv, type, Inv)
             : null;
         ParameterAvailableValues? available = null;

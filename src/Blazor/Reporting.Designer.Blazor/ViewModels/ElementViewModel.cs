@@ -87,11 +87,13 @@ public sealed partial class ElementViewModel : Notifying
     /// the child's <c>Changed</c> into this VM's, so editing a nested element bubbles up to the band → report
     /// and the canvas/outline re-render (children don't go through <c>BandViewModel.AddElement</c>, which is
     /// what wires that for top-level elements).</summary>
-    internal void AttachChild(ElementViewModel child)
+    internal void AttachChild(ElementViewModel child, int? index = null)
     {
         child.ParentElement = this;
         child.Changed += RaiseChanged;
-        Children.Add(child);
+        Children.Insert(index.HasValue ? Math.Clamp(index.Value, 0, Children.Count) : Children.Count, child);
+        if (index.HasValue)
+            RaiseChanged();
     }
 
     /// <summary>Removes a container child (outline delete), unsubscribing its change bubbling and raising a

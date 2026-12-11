@@ -2,29 +2,26 @@
 @namespace Reporting.Designer.Blazor.Components
 @using Reporting.Designer.Blazor.ViewModels
 @using Reporting.Parameters
-
 @* Editor for report-level computed variables (RDL <Variables>): name + expression + scope. *@
-<div style="padding:8px;">
-    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">
+<div class="variables">
+    <div>
         @T("Reference report variables as Variables.Name.")
     </div>
     @if (Variables.Count == 0)
     {
-        <div style="font-size:11px;color:var(--text-tertiary);padding:4px 0;">@T("No variables.")</div>
+        <div>@T("No variables.")</div>
     }
     else
     {
         @foreach (var v in Variables)
         {
             var captured = v;
-            <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
-                <div style="display:flex;gap:6px;align-items:center;">
+            <div class="variable" @key="v">
+                <div>
                     <input type="text" value="@captured.Name" placeholder="@T("Name")"
-                           @onchange="@(e => captured.Name = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;" />
+                           @onchange="@(e => captured.Name = e.Value?.ToString() ?? string.Empty)" />
                     <select value="@captured.Scope"
-                            @onchange="@(e => captured.Scope = ParseScope(e.Value?.ToString()))"
-                            style="font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;">
+                            @onchange="@(e => captured.Scope = ParseScope(e.Value?.ToString()))">
                         @* Report-level variables have no group context — offer only Report/Row. *@
                         @foreach (var s in new[] { VariableScope.Report, VariableScope.Row })
                         {
@@ -32,17 +29,11 @@
                         }
                     </select>
                     <button class="icon-btn" type="button" title="@T("Remove")"
-                            @onclick="@(() => OnRemove.InvokeAsync(captured))"
-                            style="width:18px;height:18px;color:var(--danger);cursor:pointer;">×</button>
+                            @onclick="@(() => OnRemove.InvokeAsync(captured))"><Icon Name="trash-2" Size="14" /></button>
                 </div>
                 <input type="text" value="@captured.Expression" placeholder="@T("Expression (e.g. Sum(Fields.Total))")"
-                       @onchange="@(e => captured.Expression = e.Value?.ToString() ?? string.Empty)"
-                       style="width:100%;margin-top:4px;font-family:var(--font-mono);font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-1);padding:2px 4px;box-sizing:border-box;" />
+                       @onchange="@(e => captured.Expression = e.Value?.ToString() ?? string.Empty)" />
             </div>
         }
     }
-    <button class="btn" type="button" @onclick="@(() => OnAdd.InvokeAsync())"
-            style="margin-top:4px;width:100%;padding:5px;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:11px;border-radius:var(--r-2);">
-        @T("+ Add variable")
-    </button>
 </div>

@@ -116,7 +116,11 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         var required = bool.Parse(Attr(el, "Required") ?? "true");
         var allowMultiple = bool.Parse(Attr(el, "AllowMultiple") ?? "false");
         object? defaultValue = null;
-        if (el.Element("DefaultValue")?.Attribute("Value")?.Value is { } v)
+        if (allowMultiple && el.Element("DefaultValues") is { } defaults)
+        {
+            defaultValue = Formats.ParseDefaults(defaults.Elements("Value").Select(item => item.Value), type);
+        }
+        else if (el.Element("DefaultValue")?.Attribute("Value")?.Value is { } v)
         {
             defaultValue = Convert.ChangeType(v, type, Inv);
         }

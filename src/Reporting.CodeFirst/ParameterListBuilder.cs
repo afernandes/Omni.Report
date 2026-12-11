@@ -25,6 +25,26 @@ public sealed class ParameterListBuilder
         return this;
     }
 
+    /// <summary>Defines a multi-select parameter with ordered, typed defaults and optional choices.</summary>
+    public ParameterListBuilder AddMultiple<T>(string name, IEnumerable<T>? defaultValues = null,
+        string? prompt = null, bool required = true, ParameterAvailableValues? availableValues = null,
+        bool nullable = false, bool allowBlank = false, bool hidden = false) =>
+        Add(new ReportParameter(name, typeof(T), prompt, defaultValues?.ToArray(), true, required,
+            availableValues, nullable, allowBlank, hidden));
+
+    /// <summary>Defines a parameter whose default is evaluated during preparation.</summary>
+    public ParameterListBuilder AddExpression<T>(string name, string expression,
+        string? prompt = null, bool required = true, ParameterAvailableValues? availableValues = null,
+        bool nullable = false, bool allowBlank = false, bool hidden = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(expression);
+        return Add(new ReportParameter(name, typeof(T), prompt, Required: required,
+            AvailableValues: availableValues, Nullable: nullable, AllowBlank: allowBlank, Hidden: hidden)
+        {
+            DefaultValueExpression = expression
+        });
+    }
+
     /// <summary>Appends a pre-built <see cref="ReportParameter"/> to the list and returns the builder for chaining.</summary>
     public ParameterListBuilder Add(ReportParameter parameter)
     {

@@ -109,6 +109,10 @@ public partial class ViewerParameterPanel : IDisposable
         var domains = new Dictionary<string, IReadOnlyList<ParameterValue>>(StringComparer.OrdinalIgnoreCase);
         try
         {
+            if (ParameterDependencies.Check(source.Parameters, overrides: _startingValues) is { } problem)
+            {
+                throw new InvalidOperationException(problem);
+            }
             var pending = source.Parameters.Where(p => source.IsEditable(p) && p.AvailableValues is not null).ToList();
             while (pending.Count > 0)
             {

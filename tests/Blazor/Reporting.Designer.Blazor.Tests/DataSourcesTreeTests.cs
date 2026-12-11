@@ -99,4 +99,50 @@ public class DataSourcesTreeTests : BunitContext
         sources.Should().HaveCount(1);
         sources[0].ClassList.Should().Contain("depth-0");
     }
+
+    [Fact]
+    public void Edit_CollapsedSource_OpensOnlyItsEditorAndKeepsFieldsCollapsed()
+    {
+        var orders = MakeSource("Orders", ("Total", DesignerFieldType.Number));
+        var products = MakeSource("Products", ("Name", DesignerFieldType.Text));
+        DesignerDataSource? edited = null;
+        var cut = Render<DataSourcesTree>(p => p
+            .Add(t => t.DataSources, new[] { orders, products })
+            .Add(t => t.OnEdit, source => { edited = source; }));
+
+        cut.Find(".ds-toggle").Click();
+        edited.Should().BeNull();
+        cut.Find(".ds-row-btn").Click();
+
+        edited.Should().BeSameAs(orders);
+        cut.Find(".ds-toggle").GetAttribute("aria-expanded").Should().Be("false");
+        cut.FindAll(".is-field").Should().ContainSingle()
+            .Which.GetAttribute("data-source-name").Should().Be("Products");
+        cut.Find(".ds-toggle").Click();
+        cut.FindAll(".is-field").Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Toggle_ParentSource_PreservesNestedSourceState()
+    {
+        var customers = MakeSource("Customers", ("Id", DesignerFieldType.Number));
+        var orders = MakeSource("Orders", ("CustomerId", DesignerFieldType.Number));
+        var relations = new ObservableCollection<DesignerRelation>
+        {
+            new("CustomerOrders", "Customers", "Id", "Orders", "CustomerId"),
+        };
+        var cut = Render<DataSourcesTree>(p => p
+            .Add(t => t.DataSources, new[] { customers, orders })
+            .Add(t => t.Relations, relations));
+
+        cut.Find(".depth-1 .ds-toggle").Click();
+        cut.Find(".depth-0 .ds-toggle").Click();
+        cut.FindAll(".ds-rel-badge, .is-field").Should().BeEmpty();
+        cut.Find(".depth-0 .ds-toggle").Click();
+
+        cut.Find(".depth-1 .ds-toggle").GetAttribute("aria-expanded").Should().Be("false");
+        cut.FindAll(".is-field").Should().ContainSingle();
+        cut.Find(".depth-1 .ds-toggle").Click();
+        cut.Find(".depth-2.is-field").GetAttribute("draggable").Should().Be("true");
+    }
 }

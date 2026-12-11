@@ -1253,19 +1253,15 @@
     // for every existing or future header without per-component plumbing.
     //
     // Convention: a "collapsible header" is any element with class `.tb-group-h`,
-    // `.prop-section-head`, `.outline-section-head`, OR `.ds-source-node`. Adding the class
+    // `.prop-section-head` or `.outline-section-head`. Adding the class
     // `is-collapsed` to the header hides every sibling up to the next header (CSS rule below).
     if (!root.dataset.omniCollapsibleBound) {
         root.dataset.omniCollapsibleBound = "1";
-        const COLLAPSE_SELECTORS = [".tb-group-h", ".prop-section-head:not(summary)", ".outline-section-head", ".ds-source-node"];
+        const COLLAPSE_SELECTORS = [".tb-group-h", ".prop-section-head:not(summary)", ".outline-section-head"];
         listen(document, "click", ev => {
             // Don't swallow clicks on inner controls (buttons, inputs) inside the header.
             const interactive = ev.target?.closest?.("input, select, button:not(.collapse-toggle), textarea, a");
-            if (interactive) {
-                // Allow the row-edit button on data source nodes through — its own handler runs.
-                if (!interactive.classList.contains("ds-row-btn")) return;
-                return;
-            }
+            if (interactive) return;
             for (const sel of COLLAPSE_SELECTORS) {
                 const head = ev.target?.closest?.(sel);
                 if (!head) continue;

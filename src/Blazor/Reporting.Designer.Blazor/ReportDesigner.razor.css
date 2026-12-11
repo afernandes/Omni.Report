@@ -82,7 +82,6 @@
     align-items: center;
     gap: 6px;
     padding: 5px 10px;
-    border-radius: var(--r-2);
     font-size: var(--fs-md);
     cursor: pointer;
     color: var(--text-primary);
@@ -396,7 +395,26 @@
     margin-left: 4px;
     cursor: help;
 }
+::deep .outline-row button.outline-label {
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+::deep .outline-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
 ::deep .outline-row .outline-btn {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
     background: transparent;
     border: 0;
     padding: 2px;
@@ -405,11 +423,22 @@
     border-radius: 2px;
     font-size: 11px;
     line-height: 1;
-    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
 }
-::deep .outline-row:hover .outline-btn { visibility: visible; }
-::deep .outline-row .outline-btn.is-on { color: var(--text-primary); }
-::deep .outline-row .outline-btn.is-off { color: var(--text-tertiary); opacity: 0.6; visibility: visible; }
+::deep .outline-row:is(:hover, :focus-within, .is-selected) .outline-btn,
+::deep .outline-row .outline-btn:is(.is-on, .is-off) {
+    opacity: 1;
+    pointer-events: auto;
+}
+::deep .outline-row .outline-btn:is(.is-on, .is-off) { color: var(--accent); }
+::deep .outline-row button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+@media (hover: none) {
+    ::deep .outline-row .outline-btn { opacity: 1; pointer-events: auto; }
+}
 ::deep .outline-row .outline-btn:hover {
     background: var(--bg-panel);
     color: var(--text-primary);
@@ -435,22 +464,6 @@
 }
 
 /* ── Data Source editor dialog (Components/DataSourceEditorDialog.razor) ─── */
-::deep .ds-source-node {
-    position: relative;
-}
-::deep .ds-row-btn {
-    margin-left: auto;
-    background: transparent;
-    border: 0;
-    padding: 2px;
-    color: var(--text-tertiary);
-    cursor: pointer;
-    border-radius: 2px;
-    visibility: hidden;
-}
-::deep .ds-source-node:hover .ds-row-btn { visibility: visible; }
-::deep .ds-row-btn:hover { background: var(--bg-panel); color: var(--text-primary); }
-
 ::deep .ds-fields-head {
     display: flex; align-items: center; gap: 12px;
     margin: 14px 0 6px 0;
@@ -567,7 +580,6 @@
     background: transparent;
     text-align: left;
     cursor: pointer;
-    border-radius: var(--r-2);
     color: inherit;
     font: inherit;
 }
@@ -648,3 +660,15 @@
 .view-tabs button:hover { background: var(--bg-surface); }
 .view-tabs button[aria-selected="true"] { color: var(--text-primary); background: var(--bg-surface); border-color: var(--border); border-bottom-color: var(--accent); font-weight: 600; }
 .code-pane { min-height: 0; overflow: hidden; }
+
+::deep .dlg-modal:has(.parameter-editor, .delete-message) {
+    min-width: 0;
+    width: min(560px, 94vw);
+    max-width: 94vw;
+}
+::deep .dlg-modal:has(.parameter-editor, .delete-message) .dlg-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
