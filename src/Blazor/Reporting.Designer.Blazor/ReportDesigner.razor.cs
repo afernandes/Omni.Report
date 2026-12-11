@@ -503,13 +503,8 @@ public partial class ReportDesigner
         _pageSetupOpen = false;
     }
 
-    private void OnAddParameter()
-    {
-        var name = $"Param{State.Parameters.Count + 1}";
-        State.Parameters.Add(new DesignerParameter(name, DesignerFieldType.Text, null));
-    }
-
-    private void OnRemoveParameter(DesignerParameter p) => State.Parameters.Remove(p);
+    private LeftPanel? _leftPanel;
+    private ParameterEditorDialog _parameterEditor = default!;
 
     private void OnAddVariable()
     {
@@ -1145,9 +1140,26 @@ public partial class ReportDesigner
         var requestedTab = State.ActiveTab;
         try
         {
-            // Prompt for parameter values when needed: missing cached values OR a parameter
-            // that has no default. The user can suppress prompts by checking "Lembrar" — the
-            // cache then carries through the session.
+            if (Reporting.Parameters.ParameterDependencies.Check(State.Parameters.Select(p => p.ToReportParameter()), T) is { } error)
+            {
+                _alert = new("Preview failed", error);
+                return false;
+            }
+            foreach (var source in State.DataSources)
+            {
+                foreach (var binding in source.SqlParameters)
+                {
+                    if (!string.IsNullOrWhiteSpace(binding.ReportParameter)
+                        && !State.Parameters.Any(p => p.Name == binding.ReportParameter))
+                    {
+                        _alert = new("Preview failed", T("SQL binding {0} in {1} references missing parameter {2}.",
+                            binding.SqlName, source.Name, binding.ReportParameter));
+                        return false;
+                    }
+                }
+            }
+
+            IReadOnlyDictionary<string, string?>? prompted = null;
             if (State.Parameters.Count > 0 && NeedsParameterPrompt())
             {
                 var values = await PromptForParametersAsync();
@@ -1156,13 +1168,10 @@ public partial class ReportDesigner
                     return false; // user cancelled
                 }
                 _layoutDiagnostics = null;
-                foreach (var kv in values)
-                {
-                    _paramValues[kv.Key] = kv.Value;
-                }
+                prompted = values;
             }
 
-            if (await PaginateAndRenderAsync() && ReferenceEquals(requestedTab, State.ActiveTab))
+            if (await PaginateAndRenderAsync(prompted) && ReferenceEquals(requestedTab, State.ActiveTab))
             {
                 State.IsPreviewing = true;
                 return true;
@@ -1205,7 +1214,6 @@ public partial class ReportDesigner
     {
         _paramPromptTcs = new TaskCompletionSource<IReadOnlyDictionary<string, string?>?>(TaskCreationOptions.RunContinuationsAsynchronously);
         _paramPromptOpen = true;
-        _promptRegistry = null; // build a fresh registry on first resolution this prompt session
         StateHasChanged();
         return _paramPromptTcs.Task;
     }
@@ -1213,10 +1221,10 @@ public partial class ReportDesigner
     private void OnParameterPromptConfirmed((IReadOnlyDictionary<string, string?> Values, bool Remember) result)
     {
         _paramPromptOpen = false;
-        _promptRegistry = null;
+        _layoutDiagnostics = null;
+        _paramValues.Clear();
         if (result.Remember)
         {
-            _layoutDiagnostics = null;
             foreach (var kv in result.Values)
             {
                 _paramValues[kv.Key] = kv.Value;
@@ -1228,13 +1236,8 @@ public partial class ReportDesigner
     private void OnParameterPromptCancelled()
     {
         _paramPromptOpen = false;
-        _promptRegistry = null;
         _paramPromptTcs?.TrySetResult(null);
     }
-
-    // Cached per prompt session so the parent→child cascade doesn't rebuild the (DB-backed) registry on every
-    // dropdown change. Cleared when the prompt opens/closes so data-source edits between previews take effect.
-    private Reporting.DataSources.DataSourceRegistry? _promptRegistry;
 
     /// <summary>Resolves a parameter's available-values domain for the preview prompt — query-driven and
     /// SSRS-style cascading (the values entered so far filter a dependent parameter). Returns the static list
@@ -1247,17 +1250,15 @@ public partial class ReportDesigner
         {
             return Array.Empty<Reporting.Parameters.ParameterValue>();
         }
-        _promptRegistry ??= BuildRuntimeRegistry();
-        // Pass the raw entered strings as the parameter context; the resolver matches a cascade's FilterField
-        // against the parent value via Convert.ToString, so string-keyed domains (Estado→Cidade) line up.
-        var context = enteredValues.ToDictionary(kv => kv.Key, kv => (object?)kv.Value, StringComparer.Ordinal);
-        return await Reporting.DataSources.ParameterValueResolver.ResolveAsync(available, _promptRegistry, context);
+        var registry = BuildRuntimeRegistry(enteredValues);
+        var context = CoerceParameterValues(enteredValues);
+        return await Reporting.DataSources.ParameterValueResolver.ResolveAsync(available, registry, context);
     }
 
     /// <summary>Builds the report definition, materializes runtime data sources (DB-backed
     /// via <see cref="IDesignerDataConnect"/> when available), runs the paginator, and
     /// rasterizes each page for the preview viewport.</summary>
-    private async Task<bool> PaginateAndRenderAsync()
+    private async Task<bool> PaginateAndRenderAsync(IReadOnlyDictionary<string, string?>? prompted = null)
     {
         var previewTab = State.ActiveTab;
         var reportName = State.Report.Name;
@@ -1280,11 +1281,11 @@ public partial class ReportDesigner
             // factory expands {secret:NAME} placeholders in connection strings, resolves SQL
             // parameter bindings against the prompt cache, and wraps master-detail relations
             // as MasterDetailDataSource views.
-            var registry = BuildRuntimeRegistry();
+            var registry = BuildRuntimeRegistry(prompted);
 
             // Convert parameter cache to the paginator's runtime dictionary, coercing strings
             // to the declared CLR type (DateTime, decimal, bool).
-            var runtimeParams = CoerceParameterValues();
+            var runtimeParams = CoerceParameterValues(prompted);
 
             using var scripts = OpenScriptRun(definition, cancellation.Token);
             var rendered = await paginator.PrepareAsync(new Reporting.Layout.PaginationRequest
@@ -1322,9 +1323,9 @@ public partial class ReportDesigner
     /// DB sources materialized via <see cref="IDesignerDataConnect"/>, then any host-supplied
     /// in-memory <see cref="DesignerState.PreviewDataRegistry"/> merged in (so charts/map/tablix
     /// render in the preview without a live database). DB sources of the same name win.</summary>
-    private Reporting.DataSources.DataSourceRegistry BuildRuntimeRegistry()
+    private Reporting.DataSources.DataSourceRegistry BuildRuntimeRegistry(IReadOnlyDictionary<string, string?>? prompted = null)
     {
-        var registry = BuildDbBackedRegistry();
+        var registry = BuildDbBackedRegistry(prompted);
         if (State.PreviewDataRegistry is { } preview)
         {
             foreach (var name in preview.Names)
@@ -1340,7 +1341,7 @@ public partial class ReportDesigner
 
     /// <summary>Live DB sources only, materialized via <see cref="IDesignerDataConnect"/> when
     /// registered; in-memory ones are skipped (supplied through the preview registry instead).</summary>
-    private Reporting.DataSources.DataSourceRegistry BuildDbBackedRegistry()
+    private Reporting.DataSources.DataSourceRegistry BuildDbBackedRegistry(IReadOnlyDictionary<string, string?>? prompted)
     {
         // Look up the factory components from DI without taking a hard dependency.
         var dataConnectAssembly = Services.GetService(typeof(IDesignerDataConnect));
@@ -1361,7 +1362,7 @@ public partial class ReportDesigner
             var method = factoryType.GetMethod("BuildRegistry");
             if (method is not null)
             {
-                var runtimeParams = (IReadOnlyDictionary<string, object?>)CoerceParameterValues();
+                var runtimeParams = (IReadOnlyDictionary<string, object?>)CoerceParameterValues(prompted);
                 var result = method.Invoke(null, new object?[]
                 {
                     State.DataSources,
@@ -1379,25 +1380,19 @@ public partial class ReportDesigner
     }
 
     /// <summary>Converts the prompt cache (all strings) into a runtime dictionary, coercing
-    /// each value to the parameter's declared CLR type. Invalid values fall back to the
-    /// designer-side default.</summary>
-    private Dictionary<string, object?> CoerceParameterValues()
+    /// each value to the declared CLR type. Expression defaults are left to the paginator.</summary>
+    private Dictionary<string, object?> CoerceParameterValues(IReadOnlyDictionary<string, string?>? prompted = null)
     {
+        var input = prompted ?? _paramValues;
         var dict = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var p in State.Parameters)
         {
-            if (!_paramValues.ContainsKey(p.Name) && p.DefaultValue is null && !string.IsNullOrEmpty(p.DefaultValueExpression))
-            {
-                continue;
-            }
-            var raw = _paramValues.GetValueOrDefault(p.Name) ?? p.DefaultValue;
-            dict[p.Name] = CoerceTo(raw, p.Type);
+            var raw = input.TryGetValue(p.Name, out var entered) ? entered : p.DefaultValue;
+            if (string.IsNullOrWhiteSpace(raw) && !string.IsNullOrEmpty(p.DefaultValueExpression)) continue;
+            dict[p.Name] = p.ParseInput(raw);
         }
         return dict;
     }
-
-    private static object? CoerceTo(string? raw, DesignerFieldType type)
-        => ParameterValueConverter.Parse(raw, type);
 
     private void ClosePreview()
     {
@@ -1961,6 +1956,7 @@ public partial class ReportDesigner
             case "arrange.order.forward": ChangeZOrder(+1); break;
             case "arrange.order.backward": ChangeZOrder(-1); break;
             case "arrange.order.back": SendToBack(); break;
+            case "report.parameters": _leftPanel?.ShowParameters(); break;
             case "report.pagesetup": _pageSetupOpen = true; break;
             case "report.code": OpenScripts(); break;
             case "report.validate": ValidateExpressions(); break;
@@ -2056,7 +2052,6 @@ public partial class ReportDesigner
             _paramPromptOpen = false;
             _printDialogOpen = false;
             _previewDiagnostics = [];
-            _promptRegistry = null;
             _previewPages = [];
             _previewPrepared?.Dispose();
             _previewPrepared = null;

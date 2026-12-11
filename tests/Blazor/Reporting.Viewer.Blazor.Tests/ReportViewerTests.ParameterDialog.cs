@@ -54,6 +54,34 @@ public partial class ReportViewerTests
     }
 
     [Fact]
+    public async Task Apply_HiddenFixedParents_ResolvesChildWithHostValues()
+    {
+        IReadOnlyDictionary<string, object?>? result = null;
+        var source = new ReportViewerSource
+        {
+            Parameters = [
+                new("City", typeof(string), AvailableValues:
+                    ParameterAvailableValues.FromCascadingQuery("Cities", "Name", "State", "States")),
+                new("States", typeof(string), AllowMultiple: true, Hidden: true)
+            ],
+            InitialValues = new Dictionary<string, object?> { ["States"] = new[] { "Other" } },
+            FixedValues = new Dictionary<string, FixedReportParameter> { ["States"] = new(new[] { "A", "B" }) },
+            ResolveValuesAsync = (_, values, _) =>
+            {
+                Assert.Equal(new[] { "A", "B" }, Assert.IsType<string[]>(values["States"]));
+                return Task.FromResult<IReadOnlyList<Reporting.Parameters.ParameterValue>>([new("East")]);
+            },
+            PrepareAsync = (_, _) => throw new InvalidOperationException()
+        };
+        var dialog = Render<ViewerParameterPanel>(p => p.Add(v => v.Source, source).Add(v => v.OnApply, values => result = values));
+        Assert.Single(dialog.FindAll("select"));
+        await dialog.Find("select").ChangeAsync(new ChangeEventArgs { Value = "East" });
+        await dialog.Find("form").SubmitAsync();
+        Assert.Equal("East", result!["City"]);
+        Assert.Equal(new[] { "A", "B" }, Assert.IsType<string[]>(result["States"]));
+    }
+
+    [Fact]
     public async Task Apply_MixedParameters_BindsFixedParentAndConvertsTypedInputs()
     {
         IReadOnlyDictionary<string, object?>? result = null;

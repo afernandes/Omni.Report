@@ -2,7 +2,6 @@
 @namespace Reporting.Designer.Blazor.Components
 @using System.Collections.ObjectModel
 @using Reporting.Designer.Blazor.ViewModels
-@inject IJSRuntime Js
 
 @*
     Hierarchical data sources tree — Crystal Reports / SSRS / FastReport pattern.
@@ -34,15 +33,21 @@
             case SourceRow row:
                 {
                     var capturedDs = row.Source;
+                    var expanded = !CurrentCollapsed.Contains(capturedDs);
+                    var countLabel = $"{T("Fields")}: {capturedDs.Fields.Count}";
                     <div class="tree-node @row.DepthClass ds-source-node">
-                        <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-                        <Icon Name="database" Size="14" CssClass="icon" />
-                        <span class="field-name">@capturedDs.Name</span>
-                        <span class="field-tail">@capturedDs.Fields.Count fields</span>
+                        <button class="ds-toggle" type="button" title="@capturedDs.Name"
+                                aria-expanded="@(expanded ? "true" : "false")"
+                                @onclick="@(() => ToggleSource(capturedDs))">
+                            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
+                            <Icon Name="database" Size="14" CssClass="icon" />
+                            <span class="field-name">@capturedDs.Name</span>
+                            <span class="ds-count" title="@countLabel" aria-label="@countLabel">@capturedDs.Fields.Count</span>
+                        </button>
                         <button class="ds-row-btn" type="button" title="@T("Edit data source")"
-                                @onclick="@(() => OnEdit.InvokeAsync(capturedDs))"
-                                @onclick:stopPropagation="true">
-                            <Icon Name="settings" Size="12" CssClass="icon icon-12" />
+                                aria-label="@($"{T("Edit data source")}: {capturedDs.Name}")"
+                                @onclick="@(() => OnEdit.InvokeAsync(capturedDs))">
+                            <Icon Name="settings" Size="14" CssClass="icon" />
                         </button>
                     </div>
                     break;
@@ -70,7 +75,7 @@
                         }
                         @if (!string.IsNullOrEmpty(capturedField.Sample))
                         {
-                            <span class="field-tail">@capturedField.Sample</span>
+                            <span class="field-tail" title="@capturedField.Sample">@capturedField.Sample</span>
                         }
                     </div>
                     break;

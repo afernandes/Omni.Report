@@ -62,7 +62,8 @@ public partial class ReportDesigner
     }
 
     private IReadOnlyDictionary<string, object?> BindingParameterOverrides()
-        => _paramValues.ToDictionary(pair => pair.Key, pair => (object?)pair.Value);
+        => _paramValues.Where(pair => pair.Value is not null)
+            .ToDictionary(pair => pair.Key, pair => (object?)pair.Value);
 
     private string? ValidateEditedBinding(string expression)
     {

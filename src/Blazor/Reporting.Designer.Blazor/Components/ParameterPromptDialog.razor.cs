@@ -35,137 +35,112 @@ public partial class ParameterPromptDialog
     // RDL Hidden parameters are driven by default/query, not prompted to the user.
     private IReadOnlyList<DesignerParameter> Prompted => Parameters.Where(p => !p.Hidden).ToList();
 
-    // SSRS blocks a run until every required (non-nullable) prompted parameter has a value. We mirror that:
-    // a required field that is blank disables "Run" and is flagged.
-    private bool IsMissing(DesignerParameter p) => p.Required && string.IsNullOrWhiteSpace(_values.GetValueOrDefault(p.Name));
-    private bool HasMissingRequired => Prompted.Any(IsMissing);
+    private bool IsMissing(DesignerParameter p)
+    {
+        try
+        {
+            return p.ParseInput(_values.GetValueOrDefault(p.Name)) is null && p.Required && !p.Nullable
+                && string.IsNullOrWhiteSpace(p.DefaultValueExpression);
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            return true;
+        }
+    }
+
+    private bool HasMissingRequired => _loading || _resolutionFailed || Prompted.Any(IsMissing);
+    private bool _loading;
+    private bool _resolutionFailed;
+    private int _generation;
 
     private readonly Dictionary<string, string?> _values = new(StringComparer.Ordinal);
     private bool _remember = true;
     private bool _initialized;
 
-    // Query-driven / cascading options resolved via the host (ResolveOptions), keyed by parameter name. A
-    // per-parameter generation counter drops stale async results when a parent value changes in quick succession.
-    private readonly Dictionary<string, IReadOnlyList<(string Value, string Label)>> _resolvedOptions = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, int> _resolveGeneration = new(StringComparer.Ordinal);
+    private Dictionary<string, IReadOnlyList<(string Value, string Label)>> _resolvedOptions = new(StringComparer.Ordinal);
 
-    // Parses the editor's static "value" / "value|label" lines into dropdown options (blanks skipped).
-    private static IReadOnlyList<(string Value, string Label)> ParseAvailable(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return Array.Empty<(string, string)>();
-        }
-        var list = new List<(string, string)>();
-        foreach (var raw in text.Replace("\r\n", "\n").Split('\n'))
-        {
-            var line = raw.Trim();
-            if (line.Length == 0) { continue; }
-            int bar = line.IndexOf('|');
-            var value = (bar >= 0 ? line[..bar] : line).Trim();
-            if (value.Length == 0) { continue; } // skip "|orphan" lines with no value
-            var label = bar >= 0 ? line[(bar + 1)..].Trim() : string.Empty;
-            list.Add((value, label.Length > 0 ? label : value)); // empty label → show the value
-        }
-        return list;
-    }
-
-    // The dropdown options for a parameter: the resolved query-driven / cascading domain when the parameter
-    // draws from a dataset (ResolveAsync already folds in any static values), else the static "value|label" lines.
-    private IReadOnlyList<(string Value, string Label)> OptionsFor(DesignerParameter p)
-        => !string.IsNullOrWhiteSpace(p.AvailableValuesDataSet) && ResolveOptions is not null
-            ? _resolvedOptions.GetValueOrDefault(p.Name) ?? Array.Empty<(string, string)>()
-            : ParseAvailable(p.AvailableValuesText);
+    private IReadOnlyList<(string Value, string Label)> OptionsFor(DesignerParameter p) =>
+        _resolvedOptions.GetValueOrDefault(p.Name) ?? [];
 
     protected override async Task OnParametersSetAsync()
     {
-        if (Visible && !_initialized)
-        {
-            _initialized = true; // set BEFORE any await so a Blazor re-entry during resolution doesn't re-seed
-            // Seed each field with the previous value (if cached) or the parameter's default.
-            foreach (var p in Parameters)
-            {
-                if (InitialValues is not null && InitialValues.TryGetValue(p.Name, out var prior))
-                {
-                    _values[p.Name] = prior;
-                }
-                else
-                {
-                    _values[p.Name] = p.DefaultValue;
-                }
-            }
-            // Now that every value is seeded, resolve query-driven / cascading domains (a child cascades off
-            // the parent's seeded value). Failures degrade silently to static/empty options.
-            foreach (var p in Prompted)
-            {
-                await ResolveFor(p);
-            }
-            StateHasChanged();
-        }
-        else if (!Visible)
+        if (!Visible)
         {
             _initialized = false;
+            _generation++;
             _resolvedOptions.Clear();
-            _resolveGeneration.Clear();
+            return;
         }
+        if (_initialized) return;
+        _initialized = true;
+        _values.Clear();
+        foreach (var parameter in Parameters)
+        {
+            _values[parameter.Name] = InitialValues is not null && InitialValues.TryGetValue(parameter.Name, out var prior)
+                ? prior : parameter.DefaultValue;
+        }
+        await RefreshAsync();
     }
 
-    // Resolves (or re-resolves) a parameter's query-driven options through the host. Returns true only when
-    // THIS resolution won (its result was applied) — a stale/superseded or no-op resolution returns false so
-    // the caller doesn't validate the dependent's value against an out-of-date domain.
-    private async Task<bool> ResolveFor(DesignerParameter p)
-    {
-        if (ResolveOptions is null || string.IsNullOrWhiteSpace(p.AvailableValuesDataSet))
-        {
-            return false;
-        }
-        var gen = _resolveGeneration.GetValueOrDefault(p.Name) + 1;
-        _resolveGeneration[p.Name] = gen;
-        try
-        {
-            var options = await ResolveOptions(p, new Dictionary<string, string?>(_values, StringComparer.Ordinal));
-            if (_resolveGeneration.GetValueOrDefault(p.Name) != gen)
-            {
-                return false; // a newer resolution superseded this one (parent changed again) — it owns validation
-            }
-            _resolvedOptions[p.Name] = options.Select(o => (o.Value, o.Label ?? o.Value)).ToList();
-            return true;
-        }
-        catch
-        {
-            // No data connection / dataset error → keep existing options; the dropdown degrades gracefully.
-            return false;
-        }
-    }
-
-    // A value changed: store it and cascade to dependents.
     private async Task OnParamValueChanged(string name, string? value)
     {
+        if (_resolvedOptions.TryGetValue(name, out var domain) && !string.IsNullOrEmpty(value))
+        {
+            var allowed = domain.Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
+            if (!DesignerParameter.SplitValues(value).All(allowed.Contains)) return;
+        }
         _values[name] = value;
-        await CascadeFrom(name);
-        StateHasChanged();
+        if (_loading || _resolutionFailed || Parameters.Any(p => p.AvailableValuesDependsOn == name))
+            await RefreshAsync();
     }
 
-    // Re-resolve every parameter that cascades off `parentName`; if a dependent's chosen value falls outside its
-    // freshly-resolved domain, clear it and recurse (a cleared value is itself a change ITS dependents follow,
-    // so multi-level chains Estado→Cidade→Bairro stay consistent). Only the winning resolution validates, so a
-    // superseded out-of-order async result can't null the value a newer resolution already settled.
-    private async Task CascadeFrom(string parentName)
+    // Resolve parents first against an isolated draft. Only the newest request may publish its results.
+    private async Task RefreshAsync()
     {
-        foreach (var child in Prompted.Where(c => string.Equals(c.AvailableValuesDependsOn, parentName, StringComparison.Ordinal)))
+        var generation = ++_generation;
+        _loading = true;
+        _resolutionFailed = false;
+        var values = new Dictionary<string, string?>(_values, StringComparer.Ordinal);
+        var domains = new Dictionary<string, IReadOnlyList<(string Value, string Label)>>(StringComparer.Ordinal);
+        try
         {
-            if (!await ResolveFor(child))
+            var pending = Prompted.ToList();
+            while (pending.Count > 0)
             {
-                continue; // nothing resolved, or superseded — don't validate against a stale/absent domain
+                int index = pending.FindIndex(p => !pending.Any(other => other.Name == p.AvailableValuesDependsOn));
+                if (index < 0) throw new InvalidOperationException("Cyclic parameter dependencies.");
+                var parameter = pending[index];
+                pending.RemoveAt(index);
+                bool query = !string.IsNullOrWhiteSpace(parameter.AvailableValuesDataSet);
+                if (!query && string.IsNullOrWhiteSpace(parameter.AvailableValuesText)) continue;
+
+                var options = query && ResolveOptions is not null
+                    ? await ResolveOptions(parameter, new Dictionary<string, string?>(values, StringComparer.Ordinal))
+                    : DesignerParameter.ParseValueLines(parameter.AvailableValuesText);
+                if (generation != _generation) return;
+                domains[parameter.Name] = options.Select(o => (o.Value, o.Label ?? o.Value)).ToList();
+                var allowed = options.Select(o => o.Value).ToHashSet(StringComparer.Ordinal);
+                var raw = values[parameter.Name];
+                if (parameter.AllowMultiple)
+                {
+                    var retained = DesignerParameter.SplitValues(raw).Where(allowed.Contains);
+                    values[parameter.Name] = string.Join('\n', retained);
+                }
+                else if (raw is not null && !allowed.Contains(raw))
+                {
+                    values[parameter.Name] = null;
+                }
             }
-            var options = _resolvedOptions.GetValueOrDefault(child.Name);
-            if (options is not null
-                && _values.TryGetValue(child.Name, out var current) && !string.IsNullOrEmpty(current)
-                && !options.Any(o => string.Equals(o.Value, current, StringComparison.Ordinal)))
-            {
-                _values[child.Name] = null;        // the dependent's old pick is no longer valid under the new parent
-                await CascadeFrom(child.Name);      // and the now-cleared child cascades to its own dependents
-            }
+            _resolvedOptions = domains;
+            foreach (var name in domains.Keys) _values[name] = values[name];
+        }
+        catch (Exception)
+        {
+            if (generation == _generation) _resolutionFailed = true;
+        }
+        finally
+        {
+            if (generation == _generation) _loading = false;
         }
     }
 

@@ -1,0 +1,32 @@
+.group-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 26px;
+    border-top: 1px solid var(--border);
+    margin: 0 4px;
+    padding: 2px;
+}
+button {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 0;
+    cursor: pointer;
+    display: grid;
+    align-items: center;
+    height: 26px;
+    padding: 0;
+}
+.group-toggle {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    gap: 4px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--tracked);
+    text-align: left;
+}
+.group-toggle span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group-toggle[aria-expanded=false] ::deep .icon { transform: rotate(-90deg); }
+small { font: 10px var(--font-mono); padding: 0 4px; }
+.group-add { justify-items: center; }
+button:hover { color: var(--accent); background: var(--bg-surface); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

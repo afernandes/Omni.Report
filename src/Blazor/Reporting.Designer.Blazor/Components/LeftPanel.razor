@@ -3,19 +3,13 @@
 
 <aside class="left-panel" aria-label="@T("Left panel")">
     <div class="panel-tabs" role="tablist">
-        @* No count badge here: the toolbox is a fixed palette, not a user-managed collection like
-           Dados/Parâmetros below, so any number would be static/misleading. *@
         <button class="panel-tab @(_tab == 0 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 0)">
+                role="tab" aria-selected="@(_tab == 0 ? "true" : "false")" type="button" @onclick="@(() => _tab = 0)">
             @T("Toolbox")
         </button>
         <button class="panel-tab @(_tab == 1 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 1)">
-            @T("Data") <span class="badge-count">@DataSources.Count</span>
-        </button>
-        <button class="panel-tab @(_tab == 2 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 2)">
-            @T("Parameters") <span class="badge-count">@Parameters.Count</span>
+                role="tab" aria-selected="@(_tab == 1 ? "true" : "false")" type="button" @onclick="@(() => _tab = 1)">
+            @T("Data")
         </button>
     </div>
 
@@ -26,23 +20,27 @@
                 <ElementToolbox Components="Components" OnAddComponent="OnAddComponent" OnAdd="OnAdd" OnAddSystemField="OnAddSystemField" />
                 break;
             case 1:
-                <DataSourcesTree DataSources="DataSources" Relations="Relations" OnEdit="OnEditDataSource" />
-                <div style="padding:4px 8px;">
-                    <button class="btn" type="button" @onclick="OnAddDataSource"
-                            style="width:100%;padding:5px;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);cursor:pointer;font-size:11px;border-radius:var(--r-2);">
-                        @T("+ Add data source")
-                    </button>
+                var filteredParameters = Parameters.Where(p => Matches(p.Name) || Matches(p.Prompt)).ToArray();
+                var filteredVariables = Variables?.Where(v => Matches(v.Name)).ToArray();
+                <div class="catalog-search">
+                    <input type="search" placeholder="@T("Filter data…")" aria-label="@T("Filter data…")"
+                           value="@_search" @oninput="Search" />
                 </div>
-                break;
-            case 2:
-                <ParametersList Parameters="Parameters"
-                                OnAdd="OnAddParameter"
-                                OnRemove="OnRemoveParameter" />
-                @if (Variables is not null)
+                <DataGroup Title="@T("Data sources")" Count="@DataSources.Count(s => Matches(s.Name) || s.Fields.Any(f => Matches(f.Name)))" @bind-Expanded="_sourcesOpen"
+                           AddLabel="@T("+ Add data source")" OnAdd="AddSource">
+                    <DataSourcesTree DataSources="DataSources" Relations="Relations" OnEdit="OnEditDataSource" Filter="@_search" />
+                </DataGroup>
+                <DataGroup @ref="_parameterGroup" Title="@T("Parameters")" Count="filteredParameters.Length" @bind-Expanded="_parametersOpen"
+                           AddLabel="@T("+ Add parameter")" OnAdd="AddParameter">
+                    <ParametersList Parameters="filteredParameters"
+                                    OnEdit="OnEditParameter" OnRemove="OnRemoveParameter" />
+                </DataGroup>
+                @if (filteredVariables is not null)
                 {
-                    <VariablesList Variables="Variables"
-                                   OnAdd="OnAddVariable"
-                                   OnRemove="OnRemoveVariable" />
+                    <DataGroup Title="@T("Variables")" Count="filteredVariables.Length" @bind-Expanded="_variablesOpen"
+                               AddLabel="@T("+ Add variable")" OnAdd="AddVariable">
+                        <VariablesList Variables="filteredVariables" OnRemove="OnRemoveVariable" />
+                    </DataGroup>
                 }
                 break;
         }

@@ -109,14 +109,15 @@
 
         }
         <div class="workspace" hidden="@ShowCode" role="tabpanel" id="@(_viewId + "-layout")" aria-labelledby="@(_viewId + "-layout-tab")">
-            <LeftPanel Components="State.Components" OnAddComponent="OnInsertComponent" DataSources="State.DataSources"
+            <LeftPanel @ref="_leftPanel" Components="State.Components" OnAddComponent="OnInsertComponent" DataSources="State.DataSources"
                        OnAddSystemField="OnAddSystemField"
                        OnEditDataSource="OnEditDataSource"
                        Parameters="State.Parameters"
                        Relations="State.Relations"
                        OnAdd="OnInsert"
-                       OnAddParameter="OnAddParameter"
-                       OnRemoveParameter="OnRemoveParameter"
+                       OnAddParameter="@(() => _parameterEditor.Create())"
+                       OnEditParameter="@(p => _parameterEditor.Edit(p))"
+                       OnRemoveParameter="@(p => _parameterEditor.Delete(p))"
                        Variables="State.Variables"
                        OnAddVariable="OnAddVariable"
                        OnRemoveVariable="OnRemoveVariable"
@@ -235,6 +236,8 @@
                                 OnDelete="OnDataSourceDeleted"
                                 OnClosed="() => _dsEditorOpen = false" />
 
+        <ParameterEditorDialog @ref="_parameterEditor" @key="State.ActiveTab" Document="State.ActiveTab" Parameters="State.Parameters"
+                               DataSources="State.DataSources" Theme="@State.Theme" Functions="ActiveFunctions" />
         <ParameterPromptDialog Visible="_paramPromptOpen"
                                Parameters="State.Parameters.ToList()"
                                InitialValues="_paramValues"

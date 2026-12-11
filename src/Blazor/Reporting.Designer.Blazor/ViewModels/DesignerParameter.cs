@@ -15,6 +15,26 @@ public sealed class DesignerParameter : Notifying
         _defaultValue = defaultValue;
     }
 
+    private Type? _declaredType;
+
+    internal DesignerParameter Copy() => new(Name, Type, DefaultValue)
+    {
+        _declaredType = _declaredType,
+        DefaultValueExpression = DefaultValueExpression,
+        Prompt = Prompt,
+        Required = Required,
+        AllowMultiple = AllowMultiple,
+        Hidden = Hidden,
+        Nullable = Nullable,
+        AllowBlank = AllowBlank,
+        AvailableValuesText = AvailableValuesText,
+        AvailableValuesDataSet = AvailableValuesDataSet,
+        AvailableValuesValueField = AvailableValuesValueField,
+        AvailableValuesLabelField = AvailableValuesLabelField,
+        AvailableValuesDependsOn = AvailableValuesDependsOn,
+        AvailableValuesFilterField = AvailableValuesFilterField,
+    };
+
     private string _name;
     public string Name { get => _name; set => Set(ref _name, value); }
 
@@ -83,7 +103,8 @@ public sealed class DesignerParameter : Notifying
     public string? AvailableValuesDependsOn { get => _availableValuesDependsOn; set => Set(ref _availableValuesDependsOn, value); }
 
     /// <summary>CLR type the runtime coerces prompted input to (maps from <see cref="Type"/>).</summary>
-    public System.Type ClrType => Type switch
+    public System.Type ClrType => _declaredType is not null && Type != DesignerFieldType.Text && ClassifyClr(_declaredType) == Type
+        ? _declaredType : Type switch
     {
         DesignerFieldType.Number => typeof(double),
         DesignerFieldType.Money => typeof(decimal),
@@ -133,7 +154,7 @@ public sealed class DesignerParameter : Notifying
     // Parses one "value" or "value|label" per line into static parameter values. Blank lines and lines
     // whose value part is empty (e.g. "|orphan") are skipped; an empty label ("X|") collapses to null so
     // it canonicalizes back to plain "X" on reload. The value/label split is on the FIRST '|'.
-    private static Reporting.Parameters.ParameterValue[] ParseValueLines(string? text)
+    internal static Reporting.Parameters.ParameterValue[] ParseValueLines(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -159,13 +180,43 @@ public sealed class DesignerParameter : Notifying
         return result.ToArray();
     }
 
-    /// <summary>Coerces the editor's string <see cref="DefaultValue"/> into the parameter's CLR type
-    /// so the serializer (which round-trips <c>object</c> defaults) gets a typed value. An empty or
-    /// unparseable typed default becomes <c>null</c> — never a type-mismatched string that would
-    /// throw when serialized.</summary>
+    /// <summary>Parses canonical prompt values and rejects invalid typed input.</summary>
+    internal object? ParseInput(string? raw)
+    {
+        object? ParseOne(string? text)
+        {
+            if (text == "" && AllowBlank && Type == DesignerFieldType.Text) return "";
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            if (ClrType == typeof(int)) return int.Parse(text, CultureInfo.InvariantCulture);
+            if (ClrType == typeof(long)) return long.Parse(text, CultureInfo.InvariantCulture);
+            if (ClrType == typeof(DateTimeOffset)) return DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
+            var value = ParameterValueConverter.Parse(text, Type);
+            if (value is double number && !double.IsFinite(number)) throw new FormatException();
+            if (ClrType == typeof(float))
+            {
+                var single = Convert.ToSingle(value, CultureInfo.InvariantCulture);
+                return float.IsFinite(single) ? single : throw new FormatException();
+            }
+            return value;
+        }
+
+        if (!AllowMultiple) return ParseOne(raw);
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var lines = SplitValues(raw);
+        var result = Array.CreateInstance(ClrType, lines.Length);
+        for (var i = 0; i < lines.Length; i++)
+        {
+            result.SetValue(ParseOne(lines[i]), i);
+        }
+        return result;
+    }
+
+    internal static string[] SplitValues(string? raw) =>
+        (raw ?? "").ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     private object? CoercedDefault()
     {
-        try { return ParameterValueConverter.Parse(DefaultValue, Type); }
+        try { return ParseInput(DefaultValue); }
         catch (FormatException) { return null; }
         catch (OverflowException) { return null; }
     }
@@ -173,8 +224,12 @@ public sealed class DesignerParameter : Notifying
     /// <summary>Rebuilds a designer parameter from a loaded core parameter (reverse of
     /// <see cref="ToReportParameter"/>) so a .repx round-trips every field.</summary>
     internal static DesignerParameter From(Reporting.Parameters.ReportParameter p)
-        => new(p.Name, ClassifyClr(p.ValueType), ParameterValueConverter.Format(p.DefaultValue))
+        => new(p.Name, ClassifyClr(p.ValueType),
+            p.AllowMultiple && p.DefaultValue is System.Collections.IEnumerable items and not string
+                ? string.Join("\n", items.Cast<object?>().Select(ParameterValueConverter.Format))
+                : ParameterValueConverter.Format(p.DefaultValue))
         {
+            _declaredType = p.ValueType,
             DefaultValueExpression = p.DefaultValueExpression,
             Prompt = p.Prompt,
             Required = p.Required,

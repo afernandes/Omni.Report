@@ -14,6 +14,7 @@ using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
+using Reporting.Designer.Blazor.Services;
 namespace Reporting.Designer.Blazor.Components;
 
 public partial class OutlineTree
@@ -77,22 +78,45 @@ public partial class OutlineTree
         }
     }
 
-    private void RemoveElement(BandViewModel band, ElementViewModel el)
+    [CascadingParameter] private CommandHistory? History { get; set; }
+    [CascadingParameter] private DesignerFocusScope? FocusScope { get; set; }
+
+    private static IEnumerable<ElementViewModel> OutlineElements(BandViewModel band)
     {
-        band.RemoveElement(el);
-        if (ReferenceEquals(SelectedElement, el))
+        foreach (var element in band.Elements)
         {
-            OnSelect.InvokeAsync(null);
+            yield return element;
+            foreach (var child in element.Children)
+                yield return child;
         }
     }
 
-    private void RemoveChild(ElementViewModel parent, ElementViewModel child)
+    private void Execute(IDesignerCommand command)
     {
-        parent.RemoveChild(child);
-        if (ReferenceEquals(SelectedElement, child))
-        {
-            OnSelect.InvokeAsync(null);
-        }
+        if (History is null)
+            command.Execute();
+        else
+            History.Push(command);
+    }
+
+    private void ToggleVisibility(ElementViewModel element) =>
+        Execute(new ChangePropertyCommand<bool>("Toggle visibility", () => element.IsVisible,
+            value => element.IsVisible = value, !element.IsVisible));
+
+    private void ToggleLock(ElementViewModel element) =>
+        Execute(new ChangePropertyCommand<bool>("Toggle lock", () => element.IsLocked,
+            value => element.IsLocked = value, !element.IsLocked));
+
+    private async Task RemoveElementAsync(BandViewModel band, ElementViewModel element)
+    {
+        // Keep shortcuts inside the Designer when the focused delete button disappears.
+        if (FocusScope?.Root is { } root)
+            await root.FocusAsync(preventScroll: true);
+
+        if (SelectedElement == element || SelectedElement?.ParentElement == element)
+            await OnSelect.InvokeAsync(null);
+
+        Execute(new RemoveElementCommand(band, element));
     }
 
     private readonly DesignerBandKind[] _optional =

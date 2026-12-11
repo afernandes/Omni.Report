@@ -25,7 +25,26 @@
                     </label>
                     @{ var allowed = OptionsFor(captured); }
                     @{ var isQueryDriven = !string.IsNullOrWhiteSpace(captured.AvailableValuesDataSet) && ResolveOptions is not null; }
-                    @if (allowed.Count > 0 || isQueryDriven)
+                    @if (captured.AllowMultiple && (allowed.Count > 0 || isQueryDriven))
+                    {
+                        <select id="@($"{_inputPrefix}-{captured.Name}")" multiple disabled="@(allowed.Count == 0)"
+                                @bind:get="DesignerParameter.SplitValues(_values.GetValueOrDefault(captured.Name))"
+                                @bind:set="(string[] values) => OnParamValueChanged(captured.Name, string.Join('\n', values))">
+                            @foreach (var (value, label) in allowed)
+                            {
+                                <option value="@value">@label</option>
+                            }
+                        </select>
+                    }
+                    else if (captured.AllowMultiple)
+                    {
+                        <textarea id="@($"{_inputPrefix}-{captured.Name}")" rows="3"
+                                  placeholder="@T("One value per line")"
+                                  @bind:get="_values.GetValueOrDefault(captured.Name)"
+                                  @bind:set="(string? value) => OnParamValueChanged(captured.Name, value)"
+                                  @bind:event="oninput"></textarea>
+                    }
+                    else if (allowed.Count > 0 || isQueryDriven)
                     {
                         @* Available Values → validated dropdown (SSRS-style). Static lines and query-driven /
                            cascading domains are unified by OptionsFor; changing a value re-resolves dependents.
@@ -34,9 +53,13 @@
                         <select id="@($"{_inputPrefix}-{captured.Name}")"
                                 value="@_values.GetValueOrDefault(captured.Name)"
                                 @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))">
-                            @if (!captured.Required)
+                            @if (!captured.Required || captured.Nullable || !string.IsNullOrEmpty(captured.DefaultValueExpression))
                             {
                                 <option value="">@T("(none)")</option>
+                            }
+                            else if (allowed.Count > 0 && string.IsNullOrEmpty(_values.GetValueOrDefault(captured.Name)))
+                            {
+                                <option value="" disabled selected>@T("— select —")</option>
                             }
                             @if (allowed.Count == 0)
                             {
@@ -55,8 +78,9 @@
                         @if (captured.Type == DesignerFieldType.Bool)
                         {
                             <select id="@($"{_inputPrefix}-{captured.Name}")"
-                                    value="@_values.GetValueOrDefault(captured.Name)"
+                                    value="@_values.GetValueOrDefault(captured.Name)?.ToLowerInvariant()"
                                     @onchange="@(e => OnParamValueChanged(captured.Name, e.Value?.ToString() ?? string.Empty))">
+                                <option value="">@T("— select —")</option>
                                 <option value="true">@T("true")</option>
                                 <option value="false">@T("false")</option>
                             </select>
@@ -86,9 +110,14 @@
         </label>
     </ChildContent>
     <Footer>
-        @if (HasMissingRequired)
+        @if (_resolutionFailed)
         {
-            <span class="pp-hint">@T("Enter the required parameters (*)")</span>
+            <span class="pp-hint" role="alert">@T("Could not load parameter choices.")</span>
+            <button type="button" class="btn" @onclick="RefreshAsync">@T("Retry")</button>
+        }
+        else if (!_loading && HasMissingRequired)
+        {
+            <span class="pp-hint">@T("Check the required fields and value types.")</span>
         }
         <span style="flex:1"></span>
         <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>

@@ -8,20 +8,11 @@ using Xunit;
 
 namespace Reporting.Designer.Blazor.Tests;
 
-/// <summary>Small defects seen in the browser (ROADMAP item 22): an encoded entity in a placeholder, a tab that kept
+/// <summary>Small defects seen in the browser (ROADMAP item 22): a tab that kept
 /// "Untitled.repx", an English type name under Portuguese labels, and allowed values offered for dates.</summary>
 public sealed class SmallVisualDefectsTests : BunitContext
 {
     public SmallVisualDefectsTests() => JSInterop.Mode = JSRuntimeMode.Loose;
-
-    [Fact]
-    public void ParametersList_AllowedValuesPlaceholder_ContainsLineBreak()
-    {
-        var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
-            new ObservableCollection<DesignerParameter> { new("Status", DesignerFieldType.Text) }));
-
-        list.Find("textarea").GetAttribute("placeholder").Should().Be("1|Active\n0|Inactive");
-    }
 
     [Theory]
     [InlineData("en-US")]
@@ -32,31 +23,37 @@ public sealed class SmallVisualDefectsTests : BunitContext
         var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
             new ObservableCollection<DesignerParameter> { new("Inicio", DesignerFieldType.Date) }));
 
-        list.FindAll("option").Select(o => o.TextContent).Should().Equal("Text", "Number", "Date", "Yes/No", "Currency");
+        list.Find(".parameter-edit small").TextContent.Should().Be("Date");
     }
 
     [Fact]
-    public void ParametersList_DateParameter_HidesAllowedValues()
+    public async Task Edit_DateWithoutChoices_HidesAvailableValuesTab()
     {
-        var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
-            new ObservableCollection<DesignerParameter> { new("Inicio", DesignerFieldType.Date) }));
+        var parameter = new DesignerParameter("Start", DesignerFieldType.Date);
+        var editor = Render<ParameterEditorDialog>(p => p.Add(x => x.Parameters,
+            new ObservableCollection<DesignerParameter> { parameter }));
+        await editor.InvokeAsync(() => editor.Instance.Edit(parameter));
 
-        list.Markup.Should().NotContain("Allowed values");
-        list.FindAll("textarea").Should().BeEmpty();
+        editor.FindAll(".parameter-editor nav button").Should().HaveCount(2);
+        editor.Find(".parameter-editor nav button:last-child").Click();
+        editor.Find(".default-mode").Change("Literal");
+        editor.Find(".literal").GetAttribute("type").Should().Be("date");
     }
 
     [Fact]
-    public void ParametersList_TextChangedToDate_PreservesEditableValues()
+    public async Task Edit_TextChangedToDate_PreservesEditableValues()
     {
         var parameter = new DesignerParameter("Status", DesignerFieldType.Text) { AvailableValuesText = "1|Ativo" };
-        var list = Render<ParametersList>(p => p.Add(x => x.Parameters,
+        var list = Render<ParameterEditorDialog>(p => p.Add(x => x.Parameters,
             new ObservableCollection<DesignerParameter> { parameter }));
+        await list.InvokeAsync(() => list.Instance.Edit(parameter));
 
         list.Find("select").Change(nameof(DesignerFieldType.Date));
 
-        parameter.Type.Should().Be(DesignerFieldType.Date);
-        list.Find("textarea").GetAttribute("value").Should().Be("1|Ativo",
-            "values the prompt still uses must stay visible so they can be cleared");
+        parameter.Type.Should().Be(DesignerFieldType.Text);
+        list.Find(".parameter-editor nav button:last-child").Click();
+        list.Find(".choice input").GetAttribute("value").Should().Be("1");
+        list.Find(".choice input:last-of-type").GetAttribute("value").Should().Be("Ativo");
     }
 
     [Fact]

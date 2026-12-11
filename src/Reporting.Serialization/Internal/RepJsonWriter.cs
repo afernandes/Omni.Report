@@ -127,7 +127,12 @@ internal static class RepJsonWriter
         {
             o["prompt"] = p.Prompt;
         }
-        if (p.DefaultValue is not null)
+        if (p.AllowMultiple && p.DefaultValue is System.Collections.IEnumerable defaults and not string)
+        {
+            o["defaultValues"] = new JsonArray(defaults.Cast<object?>()
+                .Select(value => (JsonNode?)JsonValue.Create(Formats.FormatDefault(value))).ToArray());
+        }
+        else if (p.DefaultValue is not null)
         {
             o["defaultValue"] = Convert.ToString(p.DefaultValue, Inv);
         }

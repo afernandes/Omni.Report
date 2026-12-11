@@ -5,6 +5,56 @@ e pode ser embedded em qualquer Blazor Web App ou MAUI Blazor Hybrid. O visual s
 design system **Print Studio** (paleta ferrugem `#C2410C`, IBM Plex Sans/Mono, Bootstrap
 5.3.3, ícones Lucide).
 
+## Criar e editar parâmetros
+
+Abra **Dados → Parâmetros** ou use **Relatório → Parâmetros** para abrir o grupo pelo menu. A antiga guia separada foi incorporada a **Dados**, junto com as fontes e as variáveis. Filtre por nome ou texto de apresentação. A busca também encontra fontes, campos e variáveis, sem modificar a ordem do relatório.
+
+1. Clique em **+** no cabeçalho do grupo para criar um parâmetro. Para editar, clique no nome ou no lápis.
+2. Em **Geral**, defina o nome usado nas expressões, o tipo, o texto de apresentação e as regras de preenchimento. O nome precisa ser único. Use **Oculto** quando o valor não deve ser solicitado na prévia.
+3. Em **Valor padrão**, escolha entre ausência de padrão, valor fixo ou expressão. Uma data usa calendário. Para usar uma expressão, abra **fx** e experimente `Today()`. Os parâmetros anteriores estão disponíveis nesse contexto. Os campos das linhas ainda não estão disponíveis.
+4. Em **Valores disponíveis**, inclua linhas de valor e rótulo. Para uma seleção de cidades, marque **Carregar valores de uma fonte de dados**, informe a fonte `Cities`, o valor `Id` e o rótulo `Name`. Para filtrar pelo parâmetro `State`, escolha-o em **Parâmetro pai** e informe `StateCode` como campo de filtro. O Designer sugere nomes conhecidos e permite informar nomes fornecidos pelo aplicativo.
+5. Clique em **Aplicar**. **Cancelar** e **Esc** descartam o rascunho. A lixeira pede confirmação. Use **Ctrl+Z** e **Ctrl+Y** para desfazer ou refazer uma operação completa, inclusive uma exclusão.
+
+Quando há lista fixa e consulta, os itens fixos aparecem primeiro. Para datas sem lista, o editor prioriza o calendário e omite a guia de valores disponíveis. Se uma data já tem opções, a guia continua acessível. Para definições com valor literal e expressão, o valor literal tem prioridade quando o aplicativo ou a prévia não fornecem um valor.
+
+No exemplo **01 · Vendas**, renomeie `DataInicio` para `StartDate`. Antes de aplicar, confira a lista **Referências**. O cabeçalho passa a usar `{Parameters.StartDate:dd/MM/yyyy}`. **Ctrl+Z** restaura o nome e as referências juntos. Ao excluir, a lista serve de aviso. Confirmar a exclusão mantém as fórmulas existentes, que podem precisar de correção.
+
+### O que muda ao renomear
+
+O Designer reconhece referências explícitas como `Parameters.State` em expressões, trechos de modelos de texto, filtros e valores padrão. Atualiza também o parâmetro pai de uma cascata e o vínculo entre o parâmetro do relatório e o marcador da consulta. O marcador SQL mantém seu nome. Textos literais, como `'Parameters.State'`, e nomes maiores, como `Parameters.StateCode`, permanecem intactos.
+
+Revise manualmente SQL livre, scripts e referências construídas dinamicamente. A busca nesses textos pode sinalizar coincidências e não identifica nomes montados em tempo de execução. Abrir o editor não executa consultas nem scripts.
+
+### Valores múltiplos e cascata
+
+Em **Geral**, marque **Permitir vários valores**. Em **Valor padrão**, escolha o valor fixo e informe um valor por linha. Use datas no formato `2026-05-01` e ponto decimal nos códigos de opções numéricas. Para restringir uma data a uma lista, clique em **Configurar datas disponíveis**. Os padrões múltiplos são gravados em REPX e REPJSON com o tipo de cada item.
+
+Para reproduzir no Code First, registre a fonte `Cities` com os campos `Id`, `Name` e `StateCode` na aplicação. A definição equivalente fica assim.
+
+```csharp
+using Reporting.CodeFirst;
+using Reporting.Parameters;
+
+var cities = ParameterAvailableValues.FromCascadingQuery(
+    "Cities", "Id", "StateCode", "State", "Name");
+
+var report = ReportBuilder.Create("Orders")
+    .Parameters(p => p
+        .AddMultiple<string>("State", ["SP", "RJ"])
+        .Add<int>("City", availableValues: cities)
+        .AddMultiple<int>("Ids", [2, 7])
+        .AddExpression<DateTime>("Day", "Today()"))
+    .Build();
+```
+
+O nome começa com letra ou sublinhado e aceita letras, números e sublinhados. Evite nomes que difiram apenas por maiúsculas. Um padrão por expressão só pode consultar parâmetros anteriores. A cascata resolve o pai antes dos filhos mesmo quando a ordem de exibição é diferente. Ciclos, pais ausentes e opções fixas de tipo incompatível impedem a aplicação ou construção. Se o esquema da fonte estiver disponível, um campo inexistente gera erro. Sem metadados, confirme os nomes no provedor.
+
+### Prévia e Viewer
+
+Use **F5** para testar. Ao alterar o pai, o Designer conserva apenas as seleções que ainda estão disponíveis no filho. Com vários estados, a lista reúne as cidades de todos os estados escolhidos. O Viewer precisa que a aplicação forneça `ResolveValuesAsync` para opções consultadas. Use `ParameterValueResolver.ResolveAsync` com os mesmos dados da prévia.
+
+A prévia não grava os valores digitados como padrões do relatório. Desmarque **Lembrar valores** para perguntar novamente na próxima execução. Editar, desfazer ou refazer a definição invalida os valores memorizados do parâmetro e de seus dependentes apenas no documento afetado. Parâmetros ocultos não abrem a janela. No Viewer, use `ReportViewerSource.FixedValues` para impedir a edição dos valores definidos pela aplicação. `InitialValues` apenas preenche os valores iniciais.
+
 ## Criar uma matriz na banda de detalhe
 
 1. Cadastre a fonte `Sales` com os campos `Store`, `Month` e `Amount`.

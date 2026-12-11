@@ -129,4 +129,44 @@ public class RectangleChildrenCanvasTests : BunitContext
         rectVm.Children.Should().ContainSingle("one child was deleted from its parent rectangle");
         ((RectangleElement)rectVm.ToElement()).Children.Should().ContainSingle();
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task Delete_OutlineRow_UndoRestoresOriginalOrderAndRedoRemovesOnlyTarget(int depth)
+    {
+        var report = ReportWithRectChildren();
+        var band = report.Bands.Single();
+        var rectangle = band.Elements.Single();
+        band.AddElement(ElementViewModel.FromElement(new LabelElement { Id = "sibling", Text = "Sibling" }));
+        var items = depth == 1 ? band.Elements : rectangle.Children;
+        var original = items.ToArray();
+        var history = new CommandHistory();
+        var cut = Render<OutlineTree>(p => p.Add(c => c.Report, report).AddCascadingValue(history));
+
+        cut.Find($".outline-row.depth-{depth} .outline-del").Click();
+        items.Should().Equal(original.Skip(1));
+        await cut.InvokeAsync(() => history.Undo());
+        items.Should().Equal(original);
+        await cut.InvokeAsync(() => history.Redo());
+        items.Should().Equal(original.Skip(1));
+    }
+
+    [Fact]
+    public async Task Toggle_OutlineActions_UndoesVisibilityAndLockIndependently()
+    {
+        var report = ReportWithRectChildren();
+        var element = report.Bands.Single().Elements.Single();
+        var history = new CommandHistory();
+        var cut = Render<OutlineTree>(p => p.Add(c => c.Report, report).AddCascadingValue(history));
+
+        cut.Find(".depth-1 .outline-btn[title='Hide']").Click();
+        cut.Find(".depth-1 .outline-btn[title='Lock']").Click();
+        element.IsLocked.Should().BeTrue();
+        await cut.InvokeAsync(() => history.Undo());
+        element.IsLocked.Should().BeFalse();
+        element.IsVisible.Should().BeFalse();
+        await cut.InvokeAsync(() => history.Undo());
+        element.IsVisible.Should().BeTrue();
+    }
 }

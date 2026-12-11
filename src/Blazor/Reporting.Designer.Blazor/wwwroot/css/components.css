@@ -64,7 +64,6 @@
   padding: 0 10px;
   font-size: var(--fs-md);
   color: var(--text-secondary);
-  border-radius: var(--r-2);
   display: inline-flex;
   align-items: center;
 }
@@ -383,7 +382,6 @@
   align-items: center;
   height: 26px;
   padding: 0 8px;
-  border-radius: var(--r-2);
   font-size: var(--fs-md);
   color: var(--text-primary);
   gap: 6px;
@@ -410,15 +408,67 @@
 }
 .tree-node {
   display: grid;
-  grid-template-columns: 14px 18px 1fr auto;
+  grid-template-columns: 14px 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px;
   height: 24px;
   padding: 0 6px 0 4px;
-  border-radius: var(--r-2);
   color: var(--text-primary);
 }
-.tree-node:hover { background: var(--bg-surface); }
+.tree-node.ds-source-node {
+  grid-template-columns: minmax(0, 1fr) 24px;
+  height: 28px;
+  padding-right: 2px;
+  font-weight: 600;
+}
+.ds-toggle, .ds-row-btn {
+  display: grid;
+  align-items: center;
+  height: 24px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.ds-toggle {
+  grid-template-columns: 14px 18px minmax(0, 1fr) auto;
+  gap: 4px;
+  text-align: left;
+}
+.ds-toggle[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+.ds-count {
+  font: 10px var(--font-mono);
+  padding: 1px 4px;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.ds-row-btn {
+  justify-items: center;
+  color: var(--text-secondary);
+}
+.ds-row-btn:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.ds-source-node button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.tree-node :is(.field-name, .field-tail, .ds-rel-text) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-node.is-field {
+  grid-template-columns: 14px 18px minmax(0, 1fr) fit-content(35%);
+}
+.tree-node.is-field:has(.field-amb) {
+  grid-template-columns: 14px 18px minmax(0, 1fr) auto fit-content(35%);
+}
+.tree-node:hover, .tree-node:focus-within { background: var(--bg-surface); }
 .tree-node .chev { color: var(--text-tertiary); }
 .tree-node .type-icon {
   width: 16px; height: 16px;
@@ -452,29 +502,25 @@
    Single set of rules applies to every section header pattern in the sidebars:
    - .tb-group-h        (ElementToolbox)
    - .prop-section-head (PropertyGrid)
-   - .ds-source-node    (DataSourcesTree)
    - .outline-section-head (OutlineTree)
 
-   Property categories use native details/summary. The other sidebars use the
+   Property categories use native details/summary. These other headers use the
    delegated click handler in designer.js to toggle .is-collapsed. */
 .tb-group-h,
 .prop-section-head,
-.outline-section-head,
-.ds-source-node {
+.outline-section-head {
   cursor: pointer;
   user-select: none;
   transition: background var(--t-fast) var(--ease-out);
 }
 .tb-group-h:hover,
 .prop-section-head:hover,
-.outline-section-head:hover,
-.ds-source-node:hover {
+.outline-section-head:hover {
   background: var(--bg-surface, rgba(0, 0, 0, 0.025));
 }
 .tb-group-h .chev,
 .prop-section-head .chev,
-.outline-section-head .chev,
-.ds-source-node .chev {
+.outline-section-head .chev {
   transition: transform 120ms ease;
 }
 
@@ -502,20 +548,6 @@
   color: var(--text-secondary);
   font-size: var(--fs-sm);
 }
-
-/* DataSourcesTree: when a source-node row is collapsed, hide every following
-   row up to the next source at the same depth. Rules are duplicated for depth-0
-   and depth-1 because the tree can nest one level deep (child sources under
-   their parent via master-detail relations). */
-/* depth-0 collapse: hide everything that isn't another depth-0 source until the
-   next depth-0 source. */
-.ds-source-node.depth-0.is-collapsed ~ .tree-node:not(.depth-0) { display: none; }
-.ds-source-node.depth-0.is-collapsed ~ .ds-source-node.depth-0 ~ .tree-node:not(.depth-0) { display: revert; }
-.ds-source-node.depth-0.is-collapsed ~ .ds-source-node.depth-0.is-collapsed ~ .tree-node:not(.depth-0) { display: none; }
-/* depth-1 collapse: hide only depth-2 fields. */
-.ds-source-node.depth-1.is-collapsed ~ .tree-node.depth-2 { display: none; }
-.ds-source-node.depth-1.is-collapsed ~ .ds-source-node ~ .tree-node.depth-2 { display: revert; }
-.ds-source-node.depth-1.is-collapsed ~ .ds-source-node.is-collapsed ~ .tree-node.depth-2 { display: none; }
 
 /* OutlineTree: when a section is collapsed, hide the following section content
    wrapper. The Razor uses `.outline-section-body` for groups. */
@@ -759,7 +791,6 @@
   gap: 4px;
   height: 24px;
   padding: 0 8px;
-  border-radius: var(--r-1);
   font-size: var(--fs-sm);
   color: var(--text-primary);
 }

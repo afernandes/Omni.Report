@@ -93,6 +93,26 @@ internal static class Formats
         return text.StartsWith('#') ? Color.FromHex(text) : Color.FromName(text) ?? Color.FromHex(text);
     }
 
+    internal static string FormatDefault(object? value) => value switch
+    {
+        DateTime date => date.ToString("O", CultureInfo.InvariantCulture),
+        DateTimeOffset offset => offset.ToString("O", CultureInfo.InvariantCulture),
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+    };
+
+    internal static object? ParseDefault(string text, Type type) =>
+        type == typeof(DateTime) ? DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
+        : type == typeof(DateTimeOffset) ? DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)
+        : Convert.ChangeType(text, type, CultureInfo.InvariantCulture);
+
+    internal static Array ParseDefaults(IEnumerable<string> values, Type type)
+    {
+        var items = values.Select(value => ParseDefault(value, type)).ToArray();
+        var array = Array.CreateInstance(type, items.Length);
+        for (int i = 0; i < items.Length; i++) array.SetValue(items[i], i);
+        return array;
+    }
+
     public static string FormatType(Type type) => type.AssemblyQualifiedName ?? type.FullName ?? type.Name;
     public static Type ParseType(string? text)
     {

@@ -59,7 +59,14 @@ public partial class ReportViewer
     {
         if (Source is not { } source || _history.Count > 0) return;
         var bound = source.BindFixedValues(values);
-        if (await ExecuteAsync(token => source.PrepareAsync(bound, token), openDetail: false))
+        if (await ExecuteAsync(token =>
+        {
+            if (Reporting.Parameters.ParameterDependencies.Check(source.Parameters, overrides: bound) is { } problem)
+            {
+                throw new InvalidOperationException(problem);
+            }
+            return source.PrepareAsync(bound, token);
+        }, openDetail: false))
         {
             _appliedValues = bound;
             if (_parametersOpen) CloseParameters();

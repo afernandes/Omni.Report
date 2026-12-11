@@ -405,6 +405,21 @@ public sealed class ReportBuilderRoot
             Scripts = new EquatableArray<ReportScript>(_scripts),
             Variables = new EquatableArray<Reporting.Parameters.ReportVariable>(_variables),
         };
+        if (ParameterDependencies.Check(definition.Parameters) is { } error)
+        {
+            throw new InvalidOperationException(error);
+        }
+        foreach (var parameter in definition.Parameters)
+        {
+            if (parameter.AvailableValues is not { IsQuery: true } options) continue;
+            var source = definition.DataSources.FirstOrDefault(d => d.Name == options.DataSet);
+            if (source is null) continue;
+            var fields = source.Fields.Select(f => f.Name).Concat(source.CalculatedFields.Select(f => f.Name));
+            if (ParameterDependencies.CheckFields(options, fields) is { } fieldError)
+            {
+                throw new InvalidOperationException(fieldError);
+            }
+        }
         return new Report(definition, _dataSources) { Functions = _functions };
     }
 

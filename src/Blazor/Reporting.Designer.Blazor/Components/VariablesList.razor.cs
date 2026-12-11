@@ -20,7 +20,6 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class VariablesList
 {
     [Parameter, EditorRequired] public IReadOnlyList<DesignerVariable> Variables { get; set; } = default!;
-    [Parameter] public EventCallback OnAdd { get; set; }
     [Parameter] public EventCallback<DesignerVariable> OnRemove { get; set; }
 
     private static VariableScope ParseScope(string? v)
