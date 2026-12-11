@@ -1,0 +1,18 @@
+{
+  "symbolInfo": [
+    {
+      "id": "component-name",
+      "name": {
+        "text": "Component name"
+      },
+      "isVisible": true
+    },
+    {
+      "id": "component-id",
+      "name": {
+        "text": "Persistent component ID"
+      },
+      "isVisible": true
+    }
+  ]
+}

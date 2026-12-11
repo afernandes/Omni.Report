@@ -74,6 +74,9 @@
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Reporting.Benchmarks/Reporting.Benchmarks.csproj" />
   </Folder>
+  <Folder Name="/templates/">
+    <Project Path="templates/Omni.Report.Templates.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Reporting.Barcode.Tests/Reporting.Barcode.Tests.csproj" />
     <Project Path="tests/Reporting.CodeFirst.Tests/Reporting.CodeFirst.Tests.csproj" />
