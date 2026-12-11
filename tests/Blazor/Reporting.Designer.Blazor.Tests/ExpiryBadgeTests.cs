@@ -1,0 +1,125 @@
+using Bunit;
+using Reporting.CodeFirst;
+using Reporting.Components;
+using Reporting.Designer.Blazor.Components;
+using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Geometry;
+using Reporting.Layout.Primitives;
+using Reporting.Output.Pdf;
+using Reporting.Samples.ExpiryBadge;
+using Reporting.Serialization;
+using Reporting.Styling;
+using UglyToad.PdfPig;
+using Xunit;
+
+namespace Reporting.Designer.Blazor.Tests;
+
+public sealed class ExpiryBadgeTests : BunitContext
+{
+    private static readonly ReportComponentCatalog Catalog = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>();
+
+    [Fact]
+    public void Insert_RegisteredToolboxComponent_CreatesIndependentEditableInstances()
+    {
+        ReportComponentElement? created = null;
+        var toolbox = Render<ElementToolbox>(p => p.Add(x => x.Components, Catalog)
+            .Add(x => x.OnAddComponent, registration => created = registration.Create()));
+        var button = toolbox.Find("button[data-kind='sample.expiry-badge']");
+        button.Click();
+        var first = Assert.IsType<ExpiryBadgeElement>(created);
+        button.Click();
+        Assert.NotEqual(first.Id, created!.Id);
+        var vm = ElementViewModel.FromElement(first);
+        var grid = Render<PropertyGrid>(p => p.Add(x => x.Element, vm));
+        grid.Find("[data-property=ExpiresOn] input").Change("2032-08-19");
+        grid.Find("[data-property=DateFormat] select").Change("Long");
+        grid.FindAll("[data-property=ShowCaption] button").Single(b => b.TextContent == "Off").Click();
+        var clone = Assert.IsType<ExpiryBadgeElement>(vm.Clone().ToElement());
+        Assert.NotEqual(first.Id, clone.Id);
+        Assert.Equal(new DateOnly(2032, 8, 19), clone.ExpiresOn);
+        Assert.Equal(BadgeDateFormat.Long, clone.DateFormat);
+        Assert.False(clone.ShowCaption);
+        Assert.Equal(first.Style.Border, clone.Style.Border);
+    }
+
+    [Fact]
+    public async Task Paginate_BoundDateAndCaption_UsesEvaluatedValuesAndKeepsLiterals()
+    {
+        var literal = new DateOnly(2030, 6, 30);
+        var report = ReportBuilder.Create("Expiry")
+            .Parameters(p => p.Add<DateTime>("Due"))
+            .Detail(detail => detail.Height(20).ExpiryBadge(literal)
+                .Bind(nameof(ExpiryBadgeElement.ExpiresOn), "Parameters.Due")
+                .Bind(nameof(ExpiryBadgeElement.ShowCaption), "false"))
+            .Build();
+        var pages = await report.PaginateAsync(new Dictionary<string, object?> { ["Due"] = new DateTime(2032, 8, 19) });
+        var text = Assert.Single(Assert.Single(pages.Pages).Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal("2032-08-19", text.Text);
+        var badge = Assert.IsType<ExpiryBadgeElement>(Assert.Single(report.Definition.Detail.Elements));
+        Assert.Equal(literal, badge.ExpiresOn);
+        Assert.True(badge.ShowCaption);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Reopen_CodeFirstDefinition_RetainsTypeAndDrawsSameTextAndBorderInPdf(bool json)
+    {
+        var report = ExpiryBadgeReport.Build();
+        var original = Assert.IsType<ExpiryBadgeElement>(Assert.Single(report.Definition.Detail.Elements));
+        var state = new DesignerState { Components = Catalog };
+        state.LoadDefinition(report.Definition);
+        var bytes = json ? state.SaveRepJson() : state.Save();
+        var reopened = new DesignerState { Components = Catalog };
+        if (json) reopened.LoadRepJson(bytes);
+        else reopened.Load(bytes);
+        Assert.Equal(json ? ".repjson" : ".repx", Path.GetExtension(reopened.ActiveTab.FileName));
+        var definition = reopened.BuildDefinition();
+        var badge = Assert.IsType<ExpiryBadgeElement>(Assert.Single(definition.Detail.Elements));
+        Assert.Equal(original, badge);
+        var pages = await new Report(definition, report.DataSources).PaginateAsync();
+        var page = Assert.Single(pages.Pages);
+        var text = Assert.Single(page.Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal("Expires: 2030-06-30", text.Text);
+        Assert.Equal(badge.Id, text.SourceElementId);
+        var expectedX = definition.PageSetup.Margins.Left + badge.Bounds.X;
+        var expectedY = definition.PageSetup.Margins.Top + badge.Bounds.Y;
+        var top = Assert.Single(page.Primitives.OfType<DrawLinePrimitive>(), line => line.Pen.Color == Color.FromHex("#B45309"));
+        Assert.Equal(new Point(expectedX, expectedY), top.From);
+        Assert.Equal(new Point(expectedX + badge.Bounds.Width, expectedY), top.To);
+
+        using var output = new MemoryStream();
+        new SkiaPdfExporter().Export(pages, output);
+        using var pdf = PdfDocument.Open(output.ToArray());
+        var pdfPage = Assert.Single(pdf.GetPages());
+        Assert.Equal(text.Text, pdfPage.Text);
+        var stroke = Assert.Single(pdfPage.Paths.Where(path => path.IsStroked && path.StrokeColor is not null), path =>
+        {
+            var (r, g, b) = path.StrokeColor!.ToRGBValues();
+            return Math.Abs(r * 255 - 180) < 1 && Math.Abs(g * 255 - 83) < 1 && Math.Abs(b * 255 - 9) < 1;
+        });
+        var bounds = stroke.GetBoundingRectangle()!.Value;
+        Assert.InRange(Math.Abs(bounds.Left - expectedX.ToPoints()), 0, 0.1);
+        Assert.InRange(Math.Abs(bounds.Right - top.To.X.ToPoints()), 0, 0.1);
+        Assert.InRange(Math.Abs(pdfPage.Height - bounds.Top - expectedY.ToPoints()), 0, 0.1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Load_MissingComponentRegistration_IdentifiesComponentAndPreservesActiveDocument(bool json)
+    {
+        var report = ExpiryBadgeReport.Build();
+        IReportSerializer writer = json ? new RepJsonSerializer(Catalog) : new RepxSerializer(migrations: null, components: Catalog);
+        var bytes = writer.SaveToBytes(report.Definition);
+        var otherHost = new DesignerState();
+        var previous = otherHost.Report;
+        var error = Assert.Throws<FormatException>(() =>
+        {
+            if (json) otherHost.LoadRepJson(bytes);
+            else otherHost.Load(bytes);
+        });
+        Assert.Contains("sample.expiry-badge", error.Message);
+        Assert.Same(previous, otherHost.Report);
+    }
+}

@@ -1,0 +1,16 @@
+@inherits PropertyEditorComponent
+@using System.Globalization
+
+@{
+    var current = Context.Value;
+    var pad = current as Thickness?;
+}
+<details class="uniform-sides">
+    <summary>@T("All sides")</summary>
+    <div>
+        <input type="number" step="0.1" min="0" value="@((pad?.Top.ToMm() ?? 0).ToString("F1", CultureInfo.InvariantCulture))"
+               @onchange="@(e => Context.SetValueAsync(PaddingFromMm(ParseNumber(e.Value))))"
+               style="width:60px;font-family:var(--font-mono);font-size:11.5px;" />
+        <span class="p-unit">@T("mm")</span>
+    </div>
+</details>

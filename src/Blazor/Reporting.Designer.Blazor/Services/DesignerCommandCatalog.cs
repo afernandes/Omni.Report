@@ -27,8 +27,9 @@ internal static class DesignerCommandCatalog
         var commands = new List<DesignerCommand>
         {
             new("file.new", translate("New"), "File", "plus"),
-            new("file.open", translate("Open .repx…"), "File", "folder-open", "Ctrl+O"),
+            new("file.open", translate("Open report…"), "File", "folder-open", "Ctrl+O"),
             new("file.save", translate("Save"), "File", "save", "Ctrl+S"),
+            new("file.repjson", translate("Save a REPJSON copy"), "File", "save"),
             new("file.saveas", translate("Save as…"), "File", "save", "Ctrl+Shift+S"),
         };
         for (int i = 0; i < exporters.Count; i++)

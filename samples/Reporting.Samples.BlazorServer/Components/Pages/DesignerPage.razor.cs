@@ -1,3 +1,5 @@
+using Reporting.Components;
+using Reporting.Samples.ExpiryBadge;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http;
 using Microsoft.AspNetCore.Components.Forms;
@@ -21,6 +23,7 @@ public partial class DesignerPage
 {
     private readonly DesignerState _state = new()
     {
+        Components = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>(),
         // REPX carries the schema. Rebind this sample's public fixture when the file is reopened.
         ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
             ? Sample28_OrderScripts.Build().DataSources : null
@@ -54,6 +57,7 @@ public partial class DesignerPage
                 "store-sales-matrix" => Sample23_StoreSalesMatrix.Build(),
                 "order-schedule" => Sample21_OrderSchedule.Build(),
                 "inventory-labels" => Sample27_InventoryLabels.Build(),
+                "expiry-badge" => ExpiryBadgeReport.Build(),
                 "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
@@ -87,7 +91,7 @@ public partial class DesignerPage
 
     private void OnReportSaved(byte[] bytes)
     {
-        _status = $"Relatório salvo ({bytes.Length} bytes .repx).";
+        _status = $"Relatório salvo ({bytes.Length} bytes).";
     }
 
 }

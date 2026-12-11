@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Reporting.Bands;
@@ -11,17 +12,17 @@ using Reporting.Styling;
 
 namespace Reporting.Serialization.Internal;
 
-internal static class RepJsonReader
+internal sealed class RepJsonReader(ReportComponentCatalog components)
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static ReportDefinition Read(JsonObject root, out SchemaVersion version)
+    public ReportDefinition Read(JsonObject root, out SchemaVersion version)
     {
         version = SchemaVersion.Parse((string?)root["schemaVersion"] ?? "1.0");
         return ReadDefinition(root, version);
     }
 
-    private static ReportDefinition ReadDefinition(JsonObject root, SchemaVersion version)
+    private ReportDefinition ReadDefinition(JsonObject root, SchemaVersion version)
     {
         var name = (string?)root["name"] ?? "Untitled";
         var pageSetup = ReadPageSetup(root["pageSetup"]?.AsObject()) ?? PageSetup.A4Portrait;
@@ -217,7 +218,7 @@ internal static class RepJsonReader
 
     // ── Bands ───────────────────────────────────────────────────────────────────
 
-    private static ReportBand ReadReportBand(JsonObject o, BandKind kind)
+    private ReportBand ReadReportBand(JsonObject o, BandKind kind)
         => new(kind,
                Formats.ParseUnit((string?)o["height"]),
                ReadElements(o["elements"]),
@@ -228,7 +229,7 @@ internal static class RepJsonReader
                PrintOnLastPage: (bool?)o["printOnLastPage"] ?? true,
                PageBreak: Enum.Parse<PageBreak>((string?)o["pageBreak"] ?? nameof(PageBreak.None)));
 
-    private static DetailBand ReadDetailBand(JsonObject o)
+    private DetailBand ReadDetailBand(JsonObject o)
         => new(Formats.ParseUnit((string?)o["height"]),
                ReadElements(o["elements"]),
                Visible: (bool?)o["visible"] ?? true,
@@ -244,7 +245,7 @@ internal static class RepJsonReader
                PageBreak: Enum.Parse<PageBreak>((string?)o["pageBreak"] ?? nameof(PageBreak.None)),
                DataSetName: (string?)o["dataSetName"]);
 
-    private static SubDetailBand ReadSubDetail(JsonObject o)
+    private SubDetailBand ReadSubDetail(JsonObject o)
         => new(Name: (string?)o["name"] ?? "",
                DataMember: (string?)o["dataMember"] ?? "",
                Height: Formats.ParseUnit((string?)o["height"]),
@@ -259,7 +260,7 @@ internal static class RepJsonReader
                FilterExpression: (string?)o["filterExpression"],
                SortExpressions: ReadSorts(o));
 
-    private static GroupBand ReadGroup(JsonObject o)
+    private GroupBand ReadGroup(JsonObject o)
         => new((string?)o["name"] ?? "",
                (string?)o["groupExpression"] ?? "",
                o["header"] is JsonObject h ? ReadReportBand(h, BandKind.GroupHeader) : null,
@@ -276,7 +277,7 @@ internal static class RepJsonReader
                Variables: new EquatableArray<ReportVariable>(
                    ReadArray(o, "variables", n => ReadVariable(n.AsObject()))));
 
-    private static EquatableArray<ReportElement> ReadElements(JsonNode? node)
+    private EquatableArray<ReportElement> ReadElements(JsonNode? node)
     {
         if (node is not JsonArray arr)
         {
@@ -295,7 +296,7 @@ internal static class RepJsonReader
 
     // ── Elements ────────────────────────────────────────────────────────────────
 
-    private static ReportElement ReadElement(JsonObject o)
+    private ReportElement ReadElement(JsonObject o)
     {
         var kind = (string?)o["kind"] ?? throw new FormatException("Element missing 'kind'.");
         var id = (string?)o["id"] ?? Guid.NewGuid().ToString("n");
@@ -383,9 +384,7 @@ internal static class RepJsonReader
             },
             "Indicator" => ReadIndicator(o, bounds),
             // Convention-based fallback: a kind with no explicit arm resolves to a registered all-scalar type.
-            _ => ElementSerializationRegistry.TryGetType(kind, out var genType)
-                ? ElementSerializationRegistry.ReadJson(genType, bounds, o)
-                : throw new FormatException($"Unknown element kind: '{kind}'."),
+            _ => ElementSerializationRegistry.ReadJson(ElementSerializationRegistry.ResolveType(kind, components), bounds, o),
         };
 
         return element with
@@ -487,7 +486,7 @@ internal static class RepJsonReader
         };
     }
 
-    private static SubreportElement ReadSubreport(JsonObject o, Rectangle bounds)
+    private SubreportElement ReadSubreport(JsonObject o, Rectangle bounds)
     {
         ReportDefinition? inline = null;
         if (o["inlineDefinition"] is JsonObject inner)
@@ -537,7 +536,7 @@ internal static class RepJsonReader
 
     // ── RDL F2 advanced elements ──────────────────────────────────────────────────
 
-    private static TablixElement ReadTablix(JsonObject o, Rectangle bounds)
+    private TablixElement ReadTablix(JsonObject o, Rectangle bounds)
     {
         var rowGroups = ReadArray(o, "rowGroups", n => ReadTablixGroup(n.AsObject()));
         var colGroups = ReadArray(o, "columnGroups", n => ReadTablixGroup(n.AsObject()));

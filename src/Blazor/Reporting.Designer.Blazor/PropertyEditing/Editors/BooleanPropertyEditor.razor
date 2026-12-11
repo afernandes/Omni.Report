@@ -1,0 +1,14 @@
+@inherits PropertyEditorComponent
+
+@{
+    var current = Context.Value;
+    var on = current is true;
+}
+<span class="editor-toggle" role="group" aria-label="@Context.Label">
+    <button type="button" aria-pressed="@(on ? "true" : "false")" class="@(on ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(true))">@T("On")</button>
+    <button type="button" aria-pressed="@(current is false ? "true" : "false")" class="@(current is false ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(false))">@T("Off")</button>
+    @if (Context.Property.IsNullable)
+    {
+        <button type="button" aria-pressed="@(current is null ? "true" : "false")" class="@(current is null ? "is-on" : null)" @onclick="() => Context.SetValueAsync(null)">@T("Clear")</button>
+    }
+</span>

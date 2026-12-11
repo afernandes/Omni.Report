@@ -22,7 +22,9 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class PropertyGridListEditor
 {
     protected override ElementViewModel? EditedElement => Element;
-    [Parameter, EditorRequired] public ElementViewModel Element { get; set; } = default!;
+    [Parameter] public ElementViewModel? Element { get; set; }
+    [Parameter] public Reporting.Designer.Blazor.PropertyEditing.PropertyEditorContext? EditorContext { get; set; }
+    private object? CurrentValue => EditorContext is null ? Element?.GetMetaValue(Descriptor) : EditorContext.Value;
     [Parameter, EditorRequired] public PropertyGridDescriptor Descriptor { get; set; } = default!;
 
     private readonly List<PropertyGridListRow> _rows = new();
@@ -37,15 +39,15 @@ public partial class PropertyGridListEditor
     // so add/remove never re-derives identity-less items and re-binds an input to a shifted row.
     protected override void OnParametersSet()
     {
-        if (ReferenceEquals(_seededElement, Element) && _seededPath == Descriptor.Path && Equals(_seededValue, Descriptor.Get(Element.ToElement())))
+        if (ReferenceEquals(_seededElement, Element) && _seededPath == Descriptor.Path && Equals(_seededValue, CurrentValue))
         {
             return;
         }
         _seededElement = Element;
         _seededPath = Descriptor.Path;
-        _seededValue = Descriptor.Get(Element.ToElement());
+        _seededValue = CurrentValue;
         _rows.Clear();
-        if (Descriptor.Get(Element.ToElement()) is IEnumerable items)
+        if (CurrentValue is IEnumerable items)
         {
             foreach (var it in items)
             {
@@ -54,7 +56,6 @@ public partial class PropertyGridListEditor
         }
     }
 
-    private static Type EnumType(PropertyGridDescriptor d) => Nullable.GetUnderlyingType(d.Type) ?? d.Type;
 
     // Coerce the input string to the field's numeric type before the setter — PropertyInfo.SetValue throws
     // on a string→double/int, so passing the raw string would break editing a numeric list-item field.
@@ -65,27 +66,27 @@ public partial class PropertyGridListEditor
         return Convert.ChangeType(parsed, Nullable.GetUnderlyingType(d.Type) ?? d.Type, CultureInfo.InvariantCulture);
     }
 
-    private void EditField(PropertyGridListRow row, PropertyGridDescriptor field, object? value)
+    private Task EditField(PropertyGridListRow row, PropertyGridDescriptor field, object? value)
     {
         row.Item = field.Set(row.Item, value);
-        Commit();
+        return Commit();
     }
 
-    private void RemoveRow(PropertyGridListRow row)
+    private Task RemoveRow(PropertyGridListRow row)
     {
         _rows.Remove(row);
-        Commit();
+        return Commit();
     }
 
-    private void AddRow()
+    private Task AddRow()
     {
         _rows.Add(new PropertyGridListRow { Item = CreateDefaultItem(ItemType) });
-        Commit();
+        return Commit();
     }
 
     /// <summary>Rebuilds the immutable EquatableArray&lt;T&gt; from the working rows and pushes it back
     /// through the metadata setter (which re-hydrates the element, opaque-advanced included).</summary>
-    private void Commit()
+    private Task Commit()
     {
         var typed = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(ItemType))!;
         foreach (var r in _rows)
@@ -93,8 +94,10 @@ public partial class PropertyGridListEditor
             typed.Add(r.Item);
         }
         var newArray = Activator.CreateInstance(Descriptor.Type, typed)!;
-        Element.ApplyMetaSet(Descriptor, newArray);
-        _seededValue = Descriptor.Get(Element.ToElement());
+        _seededValue = newArray;
+        if (EditorContext is not null) return EditorContext.SetValueAsync(_seededValue);
+        Element!.ApplyMetaSet(Descriptor, _seededValue);
+        return Task.CompletedTask;
     }
 
     /// <summary>Creates a fresh list item by invoking its primary constructor with defaulted args

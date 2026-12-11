@@ -1,4 +1,3 @@
-
 .layout-warning {
     display: flex;
     align-items: center;
@@ -11,4 +10,56 @@
     background: var(--bg-panel);
     color: var(--text-primary);
     cursor: pointer;
+}
+
+.property-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 5px 8px;
+}
+
+.property-search-trigger,
+.expression-filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    min-height: 28px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    text-align: start;
+    font-size: var(--fs-sm);
+    cursor: pointer;
+}
+
+.property-search-trigger {
+    flex: 1 1 auto;
+}
+
+.expression-filter-toggle input {
+    appearance: auto;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--data-bound);
+}
+
+.expression-filter-toggle:has(:checked) {
+    border-color: var(--data-bound);
+    background: var(--data-bound-soft);
+    color: var(--text-primary);
+}
+
+.expression-filter-toggle:focus-within {
+    outline: 2px solid var(--selection);
+    outline-offset: 1px;
+}
+
+.property-search-trigger:hover,
+.property-search-trigger:focus-visible {
+    border-color: var(--accent);
+    color: var(--text-primary);
 }

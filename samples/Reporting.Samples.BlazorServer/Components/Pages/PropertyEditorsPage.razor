@@ -1,0 +1,19 @@
+@page "/designer/property-editors"
+@rendermode InteractiveServer
+@inherits LocalizedDesignerComponent
+@using Reporting.Designer.Blazor.Components
+
+<PageTitle>@T("Delivery window")</PageTitle>
+<HeadContent>
+    <link rel="stylesheet" href="_content/Omni.Blazor/css/omni.css" />
+</HeadContent>
+<section class="date-properties">
+    <header>
+        <h1>@T("Delivery window")</h1>
+        <button type="button" class="btn" disabled="@(!_history.CanUndo)" @onclick="Undo">@T("Undo")</button>
+        <button type="button" class="btn" disabled="@(!_history.CanRedo)" @onclick="Redo">@T("Redo")</button>
+    </header>
+    <PropertyGridMetaSection Model="_window" ModelChanged="Commit" OnEditExpression="EditExpression" />
+</section>
+<ExpressionEditorDialog Visible="@(_path is not null)" IsFormula="true" Parameters="_parameters"
+                        InitialExpression="@CurrentExpression" OnClosed="CloseExpression" OnApplied="ApplyExpression" />

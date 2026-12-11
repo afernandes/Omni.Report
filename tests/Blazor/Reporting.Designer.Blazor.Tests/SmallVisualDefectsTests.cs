@@ -89,7 +89,7 @@ public sealed class SmallVisualDefectsTests : BunitContext
 
         designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         designer.FindComponents<InputFile>()
-            .First(c => c.Instance.AdditionalAttributes?["accept"] as string == ".repx")
+            .First(c => (c.Instance.AdditionalAttributes?["accept"] as string)?.Split(',').Contains(".repx") == true)
             .UploadFiles(InputFileContent.CreateFromBinary(bytes, "folha-mensal.repx"));
 
         designer.WaitForAssertion(() => state.ActiveTab.FileName.Should().Be("folha-mensal.repx"), TimeSpan.FromSeconds(5));

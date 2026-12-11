@@ -1,0 +1,29 @@
+@inherits PropertyEditorComponent
+
+@if (EnumType.IsDefined(typeof(FlagsAttribute), false))
+{
+    <span role="group" aria-label="@Context.Label">
+        @foreach (var flag in Enum.GetValues(EnumType).Cast<Enum>().Where(IsSingleBit))
+        {
+            <label><input type="checkbox" checked="@(Context.Value is Enum value && value.HasFlag(flag))"
+                          @onchange="e => ToggleFlag(flag, e.Value is true)" /> @T(EnumOptionLabel.For(flag))</label>
+        }
+        @if (Context.Property.IsNullable && Context.Value is not null)
+        {
+            <button type="button" @onclick="() => Context.SetValueAsync(null)">@T("Clear")</button>
+        }
+    </span>
+}
+else
+{
+    <select aria-label="@Context.Label" @onchange="SelectValue">
+        @if (Context.Property.IsNullable)
+        {
+            <option value="" selected="@(Context.Value is null)">@T("— None —")</option>
+        }
+        @foreach (var value in Enum.GetValues(EnumType))
+        {
+            <option value="@value" selected="@(Equals(Context.Value, value))">@T(EnumOptionLabel.For(value))</option>
+        }
+    </select>
+}

@@ -68,6 +68,11 @@ public partial class ReportDesigner
     {
         if (string.IsNullOrWhiteSpace(expression)) return null;
         var path = _bindingPath;
+        if (_bindingBand is null && path is not null && State.SelectedElement is { } element &&
+            PropertyBindingPaths.FindConflict(element.PropertyExpressions.Keys, path) is { } conflict)
+        {
+            return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, conflict);
+        }
         var definition = State.BuildDefinition();
         // A named text box can be referenced by another box. Check the graph with the draft value installed.
         if (path is null && State.SelectedElement is { Kind: DesignerElementKind.TextBox } selected)
@@ -110,7 +115,7 @@ public partial class ReportDesigner
 
     private IEnumerable<string> ElementProblems(ElementViewModel element)
     {
-        var name = element.Name ?? ToolboxCatalog.For(element.Kind).Label;
+        var name = element.Name ?? (element.Kind == DesignerElementKind.External ? element.KindLabel : ToolboxCatalog.For(element.Kind).Label);
         var source = SourceFor(element, false);
         string? Check(string value, bool formula, string? currentSource) =>
             ExpressionValidator.Validate(value, State.DataSources, State.Parameters, T, formula, currentSource, ActiveFunctions);

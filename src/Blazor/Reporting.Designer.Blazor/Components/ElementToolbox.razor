@@ -51,6 +51,24 @@
     </div>
 }
 
+@{
+    var extensions = Components.Components.Where(item => string.IsNullOrWhiteSpace(_filter) ||
+        T(item.Metadata.Label).Contains(_filter, StringComparison.OrdinalIgnoreCase)).ToArray();
+}
+@if (extensions.Length > 0)
+{
+    <div class="tb-group-h"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Extensions")</span></div>
+    <div class="toolbox-list">
+        @foreach (var item in extensions)
+        {
+            <button type="button" class="tbx-item toolbox-btn" draggable="true" data-kind="@item.Metadata.Id"
+                    @onclick="() => OnAddComponent.InvokeAsync(item)">
+                <Icon Name="@item.Metadata.Icon" Size="14" /><span>@T(item.Metadata.Label)</span>
+            </button>
+        }
+    </div>
+}
+
 <div class="tb-group-h">
     <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
     <span>@T("System")</span>

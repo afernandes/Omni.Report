@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -14,8 +15,16 @@ public sealed class RepxSerializer : IReportSerializer
 {
     private readonly IReadOnlyList<IRepxMigration> _migrations;
 
+    private readonly RepxReader _reader;
+
     public RepxSerializer(IEnumerable<IRepxMigration>? migrations = null)
+        : this(migrations, ReportComponentCatalog.Empty)
     {
+    }
+
+    public RepxSerializer(IEnumerable<IRepxMigration>? migrations, ReportComponentCatalog? components)
+    {
+        _reader = new(components ?? ReportComponentCatalog.Empty);
         _migrations = migrations?.ToList() ?? new List<IRepxMigration>();
     }
 
@@ -43,7 +52,7 @@ public sealed class RepxSerializer : IReportSerializer
         ArgumentNullException.ThrowIfNull(stream);
         var document = XDocument.Load(stream, LoadOptions.None);
         ApplyMigrations(document);
-        return RepxReader.Read(document, out _);
+        return _reader.Read(document, out _);
     }
 
     /// <summary>Loads a document and returns both the definition and the parsed schema version.</summary>
@@ -52,7 +61,7 @@ public sealed class RepxSerializer : IReportSerializer
         ArgumentNullException.ThrowIfNull(stream);
         var document = XDocument.Load(stream, LoadOptions.None);
         ApplyMigrations(document);
-        var definition = RepxReader.Read(document, out var version);
+        var definition = _reader.Read(document, out var version);
         return (definition, version);
     }
 

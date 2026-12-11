@@ -1,0 +1,25 @@
+@inherits PropertyEditorComponent
+
+@{
+    var current = Context.Value;
+    var fmt = current as string ?? string.Empty;
+    var isCustom = _custom || (!string.IsNullOrEmpty(fmt) && !KnownFormats.Contains(fmt));
+}
+<select style="flex:1;font-size:11.5px;font-family:var(--font-mono);"
+        @onchange="@(e => OnFormatPreset(e.Value?.ToString()))">
+    <option value="" selected="@(string.IsNullOrEmpty(fmt))">@T("— no format —")</option>
+    <option value="C" selected="@(fmt == "C")">@T("C — Currency")</option>
+    <option value="N0" selected="@(fmt == "N0")">@T("N0 — Whole number")</option>
+    <option value="N2" selected="@(fmt == "N2")">@T("N2 — Two decimal places")</option>
+    <option value="P" selected="@(fmt == "P")">@T("P — Percent")</option>
+    <option value="dd/MM/yyyy" selected="@(fmt == "dd/MM/yyyy")">@T("Date dd/MM/yyyy")</option>
+    <option value="HH:mm" selected="@(fmt == "HH:mm")">@T("Time HH:mm")</option>
+    <option value="dd/MM/yyyy HH:mm" selected="@(fmt == "dd/MM/yyyy HH:mm")">@T("Date and time")</option>
+    <option value="__custom__" selected="@isCustom">@T("— Custom… —")</option>
+</select>
+@if (isCustom)
+{
+    <input type="text" value="@fmt" placeholder="@T("e.g. #,##0.00")"
+           @onchange="@(e => OnCustomFormatTyped(e.Value?.ToString()))"
+           style="width:120px;font-family:var(--font-mono);font-size:11.5px;" />
+}

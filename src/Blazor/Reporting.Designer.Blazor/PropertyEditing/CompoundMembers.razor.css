@@ -1,0 +1,8 @@
+.member-list {
+    --member-icon-space: 16px;
+    --member-indent: 10px;
+}
+
+.member-list ::deep .member-list {
+    --member-indent: 20px;
+}

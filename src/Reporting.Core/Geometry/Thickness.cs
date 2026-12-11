@@ -5,6 +5,7 @@ namespace Reporting.Geometry;
 /// <param name="Top">Spacing on the top side.</param>
 /// <param name="Right">Spacing on the right side.</param>
 /// <param name="Bottom">Spacing on the bottom side.</param>
+[Reporting.Metadata.ReportCompound(nameof(Thickness.Zero), nameof(Thickness.Top), nameof(Thickness.Right), nameof(Thickness.Bottom), nameof(Thickness.Left))]
 public readonly record struct Thickness(Unit Left, Unit Top, Unit Right, Unit Bottom)
 {
     /// <summary>No spacing on any side.</summary>

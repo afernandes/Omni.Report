@@ -32,8 +32,12 @@ public sealed record PropertyGridDescriptor(
     /// (e.g. <c>"Style.ForeColor"</c>).</summary>
     public string Path => PropertyPath ?? Name;
 
-    /// <summary>Whether the property can hold null — a nullable value type (e.g. <c>Color?</c>) or any
-    /// reference type. Editors use it to offer a "clear" affordance back to null (e.g. a chart series
-    /// colour reverting to the auto palette).</summary>
-    public bool IsNullable => Nullable.GetUnderlyingType(Type) is not null || !Type.IsValueType;
+    /// <summary>True when the model selected an editor by ID.</summary>
+    public bool ExplicitEditor { get; init; }
+
+    /// <summary>Optional help text provided by the model.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Whether the member accepts null according to its CLR type and nullable annotations.</summary>
+    public bool IsNullable { get; init; } = Nullable.GetUnderlyingType(Type) is not null || !Type.IsValueType;
 }

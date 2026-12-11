@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Globalization;
 using System.Xml.Linq;
 using Reporting.Bands;
@@ -12,11 +13,11 @@ using Reporting.Styling;
 namespace Reporting.Serialization.Internal;
 
 /// <summary>Reads a <see cref="ReportDefinition"/> back from a <see cref="XDocument"/>.</summary>
-internal static class RepxReader
+internal sealed class RepxReader(ReportComponentCatalog components)
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public static ReportDefinition Read(XDocument document, out SchemaVersion version)
+    public ReportDefinition Read(XDocument document, out SchemaVersion version)
     {
         var root = document.Root ?? throw new FormatException("Empty XML document.");
         if (root.Name.LocalName != "Report")
@@ -27,7 +28,7 @@ internal static class RepxReader
         return ReadDefinition(root, version);
     }
 
-    private static ReportDefinition ReadDefinition(XElement root, SchemaVersion version)
+    private ReportDefinition ReadDefinition(XElement root, SchemaVersion version)
     {
         var name = Attr(root, "Name") ?? "Untitled";
         var pageSetup = ReadPageSetup(root.Element("PageSetup")) ?? PageSetup.A4Portrait;
@@ -81,7 +82,7 @@ internal static class RepxReader
 
     // ── PageSetup ───────────────────────────────────────────────────────────────
 
-    private static PageSetup? ReadPageSetup(XElement? element)
+    private PageSetup? ReadPageSetup(XElement? element)
     {
         if (element is null)
         {
@@ -194,7 +195,7 @@ internal static class RepxReader
 
     // ── Bands ───────────────────────────────────────────────────────────────────
 
-    private static ReportBand ReadReportBand(XElement el, BandKind kind)
+    private ReportBand ReadReportBand(XElement el, BandKind kind)
     {
         var height = Formats.ParseUnit(Attr(el, "Height"));
         var elements = ReadElements(el.Element("Elements"));
@@ -207,7 +208,7 @@ internal static class RepxReader
             PageBreak: ParsePageBreak(Attr(el, "PageBreak")));
     }
 
-    private static DetailBand ReadDetailBand(XElement el)
+    private DetailBand ReadDetailBand(XElement el)
     {
         var subs = el.Element("SubDetails")?.Elements("SubDetail").Select(ReadSubDetail).ToList()
                    ?? new List<SubDetailBand>();
@@ -226,7 +227,7 @@ internal static class RepxReader
                    DataSetName: Attr(el, "DataSetName"));
     }
 
-    private static SubDetailBand ReadSubDetail(XElement el)
+    private SubDetailBand ReadSubDetail(XElement el)
     {
         ReportBand? header = null;
         ReportBand? footer = null;
@@ -258,7 +259,7 @@ internal static class RepxReader
             SortExpressions: ReadSortExpressions(el.Element("SortExpressions")));
     }
 
-    private static GroupBand ReadGroup(XElement el)
+    private GroupBand ReadGroup(XElement el)
     {
         var header = el.Element("Header") is { } h ? ReadReportBand(h, BandKind.GroupHeader) : null;
         var footer = el.Element("Footer") is { } f ? ReadReportBand(f, BandKind.GroupFooter) : null;
@@ -283,7 +284,7 @@ internal static class RepxReader
     private static PageBreak ParsePageBreak(string? raw)
         => raw is null ? PageBreak.None : Enum.Parse<PageBreak>(raw);
 
-    private static EquatableArray<ReportElement> ReadElements(XElement? parent)
+    private EquatableArray<ReportElement> ReadElements(XElement? parent)
     {
         if (parent is null)
         {
@@ -299,7 +300,7 @@ internal static class RepxReader
 
     // ── Elements ────────────────────────────────────────────────────────────────
 
-    private static ReportElement ReadElement(XElement el)
+    private ReportElement ReadElement(XElement el)
     {
         var id = Attr(el, "Id") ?? Guid.NewGuid().ToString("n");
         var name = Attr(el, "Name");
@@ -351,9 +352,7 @@ internal static class RepxReader
             "Sparkline" => ReadSparklineElement(el, bounds),
             "Indicator" => ReadIndicatorElement(el, bounds),
             // Convention-based fallback: a tag with no explicit arm resolves to a registered all-scalar type.
-            _ => ElementSerializationRegistry.TryGetType(el.Name.LocalName, out var genType)
-                ? ElementSerializationRegistry.ReadXml(genType, bounds, el)
-                : throw new FormatException($"Unknown element tag: <{el.Name.LocalName}>"),
+            _ => ElementSerializationRegistry.ReadXml(ElementSerializationRegistry.ResolveType(el.Name.LocalName, components), bounds, el),
         };
 
         // The init-only Id/Visible/Style/etc. on the abstract base must be applied via 'with'.
@@ -401,7 +400,7 @@ internal static class RepxReader
         return new LineElement { Bounds = bounds, Direction = direction, Pen = pen };
     }
 
-    private static RectangleElement ReadRectangleElement(XElement el, Rectangle bounds)
+    private RectangleElement ReadRectangleElement(XElement el, Rectangle bounds)
         => new()
         {
             Bounds = bounds,
@@ -456,7 +455,7 @@ internal static class RepxReader
         };
     }
 
-    private static SubreportElement ReadSubreportElement(XElement el, Rectangle bounds)
+    private SubreportElement ReadSubreportElement(XElement el, Rectangle bounds)
     {
         ReportDefinition? inline = null;
         if (el.Element("InlineDefinition")?.Element("Report") is { } innerReport)
@@ -521,7 +520,7 @@ internal static class RepxReader
 
     // ── RDL F2 advanced elements — round-trip readers ──────────────────────────
 
-    private static TablixElement ReadTablixElement(XElement el, Rectangle bounds)
+    private TablixElement ReadTablixElement(XElement el, Rectangle bounds)
     {
         var rowGroups = el.Element("RowGroups")?.Elements("Group").Select(ReadTablixGroup).ToArray()
                          ?? Array.Empty<TablixGroup>();

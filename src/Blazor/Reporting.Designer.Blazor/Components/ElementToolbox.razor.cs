@@ -18,6 +18,8 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class ElementToolbox
 {
+    [Parameter] public Reporting.Components.ReportComponentCatalog Components { get; set; } = Reporting.Components.ReportComponentCatalog.Empty;
+    [Parameter] public EventCallback<Reporting.Components.ReportComponentRegistration> OnAddComponent { get; set; }
     [Parameter] public EventCallback<DesignerElementKind> OnAdd { get; set; }
     [Parameter] public EventCallback<SystemFieldDescriptor> OnAddSystemField { get; set; }
 

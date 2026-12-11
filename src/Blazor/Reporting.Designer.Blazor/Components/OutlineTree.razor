@@ -83,7 +83,7 @@
                  @onclick="@(() => OnSelect.InvokeAsync(captured))">
                 <span></span>
                 <Icon Name="@KindIcon(el)" Size="12" CssClass="type-i icon icon-12" />
-                <span class="outline-label">@(string.IsNullOrEmpty(el.Name) ? el.Kind.ToString() : el.Name)</span>
+                <span class="outline-label">@(string.IsNullOrEmpty(el.Name) ? T(el.KindLabel) : el.Name)</span>
                 @if (hasError)
                 {
                     <span class="outline-err" title="@T("Invalid expression")">⚠</span>

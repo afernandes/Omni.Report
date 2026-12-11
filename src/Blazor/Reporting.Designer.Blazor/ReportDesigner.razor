@@ -109,7 +109,7 @@
 
         }
         <div class="workspace" hidden="@ShowCode" role="tabpanel" id="@(_viewId + "-layout")" aria-labelledby="@(_viewId + "-layout-tab")">
-            <LeftPanel DataSources="State.DataSources"
+            <LeftPanel Components="State.Components" OnAddComponent="OnInsertComponent" DataSources="State.DataSources"
                        OnAddSystemField="OnAddSystemField"
                        OnEditDataSource="OnEditDataSource"
                        Parameters="State.Parameters"
@@ -146,7 +146,9 @@
                           PreviewZoom="_previewZoom"
                           PreviewZoomChanged="OnPreviewZoomChanged" />
 
-            <RightPanel Report="State.Report"
+            <RightPanel @ref="_rightPanel" Report="State.Report" PaletteOpen="State.CommandPaletteOpen"
+                        OnSearchProperties="OnSearchProperties"
+                        FieldDataSet="@SourceFor(State.SelectedElement, measure: false)"
                         Selected="State.SelectedElement"
                         Selection="State.SelectedElements"
                         BandLabel="@CurrentBandLabel"
@@ -181,7 +183,8 @@
                    DataSourceKind="@DataSourceKindLabel"
                    DataSourceCount="State.DataSources.Count" />
 
-        <CommandPalette Visible="State.CommandPaletteOpen"
+        <CommandPalette @key="State.SelectedElement" Visible="State.CommandPaletteOpen"
+                        PropertiesOnly="_propertiesOnly" LoadProperties="LoadPropertyCommandsAsync"
                         OnClose="OnPaletteClosed"
                         Commands="_commands"
                         OnExecute="OnPaletteCommand" />
@@ -292,7 +295,7 @@
         </DesignerModal>
 
         <!-- Hidden file input used when the user picks 'open' from menu/palette. -->
-        <InputFile style="display:none" OnChange="OnLoadFile" accept=".repx" />
+        <InputFile style="display:none" OnChange="OnLoadFile" accept=".repx,.repjson" />
 
         <!-- Compat affordances for the bUnit harness: a snap checkbox and a
              screen-reader-only list of band display labels (so plain text queries pass). -->

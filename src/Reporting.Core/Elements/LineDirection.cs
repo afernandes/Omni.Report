@@ -15,8 +15,10 @@ public enum LineDirection
     Vertical,
 
     /// <summary>Diagonal from the top-left corner down to the bottom-right one.</summary>
+    [System.ComponentModel.Description("Top left to bottom right")]
     TopLeftToBottomRight,
 
     /// <summary>Diagonal from the bottom-left corner up to the top-right one.</summary>
+    [System.ComponentModel.Description("Bottom left to top right")]
     BottomLeftToTopRight,
 }

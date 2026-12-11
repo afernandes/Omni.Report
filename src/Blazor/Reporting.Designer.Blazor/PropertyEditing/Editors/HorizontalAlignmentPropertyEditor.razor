@@ -1,0 +1,11 @@
+@inherits PropertyEditorComponent
+
+@{
+    var current = Context.Value;
+    var ha = current is HorizontalAlignment hv ? hv : HorizontalAlignment.Left;
+}
+<span class="align-row" aria-label="@T("Horizontal")">
+    <button type="button" class="@(ha == HorizontalAlignment.Left ? "is-on" : null)" title="@T("Left")" @onclick="@(() => Context.SetValueAsync(HorizontalAlignment.Left))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
+    <button type="button" class="@(ha == HorizontalAlignment.Center ? "is-on" : null)" title="@T("Center")" @onclick="@(() => Context.SetValueAsync(HorizontalAlignment.Center))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
+    <button type="button" class="@(ha == HorizontalAlignment.Right ? "is-on" : null)" title="@T("Right")" @onclick="@(() => Context.SetValueAsync(HorizontalAlignment.Right))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
+</span>

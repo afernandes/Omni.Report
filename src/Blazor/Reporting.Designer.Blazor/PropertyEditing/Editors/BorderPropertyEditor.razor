@@ -1,0 +1,32 @@
+@inherits PropertyEditorComponent
+@using System.Globalization
+@using Reporting.Designer.Blazor.Services
+
+@{
+    var current = Context.Value;
+    var border = current as Border;
+    var bside = FirstVisibleSide(border);
+}
+<details class="uniform-sides">
+    <summary>@T("All sides")</summary>
+    <div>
+        <select style="flex:1;font-size:11.5px;"
+                @onchange="@(e => Context.SetValueAsync(WithBorderStyle(border, e.Value?.ToString())))">
+            <option value="None" selected="@(bside is null || bside.Style == BorderLineStyle.None)">@T("— None —")</option>
+            @foreach (var style in Enum.GetValues<BorderLineStyle>().Where(style => style != BorderLineStyle.None))
+            {
+                <option value="@style" selected="@(style == bside?.Style)">@T(EnumOptionLabel.For(style))</option>
+            }
+        </select>
+        @if (bside is not null && bside.Style != BorderLineStyle.None)
+        {
+            <input type="number" step="0.1" min="0" max="10" value="@bside.Thickness.ToPoints().ToString("F1", CultureInfo.InvariantCulture)"
+                   @onchange="@(e => Context.SetValueAsync(WithBorderThickness(border!, ParseNumber(e.Value))))"
+                   style="width:52px;font-family:var(--font-mono);font-size:11.5px;" />
+            <span class="p-unit">@T("pt")</span>
+            <input type="color" value="@ColorHexUtil.ToRgbHex(bside.Color)"
+                   @onchange="@(e => Context.SetValueAsync(WithBorderColor(border!, e.Value?.ToString())))"
+                   style="width:36px;height:16px;cursor:pointer;" />
+        }
+    </div>
+</details>

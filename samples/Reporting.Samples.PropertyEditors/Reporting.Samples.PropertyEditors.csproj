@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="AndersonN.Omni.Blazor" />
+    <ProjectReference Include="../../src/Blazor/Reporting.Designer.Blazor/Reporting.Designer.Blazor.csproj" />
+  </ItemGroup>
+</Project>

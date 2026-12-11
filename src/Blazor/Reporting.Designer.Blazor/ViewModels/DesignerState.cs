@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Collections.ObjectModel;
 using Reporting.Geometry;
 using Reporting.Serialization;
@@ -10,7 +11,7 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// </summary>
 public sealed class DesignerState : Notifying
 {
-    private static readonly RepxSerializer _serializer = new();
+    public ReportComponentCatalog Components { get; init; } = ReportComponentCatalog.Empty;
 
     public DesignerState()
         : this(new ReportDefinitionViewModel("Untitled")) { }
@@ -250,8 +251,18 @@ public sealed class DesignerState : Notifying
     public void Load(byte[] repxBytes)
     {
         ArgumentNullException.ThrowIfNull(repxBytes);
-        LoadDefinition(_serializer.LoadFromBytes(repxBytes));
+        LoadDefinition(new RepxSerializer(migrations: null, components: Components).LoadFromBytes(repxBytes));
     }
+
+    /// <summary>Opens the native JSON definition using the same component catalog as REPX.</summary>
+    public void LoadRepJson(byte[] bytes)
+    {
+        LoadDefinition(new RepJsonSerializer(Components).LoadFromBytes(bytes));
+        ActiveTab.FileName = Path.ChangeExtension(ActiveTab.FileName, ".repjson");
+    }
+
+    /// <summary>Serializes a copy of the active report as a native JSON definition.</summary>
+    public byte[] SaveRepJson() => new RepJsonSerializer(Components).SaveToBytes(BuildDefinition());
 
     /// <summary>Loads an RDL (<c>.rdl</c>) blob via the RDL importer and replaces the active tab's report
     /// (same restore path as <see cref="Load"/> — data sources, relations, parameters, variables).</summary>
@@ -312,9 +323,12 @@ public sealed class DesignerState : Notifying
 
     /// <summary>Serializes the active tab to a .repx byte array — embeds the current data
     /// sources and master-detail relations so reopening restores the full configuration.</summary>
-    public byte[] Save()
+    public byte[] Save() => Save(asJson: false);
+
+    /// <summary>Saves the native definition and marks the current document clean.</summary>
+    internal byte[] Save(bool asJson)
     {
-        var bytes = _serializer.SaveToBytes(BuildDefinition());
+        var bytes = asJson ? SaveRepJson() : new RepxSerializer(migrations: null, components: Components).SaveToBytes(BuildDefinition());
         _activeTab.IsDirty = false;
         RaiseChanged();
         return bytes;

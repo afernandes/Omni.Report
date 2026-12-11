@@ -1,0 +1,12 @@
+@inherits LocalizedDesignerComponent
+
+<omni-property-category expression-filter="@(ActiveExpressionFilter is null ? null : "")">
+    <details class="prop-section" open>
+        <summary class="prop-section-head @(Accent ? "is-accent" : null)">
+            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
+            <span class="prop-category-title">@T(Title)</span>
+            <span class="count" title="@T("Available items in this category")"></span>
+        </summary>
+        <div class="prop-section-body">@ChildContent</div>
+    </details>
+</omni-property-category>

@@ -14,10 +14,44 @@ using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
+using Reporting.Designer.Blazor.PropertyEditing.Search;
+using Reporting.Designer.Blazor.Services;
 namespace Reporting.Designer.Blazor.Components;
 
 public partial class RightPanel
 {
+    [Inject] private IJSRuntime Js { get; set; } = default!;
+    [Parameter] public bool PaletteOpen { get; set; }
+    [Parameter] public EventCallback OnSearchProperties { get; set; }
+    private ElementReference _panel;
+    private ElementReference _filterToggle;
+    private bool _expressionsOnly;
+    private ValueTask FocusFilterAsync() => _filterToggle.FocusAsync(preventScroll: true);
+    private string? _pathToReveal;
+
+    internal async Task<IReadOnlyList<DesignerCommand>> GetPropertyCommandsAsync()
+    {
+        if (Selected is not { } selected || Selection.Count > 1) return [];
+        var rows = await Js.InvokeAsync<PropertySearchRow[]?>("omniDesigner.propertyRows", _panel);
+        return rows is null || Selected != selected ? [] :
+            PropertySearchCatalog.Build(selected.ToElement().GetType(), rows, key => T(key));
+    }
+
+    internal void RevealProperty(string path)
+    {
+        _tab = 0;
+        _pathToReveal = path;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pathToReveal is not { } path) return;
+        _pathToReveal = null;
+        await Js.InvokeVoidAsync("omniDesigner.focusProperty", _panel, path);
+        StateHasChanged();
+    }
+
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public ElementViewModel? Selected { get; set; }
     [Parameter] public IReadOnlyList<ElementViewModel> Selection { get; set; } = Array.Empty<ElementViewModel>();
@@ -33,6 +67,8 @@ public partial class RightPanel
     /// <summary>Master-detail relations, forwarded to the OutlineTree's per-SubDetail
     /// DataMember picker.</summary>
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }
+
+    [Parameter] public string? FieldDataSet { get; set; }
 
     private string? SelectedDetailDataSet
     {

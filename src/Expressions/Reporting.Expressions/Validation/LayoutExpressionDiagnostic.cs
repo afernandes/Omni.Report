@@ -11,6 +11,7 @@ public sealed record LayoutExpressionDiagnostic(string Property, ReportEvaluatio
     {
         var template = Code switch
         {
+            "BindingConflict" => "{0} ({1}): conflicting property bindings: {2}.",
             "Cycle" => "{0} ({1}): cyclic dependency: {2}.",
             "InvalidExpression" => "{0} ({1}): invalid expression at {2}.",
             _ => "{0} ({1}): unavailable reference: {2}."

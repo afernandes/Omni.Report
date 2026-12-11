@@ -81,7 +81,7 @@ internal static partial class PropertyPathBinder
         }
         else
         {
-            var child = level.Prop.GetValue(obj);
+            var child = level.Prop.GetValue(obj) ?? Reporting.Metadata.ReportCompoundAttribute.CreateDefault(level.Prop.PropertyType);
             if (child is null)
             {
                 return obj; // can't navigate into an absent nested record/struct
@@ -158,6 +158,26 @@ internal static partial class PropertyPathBinder
                     return true;
                 }
                 return false;
+            }
+            if (u == typeof(DateOnly))
+            {
+                if (raw is DateTime dateTime) value = DateOnly.FromDateTime(dateTime);
+                else if (raw is DateTimeOffset timestamp) value = DateOnly.FromDateTime(timestamp.DateTime);
+                else if (raw is string text && DateOnly.TryParse(text, culture, out var date)) value = date;
+                return value is not null;
+            }
+            if (u == typeof(TimeOnly))
+            {
+                if (raw is DateTime dateTime) value = TimeOnly.FromDateTime(dateTime);
+                else if (raw is DateTimeOffset timestamp) value = TimeOnly.FromDateTime(timestamp.DateTime);
+                else if (raw is string text && TimeOnly.TryParse(text, culture, out var time)) value = time;
+                return value is not null;
+            }
+            if (u == typeof(DateTimeOffset) && raw is string offsetText)
+            {
+                if (!DateTimeOffset.TryParse(offsetText, culture, DateTimeStyles.AssumeUniversal, out var timestamp)) return false;
+                value = timestamp;
+                return true;
             }
             if (u.IsEnum)
             {

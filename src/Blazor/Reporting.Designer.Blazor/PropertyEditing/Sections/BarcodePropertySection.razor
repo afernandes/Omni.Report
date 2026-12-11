@@ -1,0 +1,30 @@
+@inherits PropertySectionComponent
+@using Reporting.Designer.Blazor.PropertyEditing
+
+@{
+    var element = Context.Element;
+    var model = Context.Model;
+}
+<PropertyCategory Title="Barcode">
+    @if (element.Kind == DesignerElementKind.Barcode)
+    {
+        <ElementPropertyRow Element="element" Model="model" Path="Symbology" Label="Symbology" OnEditExpression="Context.OnEditExpression">
+            <select value="@element.Symbology"
+                    @onchange="@(e => element.Symbology = Enum.TryParse<BarcodeSymbology>(e.Value?.ToString(), out var s) ? s : BarcodeSymbology.Code128)"
+                    style="flex:1;font-size:11.5px;">
+                @foreach (var s in Enum.GetValues<BarcodeSymbology>())
+                {
+                    @if (s != BarcodeSymbology.QrCode)
+                    {
+                        <option value="@s">@T(EnumOptionLabel.For(s))</option>
+                    }
+                }
+            </select>
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="Text" OnEditExpression="Context.OnEditExpression" />
+    }
+    else
+    {
+        <ElementPropertyRow Element="element" Model="model" Path="QrEcc" Label="Error correction (ECC)" OnEditExpression="Context.OnEditExpression" />
+    }
+</PropertyCategory>

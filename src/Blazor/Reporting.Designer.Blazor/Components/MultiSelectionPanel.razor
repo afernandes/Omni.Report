@@ -1,4 +1,5 @@
 @inherits LocalizedDesignerComponent
+@using Reporting.Designer.Blazor.PropertyEditing
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 @implements IDisposable
@@ -24,23 +25,15 @@
     <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);padding:1px 5px;border:1px solid var(--accent);border-radius:2px;">@Selection.Count sel.</span>
 </div>
 
-<div class="prop-section">
-    <div class="prop-section-head">
-        <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>@T("Layout")</span><span class="count">4</span>
-    </div>
+<PropertyCategory Title="Layout">
     @GeometryRow(nameof(ElementViewModel.X), e => e.X)
     @GeometryRow(nameof(ElementViewModel.Y), e => e.Y)
     @GeometryRow(nameof(ElementViewModel.Width), e => e.Width)
     @GeometryRow(nameof(ElementViewModel.Height), e => e.Height)
-</div>
+</PropertyCategory>
 
 @* Positional align / distribute — moves the selected elements relative to each other (≠ the text alignment below). *@
-<div class="prop-section">
-    <div class="prop-section-head">
-        <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>@T("Arrange")</span><span class="count">@(Selection.Count >= 3 ? 8 : 6)</span>
-    </div>
+<PropertyCategory Title="Arrange">
     <div class="prop-row">
         <div class="p-label">@T("Align")</div>
         <div class="p-editor">
@@ -74,15 +67,11 @@
             </div>
         </div>
     }
-</div>
+</PropertyCategory>
 
 @if (Selection.Any(HasTextContent))
 {
-    <div class="prop-section">
-        <div class="prop-section-head">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>@T("Appearance")</span><span class="count">4</span>
-        </div>
+    <PropertyCategory Title="Appearance">
 
         <div class="prop-row">
             <div class="p-label">@T("Font")</div>
@@ -146,14 +135,10 @@
                 </span>
             </div>
         </div>
-    </div>
+    </PropertyCategory>
 }
 
-<div class="prop-section">
-    <div class="prop-section-head">
-        <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-        <span>@T("Behavior")</span><span class="count">2</span>
-    </div>
+<PropertyCategory Title="Behavior">
     <div class="prop-row">
         <div class="p-label">@T("Locked")</div>
         <div class="p-editor">
@@ -178,4 +163,4 @@
             </span>
         </div>
     </div>
-</div>
+</PropertyCategory>

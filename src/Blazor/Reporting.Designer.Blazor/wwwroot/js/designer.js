@@ -4,6 +4,55 @@
 
 (function () {
     "use strict";
+
+    if (!customElements.get("omni-property-category")) {
+        class PropertyCategory extends HTMLElement {
+            #filtered = false;
+            #normalOpen = true;
+            #observer = new MutationObserver(() => this.#refresh());
+
+            connectedCallback() {
+                this.#observer.observe(this, {
+                    childList: true, subtree: true, attributes: true,
+                    attributeFilter: ["class", "hidden", "expression-filter"]
+                });
+                this.#refresh();
+            }
+
+            disconnectedCallback() {
+                this.#observer.disconnect();
+            }
+
+            #refresh() {
+                const section = this.querySelector(":scope > details");
+                const body = section?.querySelector(":scope > .prop-section-body");
+                const badge = section?.querySelector(":scope > summary > .count");
+                if (!body || !badge) return;
+
+                const filtered = this.hasAttribute("expression-filter");
+                if (filtered !== this.#filtered) {
+                    if (filtered) this.#normalOpen = section.open;
+                    section.open = filtered || this.#normalOpen;
+                    this.#filtered = filtered;
+                }
+
+                // Count available rows even when the disclosure is closed. A compound is
+                // one top-level item; the filtered view lists each matching binding instead.
+                const rows = body.querySelectorAll(filtered ? ".prop-row.is-bound" : ".prop-row");
+                let count = 0;
+                for (const row of rows) {
+                    if (row.closest("omni-property-category") !== this || body.contains(row.closest("[hidden]"))) continue;
+                    if (!filtered && body.contains(row.parentElement.closest(".prop-row, .member-list"))) continue;
+                    count++;
+                }
+                const text = String(count);
+                if (badge.textContent !== text) badge.textContent = text;
+                if (this.hidden !== (count === 0)) this.hidden = count === 0;
+            }
+        }
+        customElements.define("omni-property-category", PropertyCategory);
+    }
+
     const instances = new WeakMap();
     function createInstance(root) {
     const lifetime = new AbortController();
@@ -1197,7 +1246,7 @@
     // `is-collapsed` to the header hides every sibling up to the next header (CSS rule below).
     if (!root.dataset.omniCollapsibleBound) {
         root.dataset.omniCollapsibleBound = "1";
-        const COLLAPSE_SELECTORS = [".tb-group-h", ".prop-section-head", ".outline-section-head", ".ds-source-node"];
+        const COLLAPSE_SELECTORS = [".tb-group-h", ".prop-section-head:not(summary)", ".outline-section-head", ".ds-source-node"];
         listen(document, "click", ev => {
             // Don't swallow clicks on inner controls (buttons, inputs) inside the header.
             const interactive = ev.target?.closest?.("input, select, button:not(.collapse-toggle), textarea, a");
@@ -1209,6 +1258,7 @@
             for (const sel of COLLAPSE_SELECTORS) {
                 const head = ev.target?.closest?.(sel);
                 if (!head) continue;
+                if (head.closest(".expression-filtered")) return;
                 head.classList.toggle("is-collapsed");
                 // Reflect on the chevron icon: down → right when collapsed.
                 const chev = head.querySelector(".chev");
@@ -1619,6 +1669,40 @@
     }
     const scoped = new Set(["setTheme", "getTheme", "toggleTheme", "setSnap", "setRulerUnit", "refreshRulers", "detachRulers", "registerOutsideClick"]);
     const api = {
+        propertyRows(panel) {
+            const filtered = panel.querySelector(".expression-filtered");
+            const rows = filtered ? filtered.querySelectorAll(".prop-row.is-bound[data-property]") :
+                panel.querySelectorAll(".prop-row[data-property], .prop-row[data-search-property]");
+            return Array.from(rows)
+                .filter(row => filtered || !row.closest(".member-list"))
+                .map(row => ({
+                    path: row.dataset.property || row.dataset.searchProperty,
+                    label: row.dataset.propertyLabel || row.querySelector(":scope > .p-label")?.textContent.trim() || row.dataset.property,
+                    category: row.closest(".prop-section")?.querySelector(":scope > .prop-section-head > span:not(.count)")?.textContent.trim() || "",
+                    hasMembers: !filtered && !!row.querySelector(":scope > .p-label > [data-expand]")
+                }));
+        },
+
+        focusProperty(panel, path) {
+            const key = CSS.escape(path);
+            const row = panel.querySelector(`.prop-row[data-property="${key}"], .prop-row[data-search-property="${key}"]`);
+            if (!row) return;
+            for (let section = row.closest(".prop-section"); section; section = section.parentElement?.closest(".prop-section")) {
+                if (section instanceof HTMLDetailsElement) section.open = true;
+                else section.querySelector(":scope > .prop-section-head.is-collapsed")?.click();
+            }
+            const controls = row.querySelectorAll(":scope > .p-editor :is(input, select, textarea, button, summary, [tabindex]), :scope > .property-actions .property-fx");
+            const editor = Array.from(controls).find(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
+            if (editor) {
+                row.scrollIntoView({ block: "nearest", inline: "nearest" });
+                editor.focus({ preventScroll: true });
+            }
+        },
+
+        scrollPaletteOption(list, id) {
+            list.querySelector(`#${CSS.escape(id)}`)?.scrollIntoView({ block: "nearest" });
+        },
+
         // The preview rasterizes pages at 96 DPI × this ratio, so a HiDPI screen gets a sharp image.
         devicePixelRatio() { return window.devicePixelRatio || 1; },
         register(root, reference) {

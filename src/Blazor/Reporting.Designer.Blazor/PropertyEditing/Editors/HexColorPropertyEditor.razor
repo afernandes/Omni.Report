@@ -1,0 +1,11 @@
+@inherits PropertyEditorComponent
+@using Reporting.Designer.Blazor.Services
+
+@{
+    var current = Context.Value;
+    var hex = current as string ?? "#000000";
+}
+<input type="color" value="@ColorHexUtil.ToRgbHexString(hex)"
+       @onchange="@(e => Context.SetValueAsync(ColorHexUtil.MergeHexAlpha(hex, e.Value?.ToString())))"
+       style="width:36px;height:16px;cursor:pointer;" />
+<span class="mono" style="font-size:11px;">@hex</span>

@@ -1,0 +1,30 @@
+@inherits LocalizedDesignerComponent
+
+@if (Options.AllowCustomText)
+{
+    <input type="text" aria-label="@Label" list="@_listId" value="@Value" @onchange="ChangeText" />
+    <datalist id="@_listId">
+        @foreach (var item in Options.Items)
+        {
+            <option value="@item.Value">@item.Label</option>
+        }
+    </datalist>
+}
+else
+{
+    <select aria-label="@Label" @onchange="SelectOption">
+        @if (Nullable)
+        {
+            <option value="" selected="@(Value is null)">@T("— None —")</option>
+        }
+        @if (Value is not null && !Options.Items.Any(item => Equals(item.Value, Value)))
+        {
+            <option value="unavailable" selected disabled>@T("{0} (unavailable)", Value)</option>
+        }
+        @for (var index = 0; index < Options.Items.Count; index++)
+        {
+            var item = Options.Items[index];
+            <option value="@index" selected="@(Equals(item.Value, Value))">@item.Label</option>
+        }
+    </select>
+}

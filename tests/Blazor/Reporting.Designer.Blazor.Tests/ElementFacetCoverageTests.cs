@@ -15,7 +15,7 @@ public class ElementFacetCoverageTests
     public static TheoryData<DesignerElementKind> AllKinds()
     {
         var data = new TheoryData<DesignerElementKind>();
-        foreach (var kind in Enum.GetValues<DesignerElementKind>())
+        foreach (var kind in Enum.GetValues<DesignerElementKind>().Where(kind => kind != DesignerElementKind.External))
         {
             data.Add(kind);
         }
@@ -54,7 +54,7 @@ public class ElementFacetCoverageTests
     {
         // Two facets claiming the same kind would make the build direction depend on registration order.
         // Proven through behaviour: every kind builds a stable element type across repeated resolutions.
-        foreach (var kind in Enum.GetValues<DesignerElementKind>())
+        foreach (var kind in Enum.GetValues<DesignerElementKind>().Where(kind => kind != DesignerElementKind.External))
         {
             var first = new ElementViewModel(kind, "a").ToElement().GetType();
             var second = new ElementViewModel(kind, "b").ToElement().GetType();

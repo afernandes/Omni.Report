@@ -58,7 +58,7 @@ public sealed class DesignerLoggingTests : BunitContext
 
         designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();
         designer.FindComponents<InputFile>()
-            .First(c => c.Instance.AdditionalAttributes?["accept"] as string == ".repx")
+            .First(c => (c.Instance.AdditionalAttributes?["accept"] as string)?.Split(',').Contains(".repx") == true)
             .UploadFiles(InputFileContent.CreateFromText("isto não é um repx", "corrompido.repx"));
 
         designer.WaitForAssertion(() =>

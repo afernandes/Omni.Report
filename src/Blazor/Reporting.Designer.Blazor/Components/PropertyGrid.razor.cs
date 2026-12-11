@@ -15,22 +15,21 @@ using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
 using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Reporting.Designer.Blazor.PropertyEditing;
+using Reporting.Designer.Blazor.PropertyEditing.Sections;
 namespace Reporting.Designer.Blazor.Components;
 
 public partial class PropertyGrid
 {
+    [CascadingParameter(Name = "ActiveExpressionFilter")] private Func<ValueTask>? ActiveExpressionFilter { get; set; }
     protected override ElementViewModel? EditedElement => Element;
     [Parameter] public ReportDefinitionViewModel? Report { get; set; }
     [Parameter] public ElementViewModel? Element { get; set; }
     [Parameter] public string BandLabel { get; set; } = "Detail";
     [Parameter] public string? MasterDataSet { get; set; }
     [Parameter] public IEnumerable<DesignerRelation>? Relations { get; set; }
-
-    private IEnumerable<DesignerRelation> MatrixRelations => (Relations ?? [])
-        .Where(r => string.Equals(r.ParentSource, MasterDataSet, StringComparison.OrdinalIgnoreCase) &&
-            (string.IsNullOrWhiteSpace(Element?.TablixDataSet) ||
-             string.Equals(r.ChildSource, Element.TablixDataSet, StringComparison.OrdinalIgnoreCase)))
-        .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Report-level named-style names for the BasedOn picker (empty = no picker shown).</summary>
     [Parameter] public IReadOnlyList<string>? NamedStyleNames { get; set; }
@@ -93,13 +92,33 @@ public partial class PropertyGrid
     [Parameter] public EventCallback<int> OnEditMeasure { get; set; }
     [Parameter] public EventCallback<string?> OnOpenExpressionEditor { get; set; }
 
-    private Task OpenExpressionEditor() => OnOpenExpressionEditor.InvokeAsync(null);
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+    [Parameter] public IReadOnlyList<DesignerDataSource> DataSources { get; set; } = [];
+    [Parameter] public string? FieldDataSet { get; set; }
+    private PropertyEditorRegistry _registry = default!;
+
+    protected override void OnInitialized() =>
+        _registry = Services.GetService<IOptions<PropertyEditorRegistry>>()?.Value ?? PropertyEditorRegistry.Default;
+
+    private PropertyOptionContext CreateOptions(ReportElement model)
+    {
+        var source = FieldDataSet ?? MasterDataSet;
+        if (model is TablixElement table)
+        {
+            var master = Report?.FindBand(DesignerBandKind.Detail)?.DataSetName ?? MasterDataSet;
+            var child = string.IsNullOrWhiteSpace(table.MasterRelation) ? null : Relations?.FirstOrDefault(relation =>
+                string.Equals(relation.ParentSource, master, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(relation.Name, table.MasterRelation, StringComparison.OrdinalIgnoreCase))?.ChildSource;
+            source = table.DataSetName ?? child ?? master ?? DataSources.FirstOrDefault()?.Name;
+        }
+        return new PropertyOptionContext(model, DataSources, source);
+    }
+
+    private Dictionary<string, object> SectionParameters(ElementViewModel element, ReportElement model, PropertyOptionContext options) =>
+        new() { [nameof(PropertySectionComponent.Context)] = new PropertySectionContext(element, model, options,
+            MasterDataSet, Relations ?? [], OnOpenExpressionEditor, OnEditMeasure) };
 
     private ElementViewModel? _subscribed;
-
-    private bool IsBound => Element is not null
-        && Element.Kind is DesignerElementKind.TextBox or DesignerElementKind.Barcode
-        && !string.IsNullOrEmpty(Element.Expression);
 
     protected override void OnParametersSet()
     {
@@ -142,7 +161,7 @@ public partial class PropertyGrid
     }
 
     // Single per-element source (the [ToolboxElement] annotation via ToolboxCatalog) drives the header icon.
-    private static string KindIcon(ElementViewModel e) => ToolboxCatalog.For(e.Kind).Icon;
+    private static string KindIcon(ElementViewModel e) => e.ToolboxIcon;
 
     private static Unit? ParseMm(string? raw)
     {
@@ -153,25 +172,6 @@ public partial class PropertyGrid
         return double.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var mm)
                     ? Unit.FromMm(mm) : null;
     }
-
-    // ─── Image upload ──────────────────────────────────────────────────────────
-    private async Task OnImageSelected(InputFileChangeEventArgs e)
-    {
-        if (Element is null || e.File is null)
-        {
-            return;
-        }
-        using var ms = new MemoryStream();
-        await using var src = e.File.OpenReadStream(maxAllowedSize: 4 * 1024 * 1024);
-        await src.CopyToAsync(ms);
-        Element.InlineImageData = ms.ToArray();
-    }
-
-    /// <summary>Parses a Tablix column-weight input. <c>type="number"</c> always posts an
-    /// invariant (dot-decimal) string; blank or non-positive means "equal share" (weight 0).</summary>
-    private static double ParseWeight(string? raw)
-        => double.TryParse(raw, System.Globalization.NumberStyles.Any,
-               System.Globalization.CultureInfo.InvariantCulture, out var w) && w > 0 ? w : 0;
 
     // ─── Conditional formats ───────────────────────────────────────────────────
     private void AddConditionalFormat()
@@ -194,25 +194,6 @@ public partial class PropertyGrid
     /// "cleared" inputs back to a clean null on the VM — matching how the serializer
     /// treats empty + null identically.</summary>
     private static string? AsNullable(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
-
-    /// <summary>How many interaction fields are set — used as the section badge count.</summary>
-    private static int InteractionCount(ElementViewModel e)
-    {
-        int n = 0;
-        if (!string.IsNullOrWhiteSpace(e.Bookmark))
-        {
-            n++;
-        }
-        if (!string.IsNullOrWhiteSpace(e.DocumentMapLabel))
-        {
-            n++;
-        }
-        if (e.HasAction)
-        {
-            n++;
-        }
-        return n;
-    }
 
     private void AddDrillthroughParameter()
     {

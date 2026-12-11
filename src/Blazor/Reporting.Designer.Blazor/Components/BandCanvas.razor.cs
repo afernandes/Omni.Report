@@ -471,6 +471,11 @@ public partial class BandCanvas
                 builder.AddMarkupContent(0, DesignViz.Markup(e, key => T(key)) ?? "");
                 break;
 
+            case DesignerElementKind.External:
+                var visual = (e.ToElement() as Reporting.Components.ReportComponentElement)?.CreateVisual(CultureInfo.CurrentCulture);
+                builder.AddContent(0, visual is LabelElement label ? label.Text : T(e.KindLabel));
+                break;
+
             case DesignerElementKind.Subreport:
                 builder.OpenElement(0, "span");
                 builder.AddAttribute(1, "style", "display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:var(--bg-panel);border:1px dashed var(--text-tertiary);color:var(--text-tertiary);font-size:11px;");

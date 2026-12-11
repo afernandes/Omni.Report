@@ -6,6 +6,7 @@ namespace Reporting.Styling;
 /// <param name="Style">Line style. <see cref="BorderLineStyle.None"/> hides the edge.</param>
 /// <param name="Thickness">Stroke width. Zero hides the edge even when a style is set.</param>
 /// <param name="Color">Stroke colour.</param>
+[Reporting.Metadata.ReportCompound(nameof(BorderSide.None), nameof(BorderSide.Style), nameof(BorderSide.Thickness), nameof(BorderSide.Color))]
 public sealed record BorderSide(BorderLineStyle Style, Unit Thickness, Color Color)
 {
     /// <summary>An invisible edge — no style, no thickness, transparent.</summary>

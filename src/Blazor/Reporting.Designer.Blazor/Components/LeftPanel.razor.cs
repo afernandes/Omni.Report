@@ -18,6 +18,8 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class LeftPanel
 {
+    [Parameter] public Reporting.Components.ReportComponentCatalog Components { get; set; } = Reporting.Components.ReportComponentCatalog.Empty;
+    [Parameter] public EventCallback<Reporting.Components.ReportComponentRegistration> OnAddComponent { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<DesignerDataSource> DataSources { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<DesignerParameter> Parameters { get; set; } = default!;
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }

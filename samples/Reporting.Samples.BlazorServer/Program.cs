@@ -1,3 +1,5 @@
+using Omni.Localization;
+using Reporting.Localization;
 using System.Globalization;
 using Reporting.Designer.Blazor.DataConnect;
 using Reporting.Designer.Blazor.Services;
@@ -7,6 +9,7 @@ using Reporting.Samples.CodeFirst.Reports.OrderScripts;
 using Reporting.Output;
 using Reporting.Samples.BlazorServer.Components;
 using Reporting.Viewer.Blazor;
+using Reporting.Samples.PropertyEditors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +49,16 @@ builder.Services.AddOmniReportDesignerDataConnect();
 // Server, WebAssembly, MAUI). For Windows desktop hosts that want silent direct-to-spooler
 // printing, chain `.WithNativePrinter<WindowsSpoolerPrinter>()`.
 builder.Services.AddOmniReportDesignerPrinting();
+builder.Services.AddDeliveryWindowEditors();
+builder.Services.AddOmniTranslations<ReportResource>("pt-BR", new Dictionary<string, string>
+{
+    ["Expiry badge"] = "Selo de vencimento",
+    ["Show caption"] = "Exibir legenda",
+    ["ISO date"] = "Data ISO",
+    ["Local short date"] = "Data curta local",
+    ["Local long date"] = "Data longa local",
+    ["Date format"] = "Formato da data",
+});
 
 // Exporters (package Output.All): registers PDF, XLSX, DOCX, HTML+SVG, SVG, CSV, JSON, XML and Markdown as
 // IReportExporter instances. The Designer's menus and preview toolbar discover all registered formats; the Viewer's

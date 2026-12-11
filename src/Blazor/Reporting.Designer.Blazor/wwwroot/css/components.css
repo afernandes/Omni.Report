@@ -455,9 +455,8 @@
    - .ds-source-node    (DataSourcesTree)
    - .outline-section-head (OutlineTree)
 
-   Click anywhere on the header toggles .is-collapsed via the delegated JS handler
-   in designer.js. When collapsed, every sibling up to the next header is hidden
-   via the general-sibling combinator pattern — see the per-component sections below. */
+   Property categories use native details/summary. The other sidebars use the
+   delegated click handler in designer.js to toggle .is-collapsed. */
 .tb-group-h,
 .prop-section-head,
 .outline-section-head,
@@ -482,9 +481,27 @@
 /* Toolbox: header.is-collapsed hides the immediately-following .toolbox-list. */
 .tb-group-h.is-collapsed + .toolbox-list { display: none; }
 
-/* PropertyGrid: each section is wrapped in .prop-section with the head as the first
-   child. When collapsed, hide every sibling (rows / sub-blocks) inside the same section. */
-.prop-section-head.is-collapsed ~ * { display: none; }
+/* Custom sections can also use a plain header followed by their property rows. */
+.prop-section-head.is-collapsed:not(:where(.expression-filtered *)) ~ * { display: none; }
+
+.expression-filtered .prop-section:not(:has(.prop-row.is-bound)),
+.expression-filtered .prop-section:not(details) > :not(.prop-section-head):not(.is-bound):not(:has(.prop-row.is-bound)),
+.expression-filtered .prop-section-body > :not(.is-bound):not(:has(.prop-row.is-bound)),
+.expression-filtered .prop-row:not(.is-bound),
+.expression-filtered:has(.prop-row.is-bound) .expression-filter-empty {
+  display: none;
+}
+
+.expression-filtered .member-list {
+  --member-icon-space: 0;
+  --member-indent: 0;
+}
+
+.expression-filter-empty {
+  padding: 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
 
 /* DataSourcesTree: when a source-node row is collapsed, hide every following
    row up to the next source at the same depth. Rules are duplicated for depth-0
@@ -596,7 +613,7 @@
 .prop-section-head .count {
   font-family: var(--font-mono);
   font-size: 9.5px;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -622,17 +639,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.prop-row.is-bound .p-label::before {
-  content: "fx";
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 600;
-  color: var(--data-bound);
-  background: var(--data-bound-soft);
-  padding: 1px 4px;
-  border-radius: 2px;
-  line-height: 1;
 }
 .prop-row .p-editor {
   display: flex;

@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Globalization;
@@ -20,7 +21,7 @@ namespace Reporting.Serialization.Internal;
 /// the <c>_ =&gt;</c> fallthrough.
 ///
 /// Supported member shapes (recursive): scalar leaves (<c>string</c>/<c>bool</c>/<c>int</c>/<c>long</c>/
-/// <c>double</c>/enum/<see cref="Unit"/>/<see cref="Color"/> and nullable forms), nested records (init or
+/// <c>double</c>/<see cref="DateOnly"/>/enum/<see cref="Unit"/>/<see cref="Color"/> and nullable forms), nested records (init or
 /// positional — built via constructor-parameter matching), and <see cref="EquatableArray{T}"/> collections
 /// (T scalar or record). A NESTED <see cref="ReportElement"/> (e.g. a cell holding an element) is the one
 /// remaining shape not yet covered and keeps its type on the hand-wired path. See
@@ -52,7 +53,12 @@ internal static partial class ElementSerializationRegistry
         => SchemaFor(element.GetType())?.Tag
            ?? throw new InvalidOperationException($"Unsupported element type: {element.GetType().Name}");
 
-    public static bool TryGetType(string tag, out Type type) => _tagToType.Value.TryGetValue(tag, out type!);
+    public static Type ResolveType(string tag, ReportComponentCatalog components)
+    {
+        if (components.Find(tag) is { } registration) return registration.ModelType;
+        if (_tagToType.Value.TryGetValue(tag, out var type)) return type;
+        throw new FormatException($"Unknown element '{tag}'. Register the report component with the host before opening this file.");
+    }
 
     // ── Write ────────────────────────────────────────────────────────────────────
 
@@ -285,9 +291,9 @@ internal static partial class ElementSerializationRegistry
 
     private static Schema? BuildSchema(Type type)
     {
-        if (!type.IsSubclassOf(typeof(ReportElement)) || type.IsAbstract || type.BaseType != typeof(ReportElement))
+        if (!type.IsSubclassOf(typeof(ReportElement)) || type.IsAbstract || (type.BaseType != typeof(ReportElement) && !typeof(ReportComponentElement).IsAssignableFrom(type)))
         {
-            return null; // not a direct, concrete ReportElement subtype (DeclaredOnly would drop intermediate props)
+            return null; // Native conventions cover direct subtypes. Registered components may inherit authored members.
         }
         if (type.GetConstructor(Type.EmptyTypes) is null)
         {
@@ -295,7 +301,7 @@ internal static partial class ElementSerializationRegistry
         }
         var defaultInstance = Activator.CreateInstance(type)!;
         var members = new List<Member>();
-        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+        foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.DeclaringType != typeof(ReportElement)))
         {
             if (!p.CanRead || !p.CanWrite)
             {
@@ -314,7 +320,11 @@ internal static partial class ElementSerializationRegistry
                 Required = p.IsDefined(typeof(RequiredMemberAttribute), inherit: false),
             });
         }
-        return new Schema(ConventionTag(type), members);
+        var tag = typeof(ReportComponentElement).IsAssignableFrom(type)
+            ? type.GetCustomAttribute<ReportComponentAttribute>()?.Id
+                ?? throw new InvalidOperationException($"Missing report component ID for '{type.Name}'.")
+            : ConventionTag(type);
+        return new Schema(tag, members);
     }
 
     // A member type the recursive (de)serializer can handle: a scalar, an EquatableArray of one, or a
@@ -387,7 +397,7 @@ internal static partial class ElementSerializationRegistry
             }
             foreach (var t in types)
             {
-                if (t is null || !t.IsSubclassOf(typeof(ReportElement)) || t.IsAbstract)
+                if (t is null || !t.IsSubclassOf(typeof(ReportElement)) || t.IsAbstract || typeof(ReportComponentElement).IsAssignableFrom(t))
                 {
                     continue;
                 }
@@ -409,7 +419,7 @@ internal static partial class ElementSerializationRegistry
         var u = Nullable.GetUnderlyingType(t) ?? t;
         return u.IsEnum
             || u == typeof(string) || u == typeof(bool) || u == typeof(int) || u == typeof(long)
-            || u == typeof(double) || u == typeof(Unit) || u == typeof(Color);
+            || u == typeof(DateOnly) || u == typeof(double) || u == typeof(Unit) || u == typeof(Color);
     }
 
     private static bool IsEquatableArray(Type t, out Type elem)
@@ -426,6 +436,7 @@ internal static partial class ElementSerializationRegistry
     private static string ToText(object value, Type declaredType)
     {
         var u = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+        if (u == typeof(DateOnly)) return ((DateOnly)value).ToString("yyyy-MM-dd", Inv);
         if (u == typeof(string)) return (string)value;
         if (u == typeof(bool)) return (bool)value ? "true" : "false";
         if (u == typeof(int)) return ((int)value).ToString(Inv);
@@ -452,6 +463,7 @@ internal static partial class ElementSerializationRegistry
     private static object FromText(string text, Type declaredType)
     {
         var u = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+        if (u == typeof(DateOnly)) return DateOnly.ParseExact(text, "yyyy-MM-dd", Inv);
         if (u == typeof(string)) return text;
         if (u == typeof(bool)) return bool.Parse(text);
         if (u == typeof(int)) return int.Parse(text, Inv);

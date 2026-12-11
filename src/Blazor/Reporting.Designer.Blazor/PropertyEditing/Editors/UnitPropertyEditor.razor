@@ -1,0 +1,11 @@
+@inherits PropertyEditorComponent
+@using System.Globalization
+
+@{
+    var current = Context.Value;
+    var unit = current is Unit u ? u : Unit.Zero;
+}
+<input aria-label="@Context.Label" type="number" step="0.1" value="@unit.ToMm().ToString("0.##", CultureInfo.InvariantCulture)"
+       @onchange="@(e => Context.SetValueAsync(Unit.FromMm(ParseNumber(e.Value))))"
+       style="width:64px;font-size:11.5px;" />
+<span class="p-unit">@T("mm")</span>

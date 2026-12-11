@@ -1,0 +1,11 @@
+@inherits PropertyEditorComponent
+
+@{
+    var current = Context.Value;
+    var va = current is VerticalAlignment vv ? vv : VerticalAlignment.Top;
+}
+<span class="align-row" aria-label="@T("Vertical")">
+    <button type="button" class="@(va == VerticalAlignment.Top ? "is-on" : null)" title="@T("Top")" @onclick="@(() => Context.SetValueAsync(VerticalAlignment.Top))"><Icon Name="align-start-horizontal" Size="12" CssClass="icon icon-12" /></button>
+    <button type="button" class="@(va == VerticalAlignment.Middle ? "is-on" : null)" title="@T("Center")" @onclick="@(() => Context.SetValueAsync(VerticalAlignment.Middle))"><Icon Name="align-center-horizontal" Size="12" CssClass="icon icon-12" /></button>
+    <button type="button" class="@(va == VerticalAlignment.Bottom ? "is-on" : null)" title="@T("Bottom")" @onclick="@(() => Context.SetValueAsync(VerticalAlignment.Bottom))"><Icon Name="align-end-horizontal" Size="12" CssClass="icon icon-12" /></button>
+</span>

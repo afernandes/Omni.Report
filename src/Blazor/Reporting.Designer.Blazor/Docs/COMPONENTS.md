@@ -428,7 +428,7 @@ Propósito · Anatomia · Props · Eventos · Estados · Tokens · Atalhos · No
 
 ## 24. PropertyGrid
 **Propósito:** Lista agrupada e colapsável de propriedades editáveis do elemento selecionado.
-**Anatomia:** série de `.prop-section`, cada uma com `.prop-section-head` + `n × .prop-row`.
+Cada categoria usa o componente `PropertyCategory`, que agrupa as linhas editáveis e as ações relacionadas.
 **Props:**
 - `IList<PropertyGroup> Groups`
 - `string? FocusedPropertyKey`
@@ -441,18 +441,11 @@ Propósito · Anatomia · Props · Eventos · Estados · Tokens · Atalhos · No
 
 ---
 
-## 25. PropertyGroup
-**Propósito:** Header colapsável de um grupo de propriedades.
-**Anatomia:** `.prop-section-head` (chevron + nome caps tracked + count).
-**Props:**
-- `string Title`, `int Count`, `bool Expanded`
-- `string? Variant` ("default" | "data" — fundo destacado)
-**Eventos:** `OnToggle`.
-**Estados:** expanded/collapsed; data variant.
-**Tokens:** `--bg-panel-strong`, `--accent-soft`, `--accent` (data variant).
-**Atalhos:** —
-**Blazor:** `RD.Designer.Components.PropertyGroup`. RenderFragment para children.
-**Variantes:** Default, Data.
+## 25. PropertyCategory
+
+`Reporting.Designer.Blazor.PropertyEditing.PropertyCategory` recebe o título em `Title`, as linhas em `ChildContent` e, opcionalmente, o destaque visual em `Accent`. Uma seção de um componente externo pode usar o mesmo componente para agrupar suas propriedades.
+
+O cabeçalho usa os elementos HTML `details` e `summary`. **Enter** e **Espaço** alternam a categoria em foco. A contagem acompanha as linhas `.prop-row` de primeiro nível, incluindo ações. Com **Com expressão** ativo, acompanha os vínculos individuais, incluindo os de propriedades compostas. Uma categoria com contagem zero fica oculta.
 
 ---
 

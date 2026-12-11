@@ -3,28 +3,31 @@
 
 @if (Visible)
 {
+    var items = Filter();
+    var active = items.Count == 0 ? null : items[Math.Min(_index, items.Count - 1)];
     <div class="overlay cmd-overlay" style="display:flex;" @onclick="OnCloseClicked">
         <div class="cmdp" role="dialog" aria-label="@T("Command palette")" @onclick:stopPropagation="true">
             <div class="cmdp-input">
                 <Icon Name="search" Size="16" CssClass="icon icon-16" />
-                <input type="text" @ref="_input" aria-label="@T("Search commands")"
-                       value="@_query"
-                       placeholder="@T("Search commands or properties…")"
-                       @oninput="@(e => _query = e.Value?.ToString() ?? string.Empty)"
+                <input type="text" @ref="_input" aria-label="@SearchLabel" role="combobox" aria-autocomplete="list"
+                       aria-expanded="true" aria-controls="@_listId" aria-activedescendant="@OptionId(active)"
+                       @oninput="UpdateQuery"
+                       placeholder="@SearchLabel"
                        @onkeydown="HandleKey"
                        @onkeydown:stopPropagation="true" />
                 <span class="esc-hint">@T("Esc") <kbd>@T("Esc")</kbd></span>
             </div>
-            <div class="cmdp-list">
+            <div class="cmdp-list" @ref="_list" id="@_listId" role="listbox" aria-label="@SearchLabel">
                 @{
-                    var groups = Filter().GroupBy(c => c.Menu);
+                    var groups = items.GroupBy(c => c.Menu);
                 }
                 @foreach (var g in groups)
                 {
                     <div class="cmdp-group">@T(g.Key)</div>
                     @foreach (var cmd in g)
                     {
-                        <div class="cmdp-item @(cmd == _highlight ? "is-hl" : null)" data-command-id="@cmd.Id"
+                        <div class="cmdp-item @(cmd == active ? "is-hl" : null)" data-command-id="@cmd.Id"
+                             role="option" id="@OptionId(cmd)" aria-selected="@(cmd == active ? "true" : "false")"
                              @onclick="@(() => Execute(cmd))">
                             <Icon Name="@cmd.Icon" Size="16" CssClass="icon icon-16 ic" />
                             <span>@cmd.Title</span>
@@ -45,7 +48,7 @@
             <div class="cmdp-foot">
                 <span class="ft-item"><kbd>↑</kbd><kbd>↓</kbd> @T("navigate")</span>
                 <span class="ft-item"><kbd>↵</kbd> @T("run")</span>
-                <span style="margin-left:auto;">@Filter().Count() resultados</span>
+                <span role="status" style="margin-left:auto;">@(items.Count == 1 ? T("1 result") : T("{0} results", items.Count))</span>
             </div>
         </div>
     </div>

@@ -1,0 +1,90 @@
+@inherits LocalizedDesignerComponent
+
+<div class="prop-row @(Expanded && Expression is null ? "expanded-row" : null) @(UsesExpression ? "is-bound" : null)" data-property="@Descriptor.Path"
+     data-property-label="@PropertyLabel">
+    @if (FocusFilter is not null && UsesExpression && ParentLabels is not null)
+    {
+        <div class="property-context">@ParentLabels</div>
+    }
+    <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">
+        @if (HasMembers && FocusFilter is null)
+        {
+            <button type="button" class="property-disclosure" data-expand="@Descriptor.Path"
+                    aria-expanded="@(_membersOpen ? "true" : "false")"
+                    @onclick="() => _membersOpen = !_membersOpen">
+                <Icon Name="@(_membersOpen ? "chevron-down" : "chevron-right")" Size="12" />
+                <span>@T(Descriptor.Label)</span>
+            </button>
+        }
+        else
+        {
+            <span class="property-name">@T(Descriptor.Label)</span>
+        }
+    </div>
+    <div class="p-editor">
+        @if (UsesExpression)
+        {
+            <span class="expression-state">@T("Expression")</span>
+        }
+        @if (Expression is not null)
+        {
+            <button type="button" class="bound-expression mono" title="@Expression"
+                    @onclick="EditExpression">@Expression</button>
+        }
+        else
+        {
+            @if (_choices is not null)
+            {
+                <PropertyChoiceInput Options="_choices" Value="Value" Label="@T(InputLabel ?? Descriptor.Label)"
+                                     Nullable="Descriptor.IsNullable" ValueChanged="ValueChanged" />
+            }
+            else if (ChildContent is not null && !_override)
+            {
+                @if (Expanded)
+                {
+                    <div class="literal-group">@ChildContent</div>
+                }
+                else
+                {
+                    @ChildContent
+                }
+            }
+            else if (_component is not null)
+            {
+                <DynamicComponent @key="_component" Type="_component" Parameters="_parameters" />
+            }
+            else
+            {
+                <span role="alert">@(_id == "unsupported"
+                    ? T("No literal editor is registered for {0}.", Descriptor.Type.Name)
+                    : T("Unknown property editor: {0}", _id))</span>
+            }
+        }
+    </div>
+    <div class="property-actions">
+        @if (Expression is null && Descriptor.HasDefault && !Equals(Value, Descriptor.DefaultValue))
+        {
+            <button class="icon-btn" type="button" title="@T("Restore default value")"
+                    @onclick="() => ValueChanged.InvokeAsync(Descriptor.DefaultValue)">
+                <Icon Name="undo-2" Size="12" />
+            </button>
+        }
+        @if (Expression is not null)
+        {
+            <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
+                    aria-label="@($"{PropertyLabel} · {T("Remove expression (use fixed value)")}")"
+                    @onclick="RemoveExpression">×</button>
+        }
+        <button class="icon-btn property-fx" type="button" aria-label="@($"{PropertyLabel} · {T(UsesExpression ? "Expression in use. Edit expression (fx)" : "Bind to expression (fx)")}")"
+                title="@T(ExpressionButtonTitle ?? (Expression is null ? "Bind to expression (fx)" : "Edit expression (fx)"))" @onclick="EditExpression">fx</button>
+    </div>
+</div>
+@if (_showConflict && ConflictingPath is { } conflict)
+{
+    <p role="alert" class="prop-hint">@T("The binding for {0} conflicts with {1}. Remove the existing binding first.", Descriptor.Path, conflict)</p>
+}
+@if (HasMembers && ShowMembers && Owner is { } model)
+{
+    <CompoundMembers Model="model" Descriptor="Descriptor" ParentLabels="@PropertyLabel" ValueChanged="MemberValueChanged"
+                     OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
+}
