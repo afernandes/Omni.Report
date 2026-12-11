@@ -1,7 +1,21 @@
 @inherits LocalizedDesignerComponent
 
 <div class="prop-row @(Expanded ? "expanded-row" : null) @(Expression is null ? null : "is-bound")" data-property="@Descriptor.Path">
-    <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">@T(Descriptor.Label)</div>
+    <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">
+        @if (HasMembers)
+        {
+            <button type="button" class="property-disclosure" data-expand="@Descriptor.Path"
+                    aria-expanded="@(_membersOpen ? "true" : "false")"
+                    @onclick="() => _membersOpen = !_membersOpen">
+                <Icon Name="@(_membersOpen ? "chevron-down" : "chevron-right")" Size="12" />
+                <span>@T(Descriptor.Label)</span>
+            </button>
+        }
+        else
+        {
+            <span class="property-name">@T(Descriptor.Label)</span>
+        }
+    </div>
     <div class="p-editor">
         @if (Expression is not null)
         {
@@ -58,4 +72,9 @@
 @if (_showConflict && ConflictingPath is { } conflict)
 {
     <p role="alert" class="prop-hint">@T("The binding for {0} conflicts with {1}. Remove the existing binding first.", Descriptor.Path, conflict)</p>
+}
+@if (_membersOpen && HasMembers && Owner is { } model)
+{
+    <CompoundMembers Model="model" Descriptor="Descriptor" ValueChanged="MemberValueChanged"
+                     OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
 }

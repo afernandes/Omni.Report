@@ -4,26 +4,14 @@
 
 @if (ReportCompoundAttribute.For(Descriptor.Type) is { } compound)
 {
-    <div class="compound-members">
-        <button type="button" class="disclosure" aria-expanded="@(_expanded ? "true" : "false")"
-                @onclick="Toggle" data-expand="@Descriptor.Path">
-            <Icon Name="@(_expanded ? "chevron-down" : "chevron-right")" Size="12" />
-            @T("Members of {0}", T(Descriptor.Label))
-        </button>
-        @if (_expanded)
+    <div class="member-list">
+        @foreach (var name in compound.Members)
         {
-            <div class="member-list">
-                @foreach (var name in compound.Members)
-                {
-                    var member = PropertyGridDescriptors.ForPath(Model.GetType(), $"{Descriptor.Path}.{name}");
-                    <PropertyEditorRow @key="member.Path" Owner="Model" OwnerType="Model.GetType()" Descriptor="member"
-                                       Value="@member.Get(Model)" Expression="@Model.PropertyExpressions.GetValueOrDefault(member.Path)"
-                                       ValueChanged="value => ValueChanged.InvokeAsync((member, value))"
-                                       OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
-                    <CompoundMembers @key="member" Model="Model" Descriptor="member" ValueChanged="ValueChanged"
-                                     OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
-                }
-            </div>
+            var member = PropertyGridDescriptors.ForPath(Model.GetType(), $"{Descriptor.Path}.{name}");
+            <PropertyEditorRow @key="member.Path" Owner="Model" OwnerType="Model.GetType()" Descriptor="member"
+                               Value="@member.Get(Model)" Expression="@Model.PropertyExpressions.GetValueOrDefault(member.Path)"
+                               ValueChanged="value => ValueChanged.InvokeAsync((member, value))" MemberValueChanged="ValueChanged"
+                               OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
         }
     </div>
 }

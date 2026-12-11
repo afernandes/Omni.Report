@@ -18,6 +18,7 @@ public partial class PropertyEditorRow
     [Parameter] public string? ExpressionButtonTitle { get; set; }
     [Parameter] public string? Expression { get; set; }
     [Parameter, EditorRequired] public EventCallback<object?> ValueChanged { get; set; }
+    [Parameter] public EventCallback<(PropertyGridDescriptor Property, object? Value)> MemberValueChanged { get; set; }
     [Parameter, EditorRequired] public EventCallback<string> OnEditExpression { get; set; }
     [Parameter, EditorRequired] public EventCallback<string> OnRemoveExpression { get; set; }
     [Parameter] public bool Expanded { get; set; }
@@ -27,6 +28,9 @@ public partial class PropertyEditorRow
     private string _id = string.Empty;
     private Type? _component;
     private bool _override;
+    private bool _membersOpen;
+    private bool HasMembers => MemberValueChanged.HasDelegate && Owner is not null &&
+        Reporting.Metadata.ReportCompoundAttribute.For(Descriptor.Type) is not null;
 
     protected override void OnParametersSet()
     {

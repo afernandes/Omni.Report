@@ -17,6 +17,41 @@ public sealed class CompoundPropertyEditingTests : BunitContext
 {
     public CompoundPropertyEditingTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
+    [Fact]
+    public void Toggle_CompoundPropertyLabel_ExpandsOnlyItsMembersAndKeepsEditorsIndependent()
+    {
+        var element = ElementViewModel.FromElement(new TextBoxElement { Expression = "1" });
+        string? requestedPath = null;
+        var grid = Render<PropertyGrid>(p => p.Add(x => x.Element, element)
+            .Add(x => x.OnOpenExpressionEditor, path => requestedPath = path));
+
+        const string border = "[data-property='Style.Border'] .p-label button[data-expand]";
+        const string top = "[data-property='Style.Border.Top'] .p-label button[data-expand]";
+        const string style = "[data-property='Style.Border.Top.Style']";
+        Assert.Equal("Border", grid.Find(border).TextContent.Trim());
+        Assert.Equal("false", grid.Find(border).GetAttribute("aria-expanded"));
+        Assert.Empty(grid.FindAll(top));
+
+        grid.Find(border).Click();
+        Assert.Equal("true", grid.Find(border).GetAttribute("aria-expanded"));
+        Assert.Equal("Top", grid.Find(top).TextContent.Trim());
+        Assert.Empty(grid.FindAll(style));
+        grid.Find(top).Click();
+        Assert.Empty(grid.FindAll($"{style} [data-expand]"));
+        Assert.Empty(grid.FindAll("[data-property='Style.Border.Left.Style']"));
+        grid.Find($"{style} select").Change("Dashed");
+        grid.Find($"{style} .property-fx").Click();
+        Assert.Equal("Style.Border.Top.Style", requestedPath);
+        Assert.Equal("true", grid.Find(top).GetAttribute("aria-expanded"));
+
+        grid.Find(top).Click();
+        Assert.Empty(grid.FindAll(style));
+        Assert.Equal("true", grid.Find(border).GetAttribute("aria-expanded"));
+        grid.Find(border).Click();
+        Assert.Empty(grid.FindAll(top));
+        Assert.Equal(BorderLineStyle.Dashed, element.ToElement().Style.Border!.Top.Style);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

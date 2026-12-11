@@ -48,7 +48,7 @@ A linha comum atende às propriedades da seleção, incluindo as coleções apre
 
 ### Editar um lado da borda
 
-1. Selecione uma caixa de texto no Designer. Em **Propriedades de Borda**, expanda **Topo** e edite o estilo, a espessura e a cor. A espessura do membro usa milímetros. A cor conserva a opacidade ao trocar o RGB. Uma borda inicialmente ausente começa transparente. Para torná-la visível, escolha um estilo, uma espessura positiva e uma opacidade maior que zero (255 é opaco).
+1. Selecione uma caixa de texto no Designer. Na grade, clique em **Borda** e depois em **Topo** para editar o estilo, a espessura e a cor. Pelo teclado, use **Tab** para focar o nome da propriedade e **Enter** ou **Espaço** para expandir ou recolher. A espessura do membro usa milímetros. A cor conserva a opacidade ao trocar o RGB. Uma borda inicialmente ausente começa transparente. Para torná-la visível, escolha um estilo, uma espessura positiva e uma opacidade maior que zero (255 é opaco).
 2. Para alterar a borda inteira, abra **Todos os lados** no editor de borda. Para ajustar apenas o recuo esquerdo ou o tamanho da fonte, expanda o preenchimento interno ou a fonte e edite o membro correspondente.
 3. Use **fx** na propriedade desejada. Por exemplo, `Style.Border.Top.Color` e `Style.Border.Bottom.Color` podem ter expressões independentes. Para substituir esses vínculos por um vínculo em `Style.Border`, remova primeiro os vínculos dos membros. O Designer identifica o caminho em conflito. A validação de um arquivo importado também informa a sobreposição.
 

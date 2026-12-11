@@ -14,9 +14,8 @@
             <PropertyEditorRow @key="descriptor.Path" Owner="_model" OwnerType="_ownerType" Descriptor="descriptor"
                                Value="@descriptor.Get(_model)" Expression="@_model.PropertyExpressions.GetValueOrDefault(descriptor.Path)"
                                ValueChanged="value => SetLiteral(descriptor, value)" OnEditExpression="OnEditExpression"
+                               MemberValueChanged="change => SetLiteral(change.Property, change.Value)"
                                OnRemoveExpression="RemoveExpression" />
-            <CompoundMembers Model="_model" Descriptor="descriptor" ValueChanged="change => SetLiteral(change.Property, change.Value)"
-                             OnEditExpression="OnEditExpression" OnRemoveExpression="RemoveExpression" />
         }
     </div>
 }
