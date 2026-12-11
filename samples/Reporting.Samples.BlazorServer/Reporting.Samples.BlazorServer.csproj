@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Reporting.Samples.PropertyEditors/Reporting.Samples.PropertyEditors.csproj" />
     <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
     <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua.Worker/Reporting.Expressions.Lua.Worker.csproj" />
     <ProjectReference Include="..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />

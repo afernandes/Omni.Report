@@ -93,13 +93,7 @@ public partial class PropertyGrid
     [Parameter] public EventCallback<int> OnEditMeasure { get; set; }
     [Parameter] public EventCallback<string?> OnOpenExpressionEditor { get; set; }
 
-    private Task OpenExpressionEditor() => OnOpenExpressionEditor.InvokeAsync(null);
-
     private ElementViewModel? _subscribed;
-
-    private bool IsBound => Element is not null
-        && Element.Kind is DesignerElementKind.TextBox or DesignerElementKind.Barcode
-        && !string.IsNullOrEmpty(Element.Expression);
 
     protected override void OnParametersSet()
     {

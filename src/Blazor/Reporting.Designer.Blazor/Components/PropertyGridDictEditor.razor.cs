@@ -20,7 +20,9 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class PropertyGridDictEditor
 {
     protected override ElementViewModel? EditedElement => Element;
-    [Parameter, EditorRequired] public ElementViewModel Element { get; set; } = default!;
+    [Parameter] public ElementViewModel? Element { get; set; }
+    [Parameter] public Reporting.Designer.Blazor.PropertyEditing.PropertyEditorContext? EditorContext { get; set; }
+    private object? CurrentValue => EditorContext is null ? Element?.GetMetaValue(Descriptor) : EditorContext.Value;
     [Parameter, EditorRequired] public PropertyGridDescriptor Descriptor { get; set; } = default!;
 
     private readonly List<PropertyGridDictRow> _rows = new();
@@ -32,15 +34,15 @@ public partial class PropertyGridDictEditor
     // Element reference. That keeps the visible order stable and independent of the dict's hash order.
     protected override void OnParametersSet()
     {
-        if (ReferenceEquals(_seededElement, Element) && _seededPath == Descriptor.Path && Equals(_seededValue, Descriptor.Get(Element.ToElement())))
+        if (ReferenceEquals(_seededElement, Element) && _seededPath == Descriptor.Path && Equals(_seededValue, CurrentValue))
         {
             return;
         }
         _seededElement = Element;
         _seededPath = Descriptor.Path;
-        _seededValue = Descriptor.Get(Element.ToElement());
+        _seededValue = CurrentValue;
         _rows.Clear();
-        var entries = Descriptor.Get(Element.ToElement()) as IEnumerable<KeyValuePair<string, string>>;
+        var entries = CurrentValue as IEnumerable<KeyValuePair<string, string>>;
         if (entries is not null)
         {
             foreach (var kv in entries)
@@ -50,19 +52,19 @@ public partial class PropertyGridDictEditor
         }
     }
 
-    private void EditKey(PropertyGridDictRow row, string key)
+    private Task EditKey(PropertyGridDictRow row, string key)
     {
         row.Key = key;
-        Commit();
+        return Commit();
     }
 
-    private void EditValue(PropertyGridDictRow row, string val)
+    private Task EditValue(PropertyGridDictRow row, string val)
     {
         row.Value = val;
-        Commit();
+        return Commit();
     }
 
-    private void AddRow()
+    private Task AddRow()
     {
         var key = "param";
         var n = 1;
@@ -71,16 +73,16 @@ public partial class PropertyGridDictEditor
             key = $"param{++n}";
         }
         _rows.Add(new PropertyGridDictRow { Key = key });
-        Commit();
+        return Commit();
     }
 
-    private void RemoveRow(PropertyGridDictRow row)
+    private Task RemoveRow(PropertyGridDictRow row)
     {
         _rows.Remove(row);
-        Commit();
+        return Commit();
     }
 
-    private void Commit()
+    private Task Commit()
     {
         var dict = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var r in _rows)
@@ -90,8 +92,10 @@ public partial class PropertyGridDictEditor
                 dict[r.Key] = r.Value; // empty keys stay as rows but aren't persisted; last wins on a transient collision
             }
         }
-        Element.ApplyMetaSet(Descriptor, new EquatableDictionary<string, string>(dict));
-        _seededValue = Descriptor.Get(Element.ToElement());
+        _seededValue = new EquatableDictionary<string, string>(dict);
+        if (EditorContext is not null) return EditorContext.SetValueAsync(_seededValue);
+        Element!.ApplyMetaSet(Descriptor, _seededValue);
+        return Task.CompletedTask;
     }
 
 }

@@ -1,6 +1,50 @@
 # Design — PropertyGrid orientado a metadados (herança automática de propriedades)
 
-## Proposta para aprovação · extensões da aplicação
+## Etapa A · editores de propriedades implementados
+
+O Designer permite substituir o editor de uma propriedade por um componente Blazor da aplicação. A linha mantém o botão **fx**, a remoção do vínculo e a restauração do valor padrão. O literal e a expressão têm armazenamento independente. Remover a expressão revela o literal anterior. O Designer registra as alterações no histórico para desfazer e refazer.
+
+### Exemplo executável com um calendário externo
+
+Execute `dotnet run --project samples/Reporting.Samples.BlazorServer`, abra a entrada **Property editors · Delivery window** no menu lateral ou acesse `/designer/property-editors`. As duas datas do período de entrega são `DateOnly?`. **Starts on** usa o campo de data do navegador. **Expires on** usa o `OmniDatePicker` do pacote `AndersonN.Omni.Blazor`, configurado para desabilitar sábados e domingos na seleção pelo calendário. A dependência desse pacote pertence à biblioteca do exemplo. [Biblioteca externa](../samples/Reporting.Samples.PropertyEditors) · [Página do exemplo](../samples/Reporting.Samples.BlazorServer/Components/Pages/PropertyEditorsPage.razor)
+
+1. Escolha datas diferentes nos dois campos. Abra o calendário de **Expires on**, escolha um dia útil e confira a data inicial.
+2. Use **Undo** e **Redo** para desfazer e refazer a mudança de vencimento. Use **Clear** no calendário para voltar ao valor nulo.
+3. Defina um vencimento literal. Com o foco no **fx** dessa propriedade, pressione **Enter**, digite `Parameters.CutoffDate` e aplique. A linha mostra a expressão. Remova o vínculo pelo botão **×** e confira o vencimento anterior.
+
+### Como registrar no host
+
+Crie uma Razor Class Library com referência ao Designer e à biblioteca de interface escolhida. Um editor deriva de `PropertyEditorComponent`. O contexto expõe o descritor, o rótulo localizado, o valor CLR e `SetValueAsync`, que valida o tipo e encaminha a alteração ao proprietário. O editor de literal pode ser um calendário, uma caixa de texto ou outro componente Blazor. [Contrato do editor](../src/Blazor/Reporting.Designer.Blazor/PropertyEditing/PropertyEditorContext.cs) · [Adaptador do calendário](../samples/Reporting.Samples.PropertyEditors/BusinessCalendarEditor.razor)
+
+```csharp
+using Omni.Blazor;
+using Reporting.Designer.Blazor.PropertyEditing;
+using Reporting.Samples.PropertyEditors;
+
+builder.Services.AddOmniComponents();
+builder.Services.AddOmniReportPropertyEditors(editors => editors
+    .Register<BusinessCalendarEditor>("business-calendar")
+    .ForProperty<DeliveryWindow, DateOnly?>(window => window.ExpiresOn, "business-calendar"));
+```
+
+Carregue a folha de estilos da biblioteca na página que usa o calendário. O exemplo usa `_content/Omni.Blazor/css/omni.css`. Para registrar o calendário para todas as datas do host, use `.ForType<DateOnly>("business-calendar")`. Esse registro atende também a `DateOnly?`. Para escolher o editor no próprio modelo, use `[PropertyGrid(Editor = "business-calendar")]`. Mantenha o identificador estável entre os registros do host e os atributos.
+
+A resolução segue a prioridade abaixo.
+
+1. Registro de caminho e tipo proprietário por `ForProperty`. Entre tipos herdados prevalece o mais específico.
+2. Identificador explícito no atributo `PropertyGrid`.
+3. Registro por tipo CLR feito com `ForType`.
+4. Editor nativo inferido do tipo da propriedade.
+
+Um identificador desconhecido gera um diagnóstico na própria linha. O botão **fx** continua acessível. Para propriedades de modelos externos, a seção de metadados reconhece propriedades públicas graváveis, inclusive as decoradas com `Category`, `DisplayName` e `Description`. Use `[Browsable(false)]` para ocultar uma propriedade. As datas nativas incluem `DateOnly`, `TimeOnly`, `DateTime` e `DateTimeOffset`. Ao editar o horário de um valor com deslocamento, o campo preserva o deslocamento existente.
+
+O caminho usado pelo Designer também é o caminho do vínculo no Code First. Por exemplo, `Bounds.Width` identifica a largura tanto em `.ForProperty<LabelElement, Unit>(label => label.Bounds.Width, ...)` quanto em `.Bind("Bounds.Width", "Parameters.LabelWidth")`. A configuração do calendário fica no host. O relatório guarda literais e expressões.
+
+### Escopo das próximas etapas
+
+A linha comum atende às propriedades da seleção, incluindo as coleções apresentadas por editores especializados. Uma coleção, como `Cells` no Tablix, possui um caminho próprio. A edição de seus itens continua nas ferramentas de grupos, células e medidas. Comandos do Designer, como travar o arraste, atuam durante a autoria. A etapa B trata dos membros independentes de compostos, das opções contextuais e da migração dos painéis especializados. A etapa C trata do registro completo de novos componentes na toolbox, da persistência e do desenho deles. O exemplo de calendário usa a mesma seção de propriedades do Designer, hospedada diretamente sobre um modelo do exemplo.
+
+## Plano das extensões da aplicação
 
 Uma aplicação que referencia os pacotes do Omni.Report deve poder registrar um componente próprio e editar suas propriedades usando o Designer distribuído. Um segundo caso, independente, é substituir apenas o editor de uma propriedade de um componente existente. A proposta a seguir complementa a migração descrita no histórico deste documento.
 
@@ -74,7 +118,7 @@ Na proposta, uma propriedade `DateOnly?` recebe o calendário padrão. Neste exe
 | B · Compostos, opções e migração dos controles nativos | Alterar somente o topo de uma borda assimétrica; selecionar um enum por sua descrição; trocar a fonte e atualizar a lista de campos. Registrar a edição especializada de grupos e medidas do Tablix como seção própria e migrar os blocos específicos de imagem e códigos. Reabrir o mesmo relatório e conferir os valores. |
 | C · Componente externo de ponta a ponta | Exemplo em biblioteca separada, consumindo somente APIs públicas. Inserir um selo de vencimento pelo Designer e pelo Code First, editar data, enum, booleano e borda, vincular uma propriedade por expressão, salvar e reabrir REPX e REPJSON. Conferir a mesma data, borda e posição na prévia e no PDF. Ao abrir sem a extensão, identificar o tipo ausente e evitar conversão silenciosa para outro elemento. |
 
-As etapas são propostas para aprovação. A implementação de A já deve usar uma biblioteca de teste externa para comprovar a API pública dos editores.
+A etapa A foi implementada e pode ser exercitada pelo exemplo de calendário acima. B e C continuam no roadmap.
 
 ---
 

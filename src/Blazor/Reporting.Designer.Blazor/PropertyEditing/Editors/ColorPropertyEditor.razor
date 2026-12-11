@@ -1,0 +1,17 @@
+@inherits PropertyEditorComponent
+@using Reporting.Designer.Blazor.Services
+
+@{
+    var d = Context.Property;
+    var current = Context.Value;
+    var col = current as Color?;
+}
+<span class="color-swatch" style="background:@(col is { } c ? c.ToHex() : "transparent");@(col is null ? "border-style:dashed;" : null)"></span>
+<input aria-label="@Context.Label" type="color" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)"
+       @onchange="@(e => Context.SetValueAsync(ColorHexUtil.WithRgb(col ?? Color.Black, e.Value?.ToString())))"
+       style="width:36px;height:16px;cursor:pointer;" />
+@if (col is not null && d.IsNullable)
+{
+    <button class="icon-btn" type="button" title="@T("Clear")" @onclick="@(() => Context.SetValueAsync(null))"
+            style="width:18px;height:18px;">×</button>
+}

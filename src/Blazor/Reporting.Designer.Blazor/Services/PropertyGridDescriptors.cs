@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Reflection;
 using Reporting.Common;
 using Reporting.Elements;
@@ -27,6 +28,33 @@ public static class PropertyGridDescriptors
     public static IReadOnlyList<PropertyGridDescriptor> For(Type elementType)
         => Cache.GetOrAdd(elementType, Build);
 
+    private static readonly ConcurrentDictionary<(Type Owner, string Path), PropertyGridDescriptor> DirectPaths = new();
+
+    /// <summary>Creates the same descriptor for an existing property with a specialized literal editor.</summary>
+    public static PropertyGridDescriptor ForPath(Type owner, string path) =>
+        DirectPaths.GetOrAdd((owner, path), static key =>
+        {
+            var existing = For(key.Owner).FirstOrDefault(property => property.Path == key.Path);
+            if (existing is not null) return existing;
+            var metadata = ReportPropertyPath.Find(key.Owner, key.Path)
+                ?? throw new ArgumentException($"Unknown editable property {key.Owner.Name}.{key.Path}.");
+            var chain = new List<PropertyInfo>();
+            var type = key.Owner;
+            foreach (var name in key.Path.Split('.'))
+            {
+                var member = type.GetProperty(name)!;
+                chain.Add(member);
+                type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+            }
+            var attribute = chain[^1].GetCustomAttribute<PropertyGridAttribute>();
+            return new PropertyGridDescriptor(key.Path, attribute?.Label ?? chain[^1].Name, attribute?.Placeholder,
+                metadata.ValueType, attribute?.Editor ?? InferEditor(metadata.ValueType), attribute?.Category ?? "General",
+                attribute?.Order ?? 0, BuildGetter(chain), BuildSetter(chain), true, key.Path, metadata.HasDefault, metadata.DefaultValue)
+            {
+                ExplicitEditor = attribute?.Editor is not null,
+            };
+        });
+
     private static IReadOnlyList<PropertyGridDescriptor> Build(Type type)
     {
         var list = new List<PropertyGridDescriptor>();
@@ -44,8 +72,8 @@ public static class PropertyGridDescriptors
             list[i] = list[i] with
             {
                 Bindable = metadata is not null,
-                HasDefault = metadata?.HasDefault == true,
-                DefaultValue = metadata?.DefaultValue,
+                HasDefault = list[i].HasDefault || metadata?.HasDefault == true,
+                DefaultValue = list[i].HasDefault ? list[i].DefaultValue : metadata?.DefaultValue,
             };
         }
         return list.OrderBy(d => d.Order).ThenBy(d => d.Label, StringComparer.Ordinal).ToList();
@@ -59,7 +87,18 @@ public static class PropertyGridDescriptors
     {
         foreach (var prop in ownerType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
+            if (prop.SetMethod?.IsPublic != true || prop.GetIndexParameters().Length != 0
+                || prop.GetCustomAttribute<BrowsableAttribute>()?.Browsable == false)
+            {
+                continue;
+            }
+
             var attr = prop.GetCustomAttribute<PropertyGridAttribute>();
+            if (attr is null && prop.DeclaringType?.Assembly != typeof(ReportElement).Assembly
+                && typeof(ReportElement).IsAssignableFrom(prop.DeclaringType))
+            {
+                attr = new PropertyGridAttribute();
+            }
             if (attr is null)
             {
                 continue;
@@ -72,17 +111,24 @@ public static class PropertyGridDescriptors
                 continue;
             }
             var editor = attr.Editor ?? InferEditor(prop.PropertyType);
+            var declaredDefault = prop.GetCustomAttribute<DefaultValueAttribute>();
             list.Add(new PropertyGridDescriptor(
                 Name: path,
-                Label: attr.Label ?? prop.Name,
+                Label: attr.Label ?? prop.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? prop.Name,
                 Placeholder: attr.Placeholder,
                 Type: prop.PropertyType,
                 Editor: editor,
-                Category: attr.Category ?? "General",
+                Category: attr.Category ?? prop.GetCustomAttribute<CategoryAttribute>()?.Category ?? "General",
                 Order: attr.Order,
                 Get: BuildGetter(nextChain),
                 Set: BuildSetter(nextChain),
-                PropertyPath: path));
+                PropertyPath: path,
+                HasDefault: declaredDefault is not null,
+                DefaultValue: declaredDefault?.Value)
+            {
+                ExplicitEditor = attr.Editor is not null,
+                Description = prop.GetCustomAttribute<DescriptionAttribute>()?.Description,
+            });
         }
     }
 
@@ -91,6 +137,7 @@ public static class PropertyGridDescriptors
     public static string InferEditor(Type t)
     {
         var u = Nullable.GetUnderlyingType(t) ?? t;
+        if (u == typeof(DateOnly) || u == typeof(TimeOnly) || u == typeof(DateTime) || u == typeof(DateTimeOffset)) return "temporal";
         if (u == typeof(bool)) return "toggle";
         if (u.IsEnum) return "enum";
         if (u == typeof(Color)) return "color-picker";
@@ -105,7 +152,8 @@ public static class PropertyGridDescriptors
         {
             return "list";
         }
-        return "text";
+        if (u == typeof(EquatableDictionary<string, string>)) return "dict";
+        return u == typeof(string) ? "text" : "unsupported";
     }
 
     /// <summary>Reads the value at the end of a property <paramref name="chain"/> (e.g.
@@ -138,7 +186,9 @@ public static class PropertyGridDescriptors
 
     private static object? SetChain(object obj, IReadOnlyList<PropertyInfo> chain, int index, object? leaf)
     {
-        var copy = CloneMethod(obj.GetType()).Invoke(obj, null)!;
+        var copy = obj.GetType().IsValueType
+            ? System.Runtime.CompilerServices.RuntimeHelpers.GetObjectValue(obj)
+            : CloneMethod(obj.GetType()).Invoke(obj, null)!;
         if (index == chain.Count - 1)
         {
             chain[index].SetValue(copy, leaf);

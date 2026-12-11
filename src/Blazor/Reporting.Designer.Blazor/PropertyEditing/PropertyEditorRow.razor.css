@@ -1,0 +1,53 @@
+.property-fx {
+    flex: 0 0 auto;
+    padding: 1px 4px;
+    color: var(--data-bound);
+    background: var(--data-bound-soft);
+    font: 600 10px var(--font-mono);
+}
+
+.is-bound .property-fx {
+    color: var(--bg-canvas);
+    background: var(--data-bound);
+}
+
+.bound-expression {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border: 0;
+    background: transparent;
+    color: var(--data-bound);
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.expanded-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.expanded-row .p-editor {
+    display: contents;
+}
+
+.expanded-row .literal-group,
+.expanded-row .bound-expression {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+}
+
+.property-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.expanded-row .property-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+}

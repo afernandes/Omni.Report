@@ -1,0 +1,9 @@
+@using Omni.Blazor.Components
+@using Reporting.Designer.Blazor.PropertyEditing
+@using System.Globalization
+@inherits PropertyEditorComponent
+
+<label class="calendar-label" for="@_inputId">@Context.Label</label>
+<OmniDatePicker TValue="DateOnly?" InputId="@_inputId" Clearable="true" DisableWeekends="true"
+                DateFormat="@CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern"
+                Value="@((DateOnly?)Context.Value)" ValueChanged="SelectDate" />

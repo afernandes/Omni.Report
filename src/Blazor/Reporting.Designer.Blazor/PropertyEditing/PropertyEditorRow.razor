@@ -1,0 +1,52 @@
+@inherits LocalizedDesignerComponent
+
+<div class="prop-row @(Expanded ? "expanded-row" : null) @(Expression is null ? null : "is-bound")" data-property="@Descriptor.Path">
+    <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">@T(Descriptor.Label)</div>
+    <div class="p-editor">
+        @if (Expression is not null)
+        {
+            <button type="button" class="bound-expression mono" title="@Expression"
+                    @onclick="EditExpression">@Expression</button>
+        }
+        else
+        {
+            @if (ChildContent is not null && !_override)
+            {
+                @if (Expanded)
+                {
+                    <div class="literal-group">@ChildContent</div>
+                }
+                else
+                {
+                    @ChildContent
+                }
+            }
+            else if (_component is not null)
+            {
+                <DynamicComponent @key="_component" Type="_component" Parameters="_parameters" />
+            }
+            else
+            {
+                <span role="alert">@(_id == "unsupported"
+                    ? T("No literal editor is registered for {0}.", Descriptor.Type.Name)
+                    : T("Unknown property editor: {0}", _id))</span>
+            }
+        }
+        <span class="property-actions">
+            @if (Expression is null && Descriptor.HasDefault && !Equals(Value, Descriptor.DefaultValue))
+            {
+                <button class="icon-btn" type="button" title="@T("Restore default value")"
+                        @onclick="() => ValueChanged.InvokeAsync(Descriptor.DefaultValue)">
+                    <Icon Name="undo-2" Size="12" />
+                </button>
+            }
+            <button class="icon-btn property-fx" type="button" aria-label="@($"{T(Descriptor.Label)} · {T("Edit expression (fx)")}")"
+                    title="@T(ExpressionButtonTitle ?? (Expression is null ? "Bind to expression (fx)" : "Edit expression (fx)"))" @onclick="EditExpression">fx</button>
+            @if (Expression is not null)
+            {
+                <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
+                        @onclick="RemoveExpression">×</button>
+            }
+        </span>
+    </div>
+</div>

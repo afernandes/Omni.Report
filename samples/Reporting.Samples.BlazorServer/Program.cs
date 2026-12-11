@@ -7,6 +7,7 @@ using Reporting.Samples.CodeFirst.Reports.OrderScripts;
 using Reporting.Output;
 using Reporting.Samples.BlazorServer.Components;
 using Reporting.Viewer.Blazor;
+using Reporting.Samples.PropertyEditors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +47,7 @@ builder.Services.AddOmniReportDesignerDataConnect();
 // Server, WebAssembly, MAUI). For Windows desktop hosts that want silent direct-to-spooler
 // printing, chain `.WithNativePrinter<WindowsSpoolerPrinter>()`.
 builder.Services.AddOmniReportDesignerPrinting();
+builder.Services.AddDeliveryWindowEditors();
 
 // Exporters (package Output.All): registers PDF, XLSX, DOCX, HTML+SVG, SVG, CSV, JSON, XML and Markdown as
 // IReportExporter instances. The Designer's menus and preview toolbar discover all registered formats; the Viewer's

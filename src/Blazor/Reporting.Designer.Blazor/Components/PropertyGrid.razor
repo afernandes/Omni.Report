@@ -3,8 +3,9 @@
 @using System.Globalization
 @using Reporting.Elements
 @implements IDisposable
+@using Reporting.Designer.Blazor.PropertyEditing
 
-@if (Element is null)
+@if (Element is not { } element)
 {
     <div style="padding:24px 16px; color:var(--text-tertiary); font-size:var(--fs-sm);">
         @T("Select an element to edit its properties.")
@@ -12,15 +13,16 @@
 }
 else
 {
+    var model = element.ToElement();
     <!-- Header chip: element kind + name + selection count -->
     <div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--bg-surface);">
-        <Icon Name="@KindIcon(Element)" Size="16" CssClass="icon icon-16" />
+        <Icon Name="@KindIcon(element)" Size="16" CssClass="icon icon-16" />
         <div style="flex:1;min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--text-primary);">
-                @Element.Kind · @(Element.Name ?? Element.Id[..Math.Min(6, Element.Id.Length)])
+                @element.Kind · @(element.Name ?? element.Id[..Math.Min(6, element.Id.Length)])
             </div>
             <div style="font-size:10px;color:var(--text-tertiary);font-family:var(--font-mono);">
-                @BandLabel · #@Element.Id[..Math.Min(6, Element.Id.Length)]
+                @BandLabel · #@element.Id[..Math.Min(6, element.Id.Length)]
             </div>
         </div>
         <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">@T("1 selected")</span>
@@ -28,62 +30,44 @@ else
 
     <div class="prop-section">
         <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Layout")</span><span class="count">4</span></div>
-        @if (Element.ParentElement is not null)
+        @if (element.ParentElement is not null)
         {
             <div style="font-size:10px;color:var(--text-tertiary);padding:2px 12px 4px;">
                 @T("↳ X/Y relative to the parent rectangle")
             </div>
         }
-        @foreach (var (name, dimension) in new[] { (nameof(Element.X), Element.X), (nameof(Element.Y), Element.Y),
-            (nameof(Element.Width), Element.Width), (nameof(Element.Height), Element.Height) })
+        @foreach (var (name, dimension) in new[] { (nameof(element.X), element.X), (nameof(element.Y), element.Y),
+            (nameof(element.Width), element.Width), (nameof(element.Height), element.Height) })
         {
             var path = $"Bounds.{name}";
-            var expression = Element.GetPropertyExpression(path);
-            <div class="prop-row @(expression is null ? null : "is-bound")" data-property="@path">
-                <div class="p-label">@T(name)</div>
-                <div class="p-editor">
-                    @if (expression is null)
-                    {
-                        <input type="number" step="0.1" value="@ToMm(dimension)" aria-label="@T(name)"
-                               @onchange="e => SetDimension(name, e.Value?.ToString())" />
-                        <span class="p-unit">mm</span>
-                    }
-                    else
-                    {
-                        <span class="mono" title="@expression">@expression</span>
-                        <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
-                                @onclick="() => Element.SetPropertyExpression(path, null)">×</button>
-                    }
-                    <button class="icon-btn" type="button" aria-label="@($"{T(name)} · {T("Edit expression (fx)")}")"
-                            title="@T("Edit expression (fx)")" @onclick="() => OnOpenExpressionEditor.InvokeAsync(path)">fx</button>
-                </div>
-            </div>
+            <ElementPropertyRow Element="element" Model="model" Path="@path" Label="@name" OnEditExpression="OnOpenExpressionEditor">
+                <input type="number" step="0.1" value="@ToMm(dimension)" aria-label="@T(name)"
+                       @onchange="e => SetDimension(name, e.Value?.ToString())" />
+                <span class="p-unit">mm</span>
+            </ElementPropertyRow>
         }
     </div>
 
     @* Named styles: "Salvar como estilo nomeado" captures this element's style as a reusable one (so OTHER
        elements can inherit it via the BasedOn picker below). The picker shows once the report has named styles.
        Resolved at Preview/render — the canvas shows representative styling (SSRS norm). *@
-    @if (Element.IsTextStyled)
+    @if (element.IsTextStyled)
     {
         <div class="prop-section">
             <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Named style")</span></div>
             @if (NamedStyleNames is { Count: > 0 })
             {
-                <div class="prop-row">
-                    <div class="p-label">@T("Base style")</div>
-                    <div class="p-editor">
-                        <select value="@Element.BasedOn"
-                                @onchange="@(e => Element.BasedOn = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString())"
-                                style="flex:1;font-family:var(--font-mono);font-size:11.5px;">
-                            <option value="">@T("(none)")</option>
-                            @foreach (var n in NamedStyleNames)
-                            {
-                                <option value="@n" selected="@(Element.BasedOn == n)">@n</option>
-                            }
-                        </select>
-                    </div>
-                </div>
+                <ElementPropertyRow Element="element" Model="model" Path="Style.BasedOn" Label="Base style" OnEditExpression="OnOpenExpressionEditor">
+                    <select value="@element.BasedOn"
+                            @onchange="@(e => element.BasedOn = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value!.ToString())"
+                            style="flex:1;font-family:var(--font-mono);font-size:11.5px;">
+                        <option value="">@T("(none)")</option>
+                        @foreach (var n in NamedStyleNames)
+                        {
+                            <option value="@n" selected="@(element.BasedOn == n)">@n</option>
+                        }
+                    </select>
+                </ElementPropertyRow>
                 @* Manage the report's named styles: rename (re-points every BasedOn) or delete (clears refs). *@
                 <div class="prop-row">
                     <div class="p-label">@T("Manage")</div>
@@ -124,7 +108,7 @@ else
 
     @* "Data" stays a dedicated section (primary text/expression content + Monaco fx + format preset),
        but its visibility is now METADATA-driven via the [TextStyled] marker — no hard-coded kind list. *@
-    @if (Element.IsTextStyled)
+    @if (element.IsTextStyled)
     {
 
         <div class="prop-section">
@@ -133,27 +117,23 @@ else
                 <span>@T("Data")</span>
                 <span class="count" style="color:var(--accent);background:var(--bg-surface);border:1px solid var(--accent-border);padding:1px 4px;border-radius:2px;">1</span>
             </div>
-            <div class="prop-row @(IsBound ? "is-bound is-focused" : null)">
-                <div class="p-label">@(Element.Kind == DesignerElementKind.Label ? "Text" : "Expression")</div>
-                <div class="p-editor">
-                    @if (Element.Kind == DesignerElementKind.Label)
-                    {
-                        <input type="text" value="@Element.Text"
-                               @onchange="@(e => Element.Text = e.Value?.ToString() ?? string.Empty)"
+            @if (element.Kind == DesignerElementKind.Label)
+            {
+                <ElementPropertyRow Element="element" Model="model" Path="Text" Label="Text" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@element.Text"
+                               @onchange="@(e => element.Text = e.Value?.ToString() ?? string.Empty)"
                                style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                    }
-                    else
-                    {
-                        <input type="text" value="@Element.Expression"
-                               @onchange="@(e => Element.Expression = e.Value?.ToString() ?? string.Empty)"
-                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                        <button class="icon-btn" type="button"
-                                @onclick="OpenExpressionEditor"
-                                style="width:18px;height:18px;color:var(--data-bound);background:var(--data-bound-soft);border-radius:3px;font-family:var(--font-mono);font-size:9.5px;font-weight:600;cursor:pointer;"
-                                title="@T("Expression editor (F8)")">@T("fx")</button>
-                    }
-                </div>
-            </div>
+                </ElementPropertyRow>
+            }
+            else
+            {
+                <ElementPropertyRow Element="element" Model="model" Path="Expression" Label="Expression" ExpressionButtonTitle="Expression editor (F8)"
+                                    OnEditExpression="path => OnOpenExpressionEditor.InvokeAsync(element.GetPropertyExpression(path) is null ? null : path)">
+                    <input type="text" value="@element.Expression"
+                           @onchange="e => element.Expression = e.Value?.ToString() ?? string.Empty"
+                           style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                </ElementPropertyRow>
+            }
         </div>
     }
 
@@ -163,12 +143,12 @@ else
             <div class="p-label">@T("Locked")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
-                    <button class="@(Element.IsLocked ? "is-on" : null)" type="button"
-                            title="@T("Lock dragging and resizing")" @onclick="@(() => Element.IsLocked = true)">@T("On")</button>
-                    <button class="@(!Element.IsLocked ? "is-on" : null)" type="button"
-                            @onclick="@(() => Element.IsLocked = false)">@T("Off")</button>
+                    <button class="@(element.IsLocked ? "is-on" : null)" type="button"
+                            title="@T("Lock dragging and resizing")" @onclick="@(() => element.IsLocked = true)">@T("On")</button>
+                    <button class="@(!element.IsLocked ? "is-on" : null)" type="button"
+                            @onclick="@(() => element.IsLocked = false)">@T("Off")</button>
                 </span>
-                @if (Element.IsLocked)
+                @if (element.IsLocked)
                 {
                     <Icon Name="lock" Size="12" CssClass="icon icon-12" />
                 }
@@ -177,45 +157,45 @@ else
     </div>
 
     @* ── Image upload (when element kind is Image) ────────────────────────────── *@
-    @if (Element.Kind == DesignerElementKind.Image)
+    @if (element.Kind == DesignerElementKind.Image)
     {
         <div class="prop-section">
             <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Image")</span></div>
-            <div class="prop-row">
-                <div class="p-label">@T("Source")</div>
-                <div class="p-editor" style="flex-direction:column;align-items:stretch;gap:6px;">
-                    <InputFile OnChange="OnImageSelected" accept="image/png,image/jpeg,image/gif"
-                               style="font-size:11.5px;" />
-                    @if (Element.InlineImageData is { Length: > 0 })
-                    {
-                        <div style="display:flex;align-items:center;gap:6px;">
-                            <img src="@($"data:image/png;base64,{Convert.ToBase64String(Element.InlineImageData)}")"
-                                 alt="@T("thumb")" style="max-width:60px;max-height:60px;border:1px solid var(--border);" />
-                            <span style="font-size:10.5px;color:var(--text-tertiary);">@(Element.InlineImageData.Length / 1024) KB</span>
-                            <button class="icon-btn" type="button" title="@T("Remove image")"
-                                    @onclick="@(() => Element.InlineImageData = null)"
-                                    style="width:18px;height:18px;color:var(--text-tertiary);">×</button>
-                        </div>
-                    }
-                </div>
-            </div>
-            <div class="prop-row"><div class="p-label">@T("Path/URL")</div><div class="p-editor">
-                <input type="text" value="@Element.ImagePath" placeholder="@T("/img/logo.png or https://…")"
-                       @onchange="@(e => Element.ImagePath = e.Value?.ToString() ?? string.Empty)"
-                       style="flex:1;font-size:11.5px;" /></div></div>
-            <div class="prop-row"><div class="p-label">@T("Expression")</div><div class="p-editor">
-                <input type="text" value="@Element.ImageExpression" placeholder="@T("(optional) Fields.Photo")"
-                       @onchange="@(e => Element.ImageExpression = e.Value?.ToString() ?? string.Empty)"
-                       style="flex:1;font-family:var(--font-mono);font-size:11.5px;" /></div></div>
-            <div class="prop-row"><div class="p-label">@T("Sizing")</div><div class="p-editor">
-                <select value="@Element.ImageSizing"
-                        @onchange="@(e => Element.ImageSizing = Enum.TryParse<ImageSizing>(e.Value?.ToString(), out var z) ? z : ImageSizing.Fit)"
+            <ElementPropertyRow Element="element" Model="model" Path="InlineData" Label="Source" OnEditExpression="OnOpenExpressionEditor">
+                <InputFile OnChange="OnImageSelected" accept="image/png,image/jpeg,image/gif"
+                           style="font-size:11.5px;" />
+                @if (element.InlineImageData is { Length: > 0 })
+                {
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <img src="@($"data:image/png;base64,{Convert.ToBase64String(element.InlineImageData)}")"
+                             alt="@T("thumb")" style="max-width:60px;max-height:60px;border:1px solid var(--border);" />
+                        <span style="font-size:10.5px;color:var(--text-tertiary);">@(element.InlineImageData.Length / 1024) KB</span>
+                        <button class="icon-btn" type="button" title="@T("Remove image")"
+                                @onclick="@(() => element.InlineImageData = null)"
+                                style="width:18px;height:18px;color:var(--text-tertiary);">×</button>
+                    </div>
+                }
+            </ElementPropertyRow>
+            <ElementPropertyRow Element="element" Model="model" Path="Path" Label="Path/URL" OnEditExpression="OnOpenExpressionEditor">
+                <input type="text" value="@element.ImagePath" placeholder="@T("/img/logo.png or https://…")"
+                       @onchange="@(e => element.ImagePath = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-size:11.5px;" />
+            </ElementPropertyRow>
+            <ElementPropertyRow Element="element" Model="model" Path="Expression" Label="Expression" OnEditExpression="OnOpenExpressionEditor">
+                <input type="text" value="@element.ImageExpression" placeholder="@T("(optional) Fields.Photo")"
+                       @onchange="@(e => element.ImageExpression = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+            </ElementPropertyRow>
+            <ElementPropertyRow Element="element" Model="model" Path="Sizing" Label="Sizing" OnEditExpression="OnOpenExpressionEditor">
+                <select value="@element.ImageSizing"
+                        @onchange="@(e => element.ImageSizing = Enum.TryParse<ImageSizing>(e.Value?.ToString(), out var z) ? z : ImageSizing.Fit)"
                         style="flex:1;font-size:11.5px;">
                     @foreach (var z in Enum.GetValues<ImageSizing>())
                     {
                         <option value="@z">@T(z.ToString()!)</option>
                     }
-                </select></div></div>
+                </select>
+            </ElementPropertyRow>
         </div>
     }
 
@@ -226,18 +206,18 @@ else
          to bind it to an expression. A new derived element gets all of this for free. *@
     @* @key=Element recreates the section (and its per-property UI state, e.g. the format "Custom…" flag)
        on every selection, so transient editor state never leaks from one element to the next. *@
-    <PropertyGridMetaSection @key="Element" Element="Element" OnEditExpression="@(path => OnOpenExpressionEditor.InvokeAsync(path))" />
+    <PropertyGridMetaSection @key="element" Element="element" OnEditExpression="@(path => OnOpenExpressionEditor.InvokeAsync(path))" />
 
     @* ── Barcode editor (symbology / ECC / text strip) ───────────────────────── *@
-    @if (Element.Kind is DesignerElementKind.Barcode or DesignerElementKind.QrCode)
+    @if (element.Kind is DesignerElementKind.Barcode or DesignerElementKind.QrCode)
     {
         <div class="prop-section">
             <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Barcode")</span></div>
-            @if (Element.Kind == DesignerElementKind.Barcode)
+            @if (element.Kind == DesignerElementKind.Barcode)
             {
-                <div class="prop-row"><div class="p-label">@T("Symbology")</div><div class="p-editor">
-                    <select value="@Element.Symbology"
-                            @onchange="@(e => Element.Symbology = Enum.TryParse<BarcodeSymbology>(e.Value?.ToString(), out var s) ? s : BarcodeSymbology.Code128)"
+                <ElementPropertyRow Element="element" Model="model" Path="Symbology" Label="Symbology" OnEditExpression="OnOpenExpressionEditor">
+                    <select value="@element.Symbology"
+                            @onchange="@(e => element.Symbology = Enum.TryParse<BarcodeSymbology>(e.Value?.ToString(), out var s) ? s : BarcodeSymbology.Code128)"
                             style="flex:1;font-size:11.5px;">
                         @foreach (var s in Enum.GetValues<BarcodeSymbology>())
                         {
@@ -246,149 +226,177 @@ else
                                 <option value="@s">@s</option>
                             }
                         }
-                    </select></div></div>
-                <div class="prop-row"><div class="p-label">@T("Text")</div><div class="p-editor">
+                    </select>
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="Text" OnEditExpression="OnOpenExpressionEditor">
                     <span class="editor-toggle">
-                        <button class="@(Element.BarcodeShowText ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.BarcodeShowText = true)">@T("On")</button>
-                        <button class="@(!Element.BarcodeShowText ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.BarcodeShowText = false)">@T("Off")</button>
-                    </span></div></div>
+                        <button class="@(element.BarcodeShowText ? "is-on" : null)" type="button"
+                                @onclick="@(() => element.BarcodeShowText = true)">@T("On")</button>
+                        <button class="@(!element.BarcodeShowText ? "is-on" : null)" type="button"
+                                @onclick="@(() => element.BarcodeShowText = false)">@T("Off")</button>
+                    </span>
+                </ElementPropertyRow>
             }
             else
             {
-                <div class="prop-row"><div class="p-label">@T("Error correction (ECC)")</div><div class="p-editor">
-                    <select value="@Element.QrEcc"
-                            @onchange="@(e => Element.QrEcc = Enum.TryParse<QrEccLevel>(e.Value?.ToString(), out var q) ? q : QrEccLevel.Medium)"
+                <ElementPropertyRow Element="element" Model="model" Path="QrEcc" Label="Error correction (ECC)" OnEditExpression="OnOpenExpressionEditor">
+                    <select value="@element.QrEcc"
+                            @onchange="@(e => element.QrEcc = Enum.TryParse<QrEccLevel>(e.Value?.ToString(), out var q) ? q : QrEccLevel.Medium)"
                             style="flex:1;font-size:11.5px;">
                         @foreach (var q in Enum.GetValues<QrEccLevel>())
                         {
                             <option value="@q">@q</option>
                         }
-                    </select></div></div>
+                    </select>
+                </ElementPropertyRow>
             }
         </div>
     }
 
     @* ── Tablix editor ──────────────────────────────────────────────────────── *@
-    @if (Element.Kind == DesignerElementKind.Tablix)
+    @if (element.Kind == DesignerElementKind.Tablix)
     {
         <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Table")</span><span class="count">@Element.TablixColumns.Count</span></div>
-            <div class="prop-row"><div class="p-label">@T("Dataset")</div><div class="p-editor">
-                <input type="text" aria-label="@T("Table dataset")" value="@Element.TablixDataSet" placeholder="@T("Default dataset")"
-                       @onchange="@(e => Element.TablixDataSet = e.Value?.ToString() ?? string.Empty)"
-                       style="flex:1;font-size:11.5px;" /></div></div>
+            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Table")</span><span class="count">@element.TablixColumns.Count</span></div>
+            <ElementPropertyRow Element="element" Model="model" Path="DataSetName" Label="Dataset" OnEditExpression="OnOpenExpressionEditor">
+                <input type="text" aria-label="@T("Table dataset")" value="@element.TablixDataSet" placeholder="@T("Default dataset")"
+                       @onchange="@(e => element.TablixDataSet = e.Value?.ToString() ?? string.Empty)"
+                       style="flex:1;font-size:11.5px;" />
+            </ElementPropertyRow>
             <div class="prop-row"><div class="p-label">@T("Matrix")</div><div class="p-editor">
-                <label style="font-size:11px;"><input type="checkbox" aria-label="@T("Matrix mode")" checked="@Element.TablixIsMatrix" disabled="@(Element.FlatRowTemplate is not null)"
-                       @onchange="@(e => Element.SetTablixMatrix((bool)(e.Value ?? false)))" /> @T("Crosstab (row and column groups)")</label></div></div>
-            @if (Element.TablixIsMatrix)
+                <label style="font-size:11px;"><input type="checkbox" aria-label="@T("Matrix mode")" checked="@element.TablixIsMatrix" disabled="@(element.FlatRowTemplate is not null)"
+                       @onchange="@(e => element.SetTablixMatrix((bool)(e.Value ?? false)))" /> @T("Crosstab (row and column groups)")</label></div></div>
+            @if (element.TablixIsMatrix)
             {
                 var relations = MatrixRelations.ToArray();
-                var selectedRelation = relations.FirstOrDefault(r => string.Equals(r.Name, Element.TablixMasterRelation, StringComparison.OrdinalIgnoreCase));
-                <div class="prop-row"><div class="p-label">@T("Master relation")</div><div class="p-editor">
-                    <select aria-label="@T("Master relation")" value="@(selectedRelation?.Name ?? Element.TablixMasterRelation)"
-                            @onchange="@(e => Element.TablixMasterRelation = e.Value?.ToString() ?? string.Empty)">
+                var selectedRelation = relations.FirstOrDefault(r => string.Equals(r.Name, element.TablixMasterRelation, StringComparison.OrdinalIgnoreCase));
+                <ElementPropertyRow Element="element" Model="model" Path="MasterRelation" Label="Master relation" OnEditExpression="OnOpenExpressionEditor">
+                    <select aria-label="@T("Master relation")" value="@(selectedRelation?.Name ?? element.TablixMasterRelation)"
+                            @onchange="@(e => element.TablixMasterRelation = e.Value?.ToString() ?? string.Empty)">
                         <option value="">@T("None (all rows)")</option>
-                        @if (selectedRelation is null && Element.TablixMasterRelation.Length > 0)
+                        @if (selectedRelation is null && element.TablixMasterRelation.Length > 0)
                         {
-                            <option value="@Element.TablixMasterRelation">@T("{0} (unavailable)", Element.TablixMasterRelation)</option>
+                            <option value="@element.TablixMasterRelation">@T("{0} (unavailable)", element.TablixMasterRelation)</option>
                         }
                         @foreach (var relation in relations)
                         {
                             <option value="@relation.Name">@relation.Name (@relation.ParentSource → @relation.ChildSource)</option>
                         }
                     </select>
-                </div></div>
+                </ElementPropertyRow>
                 @if (relations.Length == 0)
                 {
                     <p class="prop-hint">@T("Bind the Detail band to the master dataset and define a relation to the matrix dataset in the data source editor.")</p>
                 }
-                <div class="prop-row"><div class="p-label">@T("Row groups")</div><div class="p-editor">
-                    <textarea aria-label="@T("Row groups")" value="@Element.TablixRowGroupsText" placeholder="Fields.Region&#10;Fields.Store" rows="2"
-                              @onchange="@(e => Element.TablixRowGroupsText = e.Value?.ToString() ?? string.Empty)"
-                              style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea></div></div>
-                <div class="prop-row"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
-                    <input type="text" value="@Element.TablixRowGroupSort" placeholder="@T("(row group sort expression)")"
-                           @onchange="@(e => Element.TablixRowGroupSort = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11.5px;" />
-                    <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
-                           checked="@Element.TablixRowGroupSortDescending"
-                           @onchange="@(e => Element.TablixRowGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
-                <div class="prop-row"><div class="p-label">@T("Column groups")</div><div class="p-editor">
-                    <textarea aria-label="@T("Column groups")" value="@Element.TablixColumnGroupsText" placeholder="Fields.Year&#10;Fields.Month" rows="2"
-                              @onchange="@(e => Element.TablixColumnGroupsText = e.Value?.ToString() ?? string.Empty)"
-                              style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea></div></div>
-                <div class="prop-row"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
-                    <input type="text" value="@Element.TablixColumnGroupSort" placeholder="@T("(column group sort expression)")"
-                           @onchange="@(e => Element.TablixColumnGroupSort = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11.5px;" />
-                    <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
-                           checked="@Element.TablixColumnGroupSortDescending"
-                           @onchange="@(e => Element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
-                <div class="prop-row"><div class="p-label">@T("Corner")</div><div class="p-editor">
-                    <input type="text" value="@Element.TablixCorner" placeholder="@T("(corner label)")"
-                           @onchange="@(e => Element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11.5px;" /></div></div>
-                <MatrixMeasureEditor Element="Element" OnEditMeasure="OnEditMeasure" />
-                <div class="prop-row"><div class="p-label">@T("Subtotals")</div><div class="p-editor">
-                    <label style="font-size:11px;"><input type="checkbox" checked="@Element.TablixRowSubtotals"
-                           @onchange="@(e => Element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> @T("Group subtotals and grand total")</label></div></div>
-                <div class="prop-row"><div class="p-label">@T("Column subtotals")</div><div class="p-editor">
-                    <label style="font-size:11px;"><input type="checkbox" checked="@Element.TablixColumnSubtotals"
-                           @onchange="@(e => Element.TablixColumnSubtotals = (bool)(e.Value ?? false))" /> @T("Column subtotals and grand total")</label></div></div>
-                <div class="prop-row"><div class="p-label">@T("Subtotal label")</div><div class="p-editor">
-                    <input type="text" value="@Element.TablixSubtotalLabel" placeholder="Total {0}"
-                           @onchange="@(e => Element.TablixSubtotalLabel = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11.5px;" /></div></div>
-                <div class="prop-row"><div class="p-label">@T("Grand total label")</div><div class="p-editor">
-                    <input type="text" value="@Element.TablixGrandTotalLabel" placeholder="@T("Grand total")"
-                           @onchange="@(e => Element.TablixGrandTotalLabel = e.Value?.ToString() ?? string.Empty)"
-                           style="flex:1;font-size:11.5px;" /></div></div>
-            }
-            else if (Element.FlatRowTemplate is null)
-            {
-            <div style="padding:6px 10px;">
-                @foreach (var (col, i) in Element.TablixColumns.Select((c, i) => (c, i)).ToArray())
+                <ElementPropertyRow Element="element" Model="model" Path="RowGroups" Label="Row groups" OnEditExpression="OnOpenExpressionEditor">
+                    <textarea aria-label="@T("Row groups")" value="@element.TablixRowGroupsText" placeholder="Fields.Region&#10;Fields.Store" rows="2"
+                              @onchange="@(e => element.TablixRowGroupsText = e.Value?.ToString() ?? string.Empty)"
+                              style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea>
+                </ElementPropertyRow>
+                @if (element.GetPropertyExpression("RowGroups") is null)
                 {
-                    <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
-                        <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-                            <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">@T("Column {0}", i + 1)</span>
-                            <button class="icon-btn" type="button" title="@T("Remove")"
-                                    @onclick="@(() => Element.RemoveTablixColumn(i))"
-                                    style="width:18px;height:18px;color:var(--danger);">×</button>
-                        </div>
-                        <input type="text" value="@col.Header" placeholder="@T("Header")"
-                               @onchange="@(e => Element.SetTablixColumn(i, header: e.Value?.ToString()))"
-                               style="width:100%;font-size:11px;margin-bottom:4px;" />
-                        <input type="text" value="@col.Expression" placeholder="Fields.X"
-                               @onchange="@(e => Element.SetTablixColumn(i, expression: e.Value?.ToString()))"
-                               style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
-                        <div style="display:flex;align-items:center;gap:6px;">
-                            <span style="font-size:10.5px;color:var(--text-tertiary);white-space:nowrap;">@T("Width")</span>
-                            <input type="number" min="0" step="0.1"
-                                   value="@(col.Width > 0 ? col.Width.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
-                                   placeholder="@T("auto")"
-                                   @onchange="@(e => Element.SetTablixColumn(i, width: ParseWeight(e.Value?.ToString())))"
-                                   title="@T("Relative column width (2 is twice as wide as 1). Leave blank or enter 0 to divide equally.")"
-                                   style="width:64px;font-size:11px;" />
-                            <span style="font-size:10px;color:var(--text-tertiary);">peso (0 = igual)</span>
-                        </div>
-                    </div>
+                    <div class="prop-row"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
+                        <input type="text" value="@element.TablixRowGroupSort" placeholder="@T("(row group sort expression)")"
+                               @onchange="@(e => element.TablixRowGroupSort = e.Value?.ToString() ?? string.Empty)"
+                               style="flex:1;font-size:11.5px;" />
+                        <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
+                               checked="@element.TablixRowGroupSortDescending"
+                               @onchange="@(e => element.TablixRowGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
                 }
-                <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
-                        @onclick="@(() => Element.AddTablixColumn())">@T("+ Add column")</button>
-            </div>
+                <ElementPropertyRow Element="element" Model="model" Path="ColumnGroups" Label="Column groups" OnEditExpression="OnOpenExpressionEditor">
+                    <textarea aria-label="@T("Column groups")" value="@element.TablixColumnGroupsText" placeholder="Fields.Year&#10;Fields.Month" rows="2"
+                              @onchange="@(e => element.TablixColumnGroupsText = e.Value?.ToString() ?? string.Empty)"
+                              style="flex:1;font-family:var(--font-mono);font-size:11.5px;resize:vertical;"></textarea>
+                </ElementPropertyRow>
+                @if (element.GetPropertyExpression("ColumnGroups") is null)
+                {
+                    <div class="prop-row"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
+                        <input type="text" value="@element.TablixColumnGroupSort" placeholder="@T("(column group sort expression)")"
+                               @onchange="@(e => element.TablixColumnGroupSort = e.Value?.ToString() ?? string.Empty)"
+                               style="flex:1;font-size:11.5px;" />
+                        <label style="display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap;"><input type="checkbox"
+                               checked="@element.TablixColumnGroupSortDescending"
+                               @onchange="@(e => element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
+                }
+                <ElementPropertyRow Element="element" Model="model" Path="Cells" Label="Cells" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
+                    <div class="prop-row"><div class="p-label">@T("Corner")</div><div class="p-editor">
+                        <input type="text" value="@element.TablixCorner" placeholder="@T("(corner label)")"
+                               @onchange="@(e => element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
+                               style="flex:1;font-size:11.5px;" /></div></div>
+                    <MatrixMeasureEditor Element="element" OnEditMeasure="OnEditMeasure" />
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="RowSubtotals" Label="Subtotals" OnEditExpression="OnOpenExpressionEditor">
+                    <label style="font-size:11px;"><input type="checkbox" checked="@element.TablixRowSubtotals"
+                           @onchange="@(e => element.TablixRowSubtotals = (bool)(e.Value ?? false))" /> @T("Group subtotals and grand total")</label>
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="ColumnSubtotals" Label="Column subtotals" OnEditExpression="OnOpenExpressionEditor">
+                    <label style="font-size:11px;"><input type="checkbox" checked="@element.TablixColumnSubtotals"
+                           @onchange="@(e => element.TablixColumnSubtotals = (bool)(e.Value ?? false))" /> @T("Column subtotals and grand total")</label>
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="SubtotalLabel" Label="Subtotal label" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@element.TablixSubtotalLabel" placeholder="Total {0}"
+                           @onchange="@(e => element.TablixSubtotalLabel = e.Value?.ToString() ?? string.Empty)"
+                           style="flex:1;font-size:11.5px;" />
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="GrandTotalLabel" Label="Grand total label" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@element.TablixGrandTotalLabel" placeholder="@T("Grand total")"
+                           @onchange="@(e => element.TablixGrandTotalLabel = e.Value?.ToString() ?? string.Empty)"
+                           style="flex:1;font-size:11.5px;" />
+                </ElementPropertyRow>
             }
-            @if (!Element.TablixIsMatrix)
+            else
             {
-                <FlatTableRowEditor Element="Element" />
+                <ElementPropertyRow Element="element" Model="model" Path="Cells" Label="Cells" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
+                    @if (element.FlatRowTemplate is null)
+                    {
+                        <div style="padding:6px 10px;">
+                            @foreach (var (col, i) in element.TablixColumns.Select((c, i) => (c, i)).ToArray())
+                            {
+                                <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
+                                    <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+                                        <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">@T("Column {0}", i + 1)</span>
+                                        <button class="icon-btn" type="button" title="@T("Remove")"
+                                                @onclick="@(() => element.RemoveTablixColumn(i))"
+                                                style="width:18px;height:18px;color:var(--danger);">×</button>
+                                    </div>
+                                    <input type="text" value="@col.Header" placeholder="@T("Header")"
+                                           @onchange="@(e => element.SetTablixColumn(i, header: e.Value?.ToString()))"
+                                           style="width:100%;font-size:11px;margin-bottom:4px;" />
+                                    <input type="text" value="@col.Expression" placeholder="Fields.X"
+                                           @onchange="@(e => element.SetTablixColumn(i, expression: e.Value?.ToString()))"
+                                           style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
+
+                                </div>
+                            }
+                            <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
+                                    @onclick="@(() => element.AddTablixColumn())">@T("+ Add column")</button>
+                        </div>
+                    }
+                    <FlatTableRowEditor Element="element" />
+                </ElementPropertyRow>
             }
-            <div class="prop-row"><div class="p-label">@T("No rows")</div><div class="p-editor">
-                <input type="text" value="@Element.TablixNoRowsMessage" placeholder="@T("(empty dataset message)")"
-                       @onchange="@(e => Element.TablixNoRowsMessage = e.Value?.ToString() ?? string.Empty)"
+            @if (!element.TablixIsMatrix && element.FlatRowTemplate is null)
+            {
+                <ElementPropertyRow Element="element" Model="model" Path="ColumnWidths" Label="Column widths" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
+                    @foreach (var (column, index) in element.TablixColumns.Select((column, index) => (column, index)))
+                    {
+                        <label>
+                            @T("Column {0}", index + 1)
+                            <input type="number" min="0" step="0.1"
+                                   value="@(column.Width > 0 ? column.Width.ToString(CultureInfo.InvariantCulture) : "")"
+                                   placeholder="@T("auto")"
+                                   @onchange="e => element.SetTablixColumn(index, width: ParseWeight(e.Value?.ToString()))"
+                                   title="@T("Relative column width (2 is twice as wide as 1). Leave blank or enter 0 to divide equally.")" />
+                        </label>
+                    }
+                </ElementPropertyRow>
+            }
+            <ElementPropertyRow Element="element" Model="model" Path="NoRowsMessage" Label="No rows" OnEditExpression="OnOpenExpressionEditor">
+                <input type="text" value="@element.TablixNoRowsMessage" placeholder="@T("(empty dataset message)")"
+                       @onchange="@(e => element.TablixNoRowsMessage = e.Value?.ToString() ?? string.Empty)"
                        title="@T("RDL NoRowsMessage: displayed in the center when the dataset returns no rows. Enter text or an expression (=…).")"
-                       style="flex:1;font-size:11.5px;" /></div></div>
+                       style="flex:1;font-size:11.5px;" />
+            </ElementPropertyRow>
         </div>
     }
 
@@ -397,48 +405,50 @@ else
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
             <span>@T("Conditional Format")</span>
-            <span class="count">@Element.ConditionalFormats.Count</span>
+            <span class="count">@element.ConditionalFormats.Count</span>
         </div>
-        <div style="padding:6px 10px;">
-            @foreach (var (rule, i) in Element.ConditionalFormats.Select((r, i) => (r, i)).ToArray())
-            {
-                <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
-                    <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-                        <span style="font-size:10.5px;color:var(--text-tertiary);flex:1;">@T("Rule {0}", i + 1)</span>
-                        <button class="icon-btn" type="button" title="@T("Remove")"
-                                @onclick="@(() => Element.ConditionalFormats.Remove(rule))"
-                                style="width:18px;height:18px;color:var(--danger);">×</button>
+        <ElementPropertyRow Element="element" Model="model" Path="ConditionalFormats" Label="Rules" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
+            <div style="padding:6px 10px;">
+                @foreach (var (rule, i) in element.ConditionalFormats.Select((r, i) => (r, i)).ToArray())
+                {
+                    <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
+                        <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+                            <span style="font-size:10.5px;color:var(--text-tertiary);flex:1;">@T("Rule {0}", i + 1)</span>
+                            <button class="icon-btn" type="button" title="@T("Remove")"
+                                    @onclick="@(() => element.ConditionalFormats.Remove(rule))"
+                                    style="width:18px;height:18px;color:var(--danger);">×</button>
+                        </div>
+                        <input type="text" value="@rule.Condition" placeholder="Fields.X > 100"
+                               @onchange="@(e => rule.Condition = e.Value?.ToString() ?? string.Empty)"
+                               style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
+                        <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
+                            <label><input type="checkbox" checked="@rule.Bold"
+                                          @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> @T("Bold")</label>
+                            <label><input type="checkbox" checked="@rule.Italic"
+                                          @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> @T("Italic")</label>
+                            <input type="color" value="@(rule.ForeColor is null ? "#000000" : ColorHex(rule.ForeColor.Value))"
+                                   @onchange="@(e => rule.ForeColor = TryColor(e.Value?.ToString()))"
+                                   title="@T("Fore")" style="width:24px;height:16px;cursor:pointer;" />
+                            <input type="color" value="@(rule.BackgroundColor is null ? "#ffffff" : ColorHex(rule.BackgroundColor.Value))"
+                                   @onchange="@(e => rule.BackgroundColor = TryColor(e.Value?.ToString()))"
+                                   title="@T("Background (start)")" style="width:24px;height:16px;cursor:pointer;" />
+                            <input type="color" value="@(rule.BackgroundGradientEndColor is null ? "#ffffff" : ColorHex(rule.BackgroundGradientEndColor.Value))"
+                                   @onchange="@(e => rule.BackgroundGradientEndColor = TryColor(e.Value?.ToString()))"
+                                   title="@T("Background (gradient end)")" style="width:24px;height:16px;cursor:pointer;" />
+                            <select title="@T("Gradient")" style="font-size:10px;"
+                                    @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">
+                                @foreach (var g in Enum.GetValues<BackgroundGradientType>())
+                                {
+                                    <option value="@g" selected="@(rule.BackgroundGradient == g)">@T(g.ToString()!)</option>
+                                }
+                            </select>
+                        </div>
                     </div>
-                    <input type="text" value="@rule.Condition" placeholder="Fields.X > 100"
-                           @onchange="@(e => rule.Condition = e.Value?.ToString() ?? string.Empty)"
-                           style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
-                    <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
-                        <label><input type="checkbox" checked="@rule.Bold"
-                                      @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> @T("Bold")</label>
-                        <label><input type="checkbox" checked="@rule.Italic"
-                                      @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> @T("Italic")</label>
-                        <input type="color" value="@(rule.ForeColor is null ? "#000000" : ColorHex(rule.ForeColor.Value))"
-                               @onchange="@(e => rule.ForeColor = TryColor(e.Value?.ToString()))"
-                               title="@T("Fore")" style="width:24px;height:16px;cursor:pointer;" />
-                        <input type="color" value="@(rule.BackgroundColor is null ? "#ffffff" : ColorHex(rule.BackgroundColor.Value))"
-                               @onchange="@(e => rule.BackgroundColor = TryColor(e.Value?.ToString()))"
-                               title="@T("Background (start)")" style="width:24px;height:16px;cursor:pointer;" />
-                        <input type="color" value="@(rule.BackgroundGradientEndColor is null ? "#ffffff" : ColorHex(rule.BackgroundGradientEndColor.Value))"
-                               @onchange="@(e => rule.BackgroundGradientEndColor = TryColor(e.Value?.ToString()))"
-                               title="@T("Background (gradient end)")" style="width:24px;height:16px;cursor:pointer;" />
-                        <select title="@T("Gradient")" style="font-size:10px;"
-                                @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">
-                            @foreach (var g in Enum.GetValues<BackgroundGradientType>())
-                            {
-                                <option value="@g" selected="@(rule.BackgroundGradient == g)">@T(g.ToString()!)</option>
-                            }
-                        </select>
-                    </div>
-                </div>
-            }
-            <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
-                    @onclick="AddConditionalFormat">@T("+ Add rule")</button>
-        </div>
+                }
+                <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
+                        @onclick="AddConditionalFormat">@T("+ Add rule")</button>
+            </div>
+        </ElementPropertyRow>
     </div>
 
     @* ── RDL Interactions: Bookmark + DocumentMap + Action ──────────────────── *@
@@ -446,108 +456,92 @@ else
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
             <span>@T("Interactions")</span>
-            <span class="count">@InteractionCount(Element)</span>
+            <span class="count">@InteractionCount(element)</span>
         </div>
-        <div class="prop-row">
-            <div class="p-label" title="@T("RDL <Bookmark>: anchor for other elements' bookmark links.")">@T("Bookmark")</div>
-            <div class="p-editor">
-                <input type="text" value="@(Element.Bookmark ?? "")" placeholder="@T("e.g. totals-row")"
-                       @onchange="@(e => Element.Bookmark = AsNullable(e.Value?.ToString()))"
-                       style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-            </div>
-        </div>
-        <div class="prop-row">
-            <div class="p-label" title="@T("RDL <Label>: element label in the document map.")">@T("Doc Map")</div>
-            <div class="p-editor">
-                <input type="text" value="@(Element.DocumentMapLabel ?? "")" placeholder="@T("e.g. Grand total")"
-                       @onchange="@(e => Element.DocumentMapLabel = AsNullable(e.Value?.ToString()))"
-                       style="flex:1;font-size:11.5px;" />
-            </div>
-        </div>
-        <div class="prop-row">
-            <div class="p-label" title="@T("RDL <Action>: action when the element is selected (link, internal navigation or drillthrough).")">@T("Action")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(!Element.HasAction ? "is-on" : null)" type="button"
-                            title="@T("No action")" @onclick="@(() => Element.HasAction = false)">—</button>
-                    <button class="@(Element.HasAction && Element.ActionKind == ActionKind.Hyperlink ? "is-on" : null)" type="button"
-                            title="@T("Hyperlink")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.Hyperlink; })">🔗</button>
-                    <button class="@(Element.HasAction && Element.ActionKind == ActionKind.BookmarkLink ? "is-on" : null)" type="button"
-                            title="@T("Go to bookmark")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.BookmarkLink; })">⤵</button>
-                    <button class="@(Element.HasAction && Element.ActionKind == ActionKind.DrillthroughReport ? "is-on" : null)" type="button"
-                            title="@T("Drillthrough (open another report)")" @onclick="@(() => { Element.HasAction = true; Element.ActionKind = ActionKind.DrillthroughReport; })">⤴</button>
-                </span>
-            </div>
-        </div>
-        @if (Element.HasAction)
+        <ElementPropertyRow Element="element" Model="model" Path="Bookmark" Label="Bookmark" OnEditExpression="OnOpenExpressionEditor">
+            <input type="text" value="@(element.Bookmark ?? "")" placeholder="@T("e.g. totals-row")"
+                   @onchange="@(e => element.Bookmark = AsNullable(e.Value?.ToString()))"
+                   style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="DocumentMapLabel" Label="Doc Map" OnEditExpression="OnOpenExpressionEditor">
+            <input type="text" value="@(element.DocumentMapLabel ?? "")" placeholder="@T("e.g. Grand total")"
+                   @onchange="@(e => element.DocumentMapLabel = AsNullable(e.Value?.ToString()))"
+                   style="flex:1;font-size:11.5px;" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="Action" Label="Action" OnEditExpression="OnOpenExpressionEditor">
+            <span class="editor-toggle">
+                <button class="@(!element.HasAction ? "is-on" : null)" type="button"
+                        title="@T("No action")" @onclick="@(() => element.HasAction = false)">—</button>
+                <button class="@(element.HasAction && element.ActionKind == ActionKind.Hyperlink ? "is-on" : null)" type="button"
+                        title="@T("Hyperlink")" @onclick="@(() => { element.HasAction = true; element.ActionKind = ActionKind.Hyperlink; })">🔗</button>
+                <button class="@(element.HasAction && element.ActionKind == ActionKind.BookmarkLink ? "is-on" : null)" type="button"
+                        title="@T("Go to bookmark")" @onclick="@(() => { element.HasAction = true; element.ActionKind = ActionKind.BookmarkLink; })">⤵</button>
+                <button class="@(element.HasAction && element.ActionKind == ActionKind.DrillthroughReport ? "is-on" : null)" type="button"
+                        title="@T("Drillthrough (open another report)")" @onclick="@(() => { element.HasAction = true; element.ActionKind = ActionKind.DrillthroughReport; })">⤴</button>
+            </span>
+        </ElementPropertyRow>
+        @if (element.HasAction && element.GetPropertyExpression("Action") is null)
         {
-            if (Element.ActionKind == ActionKind.Hyperlink)
+            if (element.ActionKind == ActionKind.Hyperlink)
             {
-                <div class="prop-row">
-                    <div class="p-label">@T("URL")</div>
-                    <div class="p-editor">
-                        <input type="text" value="@(Element.Hyperlink ?? "")"
-                               placeholder="https://example.com/{Fields.Id}"
-                               @onchange="@(e => Element.Hyperlink = AsNullable(e.Value?.ToString()))"
-                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                    </div>
-                </div>
+                <ElementPropertyRow Element="element" Model="model" Path="Action.Hyperlink" Label="URL" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@(element.Hyperlink ?? "")"
+                           placeholder="https://example.com/{Fields.Id}"
+                           @onchange="@(e => element.Hyperlink = AsNullable(e.Value?.ToString()))"
+                           style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                </ElementPropertyRow>
             }
-            else if (Element.ActionKind == ActionKind.BookmarkLink)
+            else if (element.ActionKind == ActionKind.BookmarkLink)
             {
-                <div class="prop-row">
-                    <div class="p-label">@T("Bookmark ID")</div>
-                    <div class="p-editor">
-                        <input type="text" value="@(Element.BookmarkLinkId ?? "")"
-                               placeholder="@T("target-bookmark-id")"
-                               @onchange="@(e => Element.BookmarkLinkId = AsNullable(e.Value?.ToString()))"
-                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                    </div>
-                </div>
+                <ElementPropertyRow Element="element" Model="model" Path="Action.BookmarkId" Label="Bookmark ID" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@(element.BookmarkLinkId ?? "")"
+                           placeholder="@T("target-bookmark-id")"
+                           @onchange="@(e => element.BookmarkLinkId = AsNullable(e.Value?.ToString()))"
+                           style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                </ElementPropertyRow>
             }
-            else if (Element.ActionKind == ActionKind.DrillthroughReport)
+            else if (element.ActionKind == ActionKind.DrillthroughReport)
             {
-                <div class="prop-row">
-                    <div class="p-label">@T("Report")</div>
-                    <div class="p-editor">
-                        <input type="text" value="@(Element.DrillthroughReportName ?? "")"
-                               placeholder="@T("TargetReportName")"
-                               @onchange="@(e => Element.DrillthroughReportName = AsNullable(e.Value?.ToString()))"
-                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                    </div>
-                </div>
-                <div style="padding:6px 10px;border-top:1px dashed var(--border-soft);">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                        <span style="font-size:10.5px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.04em;">@T("Parameters")</span>
-                        <button class="btn" type="button"
-                                @onclick="AddDrillthroughParameter"
-                                style="font-size:10.5px;padding:1px 6px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-secondary);">@T("+ Add")</button>
-                    </div>
-                    @foreach (var (param, i) in Element.DrillthroughParameters.Select((p, i) => (p, i)).ToArray())
-                    {
-                        <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;">
-                            <input type="text" value="@param.Name" placeholder="@T("Name")"
-                                   @onchange="@(e => param.Name = e.Value?.ToString() ?? string.Empty)"
-                                   style="width:70px;font-family:var(--font-mono);font-size:11px;" />
-                            <span style="color:var(--text-tertiary);">=</span>
-                            <input type="text" value="@param.Value" placeholder="{Fields.X}"
-                                   @onchange="@(e => param.Value = e.Value?.ToString() ?? string.Empty)"
-                                   style="flex:1;font-family:var(--font-mono);font-size:11px;" />
-                            <label title="@T("Omit this parameter")" style="font-size:10.5px;">
-                                <input type="checkbox" checked="@param.Omit"
-                                       @onchange="@(e => param.Omit = (bool)(e.Value ?? false))" />∅</label>
-                            <button class="icon-btn" type="button" title="@T("Remove")"
-                                    @onclick="@(() => Element.DrillthroughParameters.Remove(param))"
-                                    style="width:18px;height:18px;color:var(--danger);">×</button>
+                <ElementPropertyRow Element="element" Model="model" Path="Action.DrillthroughReportName" Label="Report" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="text" value="@(element.DrillthroughReportName ?? "")"
+                           placeholder="@T("TargetReportName")"
+                           @onchange="@(e => element.DrillthroughReportName = AsNullable(e.Value?.ToString()))"
+                           style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                </ElementPropertyRow>
+                <ElementPropertyRow Element="element" Model="model" Path="Action.DrillthroughParameters" Label="Parameters" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
+                    <div style="padding:6px 10px;border-top:1px dashed var(--border-soft);">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                            <span style="font-size:10.5px;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.04em;">@T("Parameters")</span>
+                            <button class="btn" type="button"
+                                    @onclick="AddDrillthroughParameter"
+                                    style="font-size:10.5px;padding:1px 6px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-secondary);">@T("+ Add")</button>
                         </div>
-                    }
-                    @if (Element.DrillthroughParameters.Count == 0)
-                    {
-                        <div style="font-size:10.5px;color:var(--text-tertiary);font-style:italic;padding:2px 0;">
-                            @T("No parameters. Select + to add one.")
-                        </div>
-                    }
-                </div>
+                        @foreach (var (param, i) in element.DrillthroughParameters.Select((p, i) => (p, i)).ToArray())
+                        {
+                            <div style="display:flex;align-items:center;gap:4px;margin-bottom:3px;">
+                                <input type="text" value="@param.Name" placeholder="@T("Name")"
+                                       @onchange="@(e => param.Name = e.Value?.ToString() ?? string.Empty)"
+                                       style="width:70px;font-family:var(--font-mono);font-size:11px;" />
+                                <span style="color:var(--text-tertiary);">=</span>
+                                <input type="text" value="@param.Value" placeholder="{Fields.X}"
+                                       @onchange="@(e => param.Value = e.Value?.ToString() ?? string.Empty)"
+                                       style="flex:1;font-family:var(--font-mono);font-size:11px;" />
+                                <label title="@T("Omit this parameter")" style="font-size:10.5px;">
+                                    <input type="checkbox" checked="@param.Omit"
+                                           @onchange="@(e => param.Omit = (bool)(e.Value ?? false))" />∅</label>
+                                <button class="icon-btn" type="button" title="@T("Remove")"
+                                        @onclick="@(() => element.DrillthroughParameters.Remove(param))"
+                                        style="width:18px;height:18px;color:var(--danger);">×</button>
+                            </div>
+                        }
+                        @if (element.DrillthroughParameters.Count == 0)
+                        {
+                            <div style="font-size:10.5px;color:var(--text-tertiary);font-style:italic;padding:2px 0;">
+                                @T("No parameters. Select + to add one.")
+                            </div>
+                        }
+                    </div>
+                </ElementPropertyRow>
             }
         }
     </div>
@@ -557,29 +551,23 @@ else
         <div class="prop-section-head">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
             <span>@T("Drill-down")</span>
-            <span class="count">@(string.IsNullOrEmpty(Element.ToggleItemId) ? 0 : (Element.InitiallyHidden ? 2 : 1))</span>
+            <span class="count">@(string.IsNullOrEmpty(element.ToggleItemId) ? 0 : (element.InitiallyHidden ? 2 : 1))</span>
         </div>
-        <div class="prop-row">
-            <div class="p-label" title="@T("RDL <ToggleItem>: bookmark of the element that expands or collapses this element.")">@T("Toggle by")</div>
-            <div class="p-editor">
-                <input type="text" value="@(Element.ToggleItemId ?? "")" placeholder="@T("toggle-element-bookmark")"
-                       @onchange="@(e => Element.ToggleItemId = AsNullable(e.Value?.ToString()))"
-                       style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-            </div>
-        </div>
-        @if (!string.IsNullOrEmpty(Element.ToggleItemId))
+        <ElementPropertyRow Element="element" Model="model" Path="ToggleItemId" Label="Toggle by" OnEditExpression="OnOpenExpressionEditor">
+            <input type="text" value="@(element.ToggleItemId ?? "")" placeholder="@T("toggle-element-bookmark")"
+                   @onchange="@(e => element.ToggleItemId = AsNullable(e.Value?.ToString()))"
+                   style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+        </ElementPropertyRow>
+        @if (!string.IsNullOrEmpty(element.ToggleItemId))
         {
-            <div class="prop-row">
-                <div class="p-label" title="@T("RDL <Hidden>: initially collapsed. Select the toggle to expand it.")">@T("Start hidden")</div>
-                <div class="p-editor">
-                    <span class="editor-toggle">
-                        <button class="@(Element.InitiallyHidden ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.InitiallyHidden = true)">@T("On")</button>
-                        <button class="@(!Element.InitiallyHidden ? "is-on" : null)" type="button"
-                                @onclick="@(() => Element.InitiallyHidden = false)">@T("Off")</button>
-                    </span>
-                </div>
-            </div>
+            <ElementPropertyRow Element="element" Model="model" Path="InitiallyHidden" Label="Start hidden" OnEditExpression="OnOpenExpressionEditor">
+                <span class="editor-toggle">
+                    <button class="@(element.InitiallyHidden ? "is-on" : null)" type="button"
+                            @onclick="@(() => element.InitiallyHidden = true)">@T("On")</button>
+                    <button class="@(!element.InitiallyHidden ? "is-on" : null)" type="button"
+                            @onclick="@(() => element.InitiallyHidden = false)">@T("Off")</button>
+                </span>
+            </ElementPropertyRow>
         }
     </div>
 

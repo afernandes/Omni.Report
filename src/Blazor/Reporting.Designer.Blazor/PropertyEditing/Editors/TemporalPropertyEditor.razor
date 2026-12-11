@@ -1,0 +1,7 @@
+@inherits PropertyEditorComponent
+
+<input aria-label="@Context.Label" type="@InputType" step="any" value="@FormattedValue" @onchange="ChangeValue" />
+@if (Context.Value is DateTimeOffset timestamp)
+{
+    <span class="p-unit">@timestamp.ToString("zzz", System.Globalization.CultureInfo.InvariantCulture)</span>
+}

@@ -1,0 +1,9 @@
+@inherits PropertyEditorComponent
+
+@{
+    var d = Context.Property;
+    var current = Context.Value;
+}
+<textarea aria-label="@Context.Label" @onchange="@(e => Context.SetValueAsync(string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value.ToString()))" rows="3"
+          placeholder="@(d.Placeholder is null ? null : T(d.Placeholder))"
+          style="flex:1;font-family:var(--font-mono);font-size:11px;resize:vertical;">@Convert.ToString(current)</textarea>
