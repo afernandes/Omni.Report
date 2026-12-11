@@ -21,7 +21,7 @@
     white-space: nowrap;
 }
 
-.prop-row:not(.is-bound) .property-name {
+.property-name {
     margin-inline-start: var(--member-icon-space, 0);
 }
 
@@ -37,14 +37,39 @@
 .property-fx {
     flex: 0 0 auto;
     padding: 1px 4px;
-    color: var(--data-bound);
-    background: var(--data-bound-soft);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-secondary);
     font: 600 10px var(--font-mono);
 }
 
 .is-bound .property-fx {
+    border-color: var(--data-bound);
     color: var(--bg-canvas);
     background: var(--data-bound);
+}
+
+.property-fx:focus-visible {
+    outline: 2px solid var(--selection);
+    outline-offset: -2px;
+}
+
+.property-context {
+    grid-column: 1 / -1;
+    padding: 5px 8px 0;
+    color: var(--text-secondary);
+    font-size: var(--fs-xs);
+    overflow-wrap: anywhere;
+}
+
+.expression-state {
+    flex-basis: 100%;
+    font: 600 var(--fs-xs) var(--font-sans);
+}
+
+.is-bound .p-editor {
+    padding-block: 3px;
+    row-gap: 0;
 }
 
 .bound-expression {
@@ -60,19 +85,45 @@
     cursor: pointer;
 }
 
-.expanded-row {
-    display: grid;
+.prop-row {
+    grid-template-columns: 40% minmax(0, 1fr) auto;
+}
+
+.prop-row .p-label {
+    padding-inline-start: calc(8px + var(--member-indent, 0px));
+    padding-inline-end: 4px;
+}
+
+.prop-row .p-editor {
+    padding-inline: 5px;
+    flex-wrap: wrap;
+}
+
+.p-editor ::deep select,
+.p-editor ::deep textarea,
+.p-editor ::deep details {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.prop-row:focus-within {
+    background: var(--selection-soft);
+}
+
+.prop-row.expanded-row {
     grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .expanded-row .p-editor {
-    display: contents;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: block;
+    padding: 0;
 }
 
 .expanded-row .literal-group,
 .expanded-row .bound-expression {
-    grid-column: 1 / -1;
-    grid-row: 2;
+    width: 100%;
     min-width: 0;
 }
 
@@ -80,6 +131,7 @@
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    padding-inline-end: 4px;
 }
 
 .expanded-row .property-actions {

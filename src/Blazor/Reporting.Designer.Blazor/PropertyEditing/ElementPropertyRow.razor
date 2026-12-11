@@ -1,6 +1,6 @@
 @inherits DesignerEditComponent
 
 <PropertyEditorRow Owner="Model" InputLabel="@InputLabel" OwnerType="_ownerType" Descriptor="_descriptor" Value="@_descriptor.Get(Model)"
-                   Expression="@Element.GetPropertyExpression(Path)" OnEditExpression="OnEditExpression" ExpressionButtonTitle="@ExpressionButtonTitle"
+                   Expression="@Element.GetPropertyExpression(Path)" HasContentExpression="HasContentExpression" OnEditExpression="OnEditExpression" ExpressionButtonTitle="@ExpressionButtonTitle"
                    ValueChanged="value => Element.ApplyMetaSet(_descriptor, value)"
                    OnRemoveExpression="path => Element.SetPropertyExpression(path, null)" Expanded="Expanded" ChildContent="ChildContent" />

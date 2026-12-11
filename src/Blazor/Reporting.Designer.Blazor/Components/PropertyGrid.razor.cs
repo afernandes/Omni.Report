@@ -23,6 +23,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PropertyGrid
 {
+    [CascadingParameter(Name = "ActiveExpressionFilter")] private Func<ValueTask>? ActiveExpressionFilter { get; set; }
     protected override ElementViewModel? EditedElement => Element;
     [Parameter] public ReportDefinitionViewModel? Report { get; set; }
     [Parameter] public ElementViewModel? Element { get; set; }
@@ -193,25 +194,6 @@ public partial class PropertyGrid
     /// "cleared" inputs back to a clean null on the VM — matching how the serializer
     /// treats empty + null identically.</summary>
     private static string? AsNullable(string? v) => string.IsNullOrWhiteSpace(v) ? null : v;
-
-    /// <summary>How many interaction fields are set — used as the section badge count.</summary>
-    private static int InteractionCount(ElementViewModel e)
-    {
-        int n = 0;
-        if (!string.IsNullOrWhiteSpace(e.Bookmark))
-        {
-            n++;
-        }
-        if (!string.IsNullOrWhiteSpace(e.DocumentMapLabel))
-        {
-            n++;
-        }
-        if (e.HasAction)
-        {
-            n++;
-        }
-        return n;
-    }
 
     private void AddDrillthroughParameter()
     {

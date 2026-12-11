@@ -1,0 +1,25 @@
+omni-property-category {
+    display: block;
+}
+
+omni-property-category[hidden] {
+    display: none;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+summary:focus-visible {
+    outline: 2px solid var(--selection);
+    outline-offset: -2px;
+}
+
+summary.is-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+details:not([open]) > summary ::deep .chev {
+    transform: rotate(-90deg);
+}

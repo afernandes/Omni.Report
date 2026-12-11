@@ -146,7 +146,8 @@
                           PreviewZoom="_previewZoom"
                           PreviewZoomChanged="OnPreviewZoomChanged" />
 
-            <RightPanel Report="State.Report"
+            <RightPanel @ref="_rightPanel" Report="State.Report" PaletteOpen="State.CommandPaletteOpen"
+                        OnSearchProperties="OnSearchProperties"
                         FieldDataSet="@SourceFor(State.SelectedElement, measure: false)"
                         Selected="State.SelectedElement"
                         Selection="State.SelectedElements"
@@ -182,7 +183,8 @@
                    DataSourceKind="@DataSourceKindLabel"
                    DataSourceCount="State.DataSources.Count" />
 
-        <CommandPalette Visible="State.CommandPaletteOpen"
+        <CommandPalette @key="State.SelectedElement" Visible="State.CommandPaletteOpen"
+                        PropertiesOnly="_propertiesOnly" LoadProperties="LoadPropertyCommandsAsync"
                         OnClose="OnPaletteClosed"
                         Commands="_commands"
                         OnExecute="OnPaletteCommand" />

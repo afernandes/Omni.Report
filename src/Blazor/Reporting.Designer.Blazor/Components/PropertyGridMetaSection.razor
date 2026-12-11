@@ -3,12 +3,7 @@
 
 @foreach (var group in _descriptors.GroupBy(descriptor => descriptor.Category))
 {
-    <div class="prop-section">
-        <div class="prop-section-head">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>@T(group.Key)</span>
-            <span class="count">@group.Count()</span>
-        </div>
+    <PropertyCategory @key="group.Key" Title="@group.Key">
         @foreach (var descriptor in group)
         {
             <PropertyEditorRow @key="descriptor.Path" Owner="_model" OwnerType="_ownerType" Descriptor="descriptor"
@@ -17,5 +12,5 @@
                                MemberValueChanged="change => SetLiteral(change.Property, change.Value)"
                                OnRemoveExpression="RemoveExpression" />
         }
-    </div>
+    </PropertyCategory>
 }

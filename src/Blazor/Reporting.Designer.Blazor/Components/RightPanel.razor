@@ -1,7 +1,7 @@
 @inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
-<aside class="right-panel" aria-label="@T("Right panel")">
+<aside class="right-panel" aria-label="@T("Right panel")" @ref="_panel">
     <div class="split-handle left" aria-hidden="true"></div>
 
     <div class="panel-tabs" role="tablist">
@@ -11,10 +11,22 @@
                 role="tab" type="button" @onclick="@(() => _tab = 1)">@T("Outline")</button>
     </div>
 
-    <div class="panel-body" >
-        @switch (_tab)
+    @if (_tab == 0 && Selected is not null && Selection.Count <= 1)
+    {
+        <div class="property-tools">
+            <button type="button" class="property-search-trigger" @onclick="OnSearchProperties">
+                <Icon Name="search" Size="14" /> @T("Search properties")
+            </button>
+            <label class="expression-filter-toggle">
+                <input type="checkbox" @ref="_filterToggle" @bind="_expressionsOnly" />
+                @T("With expression")
+            </label>
+        </div>
+    }
+    <div class="panel-body">
+        @if (_tab == 0 || PaletteOpen)
         {
-            case 0:
+            <div hidden="@(_tab != 0)">
                 @foreach (var outside in OutsideElements())
                 {
                     <button type="button" class="layout-warning" @onclick="() => OnSelect.InvokeAsync(outside)">
@@ -28,24 +40,29 @@
                 }
                 else
                 {
-                    <PropertyGrid DataSources="DataSources" Report="Report" Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
-                                  FieldDataSet="@FieldDataSet" MasterDataSet="@SelectedDetailDataSet" Relations="Relations"
-                                  OnCreateNamedStyle="HandleCreateNamedStyle"
-                                  OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"
-                                  OnDeleteNamedStyle="@(n => Report.RemoveNamedStyle(n))"
-                                  OnOpenExpressionEditor="OnOpenExpressionEditor" OnEditMeasure="OnEditMeasure" />
+                    <CascadingValue Name="RevealProperty" Value="@_pathToReveal">
+                        <CascadingValue Name="ActiveExpressionFilter" TValue="Func<ValueTask>" Value="@(_expressionsOnly ? FocusFilterAsync : null)">
+                            <PropertyGrid DataSources="DataSources" Report="Report" Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
+                                          FieldDataSet="@FieldDataSet" MasterDataSet="@SelectedDetailDataSet" Relations="Relations"
+                                          OnCreateNamedStyle="HandleCreateNamedStyle"
+                                          OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"
+                                          OnDeleteNamedStyle="@(n => Report.RemoveNamedStyle(n))"
+                                          OnOpenExpressionEditor="OnOpenExpressionEditor" OnEditMeasure="OnEditMeasure" />
+                        </CascadingValue>
+                    </CascadingValue>
                 }
-                break;
-            case 1:
-                <OutlineTree Report="Report"
-                             SelectedElement="Selected"
-                             ActiveBand="ActiveBand"
-                             OnSelect="OnSelect"
-                             OnBandActivated="OnBandActivated"
-                             DataSources="DataSources"
-                             Relations="Relations"
-                             Parameters="Parameters" />
-                break;
+            </div>
+        }
+        @if (_tab == 1)
+        {
+            <OutlineTree Report="Report"
+                         SelectedElement="Selected"
+                         ActiveBand="ActiveBand"
+                         OnSelect="OnSelect"
+                         OnBandActivated="OnBandActivated"
+                         DataSources="DataSources"
+                         Relations="Relations"
+                         Parameters="Parameters" />
         }
     </div>
 </aside>

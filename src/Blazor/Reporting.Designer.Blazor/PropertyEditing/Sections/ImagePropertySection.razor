@@ -5,8 +5,7 @@
     var element = Context.Element;
     var model = Context.Model;
 }
-<div class="prop-section">
-    <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Image")</span></div>
+<PropertyCategory Title="Image">
     <ElementPropertyRow Element="element" Model="model" Path="InlineData" Label="Source" OnEditExpression="Context.OnEditExpression">
         <InputFile OnChange="OnImageSelected" accept="image/png,image/jpeg,image/gif"
                    style="font-size:11.5px;" />
@@ -33,4 +32,4 @@
                style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
     </ElementPropertyRow>
     <ElementPropertyRow Element="element" Model="model" Path="Sizing" Label="Sizing" OnEditExpression="Context.OnEditExpression" />
-</div>
+</PropertyCategory>

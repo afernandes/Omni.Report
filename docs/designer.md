@@ -259,3 +259,23 @@ O ponto de extensão público do `<ReportDesigner />` é o `DesignerState` passa
   `tokens.css` para repaginar a paleta.
 
 `DesignerState` é `sealed` — componha (monte e configure a instância), não herde.
+
+## Encontrar e editar uma propriedade
+
+Selecione um elemento e clique em **Buscar propriedades** no painel **Propriedades**. A busca inclui as subpropriedades recolhidas e mostra o caminho completo de cada resultado. Também é possível usar **Ctrl+K** para procurar comandos e propriedades na mesma janela.
+
+No exemplo 29, selecione o selo de vencimento e digite **Espessura**. Escolha **Borda › Direita › Espessura** com um clique ou com as setas e **Enter**. O Designer abre a categoria e o lado da borda e coloca o foco no valor em milímetros. Digite o valor e pressione **Tab** para confirmá-lo. Para calcular a espessura por expressão, clique em **fx** ou navegue com **Tab** até **fx**, pressione **Enter** e aplique a fórmula. Também é possível buscar pelo caminho do Code First, como `Style.Border.Right.Thickness`.
+
+Dentro do editor de expressões, se **Tab** inserir uma tabulação, use **Ctrl+M** para alternar a navegação por foco. Em seguida, use **Tab** até **Aplicar** e pressione **Enter**.
+
+### Revisar as propriedades com expressão
+
+O **fx** contornado abre o editor para vincular uma propriedade. Quando ela usa uma fórmula, o **fx** aparece preenchido e o campo exibe o rótulo **Expressão**. Marque **Com expressão** para revisar os vínculos do elemento selecionado. A expressão principal de uma caixa de texto ou de um código de barras também aparece quando está preenchida.
+
+No exemplo 29, o filtro revela **Borda › Topo › Cor**, mesmo com a borda recolhida. A busca de propriedades passa a considerar os resultados filtrados. Use **fx** para editar a fórmula ou **×** para remover o vínculo e voltar ao valor fixo. Desmarque **Com expressão** para voltar à lista completa com as seções e os lados da borda como estavam.
+
+### Navegar pelas categorias
+
+Cada cabeçalho mostra quantos itens estão disponíveis naquela categoria. **Layout**, por exemplo, mostra quatro itens para um elemento com X, Y, largura e altura. Abrir os lados de **Borda** preserva a contagem da categoria. Com o filtro **Com expressão** ativo, o número passa a indicar quantas propriedades usam expressão, inclusive as subpropriedades. Categorias sem itens ficam ocultas.
+
+Clique no cabeçalho para abrir ou recolher só aquela categoria. Pelo teclado, use **Tab** ou **Shift+Tab** até o cabeçalho e pressione **Enter** ou **Espaço**. A contagem continua visível quando a categoria está recolhida. Ao escolher um resultado na busca, o Designer abre a categoria correspondente e leva o foco até a propriedade.

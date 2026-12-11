@@ -8,6 +8,8 @@ namespace Reporting.Designer.Blazor.PropertyEditing;
 public partial class PropertyEditorRow
 {
     [CascadingParameter] private PropertyOptionContext? OptionsContext { get; set; }
+    [CascadingParameter(Name = "RevealProperty")] private string? RevealPath { get; set; }
+    [CascadingParameter(Name = "ActiveExpressionFilter")] private Func<ValueTask>? FocusFilter { get; set; }
     [Parameter] public Reporting.Elements.ReportElement? Owner { get; set; }
     [Parameter] public string? InputLabel { get; set; }
     private PropertyOptions? _choices;
@@ -17,6 +19,8 @@ public partial class PropertyEditorRow
     [Parameter] public object? Value { get; set; }
     [Parameter] public string? ExpressionButtonTitle { get; set; }
     [Parameter] public string? Expression { get; set; }
+    [Parameter] public bool HasContentExpression { get; set; }
+    [Parameter] public string? ParentLabels { get; set; }
     [Parameter, EditorRequired] public EventCallback<object?> ValueChanged { get; set; }
     [Parameter] public EventCallback<(PropertyGridDescriptor Property, object? Value)> MemberValueChanged { get; set; }
     [Parameter, EditorRequired] public EventCallback<string> OnEditExpression { get; set; }
@@ -29,11 +33,19 @@ public partial class PropertyEditorRow
     private Type? _component;
     private bool _override;
     private bool _membersOpen;
+    private bool UsesExpression => Expression is not null || HasContentExpression;
+    private string PropertyLabel => ParentLabels is null ? T(Descriptor.Label) : $"{ParentLabels} › {T(Descriptor.Label)}";
+    private bool ShowMembers => _membersOpen || FocusFilter is not null &&
+        Owner?.PropertyExpressions.Keys.Any(path => path.StartsWith(Descriptor.Path + ".", StringComparison.Ordinal)) == true;
     private bool HasMembers => MemberValueChanged.HasDelegate && Owner is not null &&
         Reporting.Metadata.ReportCompoundAttribute.For(Descriptor.Type) is not null;
 
     protected override void OnParametersSet()
     {
+        if (FocusFilter is null && HasMembers && RevealPath?.StartsWith(Descriptor.Path + ".", StringComparison.Ordinal) == true)
+        {
+            _membersOpen = true;
+        }
         var registry = Services.GetService<IOptions<PropertyEditorRegistry>>()?.Value ?? PropertyEditorRegistry.Default;
         (_id, _component, _override) = registry.Resolve(OwnerType, Descriptor);
         var context = Owner is null ? OptionsContext : new PropertyOptionContext(Owner, OptionsContext?.DataSources ?? [], OptionsContext?.DataSetName);
@@ -50,5 +62,9 @@ public partial class PropertyEditorRow
         _showConflict = ConflictingPath is not null;
         return _showConflict ? Task.CompletedTask : OnEditExpression.InvokeAsync(Descriptor.Path);
     }
-    private Task RemoveExpression() => OnRemoveExpression.InvokeAsync(Descriptor.Path);
+    private async Task RemoveExpression()
+    {
+        if (FocusFilter is not null) await FocusFilter();
+        await OnRemoveExpression.InvokeAsync(Descriptor.Path);
+    }
 }

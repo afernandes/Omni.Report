@@ -1,8 +1,13 @@
 @inherits LocalizedDesignerComponent
 
-<div class="prop-row @(Expanded ? "expanded-row" : null) @(Expression is null ? null : "is-bound")" data-property="@Descriptor.Path">
+<div class="prop-row @(Expanded && Expression is null ? "expanded-row" : null) @(UsesExpression ? "is-bound" : null)" data-property="@Descriptor.Path"
+     data-property-label="@PropertyLabel">
+    @if (FocusFilter is not null && UsesExpression && ParentLabels is not null)
+    {
+        <div class="property-context">@ParentLabels</div>
+    }
     <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">
-        @if (HasMembers)
+        @if (HasMembers && FocusFilter is null)
         {
             <button type="button" class="property-disclosure" data-expand="@Descriptor.Path"
                     aria-expanded="@(_membersOpen ? "true" : "false")"
@@ -17,6 +22,10 @@
         }
     </div>
     <div class="p-editor">
+        @if (UsesExpression)
+        {
+            <span class="expression-state">@T("Expression")</span>
+        }
         @if (Expression is not null)
         {
             <button type="button" class="bound-expression mono" title="@Expression"
@@ -51,30 +60,31 @@
                     : T("Unknown property editor: {0}", _id))</span>
             }
         }
-        <span class="property-actions">
-            @if (Expression is null && Descriptor.HasDefault && !Equals(Value, Descriptor.DefaultValue))
-            {
-                <button class="icon-btn" type="button" title="@T("Restore default value")"
-                        @onclick="() => ValueChanged.InvokeAsync(Descriptor.DefaultValue)">
-                    <Icon Name="undo-2" Size="12" />
-                </button>
-            }
-            <button class="icon-btn property-fx" type="button" aria-label="@($"{T(Descriptor.Label)} · {T("Edit expression (fx)")}")"
-                    title="@T(ExpressionButtonTitle ?? (Expression is null ? "Bind to expression (fx)" : "Edit expression (fx)"))" @onclick="EditExpression">fx</button>
-            @if (Expression is not null)
-            {
-                <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
-                        @onclick="RemoveExpression">×</button>
-            }
-        </span>
+    </div>
+    <div class="property-actions">
+        @if (Expression is null && Descriptor.HasDefault && !Equals(Value, Descriptor.DefaultValue))
+        {
+            <button class="icon-btn" type="button" title="@T("Restore default value")"
+                    @onclick="() => ValueChanged.InvokeAsync(Descriptor.DefaultValue)">
+                <Icon Name="undo-2" Size="12" />
+            </button>
+        }
+        @if (Expression is not null)
+        {
+            <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
+                    aria-label="@($"{PropertyLabel} · {T("Remove expression (use fixed value)")}")"
+                    @onclick="RemoveExpression">×</button>
+        }
+        <button class="icon-btn property-fx" type="button" aria-label="@($"{PropertyLabel} · {T(UsesExpression ? "Expression in use. Edit expression (fx)" : "Bind to expression (fx)")}")"
+                title="@T(ExpressionButtonTitle ?? (Expression is null ? "Bind to expression (fx)" : "Edit expression (fx)"))" @onclick="EditExpression">fx</button>
     </div>
 </div>
 @if (_showConflict && ConflictingPath is { } conflict)
 {
     <p role="alert" class="prop-hint">@T("The binding for {0} conflicts with {1}. Remove the existing binding first.", Descriptor.Path, conflict)</p>
 }
-@if (_membersOpen && HasMembers && Owner is { } model)
+@if (HasMembers && ShowMembers && Owner is { } model)
 {
-    <CompoundMembers Model="model" Descriptor="Descriptor" ValueChanged="MemberValueChanged"
+    <CompoundMembers Model="model" Descriptor="Descriptor" ParentLabels="@PropertyLabel" ValueChanged="MemberValueChanged"
                      OnEditExpression="OnEditExpression" OnRemoveExpression="OnRemoveExpression" />
 }

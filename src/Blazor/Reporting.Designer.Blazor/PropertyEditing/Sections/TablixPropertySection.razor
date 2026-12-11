@@ -12,14 +12,13 @@
         <option value="@($"Fields.{field}")"></option>
     }
 </datalist>
-<div class="prop-section">
-    <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Table")</span><span class="count">@element.TablixColumns.Count</span></div>
+<PropertyCategory Title="Table">
     <ElementPropertyRow Element="element" Model="model" Path="DataSetName" Label="Dataset" InputLabel="Table dataset" OnEditExpression="Context.OnEditExpression">
         <input type="text" aria-label="@T("Table dataset")" value="@element.TablixDataSet" placeholder="@T("Default dataset")"
                @onchange="@(e => element.TablixDataSet = e.Value?.ToString() ?? string.Empty)"
                style="flex:1;font-size:11.5px;" />
     </ElementPropertyRow>
-    <div class="prop-row"><div class="p-label">@T("Matrix")</div><div class="p-editor">
+    <div class="prop-row" data-search-property="TablixIsMatrix"><div class="p-label">@T("Matrix")</div><div class="p-editor">
         <label style="font-size:11px;"><input type="checkbox" aria-label="@T("Matrix mode")" checked="@element.TablixIsMatrix" disabled="@(element.FlatRowTemplate is not null)"
                @onchange="@(e => element.SetTablixMatrix((bool)(e.Value ?? false)))" /> @T("Crosstab (row and column groups)")</label></div></div>
     @if (element.TablixIsMatrix)
@@ -61,7 +60,7 @@
         </ElementPropertyRow>
         @if (element.GetPropertyExpression("RowGroups") is null)
         {
-            <div class="prop-row"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
+            <div class="prop-row" data-search-property="TablixRowGroupSort"><div class="p-label">@T("Sort rows")</div><div class="p-editor" style="gap:4px;">
                 <input type="text" value="@element.TablixRowGroupSort" placeholder="@T("(row group sort expression)")"
                        @onchange="@(e => element.TablixRowGroupSort = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-size:11.5px;" />
@@ -86,7 +85,7 @@
         </ElementPropertyRow>
         @if (element.GetPropertyExpression("ColumnGroups") is null)
         {
-            <div class="prop-row"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
+            <div class="prop-row" data-search-property="TablixColumnGroupSort"><div class="p-label">@T("Sort columns")</div><div class="p-editor" style="gap:4px;">
                 <input type="text" value="@element.TablixColumnGroupSort" placeholder="@T("(column group sort expression)")"
                        @onchange="@(e => element.TablixColumnGroupSort = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-size:11.5px;" />
@@ -95,7 +94,7 @@
                        @onchange="@(e => element.TablixColumnGroupSortDescending = (bool)(e.Value ?? false))" /> @T("desc")</label></div></div>
         }
         <ElementPropertyRow Element="element" Model="model" Path="Cells" Label="Cells" Expanded="true" OnEditExpression="Context.OnEditExpression">
-            <div class="prop-row"><div class="p-label">@T("Corner")</div><div class="p-editor">
+            <div class="prop-row" data-search-property="TablixCorner"><div class="p-label">@T("Corner")</div><div class="p-editor">
                 <input type="text" value="@element.TablixCorner" placeholder="@T("(corner label)")"
                        @onchange="@(e => element.TablixCorner = e.Value?.ToString() ?? string.Empty)"
                        style="flex:1;font-size:11.5px;" /></div></div>
@@ -173,4 +172,4 @@
                title="@T("RDL NoRowsMessage: displayed in the center when the dataset returns no rows. Enter text or an expression (=…).")"
                style="flex:1;font-size:11.5px;" />
     </ElementPropertyRow>
-</div>
+</PropertyCategory>

@@ -31,8 +31,12 @@ else
         <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">@T("1 selected")</span>
     </div>
 
-    <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Layout")</span><span class="count">4</span></div>
+    <div class="@(ActiveExpressionFilter is not null ? "expression-filtered" : null)">
+    @if (ActiveExpressionFilter is not null)
+    {
+        <p class="expression-filter-empty" role="status">@T("No properties on this element use an expression.")</p>
+    }
+    <PropertyCategory Title="Layout">
         @if (element.ParentElement is not null)
         {
             <div style="font-size:10px;color:var(--text-tertiary);padding:2px 12px 4px;">
@@ -49,15 +53,14 @@ else
                 <span class="p-unit">mm</span>
             </ElementPropertyRow>
         }
-    </div>
+    </PropertyCategory>
 
     @* Named styles: "Salvar como estilo nomeado" captures this element's style as a reusable one (so OTHER
        elements can inherit it via the BasedOn picker below). The picker shows once the report has named styles.
        Resolved at Preview/render — the canvas shows representative styling (SSRS norm). *@
     @if (element.IsTextStyled)
     {
-        <div class="prop-section">
-            <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Named style")</span></div>
+        <PropertyCategory Title="Named style">
             @if (NamedStyleNames is { Count: > 0 })
             {
                 <ElementPropertyRow Element="element" Model="model" Path="Style.BasedOn" Label="Base style" OnEditExpression="OnOpenExpressionEditor">
@@ -72,7 +75,7 @@ else
                     </select>
                 </ElementPropertyRow>
                 @* Manage the report's named styles: rename (re-points every BasedOn) or delete (clears refs). *@
-                <div class="prop-row">
+                <div class="prop-row" data-search-property="NamedStyles">
                     <div class="p-label">@T("Manage")</div>
                     <div class="p-editor" style="flex-direction:column;gap:2px;align-items:stretch;">
                         @foreach (var n in NamedStyleNames)
@@ -106,7 +109,7 @@ else
                     </button>
                 </div>
             </div>
-        </div>
+        </PropertyCategory>
     }
 
     @* "Data" stays a dedicated section (primary text/expression content + Monaco fx + format preset),
@@ -114,12 +117,7 @@ else
     @if (element.IsTextStyled && element.Kind != DesignerElementKind.External)
     {
 
-        <div class="prop-section">
-            <div class="prop-section-head" style="background:var(--accent-soft);color:var(--accent);">
-                <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-                <span>@T("Data")</span>
-                <span class="count" style="color:var(--accent);background:var(--bg-surface);border:1px solid var(--accent-border);padding:1px 4px;border-radius:2px;">1</span>
-            </div>
+        <PropertyCategory Title="Data" Accent="true">
             @if (element.Kind == DesignerElementKind.Label)
             {
                 <ElementPropertyRow Element="element" Model="model" Path="Text" Label="Text" OnEditExpression="OnOpenExpressionEditor">
@@ -131,18 +129,18 @@ else
             else
             {
                 <ElementPropertyRow Element="element" Model="model" Path="Expression" Label="Expression" ExpressionButtonTitle="Expression editor (F8)"
+                                    HasContentExpression="@(!string.IsNullOrWhiteSpace(element.Expression))"
                                     OnEditExpression="path => OnOpenExpressionEditor.InvokeAsync(element.GetPropertyExpression(path) is null ? null : path)">
                     <input type="text" value="@element.Expression"
                            @onchange="e => element.Expression = e.Value?.ToString() ?? string.Empty"
                            style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
                 </ElementPropertyRow>
             }
-        </div>
+        </PropertyCategory>
     }
 
-    <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Designer")</span></div>
-        <div class="prop-row">
+    <PropertyCategory Title="Designer">
+        <div class="prop-row" data-search-property="IsLocked">
             <div class="p-label">@T("Locked")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
@@ -157,7 +155,7 @@ else
                 }
             </div>
         </div>
-    </div>
+    </PropertyCategory>
 
     @* ── Metadata-driven properties (Line orientation, Shape fill/corner, …) ──────
          Replaces the hand-coded Line/Shape sections: each [PropertyGrid]-annotated property
@@ -173,12 +171,7 @@ else
     }
 
     @* ── Conditional Formatting ──────────────────────────────────────────────── *@
-    <div class="prop-section">
-        <div class="prop-section-head">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>@T("Conditional Format")</span>
-            <span class="count">@element.ConditionalFormats.Count</span>
-        </div>
+    <PropertyCategory Title="Conditional Format">
         <ElementPropertyRow Element="element" Model="model" Path="ConditionalFormats" Label="Rules" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
             <div style="padding:6px 10px;">
                 @foreach (var (rule, i) in element.ConditionalFormats.Select((r, i) => (r, i)).ToArray())
@@ -221,15 +214,10 @@ else
                         @onclick="AddConditionalFormat">@T("+ Add rule")</button>
             </div>
         </ElementPropertyRow>
-    </div>
+    </PropertyCategory>
 
     @* ── RDL Interactions: Bookmark + DocumentMap + Action ──────────────────── *@
-    <div class="prop-section">
-        <div class="prop-section-head">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>@T("Interactions")</span>
-            <span class="count">@InteractionCount(element)</span>
-        </div>
+    <PropertyCategory Title="Interactions">
         <ElementPropertyRow Element="element" Model="model" Path="Bookmark" Label="Bookmark" OnEditExpression="OnOpenExpressionEditor">
             <input type="text" value="@(element.Bookmark ?? "")" placeholder="@T("e.g. totals-row")"
                    @onchange="@(e => element.Bookmark = AsNullable(e.Value?.ToString()))"
@@ -316,15 +304,10 @@ else
                 </ElementPropertyRow>
             }
         }
-    </div>
+    </PropertyCategory>
 
     @* ── RDL Visibility (ToggleItem drill-down) ─────────────────────────────── *@
-    <div class="prop-section">
-        <div class="prop-section-head">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
-            <span>@T("Drill-down")</span>
-            <span class="count">@(string.IsNullOrEmpty(element.ToggleItemId) ? 0 : (element.InitiallyHidden ? 2 : 1))</span>
-        </div>
+    <PropertyCategory Title="Drill-down">
         <ElementPropertyRow Element="element" Model="model" Path="ToggleItemId" Label="Toggle by" OnEditExpression="OnOpenExpressionEditor">
             <input type="text" value="@(element.ToggleItemId ?? "")" placeholder="@T("toggle-element-bookmark")"
                    @onchange="@(e => element.ToggleItemId = AsNullable(e.Value?.ToString()))"
@@ -341,13 +324,11 @@ else
                 </span>
             </ElementPropertyRow>
         }
-    </div>
+    </PropertyCategory>
 
-    <div class="prop-section">
-        <div class="prop-section-head"><Icon Name="chevron-right" Size="12" CssClass="chev icon icon-12" /><span>@T("Misc")</span><span class="count">4</span></div>
-    </div>
 
     <!-- legacy heading kept for backward-compatible tests (Identidade/Posição/Tipografia). -->
     <div style="display:none">@T("Identity · Position (mm) · Typography")</div>
+    </div>
     </CascadingValue>
 }

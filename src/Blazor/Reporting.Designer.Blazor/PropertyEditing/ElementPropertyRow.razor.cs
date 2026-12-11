@@ -14,6 +14,7 @@ public partial class ElementPropertyRow
     [Parameter, EditorRequired] public EventCallback<string> OnEditExpression { get; set; }
     [Parameter] public string? InputLabel { get; set; }
     [Parameter] public string? ExpressionButtonTitle { get; set; }
+    [Parameter] public bool HasContentExpression { get; set; }
     [Parameter] public bool Expanded { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

@@ -5,8 +5,7 @@
     var element = Context.Element;
     var model = Context.Model;
 }
-<div class="prop-section">
-    <div class="prop-section-head"><Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" /><span>@T("Barcode")</span></div>
+<PropertyCategory Title="Barcode">
     @if (element.Kind == DesignerElementKind.Barcode)
     {
         <ElementPropertyRow Element="element" Model="model" Path="Symbology" Label="Symbology" OnEditExpression="Context.OnEditExpression">
@@ -28,4 +27,4 @@
     {
         <ElementPropertyRow Element="element" Model="model" Path="QrEcc" Label="Error correction (ECC)" OnEditExpression="Context.OnEditExpression" />
     }
-</div>
+</PropertyCategory>

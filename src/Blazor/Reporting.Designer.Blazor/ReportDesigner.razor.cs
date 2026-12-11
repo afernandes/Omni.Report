@@ -998,7 +998,25 @@ public partial class ReportDesigner
         catch (JSException) { }
         catch (InvalidOperationException) { }
     }
-    private void OnOpenPalette() => State.CommandPaletteOpen = true;
+    private RightPanel? _rightPanel;
+    private bool _propertiesOnly;
+
+    private void OnOpenPalette()
+    {
+        _propertiesOnly = false;
+        State.CommandPaletteOpen = true;
+    }
+
+    private void OnSearchProperties()
+    {
+        _propertiesOnly = true;
+        State.CommandPaletteOpen = true;
+    }
+
+    private Task<IReadOnlyList<Services.DesignerCommand>> LoadPropertyCommandsAsync() =>
+        _rightPanel is not null && !ShowCode && !State.IsPreviewing
+            ? _rightPanel.GetPropertyCommandsAsync()
+            : Task.FromResult<IReadOnlyList<Services.DesignerCommand>>([]);
 
     // ─── Tab management ─────────────────────────────────────────────────────────
     private async Task<bool> LeaveDocumentAsync()
@@ -1577,7 +1595,7 @@ public partial class ReportDesigner
             switch (e.Key.ToLowerInvariant())
             {
                 case "s": await OnSave(); return;  // Ctrl+S and Ctrl+Shift+S (the Designer has no separate "save as")
-                case "k": State.CommandPaletteOpen = true; return;
+                case "k": OnOpenPalette(); return;
                 case "p": await OnMenuCommand("file.print"); return;
                 case "l" when e.ShiftKey: await OnToggleTheme(); return;
                 case "/": _shortcutsOpen = true; return;
@@ -1973,6 +1991,12 @@ public partial class ReportDesigner
     private async Task OnPaletteCommand(string id)
     {
         State.CommandPaletteOpen = false;
+        const string prefix = PropertyEditing.Search.PropertySearchCatalog.Prefix;
+        if (id.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            _rightPanel?.RevealProperty(id[prefix.Length..]);
+            return;
+        }
         _focusRootPending = true;
         await OnMenuCommand(id);
     }
