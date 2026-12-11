@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/samples/">
+    <Project Path="samples/Reporting.Samples.ExpiryBadge/Reporting.Samples.ExpiryBadge.csproj" />
     <Project Path="samples/Reporting.Samples.PropertyEditors/Reporting.Samples.PropertyEditors.csproj" />
     <Project Path="samples/Reporting.Samples.BlazorServer/Reporting.Samples.BlazorServer.csproj" />
     <Project Path="samples/Reporting.Samples.CanvasViewer/Reporting.Samples.CanvasViewer.csproj" />

@@ -106,7 +106,7 @@ public partial class OutlineTree
 
     // Icon comes from the single per-element source (the [ToolboxElement] annotation via ToolboxCatalog),
     // so the outline shows each element's real icon (e.g. a chart's) — no separate switch to maintain.
-    private static string KindIcon(ElementViewModel e) => ToolboxCatalog.For(e.Kind).Icon;
+    private static string KindIcon(ElementViewModel e) => e.ToolboxIcon;
 
     private static string Short(DesignerBandKind k) => k switch
     {

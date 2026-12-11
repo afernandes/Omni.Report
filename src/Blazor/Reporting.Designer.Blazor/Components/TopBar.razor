@@ -26,9 +26,9 @@
                wrapped <InputFile> natively. *@
             <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
-                <span>@T("Open .repx…")</span>
+                <span>@T("Open report…")</span>
                 <span class="shortcut">@T("Ctrl+O")</span>
-                <InputFile OnChange="OnLoadFile" accept=".repx" style="display:none" />
+                <InputFile OnChange="OnLoadFile" accept=".repx,.repjson" style="display:none" />
             </label>
             <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
@@ -68,7 +68,7 @@
     <div class="topbar-right">
         <label class="icon-btn" type="button" title="@T("Open .repx (Ctrl+O)")" style="cursor:pointer;">
             <Icon Name="folder-open" Size="16" />
-            <InputFile data-designer-open="true" style="display:none" OnChange="OnLoadFile" accept=".repx" />
+            <InputFile data-designer-open="true" style="display:none" OnChange="OnLoadFile" accept=".repx,.repjson" />
         </label>
         <button class="icon-btn" type="button" title="@T("Save (Ctrl+S)")" @onclick="OnSaveClicked"><Icon Name="save" Size="16" /></button>
         <button class="icon-btn" type="button" title="@T("Validate report")" @onclick="@(() => OnMenuCommand.InvokeAsync("report.validate"))"><Icon Name="shield-check" Size="16" /></button>

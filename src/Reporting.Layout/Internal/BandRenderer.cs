@@ -75,16 +75,18 @@ internal sealed class BandRenderer
         // Accumulate the true content extent from zero (each element's effective bottom, grown/shrunk).
         // The declared band.Height is applied as a FLOOR afterwards — unless the band opts into shrinking.
         Unit contentExtent = Unit.Zero;
+        bool allowShrink = band is DetailBand { CanShrink: true };
 
         foreach (var rawElement in band.Elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            contentExtent = RenderElement(rawElement, origin, origin, primitives, ctx, contentExtent, matrixPlans);
+            contentExtent = RenderElement(rawElement, origin, origin, primitives, ctx, contentExtent, matrixPlans, out var shrinkSafe);
+            allowShrink &= shrinkSafe;
         }
 
         // Band-level CanShrink (opt-in) lets the band collapse below its declared height to wrap its content,
         // pulling the next band up. Without it, band.Height stays the floor (historical grow-only behaviour).
-        var height = EffectiveBandHeight(band, contentExtent);
+        var height = EffectiveBandHeight(band, contentExtent, allowShrink);
         return new BandLayout(WithBandBackground(band, origin, width, height, ctx, primitives), height);
     }
 
@@ -128,7 +130,7 @@ internal sealed class BandRenderer
         foreach (var rawElement in elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            ignored = RenderElement(rawElement, origin, origin, primitives, ctx, ignored, matrixPlans);
+            ignored = RenderElement(rawElement, origin, origin, primitives, ctx, ignored, matrixPlans, out _);
         }
         return primitives;
     }
@@ -217,14 +219,20 @@ internal sealed class BandRenderer
     /// renderer uses). Shared by <see cref="Measure"/> and the paginator's split cut so both agree.
     /// An invisible element contributes nothing (returns zero).</summary>
     internal Unit EffectiveElementBottom(ReportElement rawElement, IReportExpressionContext ctx, MatrixPlans? matrixPlans)
+        => EffectiveElementBottom(rawElement, ctx, matrixPlans, out _);
+
+    private Unit EffectiveElementBottom(ReportElement rawElement, IReportExpressionContext ctx, MatrixPlans? matrixPlans, out bool shrinkSafe)
     {
         var element = rawElement.PropertyExpressions.Count == 0
             ? rawElement
             : ApplyPropertyExpressions(rawElement, ctx, measuring: true);
         if (!element.Visible)
         {
+            shrinkSafe = IsShrinkSafe(element);
             return Unit.Zero;
         }
+        element = ProjectComponent(element, ctx);
+        shrinkSafe = IsShrinkSafe(element);
         if (element is TextBoxElement tb && (tb.CanGrow || tb.CanShrink))
         {
             var effectiveStyle = ResolveEffectiveStyle(element, ctx);
@@ -275,11 +283,6 @@ internal sealed class BandRenderer
         return element.Bounds.Bottom;
     }
 
-    /// <summary>Whether a band may collapse below its declared height to fit its content. Opt-in via
-    /// <see cref="DetailBand.CanShrink"/>; other band kinds keep their declared height as the floor.</summary>
-    private static bool BandAllowsShrink(IBand band)
-        => band is DetailBand { CanShrink: true } && band.Elements.All(IsShrinkSafe);
-
     /// <summary>Whether an element's rendered height is exactly what <see cref="Measure"/> predicts. Shrinking
     /// a band drops the declared-height floor, so the page-fit pre-check (Measure) MUST equal the emitted
     /// height (Render); elements that grow beyond their declared bounds at render time (a Tablix to its grid
@@ -295,10 +298,25 @@ internal sealed class BandRenderer
     /// <summary>Final band height: the content extent when the band opts into shrinking (and actually has
     /// content), otherwise the declared height as a floor. Single source of truth shared by Render and
     /// Measure so the page-fit pre-check and the emission never disagree.</summary>
-    private static Unit EffectiveBandHeight(IBand band, Unit contentExtent)
-        => BandAllowsShrink(band) && contentExtent > Unit.Zero ? contentExtent : Max(band.Height, contentExtent);
+    private static Unit EffectiveBandHeight(IBand band, Unit contentExtent, bool allowShrink)
+        => allowShrink && contentExtent > Unit.Zero ? contentExtent : Max(band.Height, contentExtent);
 
     private static Unit Max(Unit a, Unit b) => a > b ? a : b;
+
+    private static ReportElement ProjectComponent(ReportElement element, IReportExpressionContext context)
+    {
+        if (element is not Reporting.Components.ReportComponentElement component) return element;
+        var visual = component.CreateVisual(context.Culture);
+        if (visual is null or Reporting.Components.ReportComponentElement)
+            throw new InvalidOperationException($"Component '{component.GetType().Name}' must return a native visual.");
+        return visual with
+        {
+            Id = element.Id, Name = element.Name, Bounds = element.Bounds, Style = element.Style,
+            Visible = element.Visible, ConditionalFormats = element.ConditionalFormats,
+            Bookmark = element.Bookmark, DocumentMapLabel = element.DocumentMapLabel, Action = element.Action,
+            ToggleItemId = element.ToggleItemId, InitiallyHidden = element.InitiallyHidden
+        };
+    }
 
     /// <summary>Renders a single element — and, for a container <see cref="RectangleElement"/>, its
     /// <see cref="RectangleElement.Children"/> recursively — at <paramref name="parentOffset"/>, appending the
@@ -307,7 +325,7 @@ internal sealed class BandRenderer
     /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. No clipping
     /// — children that overflow the rectangle overflow (parity with the legacy flattened behaviour).</summary>
     private Unit RenderElement(ReportElement rawElement, Point parentOffset, Point bandOrigin,
-        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans)
+        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe)
     {
         // Apply per-property expression bindings first, so visibility/bounds/style overrides take
         // effect before everything below. No bindings → zero cost, same instance.
@@ -317,8 +335,11 @@ internal sealed class BandRenderer
 
         if (!element.Visible)
         {
+            shrinkSafe = IsShrinkSafe(element);
             return actualHeight;
         }
+        element = ProjectComponent(element, ctx);
+        shrinkSafe = IsShrinkSafe(element);
         var elementBounds = new Rectangle(
             parentOffset.X + element.Bounds.X,
             parentOffset.Y + element.Bounds.Y,
@@ -433,7 +454,7 @@ internal sealed class BandRenderer
                 foreach (var child in rect.Children)
                 {
                     actualHeight = RenderElement(child, new Point(elementBounds.X, elementBounds.Y),
-                                                 bandOrigin, primitives, ctx, actualHeight, matrixPlans);
+                                                 bandOrigin, primitives, ctx, actualHeight, matrixPlans, out _);
                 }
                 // Clip every child primitive to this rectangle so overflow is cut. For a rect nested in a
                 // rect, intersect with the inner clip already set so the tighter of the two wins. The corner
@@ -626,6 +647,7 @@ internal sealed class BandRenderer
         // truth means a binding/conditional that changes the measured height can't make Measure and Render
         // disagree — which, on the floor-less shrink path, would overlap or gap the next band.
         Unit contentExtent = Unit.Zero;
+        bool allowShrink = band is DetailBand { CanShrink: true };
         foreach (var rawElement in band.Elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
@@ -633,13 +655,14 @@ internal sealed class BandRenderer
             {
                 matrixPlans ??= new MatrixPlans(ReferenceEqualityComparer.Instance);
             }
-            var bottom = EffectiveElementBottom(rawElement, ctx, matrixPlans);
+            var bottom = EffectiveElementBottom(rawElement, ctx, matrixPlans, out var shrinkSafe);
+            allowShrink &= shrinkSafe;
             if (bottom > contentExtent)
             {
                 contentExtent = bottom;
             }
         }
-        return EffectiveBandHeight(band, contentExtent);
+        return EffectiveBandHeight(band, contentExtent, allowShrink);
     }
 
     /// <summary>Resolves each of the element's per-property expression bindings against the current

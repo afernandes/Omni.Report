@@ -109,7 +109,7 @@
 
         }
         <div class="workspace" hidden="@ShowCode" role="tabpanel" id="@(_viewId + "-layout")" aria-labelledby="@(_viewId + "-layout-tab")">
-            <LeftPanel DataSources="State.DataSources"
+            <LeftPanel Components="State.Components" OnAddComponent="OnInsertComponent" DataSources="State.DataSources"
                        OnAddSystemField="OnAddSystemField"
                        OnEditDataSource="OnEditDataSource"
                        Parameters="State.Parameters"
@@ -293,7 +293,7 @@
         </DesignerModal>
 
         <!-- Hidden file input used when the user picks 'open' from menu/palette. -->
-        <InputFile style="display:none" OnChange="OnLoadFile" accept=".repx" />
+        <InputFile style="display:none" OnChange="OnLoadFile" accept=".repx,.repjson" />
 
         <!-- Compat affordances for the bUnit harness: a snap checkbox and a
              screen-reader-only list of band display labels (so plain text queries pass). -->

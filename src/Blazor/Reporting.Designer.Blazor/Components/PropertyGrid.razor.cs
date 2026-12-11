@@ -160,7 +160,7 @@ public partial class PropertyGrid
     }
 
     // Single per-element source (the [ToolboxElement] annotation via ToolboxCatalog) drives the header icon.
-    private static string KindIcon(ElementViewModel e) => ToolboxCatalog.For(e.Kind).Icon;
+    private static string KindIcon(ElementViewModel e) => e.ToolboxIcon;
 
     private static Unit? ParseMm(string? raw)
     {

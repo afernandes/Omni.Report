@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../samples/Reporting.Samples.ExpiryBadge/Reporting.Samples.ExpiryBadge.csproj" />
     <ProjectReference Include="../../../samples/Reporting.Samples.PropertyEditors/Reporting.Samples.PropertyEditors.csproj" />
     <ProjectReference Include="../../../src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -27,6 +28,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="bunit" />
   </ItemGroup>
 

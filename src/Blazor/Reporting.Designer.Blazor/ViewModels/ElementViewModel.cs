@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Reflection;
@@ -26,13 +27,24 @@ public sealed partial class ElementViewModel : Notifying
     public string Id { get; }
     public DesignerElementKind Kind { get; }
 
+    private ReportComponentAttribute? ComponentMetadata => Kind == DesignerElementKind.External
+        ? _sourceElement?.GetType().GetCustomAttribute<ReportComponentAttribute>() : null;
+
+    public string KindLabel => Kind == DesignerElementKind.External
+        ? ComponentMetadata?.Label ?? _sourceElement?.GetType().Name ?? "Component" : Kind.ToString();
+
+    public string ToolboxIcon => Kind == DesignerElementKind.External
+        ? ComponentMetadata?.Icon ?? "box" : ToolboxCatalog.For(Kind).Icon;
+
     private static readonly ConcurrentDictionary<DesignerElementKind, bool> TextStyledCache = new();
 
     /// <summary>True when this element's type renders text — i.e. carries <see cref="TextStyledAttribute"/>
     /// (Label/TextBox/Barcode, and anything derived from them). Drives the "Data" section in the property
     /// grid from METADATA instead of a hard-coded kind list, so a new text-derived element opts in
     /// automatically just by inheriting the attribute. Cached per kind.</summary>
-    public bool IsTextStyled => TextStyledCache.GetOrAdd(Kind,
+    public bool IsTextStyled => Kind == DesignerElementKind.External
+        ? _sourceElement?.GetType().IsDefined(typeof(TextStyledAttribute), true) == true
+        : TextStyledCache.GetOrAdd(Kind,
         _ => ToElement().GetType().GetCustomAttribute<TextStyledAttribute>(inherit: true) is not null);
 
     /// <summary>For advanced elements that don't have a dedicated editor yet (Tablix, Gauge,
@@ -112,7 +124,7 @@ public sealed partial class ElementViewModel : Notifying
     internal static bool IsOpaqueAdvanced(DesignerElementKind kind) => kind
         is DesignerElementKind.Tablix or DesignerElementKind.Gauge or DesignerElementKind.DataBar
         or DesignerElementKind.Sparkline or DesignerElementKind.Indicator or DesignerElementKind.Map
-        or DesignerElementKind.Subreport;
+        or DesignerElementKind.Subreport or DesignerElementKind.External;
 
     private string? _name;
     public string? Name { get => _name; set => Set(ref _name, value); }
@@ -1093,7 +1105,7 @@ public sealed partial class ElementViewModel : Notifying
             // give it dedicated affordances (ECC picker, square sizing default, no text strip).
             BarcodeElement { Symbology: BarcodeSymbology.QrCode } => DesignerElementKind.QrCode,
             BarcodeElement => DesignerElementKind.Barcode,
-            _ => DesignerElementKind.TextBox,
+            _ => DesignerElementKind.External,
         };
         var vm = new ElementViewModel(kind, element.Id);
         vm.LoadFrom(element);

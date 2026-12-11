@@ -115,7 +115,7 @@ public partial class ReportDesigner
 
     private IEnumerable<string> ElementProblems(ElementViewModel element)
     {
-        var name = element.Name ?? ToolboxCatalog.For(element.Kind).Label;
+        var name = element.Name ?? (element.Kind == DesignerElementKind.External ? element.KindLabel : ToolboxCatalog.For(element.Kind).Label);
         var source = SourceFor(element, false);
         string? Check(string value, bool formula, string? currentSource) =>
             ExpressionValidator.Validate(value, State.DataSources, State.Parameters, T, formula, currentSource, ActiveFunctions);

@@ -1,3 +1,4 @@
+using Reporting.Components;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -16,6 +17,13 @@ public sealed class RepJsonSerializer : IReportSerializer
     {
         Indented = true,
     };
+
+    private readonly RepJsonReader _reader;
+
+    public RepJsonSerializer() : this(ReportComponentCatalog.Empty) { }
+
+    public RepJsonSerializer(ReportComponentCatalog components) =>
+        _reader = new(components ?? throw new ArgumentNullException(nameof(components)));
 
     public string Format => "repjson";
     public string FileExtension => ".repjson";
@@ -38,7 +46,7 @@ public sealed class RepJsonSerializer : IReportSerializer
         {
             throw new FormatException("Root JSON value must be an object.");
         }
-        return RepJsonReader.Read(root, out _);
+        return _reader.Read(root, out _);
     }
 
     /// <summary>Loads and returns both the definition and the parsed schema version.</summary>
@@ -51,7 +59,7 @@ public sealed class RepJsonSerializer : IReportSerializer
         {
             throw new FormatException("Root JSON value must be an object.");
         }
-        var definition = RepJsonReader.Read(root, out var version);
+        var definition = _reader.Read(root, out var version);
         return (definition, version);
     }
 }

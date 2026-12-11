@@ -26,8 +26,8 @@ public class ToolboxCatalogTests
         items.Should().Contain(i => i.Kind == DesignerElementKind.Gauge && i.Label == "Gauge" && i.Icon == "gauge");
 
         // Every enum value must be annotated, else a new kind silently vanishes from the toolbox.
-        annotated.Should().Be(Enum.GetValues<DesignerElementKind>().Length,
-            "every DesignerElementKind needs [ToolboxElement] or it won't appear in the palette");
+        annotated.Should().Be(Enum.GetValues<DesignerElementKind>().Count(kind => kind != DesignerElementKind.External),
+            "every built-in DesignerElementKind needs [ToolboxElement] or it won't appear in the palette");
     }
 
     [Fact]

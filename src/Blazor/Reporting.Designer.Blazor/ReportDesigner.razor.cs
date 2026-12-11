@@ -1,3 +1,4 @@
+using Reporting.Components;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -383,7 +384,21 @@ public partial class ReportDesigner
         return Task.CompletedTask;
     }
 
-    private void OnInsert(DesignerElementKind kind)
+    private void OnInsert(DesignerElementKind kind) =>
+        InsertElement(NewElement(kind, Unit.FromMm(15), Unit.FromMm(2)));
+
+    private void OnInsertComponent(ReportComponentRegistration component) =>
+        InsertElement(NewComponent(component, Unit.FromMm(15), Unit.FromMm(2)));
+
+    private static ElementViewModel NewComponent(ReportComponentRegistration registration, Unit x, Unit y)
+    {
+        var element = ElementViewModel.FromElement(registration.Create());
+        element.X = x;
+        element.Y = y;
+        return element;
+    }
+
+    private void InsertElement(ElementViewModel element)
     {
         // Honour the active band — click-toolbox / Insert-menu adds to whichever band the
         // user last clicked on. Falls back to Detail (or the first band) if nothing's
@@ -391,7 +406,6 @@ public partial class ReportDesigner
         var band = State.ActiveBand
                 ?? State.Report.FindBand(DesignerBandKind.Detail)
                 ?? State.Report.Bands.First();
-        var element = NewElement(kind, Unit.FromMm(15), Unit.FromMm(2));
         FitElementInBand(band, element);
         State.History.Push(new AddElementCommand(band, element));
         State.SelectedElement = element;
@@ -1013,9 +1027,10 @@ public partial class ReportDesigner
     private async Task OnSave()
     {
         if (!await FlushCodeAsync()) return;
-        var bytes = State.Save();
-        var fileName = (State.Report.Name ?? "report") + ".repx";
-        try { await Js.InvokeVoidAsync("omniViewer.download", fileName, "application/xml", bytes); }
+        var asJson = string.Equals(Path.GetExtension(State.ActiveTab.FileName), ".repjson", StringComparison.OrdinalIgnoreCase);
+        var bytes = State.Save(asJson);
+        var fileName = State.ActiveTab.FileName;
+        try { await Js.InvokeVoidAsync("omniViewer.download", fileName, asJson ? "application/json" : "application/xml", bytes); }
         catch (JSException) { }
         catch (InvalidOperationException) { }
         if (OnSaved.HasDelegate)
@@ -1033,7 +1048,14 @@ public partial class ReportDesigner
         using var ms = new MemoryStream();
         await using var src = e.File.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
         await src.CopyToAsync(ms);
-        try { State.Load(ms.ToArray()); State.ActiveTab.FileName = e.File.Name; }
+        try
+        {
+            if (string.Equals(Path.GetExtension(e.File.Name), ".repjson", StringComparison.OrdinalIgnoreCase))
+                State.LoadRepJson(ms.ToArray());
+            else
+                State.Load(ms.ToArray());
+            State.ActiveTab.FileName = e.File.Name;
+        }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _alert = new("Could not open the file", T("Could not open {0}: {1}", e.File.Name, ex.Message));
@@ -1818,7 +1840,9 @@ public partial class ReportDesigner
     [JSInvokable]
     public Task OnToolboxDrop(DropPayload payload)
     {
-        if (!Enum.TryParse<DesignerElementKind>(payload.Kind, out var kind))
+        var component = State.Components.Find(payload.Kind);
+        var kind = DesignerElementKind.External;
+        if (component is null && (!Enum.TryParse(payload.Kind, out kind) || !Enum.IsDefined(kind) || kind == DesignerElementKind.External))
         {
             return Task.CompletedTask;
         }
@@ -1828,7 +1852,9 @@ public partial class ReportDesigner
             return Task.CompletedTask;
         }
         if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
-        var element = NewElement(kind, Unit.FromMm(payload.XMm), Unit.FromMm(payload.YMm));
+        var x = Unit.FromMm(payload.XMm);
+        var y = Unit.FromMm(payload.YMm);
+        var element = component is null ? NewElement(kind, x, y) : NewComponent(component, x, y);
         FitElementInBand(band, element);
         State.History.Push(new AddElementCommand(band, element));
         State.SelectedElement = element;
@@ -1843,6 +1869,10 @@ public partial class ReportDesigner
             case "file.new": await OnNewTab(); break;
             case "file.save": await OnSave(); break;
             case "file.saveas": await OnSave(); break;
+            case "file.repjson":
+                if (await FlushCodeAsync())
+                    await Js.InvokeVoidAsync("omniViewer.download", State.Report.Name + ".repjson", "application/json", State.SaveRepJson());
+                break;
             // RDL export is a definition serializer, not a render exporter — handle it before the generic
             // file.export.* case (which would look "rdl" up in the render registry and find nothing).
             case "file.export.rdl": await OnExportRdl(); break;

@@ -99,6 +99,15 @@ public sealed class BandContent
 
     // ── Element starters ─────────────────────────────────────────────────────────
 
+    /// <summary>Adds a report element supplied by the application. Subsequent fluent calls configure it.</summary>
+    public BandContent Element(ReportElement element)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+        Flush();
+        _pending = element;
+        return this;
+    }
+
     /// <summary>Adds a data-bound text box whose value is the NCalc <paramref name="expression"/>
     /// (e.g. <c>"Fields.Name"</c>), evaluated per band instance. Subsequent config calls target it.</summary>
     public BandContent Text(string expression)

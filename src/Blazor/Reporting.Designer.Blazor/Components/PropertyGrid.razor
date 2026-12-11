@@ -22,7 +22,7 @@ else
         <Icon Name="@KindIcon(element)" Size="16" CssClass="icon icon-16" />
         <div style="flex:1;min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--text-primary);">
-                @element.Kind · @(element.Name ?? element.Id[..Math.Min(6, element.Id.Length)])
+                @T(element.KindLabel) · @(element.Name ?? element.Id[..Math.Min(6, element.Id.Length)])
             </div>
             <div style="font-size:10px;color:var(--text-tertiary);font-family:var(--font-mono);">
                 @BandLabel · #@element.Id[..Math.Min(6, element.Id.Length)]
@@ -111,7 +111,7 @@ else
 
     @* "Data" stays a dedicated section (primary text/expression content + Monaco fx + format preset),
        but its visibility is now METADATA-driven via the [TextStyled] marker — no hard-coded kind list. *@
-    @if (element.IsTextStyled)
+    @if (element.IsTextStyled && element.Kind != DesignerElementKind.External)
     {
 
         <div class="prop-section">

@@ -88,11 +88,59 @@ A grade resolve as seções de imagem, código de barras/QR e Tablix pelo tipo d
 
 Para verificar no exemplo **23 · Sales by store**, selecione a matriz e troque o conjunto de dados de `Sales` para `Stores`. Os seletores de grupos e as sugestões de campos passam a oferecer `Id` e `Name`. As expressões já digitadas permanecem como estavam. Selecione um campo da nova fonte para acrescentá-lo ao grupo ou edite a fórmula manualmente. Confira as fórmulas antes de gerar a prévia quando os esquemas das fontes forem diferentes.
 
+## Etapa C · selo de vencimento externo
+
+O exemplo **29 · Expiry badge**, em `/designer` no projeto Blazor Server, abre um relatório criado pelo Code First. A mesma biblioteca fornece o componente **Selo de vencimento** na seção **Extensões** da toolbox. É possível inseri-lo com um clique ou arrastá-lo para uma banda. O projeto do selo referencia o Code First e pode ser usado por uma aplicação de console. [Biblioteca do selo](../samples/Reporting.Samples.ExpiryBadge/) · [Relatório do exemplo](../samples/Reporting.Samples.ExpiryBadge/ExpiryBadgeReport.cs)
+
+### Registrar o componente
+
+O modelo deriva de `ReportComponentElement`. O atributo `[ReportComponent("sample.expiry-badge", "Expiry badge", "calendar")]` declara o identificador persistente, a chave de tradução da legenda e o ícone. O construtor público sem parâmetros define o tamanho e a borda iniciais. Os atributos das propriedades configuram a categoria, o rótulo e a ordem na grade.
+
+Use o mesmo catálogo para a toolbox e para abrir arquivos. Cada host escolhe as extensões que aceita. O identificador deve ser estável mesmo se a classe ou o assembly mudar de nome. [Modelo do selo](../samples/Reporting.Samples.ExpiryBadge/ExpiryBadgeElement.cs)
+
+```csharp
+using Reporting.Components;
+using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Samples.ExpiryBadge;
+using Reporting.Serialization;
+
+var catalog = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>();
+var state = new DesignerState { Components = catalog };
+var xml = new RepxSerializer(components: catalog);
+var json = new RepJsonSerializer(catalog);
+```
+
+No Blazor, passe o estado ao componente com `<ReportDesigner InitialState="state" />`. Um leitor sem o registro recebe um diagnóstico com `sample.expiry-badge`. No Designer, uma tentativa de abertura que falha preserva o documento em edição.
+
+### Criar e editar
+
+```csharp
+using Reporting.CodeFirst;
+using Reporting.Samples.ExpiryBadge;
+
+var report = ReportBuilder.Create("Renewal")
+    .Detail(detail => detail.Height(28)
+        .ExpiryBadge(new DateOnly(2030, 6, 30))
+        .At(12, 6)
+        .Bind("Style.Border.Top.Color", "'#B45309'"))
+    .Build();
+```
+
+O atalho `ExpiryBadge(...)` chama `BandContent.Element(...)`. Uma extensão pode usar esse mesmo ponto para inserir o próprio modelo e continuar com os métodos fluentes de posição, tamanho e expressões. No Designer, selecione o selo para editar a data, o formato, a legenda e cada lado da borda. O formato ISO produz `2030-06-30`. Os formatos curto e longo usam a cultura de execução do relatório. A propriedade **Exibir legenda** controla o prefixo `Expires:`.
+
+### Reabrir, visualizar e exportar
+
+1. No exemplo 29, confira a data e a expressão **fx** na cor da borda superior. Para criar outro selo, selecione a banda e use a toolbox.
+2. Use **Arquivo → Salvar** para gravar o documento. Para obter a definição em JSON, use **Salvar uma cópia REPJSON**. **Abrir relatório** aceita tanto `.repx` quanto `.repjson`. **Salvar** conserva o formato do documento aberto.
+3. Abra o arquivo salvo, confira as propriedades, execute **Prévia** e exporte para **PDF**. A data literal fica no arquivo em formato ISO e as expressões permanecem editáveis.
+
+O paginador avalia as expressões e chama `CreateVisual(culture)` na instância resultante. O selo devolve um `LabelElement`. O motor aplica a posição, o estilo, a borda e as interações do selo à raiz desse visual. Prévia e PDF consomem as primitivas da mesma paginação. A projeção deve ser determinística, pois medição e desenho podem chamá-la separadamente. Exportadores orientados a dados, como planilhas, e a conversão para RDL têm contratos próprios.
+
 ## Plano das extensões da aplicação
 
 Uma aplicação que referencia os pacotes do Omni.Report deve poder registrar um componente próprio e editar suas propriedades usando o Designer distribuído. Um segundo caso, independente, é substituir apenas o editor de uma propriedade de um componente existente. A proposta a seguir complementa a migração descrita no histórico deste documento.
 
-### Diagnóstico anterior às etapas A e B
+### Diagnóstico anterior às etapas A, B e C
 
 - A grade principal já delega parte do trabalho a `PropertyGridMetaSection`, mas seleciona por tipo os blocos de imagem, código de barras, QR e Tablix. A seção de metadados descobre membros herdados anotados e escolhe editores por tipo. A última escolha ainda é um `switch (d.Editor)` em Razor. Um identificador novo cai no editor de texto. [Grade](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) · [Seção de metadados](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor) · [Descoberta de propriedades](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs)
 - O seletor de enum usa o nome do membro como chave de tradução. O editor atual de borda aplica a mesma configuração aos quatro lados. O modelo já representa lados independentes. O editor precisa conseguir alterar apenas `Style.Border.Top.Color` e preservar as demais arestas e fórmulas. [Editor de borda](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor.cs) · [Modelo da borda](../src/Reporting.Core/Styling/Border.cs)
@@ -126,23 +174,6 @@ flowchart LR
 3. **Opções e compostos.** Fornecer descrições localizáveis de enum por `Display` ou `Description`, com fallback para o nome. Persistir o valor estável. Aceitar um provedor de opções que entregue pares valor/legenda, suporte listas dependentes de outras propriedades e indique se a lista é fechada ou apenas sugere valores. Expandir objetos compostos em membros. Ao editar um caminho cujo pai é nulo, criar o composto pelo valor inicial ou fábrica registrada. A ação **Todos os lados** deve ser explícita. Para fórmulas simultâneas no pai e num descendente, apresentar o conflito de caminhos e preservar a fórmula existente até a decisão do autor.
 4. **Componente de relatório externo.** Registrar identidade persistente, tipo de modelo, fábrica com valores iniciais, metadados da toolbox e integração de medição/desenho. O Designer mantém o tipo concreto ao selecionar, copiar, colar e reabrir. Quando o componente produz primitivas existentes, Viewer e PDF podem reutilizar o mesmo desenho. Os formatos estruturados podem precisar de um adaptador próprio, conforme a semântica do conteúdo. Registrar no host a implementação disponível para cada tipo de arquivo. O relatório armazena a identidade do componente e seus valores.
 
-### Exemplo da experiência de registro
-
-A sintaxe abaixo ilustra a API proposta para uma aplicação que acrescenta um selo de vencimento. Os nomes dos métodos estão em discussão.
-
-```csharp
-builder.Services.AddOmniReportDesigner(designer =>
-{
-    designer.PropertyEditors.Add("business-calendar", typeof(BusinessCalendarEditor));
-    designer.Element<ExpiryBadgeElement>("acme.expiry-badge")
-        .Toolbox("Expiry badge", category: "Business")
-        .Property(badge => badge.ExpiresOn)
-        .UseEditor("business-calendar");
-});
-```
-
-Na proposta, uma propriedade `DateOnly?` recebe o calendário padrão. Neste exemplo, apenas `ExpiresOn` usa o calendário corporativo. O autor pode escolher uma data literal ou usar **fx** com `Parameters.CutoffDate` quando o parâmetro for do tipo compatível. O arquivo guarda a identidade `acme.expiry-badge`, a data literal e, quando houver, o vínculo por expressão. A escolha do calendário pertence à aplicação. O registro completo do elemento inclui também sua fábrica e seu desenho.
-
 ### Editores incluídos na distribuição
 
 | Tipo ou configuração | Comportamento inicial |
@@ -162,7 +193,7 @@ Na proposta, uma propriedade `DateOnly?` recebe o calendário padrão. Neste exe
 | B · Compostos, opções e migração dos controles nativos | Alterar somente o topo de uma borda assimétrica; selecionar um enum por sua descrição; trocar a fonte e atualizar a lista de campos. Registrar a edição especializada de grupos e medidas do Tablix como seção própria e migrar os blocos específicos de imagem e códigos. Reabrir o mesmo relatório e conferir os valores. |
 | C · Componente externo de ponta a ponta | Exemplo em biblioteca separada, consumindo somente APIs públicas. Inserir um selo de vencimento pelo Designer e pelo Code First, editar data, enum, booleano e borda, vincular uma propriedade por expressão, salvar e reabrir REPX e REPJSON. Conferir a mesma data, borda e posição na prévia e no PDF. Ao abrir sem a extensão, identificar o tipo ausente e evitar conversão silenciosa para outro elemento. |
 
-As etapas A e B foram implementadas. A etapa C permanece no roadmap.
+As etapas A, B e C foram implementadas. O exemplo 29 exercita a extensão de ponta a ponta.
 
 ---
 

@@ -46,4 +46,6 @@ public enum DesignerElementKind
     Map,
     [ToolboxElement("Advanced", "Subreport", "files", "Embedded subreport", PreviewLabel = "📄 Subreport")]
     Subreport,
+    /// <summary>A concrete element supplied by a host extension.</summary>
+    External,
 }
