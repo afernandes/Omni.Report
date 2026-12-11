@@ -17,7 +17,12 @@ public sealed class RepxSerializer : IReportSerializer
 
     private readonly RepxReader _reader;
 
-    public RepxSerializer(IEnumerable<IRepxMigration>? migrations = null, ReportComponentCatalog? components = null)
+    public RepxSerializer(IEnumerable<IRepxMigration>? migrations = null)
+        : this(migrations, ReportComponentCatalog.Empty)
+    {
+    }
+
+    public RepxSerializer(IEnumerable<IRepxMigration>? migrations, ReportComponentCatalog? components)
     {
         _reader = new(components ?? ReportComponentCatalog.Empty);
         _migrations = migrations?.ToList() ?? new List<IRepxMigration>();

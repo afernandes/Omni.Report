@@ -251,7 +251,7 @@ public sealed class DesignerState : Notifying
     public void Load(byte[] repxBytes)
     {
         ArgumentNullException.ThrowIfNull(repxBytes);
-        LoadDefinition(new RepxSerializer(components: Components).LoadFromBytes(repxBytes));
+        LoadDefinition(new RepxSerializer(migrations: null, components: Components).LoadFromBytes(repxBytes));
     }
 
     /// <summary>Opens the native JSON definition using the same component catalog as REPX.</summary>
@@ -328,7 +328,7 @@ public sealed class DesignerState : Notifying
     /// <summary>Saves the native definition and marks the current document clean.</summary>
     internal byte[] Save(bool asJson)
     {
-        var bytes = asJson ? SaveRepJson() : new RepxSerializer(components: Components).SaveToBytes(BuildDefinition());
+        var bytes = asJson ? SaveRepJson() : new RepxSerializer(migrations: null, components: Components).SaveToBytes(BuildDefinition());
         _activeTab.IsDirty = false;
         RaiseChanged();
         return bytes;

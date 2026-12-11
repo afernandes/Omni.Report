@@ -106,7 +106,7 @@ using Reporting.Serialization;
 
 var catalog = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>();
 var state = new DesignerState { Components = catalog };
-var xml = new RepxSerializer(components: catalog);
+var xml = new RepxSerializer(migrations: null, components: catalog);
 var json = new RepJsonSerializer(catalog);
 ```
 

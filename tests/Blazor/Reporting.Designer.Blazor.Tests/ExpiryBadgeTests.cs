@@ -110,7 +110,7 @@ public sealed class ExpiryBadgeTests : BunitContext
     public void Load_MissingComponentRegistration_IdentifiesComponentAndPreservesActiveDocument(bool json)
     {
         var report = ExpiryBadgeReport.Build();
-        IReportSerializer writer = json ? new RepJsonSerializer(Catalog) : new RepxSerializer(components: Catalog);
+        IReportSerializer writer = json ? new RepJsonSerializer(Catalog) : new RepxSerializer(migrations: null, components: Catalog);
         var bytes = writer.SaveToBytes(report.Definition);
         var otherHost = new DesignerState();
         var previous = otherHost.Report;
