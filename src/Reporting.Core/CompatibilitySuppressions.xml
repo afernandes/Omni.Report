@@ -2,6 +2,20 @@
 <!-- https://learn.microsoft.com/dotnet/fundamentals/package-validation/diagnostic-ids -->
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:Reporting.Elements.CodeElement</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:Reporting.Elements.CodeLanguage</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Bands.DetailBand.#ctor(Reporting.Geometry.Unit,Reporting.Common.EquatableArray{Reporting.Elements.ReportElement},System.Boolean,System.String,System.Boolean,System.Boolean,Reporting.Common.EquatableArray{Reporting.Bands.SubDetailBand},System.String,System.String,Reporting.Common.EquatableArray{Reporting.Data.SortDescriptor},Reporting.Bands.PageBreak)</Target>
     <Left>lib/net10.0/Reporting.Core.dll</Left>
@@ -17,6 +31,111 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.DetailBand.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.DetailBand.set_VisibleExpression(System.String)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.GroupBand.#ctor(System.String,System.String,Reporting.Bands.ReportBand,Reporting.Bands.ReportBand,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.String,Reporting.Bands.PageBreak,System.String,Reporting.Common.EquatableArray{Reporting.Data.SortDescriptor},Reporting.Common.EquatableArray{Reporting.Parameters.ReportVariable})</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.GroupBand.Deconstruct(System.String@,System.String@,Reporting.Bands.ReportBand@,Reporting.Bands.ReportBand@,System.Boolean@,System.Boolean@,System.Boolean@,System.Boolean@,System.Boolean@,System.String@,Reporting.Bands.PageBreak@,System.String@,Reporting.Common.EquatableArray{Reporting.Data.SortDescriptor}@,Reporting.Common.EquatableArray{Reporting.Parameters.ReportVariable}@)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.GroupBand.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.GroupBand.set_VisibleExpression(System.String)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.IBand.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.ReportBand.#ctor(Reporting.Bands.BandKind,Reporting.Geometry.Unit,Reporting.Common.EquatableArray{Reporting.Elements.ReportElement},System.Boolean,System.String,System.Boolean,System.Boolean,Reporting.Bands.PageBreak)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.ReportBand.Deconstruct(Reporting.Bands.BandKind@,Reporting.Geometry.Unit@,Reporting.Common.EquatableArray{Reporting.Elements.ReportElement}@,System.Boolean@,System.String@,System.Boolean@,System.Boolean@,Reporting.Bands.PageBreak@)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.ReportBand.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.ReportBand.set_VisibleExpression(System.String)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.SubDetailBand.#ctor(System.String,System.String,Reporting.Geometry.Unit,Reporting.Common.EquatableArray{Reporting.Elements.ReportElement},Reporting.Bands.ReportBand,Reporting.Bands.ReportBand,System.Boolean,System.String,System.Boolean,System.String,System.String,Reporting.Common.EquatableArray{Reporting.Data.SortDescriptor})</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.SubDetailBand.Deconstruct(System.String@,System.String@,Reporting.Geometry.Unit@,Reporting.Common.EquatableArray{Reporting.Elements.ReportElement}@,Reporting.Bands.ReportBand@,Reporting.Bands.ReportBand@,System.Boolean@,System.String@,System.Boolean@,System.String@,System.String@,Reporting.Common.EquatableArray{Reporting.Data.SortDescriptor}@)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.SubDetailBand.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Bands.SubDetailBand.set_VisibleExpression(System.String)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Elements.ChartSeries.#ctor(System.String,System.String,System.String,System.Nullable{Reporting.Styling.Color})</Target>
     <Left>lib/net10.0/Reporting.Core.dll</Left>
     <Right>lib/net10.0/Reporting.Core.dll</Right>
@@ -25,6 +144,20 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Elements.ChartSeries.Deconstruct(System.String@,System.String@,System.String@,System.Nullable{Reporting.Styling.Color}@)</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Elements.ReportElement.get_VisibleExpression</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Elements.ReportElement.set_VisibleExpression(System.String)</Target>
     <Left>lib/net10.0/Reporting.Core.dll</Left>
     <Right>lib/net10.0/Reporting.Core.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -71,17 +204,23 @@
     <Right>lib/net10.0/Reporting.Core.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
-  <!-- Report-level script modules replace the former drawable code element. -->
   <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:Reporting.Elements.CodeElement</Target>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Styling.Style.get_BackColor</Target>
     <Left>lib/net10.0/Reporting.Core.dll</Left>
     <Right>lib/net10.0/Reporting.Core.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:Reporting.Elements.CodeLanguage</Target>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Styling.Style.set_BackColor(System.Nullable{Reporting.Styling.Color})</Target>
+    <Left>lib/net10.0/Reporting.Core.dll</Left>
+    <Right>lib/net10.0/Reporting.Core.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Reporting.Bands.IBand.PropertyExpressions</Target>
     <Left>lib/net10.0/Reporting.Core.dll</Left>
     <Right>lib/net10.0/Reporting.Core.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

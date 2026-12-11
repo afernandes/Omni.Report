@@ -3,6 +3,13 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>F:Reporting.Designer.Blazor.ViewModels.DesignerElementKind.Code</Target>
+    <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
+    <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Designer.Blazor.Components.PropertyGrid.get_OnOpenExpressionEditor</Target>
     <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
     <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
@@ -52,6 +59,20 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Designer.Blazor.ViewModels.ConditionalFormatRule.get_BackColor</Target>
+    <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
+    <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Designer.Blazor.ViewModels.ConditionalFormatRule.set_BackColor(System.Nullable{Reporting.Styling.Color})</Target>
+    <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
+    <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Designer.Blazor.ViewModels.DesignerState.get_Clipboard</Target>
     <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
     <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
@@ -59,15 +80,21 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:Reporting.Designer.Blazor.ViewModels.ReportDefinitionViewModel.Build(System.Collections.Generic.IEnumerable{Reporting.Designer.Blazor.ViewModels.DesignerDataSource},System.Collections.Generic.IEnumerable{Reporting.Designer.Blazor.ViewModels.DesignerRelation})</Target>
+    <Target>M:Reporting.Designer.Blazor.ViewModels.ElementViewModel.get_BackColor</Target>
     <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
     <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
-  <!-- Report-level script modules replace the former drawable code element. -->
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>F:Reporting.Designer.Blazor.ViewModels.DesignerElementKind.Code</Target>
+    <Target>M:Reporting.Designer.Blazor.ViewModels.ElementViewModel.set_BackColor(System.Nullable{Reporting.Styling.Color})</Target>
+    <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
+    <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Designer.Blazor.ViewModels.ReportDefinitionViewModel.Build(System.Collections.Generic.IEnumerable{Reporting.Designer.Blazor.ViewModels.DesignerDataSource},System.Collections.Generic.IEnumerable{Reporting.Designer.Blazor.ViewModels.DesignerRelation})</Target>
     <Left>lib/net10.0/Reporting.Designer.Blazor.dll</Left>
     <Right>lib/net10.0/Reporting.Designer.Blazor.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
