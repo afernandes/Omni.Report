@@ -63,7 +63,7 @@
         {
             <button type="button" class="tbx-item toolbox-btn" draggable="true" data-kind="@item.Metadata.Id"
                     @onclick="() => OnAddComponent.InvokeAsync(item)">
-                <Icon Name="@item.Metadata.Icon" Size="14" /><span>@T(item.Metadata.Label)</span>
+                <Icon Name="@item.Metadata.Icon" ComponentType="@(item.ModelType)" Size="14" /><span>@T(item.Metadata.Label)</span>
             </button>
         }
     </div>

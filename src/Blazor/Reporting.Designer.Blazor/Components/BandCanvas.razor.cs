@@ -85,11 +85,9 @@ public partial class BandCanvas
     private const double PxPerMm = 720.0 / 210.0; // ≈ 3.4286
 
     private readonly Dictionary<ElementViewModel, ElementReference> _elementRefs = new();
-    private readonly Dictionary<BandViewModel, ElementReference> _bandRefs = new();
     private readonly Dictionary<BandViewModel, ElementReference> _bandResizeRefs = new();
     private readonly HashSet<string> _attachedElements = new();
     private readonly HashSet<string> _lockedElementSnapshot = new();
-    private readonly HashSet<DesignerBandKind> _attachedBands = new();
     private readonly HashSet<DesignerBandKind> _attachedBandResizers = new();
     private ElementReference _pageRef;
     private bool _pageMarqueeAttached;
@@ -179,20 +177,6 @@ public partial class BandCanvas
                 }
                 catch (JSException) { /* test runtime - JS unavailable */ }
                 catch (InvalidOperationException) { /* pre-rendering */ }
-            }
-        }
-
-        // Wire drop zones once per band.
-        foreach (var (band, bref) in _bandRefs)
-        {
-            if (_attachedBands.Add(band.Kind))
-            {
-                try
-                {
-                    await Js.InvokeVoidAsync("omniDesigner.attachDropZone", bref, band.Kind.ToString());
-                }
-                catch (JSException) { }
-                catch (InvalidOperationException) { }
             }
         }
 

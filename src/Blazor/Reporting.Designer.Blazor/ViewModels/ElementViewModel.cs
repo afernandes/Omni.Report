@@ -33,6 +33,8 @@ public sealed partial class ElementViewModel : Notifying
     public string KindLabel => Kind == DesignerElementKind.External
         ? ComponentMetadata?.Label ?? _sourceElement?.GetType().Name ?? "Component" : Kind.ToString();
 
+    public Type? ExternalComponentType => Kind == DesignerElementKind.External ? _sourceElement?.GetType() : null;
+
     public string ToolboxIcon => Kind == DesignerElementKind.External
         ? ComponentMetadata?.Icon ?? "box" : ToolboxCatalog.For(Kind).Icon;
 

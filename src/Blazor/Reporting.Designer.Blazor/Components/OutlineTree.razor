@@ -82,7 +82,7 @@
             <div class="outline-row depth-1 @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
                  @onclick="@(() => OnSelect.InvokeAsync(captured))">
                 <span></span>
-                <Icon Name="@KindIcon(el)" Size="12" CssClass="type-i icon icon-12" />
+                <Icon Name="@KindIcon(el)" ComponentType="@(el.ExternalComponentType)" Size="12" CssClass="type-i icon icon-12" />
                 <span class="outline-label">@(string.IsNullOrEmpty(el.Name) ? T(el.KindLabel) : el.Name)</span>
                 @if (hasError)
                 {
@@ -121,7 +121,7 @@
                     <div class="outline-row depth-2 @(ReferenceEquals(childEl, SelectedElement) ? "is-selected" : null)"
                          @onclick="@(() => OnSelect.InvokeAsync(capturedChild))">
                         <span></span>
-                        <Icon Name="@KindIcon(childEl)" Size="12" CssClass="type-i icon icon-12" />
+                        <Icon Name="@KindIcon(childEl)" ComponentType="@(childEl.ExternalComponentType)" Size="12" CssClass="type-i icon icon-12" />
                         <span class="outline-label">@(string.IsNullOrEmpty(childEl.Name) ? childEl.Kind.ToString() : childEl.Name)</span>
                         @if (childErr)
                         {

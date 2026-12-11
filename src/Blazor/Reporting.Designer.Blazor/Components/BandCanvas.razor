@@ -63,7 +63,6 @@
                      @ref="_bandResizeRefs[band]"></div>
                 <div class="band-content" style="@BandContentStyle(band, area)"
                      data-band-kind="@band.Kind"
-                     @ref="_bandRefs[band]"
                      @onclick="@(e => OnBandClicked(band, e))"
                      @onclick:stopPropagation="true">
                     @foreach (var el in band.Elements)

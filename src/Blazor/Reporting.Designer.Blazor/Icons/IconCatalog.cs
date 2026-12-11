@@ -12,6 +12,7 @@ internal static class IconCatalog
     /// <summary>SVG inner markup for a Lucide-style 24×24 icon.</summary>
     public static string GetPath(string name) => name switch
     {
+        "calendar"           => "<rect x='3' y='5' width='18' height='16' rx='2'/><path d='M7 3v4m10-4v4M3 10h18'/>",
         "search"             => "<circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/>",
         "x"                  => "<path d='M18 6 6 18'/><path d='m6 6 12 12'/>",
         "plus"               => "<path d='M5 12h14'/><path d='M12 5v14'/>",

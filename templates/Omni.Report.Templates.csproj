@@ -13,7 +13,7 @@
   <ItemGroup>
     <Content Include="component-library/**/*" Exclude="component-library/**/bin/**;component-library/**/obj/**"
              Pack="true" PackagePath="content/component-library/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Update="component-library/SampleBadgeElement.cs;component-library/SampleBadgeExtensions.cs"
+    <Content Update="component-library/SampleBadgeElement.cs;component-library/SampleBadgeExtensions.cs;component-library/SampleBadgeIcon.svg;component-library/SampleBadgeElement.resx"
              PackagePath="content/component-library/%(Filename)%(Extension);content/component/%(Filename)%(Extension)" />
     <Content Include="component/.template.config/template.json"
              Pack="true" PackagePath="content/component/.template.config/template.json" />

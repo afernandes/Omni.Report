@@ -19,7 +19,7 @@ else
     <CascadingValue Value="options">
     <!-- Header chip: element kind + name + selection count -->
     <div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--bg-surface);">
-        <Icon Name="@KindIcon(element)" Size="16" CssClass="icon icon-16" />
+        <Icon Name="@KindIcon(element)" ComponentType="@(element.ExternalComponentType)" Size="16" CssClass="icon icon-16" />
         <div style="flex:1;min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--text-primary);">
                 @T(element.KindLabel) · @(element.Name ?? element.Id[..Math.Min(6, element.Id.Length)])

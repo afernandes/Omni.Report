@@ -73,6 +73,16 @@ var report = ReportBuilder.Create("Contracts")
 
 ## Conferir a integração
 
+### Ícone exibido pelo Designer
+
+O template de biblioteca gera `WarrantyBadgeIcon.svg` no primeiro exemplo. O template de item acrescenta `RenewalStampIcon.svg` no segundo. Ambos começam com um desenho de camadas. Substitua o conteúdo do SVG desejado, mantenha o nome, recompile a biblioteca e recarregue o aplicativo que hospeda o Designer. A toolbox, a árvore **Estrutura** e o cabeçalho da grade usam a mesma imagem.
+
+Prefira um SVG autossuficiente com `viewBox` e cores legíveis em temas claros e escuros. A imagem aparece com 12 a 16 pixels e não herda o CSS do host. Em hosts com política de conteúdo restrita, permita imagens `data:` em `img-src`.
+
+O arquivo `RenewalStampElement.resx` ao lado da classe vincula a chave de texto `ToolboxIcon` ao SVG em UTF-8. O SDK incorpora a imagem no assembly da biblioteca. Para adaptar um componente existente, copie esses dois arquivos do template, dê ao `.resx` o mesmo nome-base do arquivo da classe e ajuste o nome do SVG dentro dele. Mantenha a inclusão padrão de recursos do SDK. Quando o recurso está ausente, o Designer usa o ícone do catálogo declarado no atributo `ReportComponent`. O identificador persistente e os relatórios REPX e REPJSON independem do ícone.
+
+### Verificações
+
 - **Code First** — use o exemplo do README gerado e confira o texto *Warranty active* na prévia.
 - **Designer** — adicione o elemento pela toolbox, altere **Caption** e abra a prévia novamente.
 - **Persistência** — salve uma cópia REPX e outra REPJSON. Abra ambas com o catálogo configurado, confira a propriedade na grade e exporte para PDF.
