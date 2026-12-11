@@ -33,6 +33,44 @@ dotnet build ./Acme.Reporting.Components -c Release
 
 No arquivo `WarrantyBadgeElement.cs`, a propriedade `Caption` aparece na grade e aceita expressão pelo botão **fx**. O método `CreateVisual` devolve um rótulo com o texto avaliado. Em `WarrantyBadgeExtensions.cs`, o método `WarrantyBadge(...)` permite encadear posição e vínculos. Preserve o identificador persistente quando renomear os arquivos ou a classe.
 
+## Adicionar um segundo componente à biblioteca
+
+Execute o comando **na pasta que contém o arquivo de projeto**. Por exemplo, se a biblioteca `Acme.Reporting.Components` já possui `WarrantyBadge`, acrescente um selo de renovação:
+
+```powershell
+dotnet new omni-report-component -n RenewalStamp --namespace Acme.Reporting.Components --component-id acme.renewal-stamp
+dotnet build -c Release
+```
+
+O item cria somente `RenewalStampElement.cs` e `RenewalStampExtensions.cs`. O SDK inclui esses fontes na compilação da biblioteca. Use um nome de tipo válido em C#, o namespace real da biblioteca e um identificador persistente diferente para cada componente. Use `--dry-run` para conferir os caminhos antes da geração. Se já houver arquivos que seriam sobrescritos, a CLI interrompe a operação.
+
+Registre os dois tipos no catálogo usado pela toolbox e pelos leitores REPX e REPJSON:
+
+```csharp
+using Acme.Reporting.Components;
+using Reporting.Components;
+
+var catalog = ReportComponentCatalog.Empty
+    .With<WarrantyBadgeElement>()
+    .With<RenewalStampElement>();
+```
+
+No Code First, ambos ficam disponíveis na mesma banda:
+
+```csharp
+using Acme.Reporting.Components;
+using Reporting.CodeFirst;
+
+var report = ReportBuilder.Create("Contracts")
+    .Detail(detail =>
+    {
+        detail.Height(32);
+        detail.WarrantyBadge("Original warranty").At(0, 0);
+        detail.RenewalStamp("Renewed contract").At(0, 15);
+    })
+    .Build();
+```
+
 ## Conferir a integração
 
 - **Code First** — use o exemplo do README gerado e confira o texto *Warranty active* na prévia.

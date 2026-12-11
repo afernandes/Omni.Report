@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "OmniReport contributors",
+  "classifications": ["Reporting"],
+  "identity": "Omni.Report.Component.CSharp",
+  "name": "Omni.Report · Report Component",
+  "description": "Add a report element and its Code First extension to an existing library.",
+  "shortName": "omni-report-component",
+  "sourceName": "SampleBadge",
+  "preferNameDirectory": false,
+  "tags": { "language": "C#", "type": "item" },
+  "symbols": {
+    "namespace": {
+      "type": "parameter",
+      "datatype": "string",
+      "isRequired": true,
+      "description": "C# namespace of the existing component library.",
+      "replaces": "ReportComponentLibrary"
+    },
+    "component-id": {
+      "type": "parameter",
+      "datatype": "string",
+      "isRequired": true,
+      "description": "Unique persistent component ID, for example acme.renewal-stamp.",
+      "replaces": "vendor.sample-badge"
+    }
+  }
+}

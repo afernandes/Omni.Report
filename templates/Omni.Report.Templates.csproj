@@ -3,7 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>AndersonN.Omni.Report.Templates</PackageId>
     <PackageType>Template</PackageType>
-    <Description>Project templates for authoring Omni.Report components.</Description>
+    <Description>Project and item templates for authoring Omni.Report components.</Description>
     <PackageTags>dotnet-new;templates;reporting</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <IncludeSymbols>false</IncludeSymbols>
@@ -13,5 +13,9 @@
   <ItemGroup>
     <Content Include="component-library/**/*" Exclude="component-library/**/bin/**;component-library/**/obj/**"
              Pack="true" PackagePath="content/component-library/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content Update="component-library/SampleBadgeElement.cs;component-library/SampleBadgeExtensions.cs"
+             PackagePath="content/component-library/%(Filename)%(Extension);content/component/%(Filename)%(Extension)" />
+    <Content Include="component/.template.config/template.json"
+             Pack="true" PackagePath="content/component/.template.config/template.json" />
   </ItemGroup>
 </Project>
