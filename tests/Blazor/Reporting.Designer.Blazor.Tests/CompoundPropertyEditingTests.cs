@@ -143,8 +143,9 @@ public sealed class CompoundPropertyEditingTests : BunitContext
         });
         var grid = Render<PropertyGrid>(p => p.Add(x => x.Element, element));
         grid.Find("[data-expand='Style.Font']").Click();
-        var italic = grid.FindAll("[data-property='Style.Font.Style'] label").Single(label => label.TextContent.Trim() == "Italic");
-        italic.QuerySelector("input")!.Change(false);
+        var italic = grid.Find("[data-property='Style.Font.Style'] button[aria-label='Italic']");
+        Assert.Equal("true", italic.GetAttribute("aria-pressed"));
+        italic.Click();
         Assert.Equal(FontStyle.Underline, element.ToElement().Style.Font!.Style);
     }
 

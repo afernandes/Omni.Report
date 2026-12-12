@@ -1393,5 +1393,20 @@
   "Module options": "Opções de módulo",
   "Decrease font size": "Diminuir fonte",
   "Increase font size": "Aumentar fonte",
-  "Preview options": "Opções de prévia"
+  "Preview options": "Opções de prévia",
+  "Recent fonts": "Fontes recentes",
+  "All fonts": "Todas as fontes",
+  "In this report": "Neste relatório",
+  "Search fonts…": "Buscar fonte…",
+  "Use font": "Usar fonte",
+  "Sample text · 1,234.56": "Ação · R$ 1.234,56",
+  "No matching fonts": "Nenhuma fonte encontrada",
+  "Font style": "Estilo de fonte",
+  "Suggested sizes": "Tamanhos sugeridos",
+  "Strikethrough": "Tachado",
+  "Underline": "Sublinhado",
+  "Font family unavailable.": "Família de fonte indisponível.",
+  "Font variant unavailable.": "Variante de fonte indisponível.",
+  "Register the font or choose another family.": "Registre a fonte ou escolha outra família.",
+  "Server font. Web embedding is disabled.": "Fonte do servidor. A incorporação na web está desativada."
 }

@@ -5,6 +5,10 @@ e pode ser embedded em qualquer Blazor Web App ou MAUI Blazor Hybrid. O visual s
 design system **Print Studio** (paleta ferrugem `#C2410C`, IBM Plex Sans/Mono, Bootstrap
 5.3.3, ícones Lucide).
 
+## Fontes
+
+Veja [como escolher, registrar e validar fontes](designer-fontes.md) no Designer, no Code First e no Canvas.
+
 ## Editores de componentes
 
 Selecione um componente e pressione **F2**, dê dois cliques nele ou use **Editar componente** no menu de contexto. **F8** continua abrindo o editor de expressões. O comando de edição atua sobre uma única seleção desbloqueada.

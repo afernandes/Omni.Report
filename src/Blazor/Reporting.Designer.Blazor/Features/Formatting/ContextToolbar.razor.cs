@@ -3,7 +3,6 @@ using Reporting.Designer.Blazor.Features.Commands;
 using Reporting.Designer.Blazor.Services;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Styling;
-using System.Globalization;
 
 namespace Reporting.Designer.Blazor.Features.Formatting;
 
@@ -22,7 +21,6 @@ public partial class ContextToolbar
     private bool _warning;
     private bool _expanded;
 
-    private readonly string _fonts = $"fonts-{Guid.NewGuid():N}";
 
     private IEnumerable<DesignerCommand> AdditionalCommands()
     {
@@ -46,13 +44,26 @@ public partial class ContextToolbar
         _warning = !SelectionEdit.Apply(Items, State.History, "Format selection", update, path);
     }
 
-    private void FontSize(ChangeEventArgs args)
+    private static FontStyle StyleOf(ElementViewModel item) =>
+        (item.IsBold ? FontStyle.Bold : 0) | (item.IsItalic ? FontStyle.Italic : 0) |
+        (item.IsUnderline ? FontStyle.Underline : 0) | (item.IsStrikethrough ? FontStyle.Strikeout : 0);
+
+    private FontStyle CommonStyle => Items.Select(StyleOf).Aggregate((a, b) => a & b);
+    private FontStyle MixedStyle => Items.Select(StyleOf).Aggregate((a, b) => a | b) ^ CommonStyle;
+
+    private void ToggleStyle(FontStyle flag)
     {
-        if (double.TryParse(args.Value?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var size)
-            && size is >= 1 and <= 999)
+        var enabled = !CommonStyle.HasFlag(flag);
+        Change("Style.Font.Style", item =>
         {
-            Change("Style.Font.Size", item => item.FontSize = size);
-        }
+            switch (flag)
+            {
+                case FontStyle.Bold: item.IsBold = enabled; break;
+                case FontStyle.Italic: item.IsItalic = enabled; break;
+                case FontStyle.Underline: item.IsUnderline = enabled; break;
+                case FontStyle.Strikeout: item.IsStrikethrough = enabled; break;
+            }
+        });
     }
 
     [CascadingParameter] private DesignerResources? Resources { get; set; }

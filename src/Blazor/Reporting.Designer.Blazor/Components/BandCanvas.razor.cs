@@ -337,11 +337,19 @@ public partial class BandCanvas
         var y = PxStr(e.Y.ToMm());
         var w = PxStr(e.Width.ToMm());
         var h = PxStr(e.Height.ToMm());
-        var sizePt = (e.FontSize * 1.333).ToString("F1", CultureInfo.InvariantCulture); // pt→px @ 96dpi
+        var sizePx = (e.FontSize * 25.4 * PxPerMm / 72).ToString("F3", CultureInfo.InvariantCulture);
+        var decoration = (e.IsUnderline, e.IsStrikethrough) switch
+        {
+            (true, true) => "underline line-through",
+            (true, false) => "underline",
+            (false, true) => "line-through",
+            _ => "none"
+        };
         var color = "#" + (e.ForeColor.ToHex().Length == 9
                              ? e.ForeColor.ToHex()[3..]
                              : e.ForeColor.ToHex().TrimStart('#'));
-        return $"left:{x}px;top:{y}px;width:{w}px;height:{h}px;font-size:{sizePt}px;color:{color};font-family:{e.FontFamily};";
+        return $"left:{x}px;top:{y}px;width:{w}px;height:{h}px;font-size:{sizePx}px;color:{color};" +
+            $"font-family:{Reporting.Fonts.ReportFontCss.Quote(e.FontFamily)};font-style:{(e.IsItalic ? "italic" : "normal")};text-decoration:{decoration};";
     }
 
     /// <summary>If the element has bound text/expression, surface its raw value as a tooltip
@@ -428,7 +436,7 @@ public partial class BandCanvas
             case DesignerElementKind.TextBox:
                 var expr = string.IsNullOrEmpty(e.Expression) ? "{expression}" : e.Expression;
                 builder.OpenElement(0, "span");
-                builder.AddAttribute(1, "style", "color:var(--data-bound);font-family:var(--font-mono);");
+                builder.AddAttribute(1, "style", "color:var(--data-bound);font-family:inherit;");
                 builder.AddContent(2, expr);
                 builder.CloseElement();
                 break;

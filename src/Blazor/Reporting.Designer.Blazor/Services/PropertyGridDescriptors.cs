@@ -144,6 +144,7 @@ public static class PropertyGridDescriptors
     {
         var u = Nullable.GetUnderlyingType(t) ?? t;
         if (u == typeof(DateOnly) || u == typeof(TimeOnly) || u == typeof(DateTime) || u == typeof(DateTimeOffset)) return "temporal";
+        if (u == typeof(Font) || u == typeof(FontStyle)) return "font";
         if (ReportCompoundAttribute.For(u) is not null) return "compound";
         if (u == typeof(bool)) return "toggle";
         if (u.IsEnum) return "enum";

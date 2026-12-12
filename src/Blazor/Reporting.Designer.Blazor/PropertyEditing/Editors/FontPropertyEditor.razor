@@ -1,20 +1,21 @@
 @inherits PropertyEditorComponent
-@using System.Globalization
 
-@{
-    var current = Context.Value;
-    var font = current as Font ?? new Font("Arial", 10);
+@if (Context.Property.Type == typeof(string))
+{
+    <FontPicker Family="@(Context.Value as string)" FamilyChanged="value => Context.SetValueAsync(value)" />
 }
-<input value="@font.Family" title="@T("Family")"
-       @onchange="@(e => Context.SetValueAsync(font with { Family = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? "Arial" : e.Value!.ToString()! }))"
-       style="width:84px;font-family:var(--font-mono);font-size:11.5px;" />
-<input type="number" step="0.5" title="@T("Size (pt)")" value="@font.Size.ToString("0.##", CultureInfo.InvariantCulture)"
-       @onchange="@(e => Context.SetValueAsync(font with { Size = ParseNumber(e.Value) }))"
-       style="width:42px;font-family:var(--font-mono);font-size:11.5px;text-align:right;" />
-<span class="p-unit">@T("pt")</span>
-<span class="editor-toggle">
-    <button type="button" class="@(font.Style.HasFlag(FontStyle.Bold) ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(font with { Style = font.Style ^ FontStyle.Bold }))">@T("B")</button>
-    <button type="button" class="@(font.Style.HasFlag(FontStyle.Italic) ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(font with { Style = font.Style ^ FontStyle.Italic }))">@T("I")</button>
-    <button type="button" class="@(font.Style.HasFlag(FontStyle.Underline) ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(font with { Style = font.Style ^ FontStyle.Underline }))">@T("U")</button>
-    <button type="button" class="@(font.Style.HasFlag(FontStyle.Strikeout) ? "is-on" : null)" @onclick="@(() => Context.SetValueAsync(font with { Style = font.Style ^ FontStyle.Strikeout }))">@T("S")</button>
-</span>
+else if (Context.Property.Type == typeof(double))
+{
+    <FontPicker Size="@(Context.Value as double?)" SizeChanged="value => Context.SetValueAsync(value)" />
+    <span class="p-unit">@T("pt")</span>
+}
+else if (Context.Property.Type == typeof(FontStyle))
+{
+    var style = Context.Value is FontStyle flags ? flags : FontStyle.Regular;
+    <FontStyleSelector Value="style" Toggle="flag => Context.SetValueAsync(style ^ flag)" />
+}
+else
+{
+    var font = Context.Value as Font ?? Font.Default;
+    <span class="font-summary" title="@font.Family">@font.Family · @font.Size @T("pt")</span>
+}

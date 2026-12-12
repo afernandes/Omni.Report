@@ -114,7 +114,9 @@ public class PropertyGridMetaSectionTests : Bunit.BunitContext
         cut.Markup.Should().Contain("Font", "the flattened Style.Font row");
         cut.Markup.Should().Contain("Text color", "the flattened Style.ForeColor row");
         cut.Markup.Should().Contain("Horizontal alignment");
-        cut.Markup.Should().Contain(">B<", "the bold toggle of the rich font editor renders (not a generic textbox)");
+        cut.Find("[data-property='Style.Font'] .font-summary").TextContent.Should().Contain("pt");
+        cut.Find("[data-expand='Style.Font']").Click();
+        cut.Find("[data-property='Style.Font.Style'] button[aria-label='Bold'] svg").Should().NotBeNull();
     }
 
     [Fact]

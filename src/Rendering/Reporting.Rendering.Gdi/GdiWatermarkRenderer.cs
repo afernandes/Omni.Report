@@ -26,8 +26,7 @@ internal static class GdiWatermarkRenderer
                 graphics.RotateTransform(WatermarkLayout.Angle(text, area));
                 var style = WatermarkLayout.TextStyle(text);
                 using var brush = new SolidBrush(style.ForeColor.ToGdiColor());
-                using var font = new Font(text.Font.Family, (float)text.Font.Size * dpi / 72,
-                    text.Font.Style.ToGdiFontStyle(), GraphicsUnit.Pixel);
+                using var font = GdiReportFonts.Create(text.Font, dpi);
                 using var format = new StringFormat(StringFormat.GenericTypographic)
                 {
                     Alignment = StringAlignment.Center,
