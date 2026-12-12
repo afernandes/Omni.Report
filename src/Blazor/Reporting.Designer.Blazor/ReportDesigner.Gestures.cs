@@ -14,9 +14,12 @@ public partial class ReportDesigner
     [JSInvokable]
     public void OnTextFieldFocusChanged(bool inTextField) => _focusInTextField = inTextField;
 
-    /// <summary>Called from <c>omniDesigner</c> when a pointer gesture (move/resize) commits.</summary>
-    [JSInvokable]
-    public Task<bool> OnGestureCommit(GesturePayload payload)
+    /// <summary>Commits a move or resize using the original public contract.</summary>
+    public Task OnGestureCommit(GesturePayload payload) => TryCommitGestureAsync(payload);
+
+    /// <summary>Returns whether the gesture was applied so the browser can revert a rejected edit.</summary>
+    [JSInvokable(nameof(OnGestureCommit))]
+    public Task<bool> TryCommitGestureAsync(GesturePayload payload)
     {
         if (State.IsPreviewing || payload.Kind is not ("move" or "resize")) return Task.FromResult(false);
         var changes = new List<IDesignerCommand>();

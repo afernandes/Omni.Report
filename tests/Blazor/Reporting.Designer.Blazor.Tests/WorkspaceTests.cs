@@ -77,7 +77,7 @@ public sealed class WorkspaceTests : BunitContext
     }
 
     [Fact]
-    public async Task OnGestureCommit_MultipleItemsAndBandGrowth_UndoesTogether()
+    public async Task TryCommitGestureAsync_MultipleItemsAndBandGrowth_UndoesTogether()
     {
         var view = Designer();
         var height = _band.Height;
@@ -89,10 +89,10 @@ public sealed class WorkspaceTests : BunitContext
             Siblings = [new() { Kind = "move", BandKind = "Detail", ElementId = second.Id, XMm = 55 }]
         };
         await view.InvokeAsync(() => second.IsLocked = true);
-        Assert.False(await view.InvokeAsync(() => view.Instance.OnGestureCommit(drag)));
+        Assert.False(await view.InvokeAsync(() => view.Instance.TryCommitGestureAsync(drag)));
         Assert.Equal(Unit.FromMm(25), first.X);
         await view.InvokeAsync(() => second.IsLocked = false);
-        Assert.True(await view.InvokeAsync(() => view.Instance.OnGestureCommit(drag)));
+        Assert.True(await view.InvokeAsync(() => view.Instance.TryCommitGestureAsync(drag)));
         Assert.True(_band.Height > height);
         Assert.Equal(Unit.FromMm(55), second.X);
         Assert.True(await view.InvokeAsync(() => _state.History.Undo()));
