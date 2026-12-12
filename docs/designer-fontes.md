@@ -46,6 +46,7 @@ using Reporting.CodeFirst;
 using Reporting.Fonts;
 using Reporting.Geometry;
 using Reporting.Paper;
+using Reporting.Rendering;
 using Reporting.Rendering.Skia;
 using Reporting.Styling;
 
