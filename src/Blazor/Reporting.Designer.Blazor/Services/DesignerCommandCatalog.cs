@@ -14,6 +14,7 @@ internal static class DesignerCommandCatalog
     [
         ("Arrow keys", "Move selection by 1 mm"),
         ("Shift+Arrow keys", "Move selection by 10 mm"),
+        ("F2", "Edit component"),
         ("F8", "Open the expression editor"),
         ("Esc", "Exit preview or close dialog"),
         ("Ctrl+O", "Open a .repx file"),

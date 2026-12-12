@@ -4,6 +4,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Reporting.Samples.ExpiryBadge/Reporting.Samples.ExpiryBadge.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="AndersonN.Omni.Blazor" />
     <ProjectReference Include="../../src/Blazor/Reporting.Designer.Blazor/Reporting.Designer.Blazor.csproj" />

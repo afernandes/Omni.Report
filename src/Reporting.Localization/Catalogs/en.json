@@ -1174,5 +1174,22 @@
   "Configure available dates": "Configure available dates",
   "No field metadata available. Verify field names with the data provider.": "No field metadata available. Verify field names with the data provider.",
   "Invalid choice for parameter {0}. Expected {1}.": "Invalid choice for parameter {0}. Expected {1}.",
-  "SQL binding {0} in {1} references missing parameter {2}.": "SQL binding {0} in {1} references missing parameter {2}."
+  "SQL binding {0} in {1} references missing parameter {2}.": "SQL binding {0} in {1} references missing parameter {2}.",
+  "Edit component": "Edit component",
+  "Content": "Content",
+  "Edit {0}": "Edit {0}",
+  "The component changed. Close the editor and reopen it.": "The component changed. Close the editor and reopen it.",
+  "Enter a barcode value or expression.": "Enter a barcode value or expression.",
+  "Enter a category and a value expression for each series.": "Enter a category and a value expression for each series.",
+  "An embedded report cannot also have a report ID.": "An embedded report cannot also have a report ID.",
+  "Enter a report ID to link a child report.": "Enter a report ID to link a child report.",
+  "The child report could not be opened. Check the report ID and the application catalog.": "The child report could not be opened. Check the report ID and the application catalog.",
+  "Series {0}": "Series {0}",
+  "Add series": "Add series",
+  "Choose an image up to 4 MB.": "Choose an image up to 4 MB.",
+  "Could not read the selected image.": "Could not read the selected image.",
+  "Low": "Low",
+  "Medium": "Medium",
+  "Quartile": "Quartile",
+  "High": "High"
 }

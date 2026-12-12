@@ -18,9 +18,10 @@
         <canvas class="canvas-ruler-v" @ref="_vRuler" aria-hidden="true"></canvas>
         <div class="canvas-scroll"  data-omni-zoom-host @ref="_scrollRef">
             <div class="canvas-stage" style="@($"transform:scale({Zoom.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)});transform-origin:0 0;")">
-                <BandCanvas Report="Report"
+                <BandCanvas @ref="_canvas" Report="Report" OnEditComponent="OnEditComponent"
                             SelectedElement="Selected"
                             SelectedElementChanged="SelectionChanged"
+                            EditExpression="EditExpression"
                             ActiveBand="ActiveBand"
                             ActiveBandChanged="ActiveBandChanged"
                             GridVisible="GridVisible"

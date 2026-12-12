@@ -1,0 +1,10 @@
+@using Reporting.Designer.Blazor.Components
+@using Reporting.Designer.Blazor.PropertyEditing.Sections
+@using Reporting.Samples.ExpiryBadge
+@inherits PropertySectionComponent
+
+<div class="expiry-preview">
+    <span>@T("Preview")</span>
+    <output>@Preview</output>
+</div>
+<PropertyGridMetaSection Element="Context.Element" Category="Expiry badge" OnEditExpression="Context.OnEditExpression" />

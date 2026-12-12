@@ -31,6 +31,12 @@ public partial class DesignerPage
     private ReportDesigner? _designer;
     private string _status = "Pronto. Escolha um sample acima ou comece em branco.";
 
+    private static Task<ReportDef?> ResolveChildAsync(string id, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.FromResult(id == "Expiry" ? ExpiryBadgeReport.Build().Definition : null);
+    }
+
     private void LoadBlank()
     {
         _state.ReplaceActiveReport(new ReportDefinitionViewModel("Sem título"));
@@ -57,6 +63,8 @@ public partial class DesignerPage
                 "store-sales-matrix" => Sample23_StoreSalesMatrix.Build(),
                 "order-schedule" => Sample21_OrderSchedule.Build(),
                 "inventory-labels" => Sample27_InventoryLabels.Build(),
+                "child" => ReportBuilder.Create("Product sheet")
+                    .Detail(b => b.Height(42).Subreport("Expiry").Bounds(8, 4, 96, 30)).Build(),
                 "expiry-badge" => ExpiryBadgeReport.Build(),
                 "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),

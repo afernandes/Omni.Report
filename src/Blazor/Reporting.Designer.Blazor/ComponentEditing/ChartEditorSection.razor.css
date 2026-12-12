@@ -1,0 +1,27 @@
+.chart-series {
+    display: grid;
+    width: 100%;
+    gap: 8px;
+}
+
+fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+    border: 1px solid var(--border);
+    padding: 10px;
+    gap: 8px;
+    min-width: 0;
+}
+
+legend { color: var(--text-primary); font-weight: 600; }
+label { display: grid; gap: 4px; color: var(--text-secondary); min-width: 0; }
+input { width: 100%; min-height: 26px; }
+button {
+    justify-self: start;
+    padding: 5px 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+}
+button:hover { background: var(--bg-panel); }
+.add-series { color: var(--accent); }

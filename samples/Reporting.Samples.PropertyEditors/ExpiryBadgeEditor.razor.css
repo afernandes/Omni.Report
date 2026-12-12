@@ -1,0 +1,13 @@
+.expiry-preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+}
+output {
+    padding: 8px 16px;
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-top: 2px solid var(--accent);
+}

@@ -69,7 +69,7 @@ public partial class ReportDesigner
     {
         if (string.IsNullOrWhiteSpace(expression)) return null;
         var path = _bindingPath;
-        if (_bindingBand is null && path is not null && State.SelectedElement is { } element &&
+        if (_bindingBand is null && path is not null && (_componentEdit?.Draft ?? State.SelectedElement) is { } element &&
             PropertyBindingPaths.FindConflict(element.PropertyExpressions.Keys, path) is { } conflict)
         {
             return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, conflict);
@@ -162,6 +162,7 @@ public partial class ReportDesigner
         {
             var selected = State.SelectedElement ?? throw new InvalidOperationException(T("Select an element to test its expression."));
             target = copy.AllElements().Single(e => e.Id == selected.Id);
+            if (_componentEdit is not null) target.LoadFrom(_componentEdit.Draft.ToElement());
             if (_measureIndex is int measure)
             {
                 target.SetMatrixMeasure(measure, expression: expression);
@@ -186,7 +187,7 @@ public partial class ReportDesigner
         }
         var definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables);
         var parameters = CoerceParameterValues();
-        var source = _bindingBand is not null ? SourceForBand(_bindingBand) : SourceFor(State.SelectedElement, _measureIndex.HasValue);
+        var source = _bindingBand is not null ? SourceForBand(_bindingBand) : SourceFor(_measureIndex.HasValue ? target : State.SelectedElement, _measureIndex.HasValue);
         bool template = _bindingPath is null && !_measureIndex.HasValue &&
             ExpressionValidator.IsTextTemplate(expression);
         bool unavailable = source is not null && !registry.TryGet(source, out _);

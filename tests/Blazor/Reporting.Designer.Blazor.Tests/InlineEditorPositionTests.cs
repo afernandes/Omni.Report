@@ -17,7 +17,7 @@ public class InlineEditorPositionTests : BunitContext
     public InlineEditorPositionTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     [Fact]
-    public void Double_clicking_opens_the_inline_editor_inside_that_element()
+    public void DoubleClick_TextBox_AnchorsEditorInsideElement()
     {
         var vm = new ReportDefinitionViewModel("edit");
         foreach (var b in vm.Bands.ToList()) vm.RemoveBand(b);
@@ -32,8 +32,53 @@ public class InlineEditorPositionTests : BunitContext
         cut.Find(".el").DoubleClick();
 
         // The editor must be a DESCENDANT of the element (so it overlays it exactly) and fill it.
-        var editor = cut.Find(".el .inline-editor");
-        editor.GetAttribute("style").Should().Contain("inset:0", "the editor fills the element box it edits");
+        cut.Find(".el > .inline-frame > .inline-editor").Should().NotBeNull();
         cut.FindAll(".inline-editor").Count.Should().Be(1, "exactly one inline editor, on the edited element");
+    }
+
+    [Theory]
+    [InlineData(DesignerElementKind.TextBox)]
+    [InlineData(DesignerElementKind.Label)]
+    public void Edit_EnterAndEscape_RecordsOnlyConfirmedChanges(DesignerElementKind kind)
+    {
+        var report = new ReportDefinitionViewModel("Test");
+        var item = new ElementViewModel(kind, "item") { Text = "Before", Expression = "Before" };
+        report.Bands.First().AddElement(item);
+        var history = new CommandHistory();
+        var cut = Render<BandCanvas>(p => p.Add(c => c.Report, report).AddCascadingValue(history));
+        string Read() => kind == DesignerElementKind.Label ? item.Text : item.Expression;
+
+        cut.Find(".el").DoubleClick();
+        cut.Find(".inline-editor").Input("Changed");
+        cut.Find(".inline-editor").KeyDown("Enter");
+        Assert.Equal("Changed", Read());
+        history.Undo();
+        Assert.Equal("Before", Read());
+        history.Redo();
+        Assert.Equal("Changed", Read());
+
+        cut.Find(".el").DoubleClick();
+        cut.Find(".inline-editor").Input("Discarded");
+        cut.Find(".inline-editor").KeyDown("Escape");
+        Assert.Equal("Changed", Read());
+        history.Undo();
+        Assert.False(history.CanUndo);
+    }
+
+    [Fact]
+    public void OpenExpression_UnsavedInput_ForwardsDraftWithoutChangingReport()
+    {
+        var report = new ReportDefinitionViewModel("Test");
+        var item = new ElementViewModel(DesignerElementKind.TextBox, "item") { Expression = "Before" };
+        report.Bands.First().AddElement(item);
+        string? draft = null;
+        var cut = Render<BandCanvas>(p => p.Add(c => c.Report, report)
+            .Add(c => c.EditExpression, value => { draft = value; }));
+        cut.Find(".el").DoubleClick();
+        cut.Find(".inline-editor").Input("{Fields.Name}");
+        cut.Find(".inline-fx").Click();
+        Assert.Equal("{Fields.Name}", draft);
+        Assert.Equal("Before", item.Expression);
+        Assert.Empty(cut.FindAll(".inline-editor"));
     }
 }

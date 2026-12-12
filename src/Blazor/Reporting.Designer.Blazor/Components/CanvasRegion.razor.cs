@@ -20,6 +20,10 @@ public partial class CanvasRegion
 {
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public ElementViewModel? Selected { get; set; }
+    private BandCanvas? _canvas;
+    internal void BeginInlineEdit(ElementViewModel element) => _canvas?.BeginInlineEdit(element);
+    [Parameter] public EventCallback<ElementViewModel> OnEditComponent { get; set; }
+    [Parameter] public EventCallback<string> EditExpression { get; set; }
     [Parameter] public EventCallback<ElementViewModel?> SelectionChanged { get; set; }
     [Parameter] public BandViewModel? ActiveBand { get; set; }
     [Parameter] public EventCallback<BandViewModel?> ActiveBandChanged { get; set; }

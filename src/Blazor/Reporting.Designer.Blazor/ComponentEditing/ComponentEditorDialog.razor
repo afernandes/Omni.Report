@@ -1,0 +1,28 @@
+@inherits LocalizedDesignerComponent
+@implements IDisposable
+@using Reporting.Designer.Blazor.PropertyEditing.Sections
+
+<DesignerModal Visible="@Visible" Title="@Title" OnClose="OnClose">
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <div class="editor-warning" role="alert">@T(_error)</div>
+        }
+        @if (Session.Notice is not null)
+        {
+            <p class="editor-warning" role="status">@T(Session.Notice)</p>
+        }
+        <div class="component-editor" data-component="@Draft.Kind">
+            @{ var context = CreateContext(); }
+            <CascadingValue Value="Session.LocalHistory">
+                <CascadingValue Value="context.Options">
+                    <DynamicComponent Type="Session.Editor" Parameters="@(new Dictionary<string, object> { [nameof(PropertySectionComponent.Context)] = context })" />
+                </CascadingValue>
+            </CascadingValue>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+        <button type="button" class="btn primary component-apply" @onclick="Apply">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

@@ -9,6 +9,10 @@
     <ElementPropertyRow Element="element" Model="model" Path="InlineData" Label="Source" OnEditExpression="Context.OnEditExpression">
         <InputFile OnChange="OnImageSelected" accept="image/png,image/jpeg,image/gif"
                    style="font-size:11.5px;" />
+        @if (_uploadError is not null)
+        {
+            <span role="alert">@T(_uploadError)</span>
+        }
         @if (element.InlineImageData is { Length: > 0 })
         {
             <div style="display:flex;align-items:center;gap:6px;">

@@ -1174,5 +1174,22 @@
   "Configure available dates": "Configurar datas disponíveis",
   "No field metadata available. Verify field names with the data provider.": "Não há metadados dos campos. Confira os nomes com o provedor de dados.",
   "Invalid choice for parameter {0}. Expected {1}.": "Opção inválida no parâmetro {0}. Tipo esperado: {1}.",
-  "SQL binding {0} in {1} references missing parameter {2}.": "O vínculo SQL {0} em {1} faz referência ao parâmetro inexistente {2}."
+  "SQL binding {0} in {1} references missing parameter {2}.": "O vínculo SQL {0} em {1} faz referência ao parâmetro inexistente {2}.",
+  "Edit component": "Editar componente",
+  "Content": "Conteúdo",
+  "Edit {0}": "Editar {0}",
+  "The component changed. Close the editor and reopen it.": "O componente foi alterado. Feche e reabra o editor.",
+  "Enter a barcode value or expression.": "Informe um valor ou expressão para o código.",
+  "Enter a category and a value expression for each series.": "Informe as expressões de categoria e valor de cada série.",
+  "An embedded report cannot also have a report ID.": "Um relatório incorporado não pode ter também um identificador de relatório.",
+  "Enter a report ID to link a child report.": "Informe o identificador do relatório que deseja vincular.",
+  "The child report could not be opened. Check the report ID and the application catalog.": "Não foi possível abrir o sub-relatório. Confira o identificador e o catálogo da aplicação.",
+  "Series {0}": "Série {0}",
+  "Add series": "Adicionar série",
+  "Choose an image up to 4 MB.": "Escolha uma imagem de até 4 MB.",
+  "Could not read the selected image.": "Não foi possível ler a imagem selecionada.",
+  "Low": "Baixa",
+  "Medium": "Média",
+  "Quartile": "Quartil",
+  "High": "Alta"
 }

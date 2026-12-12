@@ -1,4 +1,5 @@
 @inherits LocalizedDesignerComponent
+@using Reporting.Designer.Blazor.ComponentEditing
 @namespace Reporting.Designer.Blazor
 @implements IAsyncDisposable
 @inject IJSRuntime Js
@@ -123,7 +124,8 @@
                        OnRemoveVariable="OnRemoveVariable"
                        OnAddDataSource="OnAddDataSource" />
 
-            <CanvasRegion Report="State.Report"
+            <CanvasRegion @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
+                          EditExpression="OpenInlineExpression"
                           Selected="State.SelectedElement"
                           SelectionChanged="OnSelectionChanged"
                           ActiveBand="State.ActiveBand"
@@ -207,9 +209,17 @@
                      OnPrint="OnPrintConfirmed"
                      OnClosed="() => _printDialogOpen = false" />
 
+        @if (_componentEdit is { } session)
+        {
+            <ComponentEditorDialog @key="session" Session="session" State="State" Visible="@(!_expressionEditorOpen)"
+                                   DataSet="@SourceFor(State.SelectedElement, false)"
+                                   Master="@(BandFor(State.SelectedElement)?.Kind == DesignerBandKind.Detail ? BandFor(State.SelectedElement)?.DataSetName : null)"
+                                   EditExpression="OpenExpressionEditor" EditMeasure="OpenMeasureEditor"
+                                   OnClose="CloseComponentEditor" />
+        }
         <ExpressionEditorDialog OnGoToDefinition="GoToScriptAsync" ReportFunctions="_reportFunctions" Visible="_expressionEditorOpen"
                                 InitialExpression="@(_expressionEditorOpen ? (_expressionDraft ?? CurrentEditedExpression()) : string.Empty)"
-                                CurrentSource="@(_expressionEditorOpen ? (_bindingBand is null ? SourceFor(State.SelectedElement, _measureIndex.HasValue) : SourceForBand(_bindingBand)) : null)"
+                                CurrentSource="@(_expressionEditorOpen ? (_bindingBand is null ? SourceFor(_measureIndex.HasValue ? _componentEdit?.Draft ?? State.SelectedElement : State.SelectedElement, _measureIndex.HasValue) : SourceForBand(_bindingBand)) : null)"
                                 IsFormula="@(_bindingPath is not null || _measureIndex.HasValue)"
                                 LiteralText="@(State.SelectedElement?.Kind == DesignerElementKind.Label && _bindingPath is null)"
                                 Functions="ActiveFunctions"
