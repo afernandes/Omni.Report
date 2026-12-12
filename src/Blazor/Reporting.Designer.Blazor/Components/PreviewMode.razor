@@ -1,13 +1,16 @@
+@using Reporting.Viewer.Blazor
 @inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
 
 <div class="preview-region" style="display:flex;flex-direction:column;flex:1;min-height:0;">
-    <div class="preview-toolbar no-select" style="display:flex;">
+    <div class="preview-toolbar no-select @(_more ? "open" : null)" style="display:flex;">
         <button class="tb-btn" type="button" title="@T("Back to designer (Esc)")" @onclick="OnExitClicked">
             <Icon Name="arrow-left" Size="16" CssClass="icon icon-16" /> @T("Designer")
         </button>
         <div class="tb-sep"></div>
+        @if (Prepared is null)
+        {
         <div class="pg-nav">
             <button class="nav-btn" type="button" title="@T("First page")"
                     disabled="@(CurrentPage <= 0 || PageCount == 0)"
@@ -40,6 +43,19 @@
                 <Icon Name="plus" Size="12" CssClass="icon icon-12" />
             </button>
         </div>
+        }
+        else
+        {
+            <button type="button" class="tb-btn preview-more" aria-label="@T("Preview options")"
+                    aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">•••</button>
+            <button type="button" class="tb-btn" disabled="@IsBusy" @onclick="OnRefresh">@T("Refresh data")</button>
+            @if (ShowParameters)
+            {
+                <button type="button" class="tb-btn" disabled="@IsBusy" @onclick="OnParameters">@T("Parameters…")</button>
+            }
+            <button type="button" class="tb-btn" aria-expanded="@(_browse ? "true" : "false")" @onclick="() => { _browse = !_browse; _more = false; }">@T("Find and navigate")</button>
+            <button type="button" class="tb-btn preview-format" title="@T("Switch page format")" @onclick="SwitchFormat">@_options.PageFormat</button>
+        }
         <div class="preview-actions">
             @if (PrimaryExporter is { } primary)
             {
@@ -66,13 +82,25 @@
                     }
                 </div>
             }
-            <button class="tb-btn primary" type="button"
+            <button class="tb-btn primary preview-print" type="button" aria-label="@T("Print")"
                     disabled="@(PageCount == 0 || IsBusy)" @onclick="OnPrintClicked">
                 <Icon Name="printer" Size="16" CssClass="icon icon-16" /> @T("Print")
             </button>
         </div>
     </div>
 
+    @if (Prepared is not null)
+    {
+        @if (_browse)
+        {
+            <PreviewNavigator Document="Prepared" Index="CurrentPage" Navigate="NavigateAsync" Source="OnSource" />
+        }
+        <div class="preview-viewer" data-omni-zoom-host>
+            <ReportViewer @ref="_viewer" PreparedReport="Prepared" Options="@(_options with { RasterScale = RasterScale })" PageIndexChanged="OnPageChanged" />
+        </div>
+    }
+    else
+    {
     <div class="preview-scroll" data-omni-zoom-host>
         @* The preview "paper" rectangle mirrors the physical paper size (Crystal Reports /
            SSRS / FastReport / Stimulsoft all behave the same way: a thermal 80mm receipt
@@ -95,4 +123,5 @@
             }
         </div>
     </div>
+    }
 </div>

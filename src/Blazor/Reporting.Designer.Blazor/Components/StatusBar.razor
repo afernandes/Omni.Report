@@ -18,6 +18,7 @@
     {
         <span class="sb-item"><span class="val" style="color:var(--accent);">@T("● unsaved")</span></span>
     }
+    <button type="button" class="sb-problems" aria-label="@T("Problems")" title="@T("Problems")" @onclick="OnProblems">
     @if (ErrorCount > 0)
     {
         <span class="sb-item" title="@T("Invalid report expressions")">
@@ -29,6 +30,7 @@
     {
         <span class="sb-item ok"><Icon Name="check-circle-2" Size="11" /><span class="val" style="color:var(--success);">@T("No errors")</span></span>
     }
+    </button>
     @if (DataSourceCount > 0)
     {
         <span class="sb-item" title="@DataSourceTitle">

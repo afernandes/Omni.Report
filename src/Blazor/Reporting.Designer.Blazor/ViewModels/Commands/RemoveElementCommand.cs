@@ -6,20 +6,21 @@ public sealed class RemoveElementCommand : IDesignerCommand
     private readonly BandViewModel _band;
     private readonly ElementViewModel _element;
     private readonly ElementViewModel? _parent;
-    private readonly int _index;
+    private int _index;
 
     public RemoveElementCommand(BandViewModel band, ElementViewModel element)
     {
         _band = band;
         _element = element;
         _parent = element.ParentElement;
-        _index = (_parent?.Children ?? band.Elements).IndexOf(element);
     }
 
     public string Description => $"Remove {_element.Kind}";
 
     public void Execute()
     {
+        _index = (_parent?.Children ?? _band.Elements).IndexOf(_element);
+        if (_index < 0) throw new InvalidOperationException("The element is no longer in its container.");
         if (_parent is null)
             _band.RemoveElement(_element);
         else

@@ -5,6 +5,38 @@
 (function () {
     "use strict";
 
+    if (!customElements.get("omni-property-list")) {
+        class PropertyList extends HTMLElement {
+            #observer = new MutationObserver(() => this.#sort());
+            connectedCallback() {
+                this.#observer.observe(this, {
+                    childList: true, subtree: true, attributes: true,
+                    attributeFilter: ["alphabetical", "data-property-label", "class"]
+                });
+                this.#sort();
+            }
+
+            disconnectedCallback() {
+                this.#observer.disconnect();
+            }
+
+            #sort() {
+                if (!this.hasAttribute("alphabetical")) return;
+                // Keep Blazor's nodes intact, including locally registered editors and their state.
+                const rows = [...this.querySelectorAll(".prop-section-body > .prop-row")];
+                const compare = new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: "base" });
+                const label = row => row.dataset.propertyLabel || row.querySelector(".p-label")?.textContent.trim() || "\uffff";
+                rows.sort((a, b) => compare.compare(label(a), label(b)));
+                rows.forEach((row, i) => {
+                    row.style.setProperty("--property-order", i);
+                    const next = row.nextElementSibling;
+                    if (next?.matches(".member-list")) next.style.setProperty("--property-order", i);
+                });
+            }
+        }
+        customElements.define("omni-property-list", PropertyList);
+    }
+
     if (!customElements.get("omni-property-category")) {
         class PropertyCategory extends HTMLElement {
             #filtered = false;
@@ -14,7 +46,7 @@
             connectedCallback() {
                 this.#observer.observe(this, {
                     childList: true, subtree: true, attributes: true,
-                    attributeFilter: ["class", "hidden", "expression-filter"]
+                    attributeFilter: ["class", "hidden", "expression-filter", "alphabetical"]
                 });
                 this.#refresh();
             }
@@ -30,15 +62,16 @@
                 if (!body || !badge) return;
 
                 const filtered = this.hasAttribute("expression-filter");
-                if (filtered !== this.#filtered) {
-                    if (filtered) this.#normalOpen = section.open;
-                    section.open = filtered || this.#normalOpen;
-                    this.#filtered = filtered;
+                const expand = filtered || this.hasAttribute("alphabetical");
+                if (expand !== this.#filtered) {
+                    if (expand) this.#normalOpen = section.open;
+                    section.open = expand || this.#normalOpen;
+                    this.#filtered = expand;
                 }
 
                 // Count available rows even when the disclosure is closed. A compound is
                 // one top-level item; the filtered view lists each matching binding instead.
-                const rows = body.querySelectorAll(filtered ? ".prop-row.is-bound" : ".prop-row");
+                const rows = body.querySelectorAll(filtered ? ".prop-row.is-match" : ".prop-row");
                 let count = 0;
                 for (const row of rows) {
                     if (row.closest("omni-property-category") !== this || body.contains(row.closest("[hidden]"))) continue;
@@ -78,7 +111,15 @@
         return id;
     }
 
-    const removedNodes = new MutationObserver(() => {
+    let lastTrigger;
+    listen(root, "focusin", event => {
+        if (!event.target.closest(".dlg-overlay")) lastTrigger = event.target;
+    });
+    const removedNodes = new MutationObserver(records => {
+        if (records.some(record => [...record.removedNodes].some(node => node.matches?.(".dlg-overlay"))) &&
+            !root.querySelector(".dlg-overlay") && document.activeElement === document.body) {
+            (lastTrigger?.isConnected ? lastTrigger : root).focus({ preventScroll: true });
+        }
         for (const [element, controller] of elementLifetimes) {
             if (root.contains(element)) continue;
             controller.abort(); elementLifetimes.delete(element);
@@ -121,30 +162,15 @@
         return 1;
     }
 
-    // ───── Zoom: reservar a caixa ESCALADA para o container de scroll ─────────────
-    // O .canvas-stage recebe `transform: scale(z)` (origin 0 0). `transform` é PAINT:
-    // amplia o visual mas NÃO cresce a caixa de layout — então o .canvas-scroll
-    // (overflow:auto) não enxerga a página ampliada e não mostra scrollbar em zoom > 1
-    // (direita/baixo ficam inalcançáveis). Mantemos o transform (getCanvasZoom() e as
-    // réguas continuam iguais) e reservamos o excedente (z-1)× como MARGEM — que é
-    // layout puro e NÃO é afetada pelo transform do próprio elemento. Assim a área de
-    // scroll do pai = natural + natural·(z-1) = natural·z = o tamanho visual escalado.
-    // Medimos o .page-shell (offset* são px de layout, imunes ao transform) para evitar
-    // loop de feedback com o ResizeObserver do .canvas-scroll.
+    // A transform cannot shrink scrollable overflow. Clip the unscaled box to its painted extent.
     function sizeZoomBox() {
         const stage = root.querySelector(".canvas-stage");
-        if (!stage) return;
-        const shell = stage.querySelector(".page-shell");
-        if (!shell) { stage.style.marginRight = ""; stage.style.marginBottom = ""; return; }
-        const z = getCanvasZoom();
-        if (z <= 1) { stage.style.marginRight = "0px"; stage.style.marginBottom = "0px"; return; }
-        const cs = getComputedStyle(stage);
-        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight)  || 0);
-        const padY = (parseFloat(cs.paddingTop)  || 0) + (parseFloat(cs.paddingBottom) || 0);
-        const naturalW = shell.offsetWidth  + padX;   // px de layout (não escalados)
-        const naturalH = shell.offsetHeight + padY;
-        stage.style.marginRight  = `${Math.ceil(naturalW * (z - 1))}px`;
-        stage.style.marginBottom = `${Math.ceil(naturalH * (z - 1))}px`;
+        const extent = stage?.closest(".zoom-extent");
+        if (!extent || !stage.offsetWidth) return;
+        const zoom = getCanvasZoom();
+        if (stage.style.getPropertyValue("--inverse-zoom") !== String(1 / zoom)) stage.style.setProperty("--inverse-zoom", 1 / zoom);
+        extent.style.width = Math.ceil(stage.offsetWidth * zoom) + "px";
+        extent.style.height = Math.ceil(stage.offsetHeight * zoom) + "px";
     }
 
     // CSS-pixel offset of `el` relative to `ancestor`, walking the offsetParent chain.
@@ -162,8 +188,10 @@
     }
 
     listen(root, "keydown", ev => {
-        const tab = ev.target.closest?.("[data-page-setup-tabs] [role=tab], [data-report-view-tabs] [role=tab]");
+        const tab = ev.target.closest?.("[data-page-setup-tabs] [role=tab], [data-report-view-tabs] [role=tab], .panel-tabs [role=tab], .tabbar [role=tab]");
         if (!tab || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        if (ev.target.closest(".tab-close")) return;
+        if (tab.matches(".tab") && [" ", "Enter"].includes(ev.key)) { ev.preventDefault(); tab.click(); return; }
         const tabs = Array.from(tab.parentElement.querySelectorAll("[role=tab]:not(:disabled)"));
         const index = tabs.indexOf(tab);
         let next;
@@ -175,6 +203,7 @@
             default: return;
         }
         ev.preventDefault();
+        ev.stopPropagation();
         tabs[next].focus({ preventScroll: true });
         tabs[next].click();
     });
@@ -217,7 +246,7 @@
             startY: ev.clientY,
             origX: m.x,
             origY: m.y,
-            gridPx: (options.snapMm || 1) * mm,
+            gridPx: (Number(root.dataset.gridStep) || options.snapMm || 1) * mm,
             snap: snapEnabled,
             elementId: element.dataset.elementId,
             bandKind: element.dataset.bandKind,
@@ -238,7 +267,7 @@
             startX: ev.clientX,
             startY: ev.clientY,
             origX: m.x, origY: m.y, origW: m.w, origH: m.h,
-            gridPx: (options.snapMm || 1) * mm,
+            gridPx: (Number(root.dataset.gridStep) || options.snapMm || 1) * mm,
             snap: snapEnabled,
             elementId: element.dataset.elementId,
             bandKind: element.dataset.bandKind,
@@ -337,6 +366,32 @@
     //
     // All math is done in PAGE-relative coordinates so cross-band alignment works
     // correctly (e.g. a Detail TextBox can align with a PageHeader column).
+    listen(root, "keydown", event => {
+        if (!event.target.closest?.("[data-outline-id] .outline-label")) return;
+        if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) event.preventDefault();
+        if (event.altKey &&
+            (event.key === "ArrowUp" || event.key === "ArrowDown")) event.preventDefault();
+    });
+    let highlighted = null;
+    listen(root, "pointerover", event => {
+        const row = event.target.closest?.("[data-outline-id]");
+        if (!row) return;
+        const id = CSS.escape(row.dataset.outlineId);
+        highlighted?.classList.remove("outline-highlight");
+        highlighted = root.querySelector('[data-element-id="' + id + '"], [data-child-id="' + id + '"]');
+        highlighted?.classList.add("outline-highlight");
+    });
+    listen(root, "pointerout", event => {
+        if (event.target.closest?.("[data-outline-id]")) highlighted?.classList.remove("outline-highlight");
+    });
+    listen(root, "dragover", event => {
+        const row = event.target.closest?.(".outline-row");
+        if (row) row.classList.add("outline-target");
+    });
+    for (const type of ["dragleave", "drop", "dragend"]) {
+        listen(root, type, () => root.querySelectorAll(".outline-target").forEach(row => row.classList.remove("outline-target")));
+    }
+
     function computeSmartGuides(target, nx, ny) {
         const pageEl = root.querySelector(".page");
         if (!pageEl) return { snapX: null, snapY: null };
@@ -359,7 +414,7 @@
         const tL = bandLeftInPage + nx,  tR = tL + w,  tCX = tL + w / 2;
         const tT = bandTopInPage  + ny,  tB = tT + h,  tCY = tT + h / 2;
 
-        const threshold = 5;     // px snap radius
+        const threshold = Number(root.dataset.guideTolerance ?? 5);     // px snap radius
         let snapX = null, snapY = null;
 
         // Each match accumulates the Y-range (for vertical guides) or X-range (for
@@ -576,6 +631,13 @@
                        && (a.kind !== "resize" || (m.w === a.origW && m.h === a.origH));
         if (unchanged) return;
 
+        // The synthetic click after pointerup would collapse the group to its leader.
+        if (a.others?.length) {
+            const keepSelection = event => event.stopPropagation();
+            a.element.addEventListener("click", keepSelection, { capture: true, once: true });
+            setTimeout(() => a.element.removeEventListener("click", keepSelection, true), 0);
+        }
+
         const payload = {
             kind: a.kind,
             elementId: a.elementId,
@@ -586,25 +648,26 @@
             heightMm: px2mm(m.h),
         };
         if (state.dotnetRef) {
-            state.dotnetRef.invokeMethodAsync("OnGestureCommit", payload)
-                .catch(err => console.warn("[designer] gesture commit failed", err));
-            // Commit sibling moves too (multi-drag) — each one as a separate gesture so the
-            // server can do per-element clamp/auto-grow. They're all "move" kind regardless
-            // of how the gesture started on the leader.
-            if (a.kind === "move" && a.others && a.others.length) {
-                for (const o of a.others) {
-                    const om = getElementMetrics(o.el);
-                    state.dotnetRef.invokeMethodAsync("OnGestureCommit", {
-                        kind: "move",
-                        elementId: o.elementId,
-                        bandKind: o.bandKind,
-                        xMm: px2mm(om.x),
-                        yMm: px2mm(om.y),
-                        widthMm: px2mm(om.w),
-                        heightMm: px2mm(om.h),
-                    }).catch(err => console.warn("[designer] sibling commit failed", err));
+            payload.siblings = (a.others || []).map(o => {
+                const om = getElementMetrics(o.el);
+                return { kind: "move", elementId: o.elementId, bandKind: o.bandKind,
+                    xMm: px2mm(om.x), yMm: px2mm(om.y) };
+            });
+            function restore() {
+                a.element.style.left = a.origX + "px";
+                a.element.style.top = a.origY + "px";
+                if (a.kind === "resize") {
+                    a.element.style.width = a.origW + "px";
+                    a.element.style.height = a.origH + "px";
+                }
+                for (const o of a.others || []) {
+                    o.el.style.left = o.origX + "px";
+                    o.el.style.top = o.origY + "px";
                 }
             }
+            state.dotnetRef.invokeMethodAsync("OnGestureCommit", payload)
+                .then(accepted => { if (!accepted) restore(); })
+                .catch(err => { restore(); console.warn("[designer] gesture commit failed", err); });
         }
     }
 
@@ -674,6 +737,16 @@
         const direction = ev.deltaY > 0 ? -1 : +1;
         const step = ev.shiftKey ? 0.25 : 0.10;
         if (state.dotnetRef) {
+            const stage = host.querySelector(".canvas-stage");
+            if (stage) {
+                const before = stage.getBoundingClientRect();
+                const x = (ev.clientX - before.left) / before.width;
+                const y = (ev.clientY - before.top) / before.height;
+                anchorZoom(stage, () => {
+                    const after = stage.getBoundingClientRect();
+                    host.scrollBy(after.left + x * after.width - ev.clientX, after.top + y * after.height - ev.clientY);
+                });
+            }
             state.dotnetRef.invokeMethodAsync("OnZoomDelta", direction * step)
                 .catch(err => console.warn("[designer] zoom delta failed", err));
         }
@@ -1073,6 +1146,323 @@
         }
     }
 
+    function setupMobileWorkspace() {
+        const stage = root.querySelector(".canvas-stage");
+        const host = root.querySelector(".canvas-scroll");
+        if (!stage || !host) return;
+        const measure = new ResizeObserver(sizeZoomBox);
+        measure.observe(stage);
+        const scale = new MutationObserver(sizeZoomBox);
+        scale.observe(stage, { attributes: true, attributeFilter: ["style"] });
+        lifetime.signal.addEventListener("abort", () => { measure.disconnect(); scale.disconnect(); });
+        sizeZoomBox();
+
+        const sheets = new ResizeObserver(() => {
+            if (!root.classList.contains("phone")) return;
+            const panel = [...root.querySelectorAll(".workspace > aside")].find(n => n.offsetHeight);
+            const height = panel && !root.classList.contains("short-screen") ? panel.offsetHeight : 0;
+            host.style.setProperty("--sheet-inset", height + "px");
+            if (height) window.omniDesigner.revealAboveSheet(root);
+        });
+        root.querySelectorAll(".workspace > aside").forEach(n => sheets.observe(n));
+        lifetime.signal.addEventListener("abort", () => sheets.disconnect());
+
+        const viewport = window.visualViewport;
+        function updateViewport() {
+            const active = root.contains(document.activeElement) && isTextField(document.activeElement);
+            const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+            const inset = active && root.classList.contains("phone")
+                ? Math.max(0, root.getBoundingClientRect().bottom - bottom) : 0;
+            root.style.setProperty("--keyboard", inset + "px");
+        }
+        if (viewport) {
+            listen(viewport, "resize", updateViewport);
+            listen(viewport, "scroll", updateViewport);
+        }
+        listen(root, "focusin", updateViewport);
+        listen(root, "focusout", () => later(updateViewport, 0));
+
+        const fingers = new Map();
+        let drag, pinch, hold, lastTap, suppressUntil = 0;
+        function cancelEdit() {
+            const a = state.active;
+            if (!a) return;
+            document.removeEventListener("pointermove", onPointerMove);
+            document.removeEventListener("pointerup", onPointerUp);
+            for (const item of [a, ...(a.others || [])]) {
+                const el = item.element || item.el;
+                el.style.left = item.origX + "px";
+                el.style.top = item.origY + "px";
+                if (item.origW != null) {
+                    el.style.width = item.origW + "px";
+                    el.style.height = item.origH + "px";
+                }
+            }
+            clearGuides();
+            state.active = null;
+        }
+        function pair() {
+            const [a, b] = fingers.values();
+            return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
+                distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+        }
+        function paintZoom(zoom) {
+            stage.style.transform = "scale(" + zoom.toFixed(4) + ")";
+            sizeZoomBox();
+        }
+        listen(root, "pointerdown", e => {
+            if (!host.contains(e.target) || e.button !== 0 || e.target.closest(".inline-frame,input,textarea,button")) return;
+            const hand = root.classList.contains("pan-mode");
+            if (!hand && e.pointerType !== "touch") return;
+            clearTimeout(hold);
+            suppressUntil = 0;
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (fingers.size > 1) {
+                e.stopPropagation();
+                cancelEdit();
+                drag = null;
+                if (fingers.size === 2) {
+                    const center = pair(), bounds = stage.getBoundingClientRect();
+                    pinch = { ...center, zoom: getCanvasZoom(), left: bounds.left, top: bounds.top };
+                }
+                return;
+            }
+            const item = e.target.closest(".el");
+            const edit = !hand && item?.classList.contains("is-selected") &&
+                !item.classList.contains("is-locked") && !elementOptions.get(item)?.locked;
+            drag = { x: e.clientX, y: e.clientY, left: host.scrollLeft, top: host.scrollTop,
+                item, edit, hand, moved: false, handle: e.target.closest(".handle") };
+            if (!edit) e.stopPropagation();
+            const contextTarget = item || e.target.closest(".band-strip,.band,.page");
+            if (!hand && contextTarget && !drag.handle) {
+                hold = setTimeout(() => {
+                    if (!drag || drag.moved || !contextTarget.isConnected) return;
+                    cancelEdit();
+                    drag.moved = true;
+                    contextTarget.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true,
+                        clientX: e.clientX, clientY: e.clientY }));
+                }, 550);
+            }
+        }, true);
+        listen(document, "pointermove", e => {
+            if (!fingers.has(e.pointerId)) return;
+            fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinch && fingers.size >= 2) {
+                const p = pair();
+                const z = Math.max(.25, Math.min(4, pinch.zoom * p.distance / pinch.distance));
+                paintZoom(z);
+                const box = stage.getBoundingClientRect();
+                host.scrollBy(box.left + (pinch.x - pinch.left) * z / pinch.zoom - p.x,
+                    box.top + (pinch.y - pinch.top) * z / pinch.zoom - p.y);
+                return;
+            }
+            if (!drag) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (!drag.moved && Math.hypot(dx, dy) < 5) { e.stopImmediatePropagation(); return; }
+            drag.moved = true;
+            clearTimeout(hold);
+            if (!drag.edit) host.scrollTo(drag.left - dx, drag.top - dy);
+        }, true);
+        function finish(e) {
+            const cancelled = e.type === "pointercancel";
+            if (cancelled && state.active && host.contains(state.active.element)) cancelEdit();
+            if (!fingers.delete(e.pointerId)) return;
+            clearTimeout(hold);
+            if (pinch || drag?.moved || drag?.hand || cancelled || !drag) {
+                suppressUntil = performance.now() + 450;
+                lastTap = null;
+            } else if (drag.item && !drag.handle) {
+                if (lastTap?.item === drag.item && performance.now() - lastTap.time < 440) {
+                    drag.item.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+                    suppressUntil = performance.now() + 450;
+                    lastTap = null;
+                } else lastTap = { item: drag.item, time: performance.now() };
+            }
+            if (pinch && fingers.size < 2) {
+                if (cancelled) paintZoom(pinch.zoom);
+                else state.dotnetRef?.invokeMethodAsync("CommitTouchZoom", getCanvasZoom()).catch(() => {});
+                pinch = null;
+            }
+            drag = null;
+        }
+        listen(document, "pointerup", finish, true);
+        listen(document, "pointercancel", finish, true);
+        listen(host, "click", e => {
+            if (performance.now() < suppressUntil) { e.stopPropagation(); e.preventDefault(); }
+        }, true);
+        lifetime.signal.addEventListener("abort", () => clearTimeout(hold));
+
+        listen(root, "keydown", e => {
+            const grip = e.target.closest(".sheet-grip");
+            if (!grip || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+            e.preventDefault();
+            const sheet = grip.closest("aside");
+            const current = sheet.offsetHeight / sheet.parentElement.clientHeight;
+            const size = e.key === "ArrowUp" ? (current < .43 ? 55 : 90) : (current > .73 ? 55 : 30);
+            sheet.parentElement.style.setProperty("--sheet-height", size + "%");
+            grip.setAttribute("aria-valuenow", size);
+        });
+        listen(root, "pointerdown", e => {
+            const grip = e.target.closest(".sheet-grip");
+            if (!grip) return;
+            const sheet = grip.closest("aside");
+            const workspace = sheet.parentElement;
+            const start = e.clientY, height = sheet.offsetHeight;
+            grip.setPointerCapture(e.pointerId);
+            grip.onpointermove = event => {
+                const percent = (height + start - event.clientY) / workspace.clientHeight * 100;
+                workspace.style.setProperty("--sheet-height", Math.max(30, Math.min(95, percent)) + "%");
+            };
+            grip.onlostpointercapture = () => {
+                grip.onpointermove = null;
+                const value = sheet.offsetHeight / workspace.clientHeight;
+                const size = value < .43 ? 30 : value < .73 ? 55 : 90;
+                workspace.style.setProperty("--sheet-height", size + "%");
+                grip.setAttribute("aria-valuenow", size);
+            };
+        });
+    }
+
+    // One navigation tree serves the horizontal bar and the compact disclosure.
+    function setupMainMenu() {
+        const header = root.querySelector(".topbar");
+        const toggle = header?.querySelector(".main-menu-toggle");
+        const nav = header?.querySelector(".menu");
+        if (!nav || !toggle) return;
+        const compact = () => toggle.offsetWidth > 0;
+        const expanded = () => toggle.getAttribute("aria-expanded") === "true";
+        const current = () => nav.querySelector(".menu-item[aria-expanded=true]");
+        const groups = () => [...nav.querySelectorAll(".menu-item")];
+        const actions = host => [...host.querySelectorAll(".dropdown-item:not(:disabled)")];
+        let pending = null;
+        let wasCompact = compact();
+
+        function close(restore = false) {
+            pending = null;
+            const trigger = current();
+            if (trigger) dismissDropdowns();
+            toggle.setAttribute("aria-expanded", "false");
+            if (restore) (compact() ? toggle : trigger)?.focus();
+        }
+
+        function layout() {
+            const small = compact();
+            if (wasCompact !== small) {
+                const focused = nav.contains(document.activeElement) || document.activeElement === toggle;
+                close();
+                if (focused) (small ? toggle : groups()[0])?.focus();
+                wasCompact = small;
+            }
+            const bounds = root.getBoundingClientRect();
+            const available = Math.min(bounds.bottom, window.innerHeight) - header.getBoundingClientRect().bottom - 6;
+            header.style.setProperty("--menu-space", Math.max(0, available) + "px");
+            const panel = nav.querySelector(".dropdown-panel");
+            if (!panel) return;
+            const trigger = current();
+            if (!trigger) return;
+            if (!small) {
+                const x = trigger.getBoundingClientRect().left;
+                panel.style.left = Math.min(0, bounds.right - x - panel.offsetWidth - 6) + "px";
+            } else {
+                nav.scrollTop = trigger.parentElement.offsetTop - 4;
+            }
+            if (pending?.trigger === trigger) {
+                actions(trigger.parentElement).at(pending.index)?.focus();
+                pending = null;
+            }
+        }
+
+        const observer = new MutationObserver(layout);
+        observer.observe(nav, { childList: true, subtree: true });
+        const resize = new ResizeObserver(layout);
+        resize.observe(root);
+        listen(window, "resize", layout);
+        lifetime.signal.addEventListener("abort", () => { resize.disconnect(); observer.disconnect(); });
+        layout();
+
+        listen(toggle, "click", event => {
+            if (expanded()) close(true);
+            else {
+                toggle.setAttribute("aria-expanded", "true");
+                nav.scrollTop = 0;
+                if (event.detail === 0) groups()[0]?.focus();
+            }
+        });
+        listen(document, "pointerdown", event => {
+            if (expanded() && !nav.contains(event.target) && !toggle.contains(event.target)) close();
+        }, true, true);
+        listen(header, "focusout", event => {
+            if (event.relatedTarget && !nav.contains(event.relatedTarget) && !toggle.contains(event.relatedTarget)
+                && (expanded() || current())) close();
+        });
+        listen(nav, "pointerover", event => {
+            const trigger = event.target.closest(".menu-item");
+            if (event.pointerType === "mouse" && !compact() && trigger && current() && current() !== trigger) {
+                trigger.click();
+            }
+        });
+        listen(nav, "click", event => {
+            if (event.target.closest("button.dropdown-item:not(:disabled)")) {
+                if (compact()) toggle.focus();
+                toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+        listen(nav, "change", event => {
+            if (event.target.matches("input[type=file]")) close(true);
+        });
+
+        listen(header, "keydown", event => {
+            const key = event.key;
+            const target = event.target;
+            const host = target.closest(".dropdown-host");
+            const trigger = host?.querySelector(".menu-item");
+            const action = target.closest(".dropdown-item");
+            if (target === toggle && (key === "ArrowDown" || key === "ArrowUp")) {
+                toggle.setAttribute("aria-expanded", "true");
+                groups().at(key === "ArrowDown" ? 0 : -1)?.focus();
+            } else if (key === "Escape" && (current() || expanded())) {
+                if (compact() && current()) {
+                    current().focus();
+                    dismissDropdowns();
+                } else close(true);
+            } else if (target.matches("label[role=button]") && (key === "Enter" || key === " ")) {
+                target.querySelector("input")?.click();
+            } else if (trigger && ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(key)) {
+                const vertical = key === "ArrowDown" || key === "ArrowUp";
+                const edge = key === "Home" || key === "End";
+                const step = key === "ArrowUp" || key === "ArrowLeft" ? -1 : 1;
+                if (vertical && !action && !compact() && !current()) {
+                    pending = { trigger, index: step === 1 ? 0 : -1 };
+                    trigger.click();
+                } else if (compact() && key === "ArrowRight" && !current()) {
+                    pending = { trigger, index: 0 };
+                    trigger.click();
+                } else if (compact() && key === "ArrowLeft" && current()) {
+                    current().focus();
+                    dismissDropdowns();
+                } else {
+                    const inPanel = (vertical || edge) && (action || (trigger === current() && !edge));
+                    const list = inPanel ? actions(host) : groups();
+                    const index = list.indexOf(inPanel ? action : trigger);
+                    const next = list[key === "Home" ? 0 : key === "End" ? list.length - 1 :
+                        index < 0 ? (step > 0 ? 0 : list.length - 1) : (index + step + list.length) % list.length];
+                    if (next) {
+                        next.focus();
+                        if (!inPanel && current() && current() !== next) {
+                            if (compact()) dismissDropdowns();
+                            else {
+                                if (action) pending = { trigger: next, index: 0 };
+                                next.click();
+                            }
+                        }
+                    }
+                }
+            } else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }, true);
+    }
+
     // ───── 2e. Outside-click listener for dropdown menus ───────────────────────
     const openDropdowns = new Set();
     function dismissDropdowns() {
@@ -1143,7 +1533,7 @@
     // Why workspace-level (not panel-level width)? CSS Grid resolves the 1fr middle column
     // from the remaining space — pushing the side panels via grid-template avoids any race
     // between the panel's own width and the canvas region.
-    const SPLITTER_STORAGE_KEY = "omniDesigner.splitterWidths";
+    const SPLITTER_STORAGE_KEY = "omniDesigner.splitterWidths." + root.dataset.preferences;
     const SPLITTER_MIN = 180;   // px — below this the panel becomes effectively unusable
     const SPLITTER_MAX_PCT = 0.45; // never let one side panel exceed 45% of the viewport
     function readSplitterStorage() {
@@ -1159,7 +1549,10 @@
         catch { /* quota / privacy mode — non-fatal */ }
     }
     function applySplitterWidths(workspace, left, right) {
-        workspace.style.gridTemplateColumns = `${left}px 1fr ${right}px`;
+        workspace.style.setProperty("--panel-left", left + "px");
+        workspace.style.setProperty("--panel-right", right + "px");
+        workspace.querySelector(".split-handle.right")?.setAttribute("aria-valuenow", Math.round(left));
+        workspace.querySelector(".split-handle.left")?.setAttribute("aria-valuenow", Math.round(right));
     }
     function currentSplitterWidths(workspace) {
         // Parse the live computed columns rather than the inline style — gives correct
@@ -1188,6 +1581,21 @@
     // (Blazor re-renders the panels often). Single document-level listener, idempotent.
     if (!root.dataset.omniSplitterBound) {
         root.dataset.omniSplitterBound = "1";
+        listen(root, "keydown", event => {
+            const handle = event.target.closest(".split-handle");
+            if (!handle || !["ArrowLeft", "ArrowRight", "Home"].includes(event.key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const workspace = handle.closest(".workspace");
+            const widths = currentSplitterWidths(workspace);
+            const left = handle.classList.contains("right");
+            const side = left ? "left" : "right";
+            const delta = (event.key === "ArrowLeft" ? -1 : 1) * (left ? 1 : -1) * (event.shiftKey ? 40 : 10);
+            widths[side] = event.key === "Home" ? (left ? 240 : 300)
+                : Math.max(SPLITTER_MIN, Math.min(workspace.clientWidth * (left ? .32 : .36), widths[side] + delta));
+            applySplitterWidths(workspace, widths.left, widths.right);
+            writeSplitterStorage(widths);
+        });
         listen(document, "pointerdown", ev => {
             const handle = ev.target?.closest?.(".split-handle");
             if (!handle || ev.button !== 0) return;
@@ -1198,7 +1606,7 @@
             const side = handle.classList.contains("left") ? "left" : "right";
             const { left: leftStart, right: rightStart } = currentSplitterWidths(workspace);
             const startX = ev.clientX;
-            const maxPx = window.innerWidth * SPLITTER_MAX_PCT;
+            const maxPx = workspace.clientWidth * SPLITTER_MAX_PCT;
             handle.classList.add("is-dragging");
             root.classList.add("is-splitting");
 
@@ -1593,7 +2001,7 @@
             state.active = null; state.dotnetRef = null;
         },
         openFile() { root.querySelector("[data-designer-open]")?.click(); },
-        register(dotnetRef) { state.dotnetRef = dotnetRef; },
+        register(dotnetRef) { state.dotnetRef = dotnetRef; setupMainMenu(); setupMobileWorkspace(); },
         unregister() { state.dotnetRef = null; },
 
         attachElement(element, options) {
@@ -1643,6 +2051,7 @@
         detachRulers()                          { teardownRulers(); },
         registerOutsideClick(dotnetRef) {
             setupOutsideClick();
+            openDropdowns.clear();
             openDropdowns.add(dotnetRef);
         },
 
@@ -1699,10 +2108,122 @@
         return value;
     }
     const scoped = new Set(["setTheme", "getTheme", "toggleTheme", "setSnap", "setRulerUnit", "refreshRulers", "detachRulers", "registerOutsideClick"]);
+    function anchorZoom(stage, reposition) {
+        if (!stage) return;
+        stage.zoomAnchor?.disconnect();
+        const observer = new MutationObserver(() => {
+            observer.disconnect();
+            requestAnimationFrame(reposition);
+        });
+        observer.observe(stage, { attributes: true, attributeFilter: ["style"] });
+        stage.zoomAnchor = observer;
+        setTimeout(() => observer.disconnect(), 1500);
+        requestAnimationFrame(reposition);
+    }
+
     const api = {
+        stepOutline(tree, id, offset) {
+            const rows = [...tree.querySelectorAll("[data-outline-id]")];
+            const index = rows.findIndex(row => row.dataset.outlineId === id);
+            if (index >= 0) rows[index + offset]?.querySelector(".outline-label")?.focus();
+        },
+        revealOutline(tree, id) {
+            const row = tree.querySelector('[data-outline-id="' + CSS.escape(id) + '"]');
+            row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+            const root = tree.closest(".report-designer");
+            const key = CSS.escape(id);
+            root?.querySelector('[data-element-id="' + key + '"], [data-child-id="' + key + '"]')
+                ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        },
+        readPreferences(key) {
+            try { return JSON.parse(localStorage.getItem("omniDesigner.workspace." + key)) || null; }
+            catch { return null; }
+        },
+        writePreferences(key, value) {
+            try { localStorage.setItem("omniDesigner.workspace." + key, JSON.stringify(value)); }
+            catch { /* Session-only preferences when browser storage is disabled. */ }
+        },
+        resetPanels(root) {
+            root.querySelector(".workspace")?.removeAttribute("style");
+            try { localStorage.removeItem("omniDesigner.splitterWidths." + root.dataset.preferences); }
+            catch { /* Browser storage is optional. */ }
+        },
+        async toggleFullScreen(root) {
+            try {
+                if (document.fullscreenElement === root) await document.exitFullscreen();
+                else await root.requestFullscreen();
+                return true;
+            } catch { return false; }
+        },
+        observeWorkspace(root, callback) {
+            root.workspaceObserver?.disconnect();
+            let previous = "";
+            const observer = new ResizeObserver(() => {
+                const canvas = root.querySelector(".canvas-scroll");
+                const next = [root.clientWidth, root.clientHeight, canvas?.clientWidth, canvas?.clientHeight, root.querySelector(".page-shell")?.offsetWidth, root.querySelector(".page-shell")?.offsetHeight].join("/");
+                if (previous === next || !root.isConnected) return;
+                previous = next;
+                callback.invokeMethodAsync("WorkspaceResized", root.clientWidth, root.clientHeight, matchMedia("(pointer: coarse)").matches)
+                    .catch(() => observer.disconnect());
+            });
+            observer.observe(root);
+            const canvas = root.querySelector(".canvas-scroll");
+            if (canvas) observer.observe(canvas);
+            const paper = root.querySelector(".page-shell");
+            if (paper) observer.observe(paper);
+            root.workspaceObserver = observer;
+        },
+        revealAboveSheet(root) {
+            requestAnimationFrame(() => {
+                const sheet = [...root.querySelectorAll(".workspace > aside")].find(n => n.offsetHeight);
+                const host = root.querySelector(".canvas-scroll");
+                const selected = host?.querySelector(".el.is-selected");
+                if (!sheet || !selected || !host) return;
+                const area = host.getBoundingClientRect(), bounds = selected.getBoundingClientRect();
+                const top = sheet.getBoundingClientRect().top;
+                if (top > area.top) host.scrollTop += bounds.top - area.top - Math.max(4, (top - area.top - bounds.height) / 2);
+            });
+        },
+        measureFit(root, mode) {
+            const host = root.querySelector(".canvas-scroll");
+            const page = host?.querySelector(".page");
+            if (!page?.offsetWidth || !host.clientWidth) return 0;
+            const selection = [...host.querySelectorAll(".el.is-selected")];
+            const targets = mode === "selection" && selection.length ? selection : [page];
+            const rects = targets.map(e => e.getBoundingClientRect());
+            const left = Math.min(...rects.map(r => r.left));
+            const top = Math.min(...rects.map(r => r.top));
+            const width = Math.max(...rects.map(r => r.right)) - left;
+            const height = Math.max(...rects.map(r => r.bottom)) - top;
+            const scale = page.getBoundingClientRect().width / page.offsetWidth;
+            const stage = host.querySelector(".canvas-stage");
+            const fitSelection = mode === "selection" && selection.length;
+            const phone = root.classList.contains("phone");
+            const strip = phone && !root.classList.contains("hide-band-labels") ? 28 : 0;
+            const style = getComputedStyle(stage);
+            const naturalWidth = phone ? page.offsetWidth + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+                : stage.offsetWidth;
+            const available = host.clientWidth - (fitSelection ? 28 : strip + 2);
+            const ratio = Math.min(available / Math.max(fitSelection ? width : naturalWidth * scale, 1),
+                mode === "width" || mode === "auto" ? Infinity :
+                    (host.clientHeight - 4) / Math.max(fitSelection ? height : stage.offsetHeight * scale, 1));
+            const center = () => {
+                const bounds = host.getBoundingClientRect();
+                const updated = targets.map(e => e.getBoundingClientRect());
+                const x = (Math.min(...updated.map(r => r.left)) + Math.max(...updated.map(r => r.right))) / 2;
+                const y = (Math.min(...updated.map(r => r.top)) + Math.max(...updated.map(r => r.bottom))) / 2;
+                host.scrollLeft += x - bounds.left - host.clientWidth / 2;
+                if (mode === "width" || mode === "auto") host.scrollTop = 0;
+                else host.scrollTop += y - bounds.top - host.clientHeight / 2;
+            };
+            const result = Math.min(mode === "auto" ? 1 : 4, Math.max(0.25, scale * ratio));
+            if (Math.abs(result - scale) < 0.0001) requestAnimationFrame(center);
+            else anchorZoom(stage, center);
+            return result;
+        },
         propertyRows(panel) {
             const filtered = panel.querySelector(".expression-filtered");
-            const rows = filtered ? filtered.querySelectorAll(".prop-row.is-bound[data-property]") :
+            const rows = filtered ? filtered.querySelectorAll(".prop-row.is-match[data-property]") :
                 panel.querySelectorAll(".prop-row[data-property], .prop-row[data-search-property]");
             return Array.from(rows)
                 .filter(row => filtered || !row.closest(".member-list"))
@@ -1743,6 +2264,7 @@
         unregister(root) {
             root = rootOf(root) || root;
             if (!root) return;
+            root.workspaceObserver?.disconnect();
             instances.get(root)?.dispose();
             instances.delete(root);
         }

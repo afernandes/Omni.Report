@@ -3,10 +3,12 @@
 @implements IAsyncDisposable
 
 <div class="code-workspace">
-    <div class="code-tools">
+    <div class="code-tools @(_toolsOpen ? "open" : null)">
+        <button class="code-more" type="button" aria-expanded="@(_toolsOpen ? "true" : "false")"
+                aria-label="@T("Module options")" @onclick="() => _toolsOpen = !_toolsOpen">•••</button>
         @if (Current is { } module)
         {
-            <label>@T("Module")
+            <label class="code-module">@T("Module")
                 <select value="@Index" @onchange="SelectModuleAsync">
                     @for (int i = 0; i < Modules.Count; i++)
                     {
@@ -32,11 +34,11 @@
                     }
                 </select>
             }
-            <button class="btn" type="button" @onclick="AddModuleAsync"><Icon Name="plus" Size="14" />@T("Add module")</button>
+            <button class="btn @(Current is null ? "code-add" : null)" type="button" @onclick="AddModuleAsync"><Icon Name="plus" Size="14" />@T("Add module")</button>
         }
         @if (Provider is not null)
         {
-            <button class="btn" type="button" @onclick="ValidateAsync"><Icon Name="check-circle-2" Size="14" />@T("Validate code")</button>
+            <button class="btn code-validate" type="button" @onclick="ValidateAsync"><Icon Name="check-circle-2" Size="14" />@T("Validate code")</button>
         }
         @if (_symbols.Count > 0)
         {
@@ -52,6 +54,17 @@
     @if (Current is { } script)
     {
         var revision = _editorKey;
+        <div class="code-keys">
+            <button type="button" aria-label="@T("Decrease font size")" @onclick="() => ResizeFontAsync(-1)">A−</button>
+            <button type="button" aria-label="@T("Increase font size")" @onclick="() => ResizeFontAsync(1)">A+</button>
+            @if (Provider is not null)
+            {
+                @foreach (var token in new[] { "(", ")", "[", "]", "=", "<", ">", "+", "-", "*", "/", ".", ":", "'", "\"" })
+                {
+                    <button type="button" @onpointerdown:preventDefault @onclick="() => _editor!.InsertAsync(token)">@token</button>
+                }
+            }
+        </div>
         <div class="code-surface">
             <MonacoEditor @key="_editorKey" @ref="_editor" Language="@(Provider?.LanguageId ?? "plaintext")"
                           Height="100%" Theme="@Theme" Label="@T("Report code")" InitialValue="@script.Source"

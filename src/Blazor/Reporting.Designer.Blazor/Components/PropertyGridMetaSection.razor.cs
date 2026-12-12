@@ -17,6 +17,17 @@ public partial class PropertyGridMetaSection
     [Parameter] public EventCallback<ReportElement> ModelChanged { get; set; }
     [Parameter] public EventCallback<string> OnEditExpression { get; set; }
 
+    [Parameter] public ReportDefinitionViewModel? Report { get; set; }
+    [CascadingParameter] private PropertyEditing.PropertyViewOptions? View { get; set; }
+
+    private void Reset(PropertyGridDescriptor[] fields)
+    {
+        if (Report is null || Element is null) return;
+        var selection = new Features.Formatting.PropertySelection([Element], Report, EditHistory);
+        selection.Reset(fields.Where(p => !selection.IsBound(p)));
+        _model = Element.ToElement();
+    }
+
     private ReportElement _model = default!;
     private Type _ownerType = default!;
     private IReadOnlyList<PropertyGridDescriptor> _descriptors = [];

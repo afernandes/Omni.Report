@@ -18,6 +18,11 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class TopBar
 {
+    private readonly string _menuId = $"main-menu-{Guid.NewGuid():N}";
+    [Parameter] public EventCallback OnDocuments { get; set; }
+    [Parameter] public EventCallback OnMore { get; set; }
+    [Parameter] public bool Dirty { get; set; }
+    [Parameter] public int DocumentCount { get; set; }
     [Parameter] public string? DocumentName { get; set; }
     [Parameter] public bool IsDarkTheme { get; set; }
     [Parameter] public EventCallback OnToggleTheme { get; set; }

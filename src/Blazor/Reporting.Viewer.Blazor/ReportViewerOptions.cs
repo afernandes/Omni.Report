@@ -11,6 +11,9 @@ public sealed record ReportViewerOptions
     /// 144 / 192 give crisper rendering at the cost of bandwidth.</summary>
     public float RenderDpi { get; init; } = 96f;
 
+    /// <summary>Extra raster resolution on high-density displays. Does not affect physical page size.</summary>
+    public double RasterScale { get; init; } = 1;
+
     /// <summary>Initial zoom level in percent (100 = 1:1 pixels). Min 25, max 400.</summary>
     public int InitialZoomPercent { get; init; } = 100;
 

@@ -77,7 +77,7 @@
                              @onclick="@(e => OnElementClicked(el, e))"
                              @ondblclick:stopPropagation="true"
                              @ondblclick="@(e => OnElementDoubleClicked(el))"
-                             style="@(ElementStyle(el) + (el.IsVisible ? string.Empty : "opacity:0.4;"))"
+                             data-invisible="@(!el.IsVisible ? "true" : null)" style="@(ElementStyle(el) + (el.IsVisible ? string.Empty : "opacity:0.4;"))"
                              title="@(outside ? T("Outside the editable area. Move or resize this object.") : exprError ?? OverflowTitle(el))">
                             @* Content wrapper enforces the WYSIWYG clip — text that doesn't fit
                                the designer bounds is hidden, matching Crystal Reports / SSRS / FastReport. *@

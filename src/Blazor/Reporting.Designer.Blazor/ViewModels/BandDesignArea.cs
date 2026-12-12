@@ -36,9 +36,9 @@ internal sealed record BandDesignArea(Unit Width, Unit Height)
     internal BandDesignArea Inside(ElementViewModel parent)
         => new(FitWidth(parent.X, parent.Width), FitHeight(parent.Y, parent.Height));
 
-    internal static void EditProperty(ReportDefinitionViewModel? report, ElementViewModel element, string property, Unit value)
+    internal static void EditProperty(ReportDefinitionViewModel? report, ElementViewModel element, string property, Unit value, ElementViewModel? owner = null)
     {
-        var area = For(report, element);
+        var area = For(report, owner ?? element);
         switch (property)
         {
             case nameof(element.X):

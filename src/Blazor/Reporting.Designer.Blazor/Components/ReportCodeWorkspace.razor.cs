@@ -18,7 +18,16 @@ public partial class ReportCodeWorkspace
     private readonly List<(string Name, int Line, int Column)> _symbols = [];
     private IReadOnlyList<ScriptDiagnostic> _issues = [];
     private List<int> _documents = [];
+    private bool _toolsOpen;
+    private int _fontSize = 13;
     private MonacoEditor? _editor;
+
+    private async Task ResizeFontAsync(int delta)
+    {
+        _fontSize = Math.Clamp(_fontSize + delta, 10, 28);
+        if (_editor is not null) await _editor.SetFontSizeAsync(_fontSize);
+    }
+
     private IScriptEditorSession? _session;
     private int _nameRevision;
     private bool _wasActive;

@@ -14,3 +14,21 @@
 }
 
 .function-definition { margin: 0 0 5px 22px; padding: 2px 6px; cursor: pointer; color: var(--accent); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--bg-surface); font-size: 11px; }
+
+.expression-tabs { display: none; }
+@container designer (max-width: 940px) {
+    .expression-tabs { display: flex; position: sticky; top: 0; background: var(--bg-surface); z-index: 3; }
+    .expression-tabs button { flex: 1; min-height: 42px; border-bottom: 2px solid var(--border); }
+    .expression-tabs button[aria-pressed=true] { border-color: var(--accent); font-weight: 600; }
+    .expression-grid {
+        width: 100% !important;
+        max-width: 100% !important;
+        display: block !important;
+        height: auto !important;
+    }
+    .expression-grid:not([data-part="Fields"]) > div:first-child,
+    .expression-grid:not([data-part="Editor"]) > div:nth-child(2),
+    .expression-grid:not([data-part="Examples"]) > div:nth-child(3) { display: none !important; }
+    .expression-grid > div:is(:first-child,:nth-child(3)) { height: 55dvh; }
+    .expression-grid > div:nth-child(2) > div { flex-wrap: wrap; min-width: 0; }
+}

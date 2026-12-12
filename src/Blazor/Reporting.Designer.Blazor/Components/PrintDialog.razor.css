@@ -10,11 +10,11 @@
     max-width: 920px;
 }
 
-@media (max-width: 760px) {
+@container designer (max-width: 800px) {
     /* Compact mobile-ish layout — stack preview below config rather than side-by-side. */
     .print-dialog {
-        grid-template-columns: 1fr;
-        min-width: 320px;
+        grid-template-columns: minmax(0,1fr);
+        min-width: 0;
     }
 }
 

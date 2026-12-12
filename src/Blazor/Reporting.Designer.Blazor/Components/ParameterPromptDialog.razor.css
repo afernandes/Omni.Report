@@ -87,3 +87,11 @@
 }
 
 .pp-row select[multiple] { height: auto; min-height: 92px; }
+
+@container designer (max-width: 580px) {
+    .pp-row { grid-template-columns: minmax(0,1fr); gap: 4px; }
+}
+
+@container designer (max-width: 580px) {
+    .pp-label { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; }
+}

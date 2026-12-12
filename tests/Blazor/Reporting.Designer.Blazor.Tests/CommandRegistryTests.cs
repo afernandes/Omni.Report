@@ -10,9 +10,7 @@ using Xunit;
 namespace Reporting.Designer.Blazor.Tests;
 
 /// <summary>
-/// One command list drives the menus, the palette and the shortcuts dialog. These pin that every command in it is
-/// actually routed (no dead entries), that the palette and the Inserir menu reach everything, and that "Validar" and
-/// "Atalhos de teclado" do what they say.
+/// Verifies command routing and availability across menus, the palette and shortcuts.
 /// </summary>
 public sealed class CommandRegistryTests : BunitContext
 {
@@ -53,14 +51,33 @@ public sealed class CommandRegistryTests : BunitContext
     }
 
     [Fact]
-    public void TopBar_InsertMenu_ListsEveryToolboxKind()
+    public void TopBar_WithoutInsertMenu_KeepsEveryToolboxCommandInPalette()
     {
-        var topBar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([]))
+        var commands = DesignerCommandCatalog.Build([]);
+        var topBar = Render<TopBar>(p => p.Add(x => x.Commands, commands)
             .AddCascadingValue(new DesignerMenuCoordinator()));
+        var palette = Render<CommandPalette>(p => p.Add(x => x.Visible, true).Add(x => x.Commands, commands));
 
-        topBar.FindAll("button").First(b => b.TextContent.Trim() == "Insert").Click();
+        topBar.FindAll("button").Select(b => b.TextContent.Trim()).Should().NotContain("Insert");
+        foreach (var item in ToolboxCatalog.Groups.SelectMany(group => group.Items))
+        {
+            var id = "insert." + item.Kind.ToString().ToLowerInvariant();
+            Assert.Single(palette.FindAll($"[data-command-id='{id}']"));
+        }
+    }
 
-        topBar.FindAll(".dropdown-item").Should().HaveCount(ToolboxCatalog.Groups.Sum(g => g.Items.Count));
+    [Fact]
+    public void TopBar_CompactTrigger_ControlsTheSameSixMenusAndKeyboardFileActions()
+    {
+        var bar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([]))
+            .AddCascadingValue(new DesignerMenuCoordinator()));
+        var toggle = bar.Find(".main-menu-toggle");
+        toggle.GetAttribute("aria-expanded").Should().Be("false");
+        toggle.GetAttribute("aria-controls").Should().Be(bar.Find("nav.menu").Id);
+        bar.FindAll(".menu-item").Select(item => item.TextContent.Trim())
+            .Should().Equal("File", "Edit", "View", "Arrange", "Report", "Help");
+        bar.Find(".menu-item").Click();
+        bar.FindAll(".dropdown-panel label[role=button][tabindex='0'] input[type=file]").Should().HaveCount(2);
     }
 
     [Fact]

@@ -426,6 +426,12 @@ Propósito · Anatomia · Props · Eventos · Estados · Tokens · Atalhos · No
 
 ---
 
+## Convenção visual dos painéis laterais
+
+Use a Caixa de Ferramentas como referência para os controles no topo dos painéis. A classe compartilhada `.panel-field` define altura de 28 px, borda `--border`, raio discreto `--r-2`, fundo `--bg-surface` e fonte `--fs-md`. Para buscas, adicione `.panel-search` e use a lupa de 12 px. A lupa e a indicação de busca usam `--text-tertiary`. O texto digitado e a opção selecionada usam `--text-primary`. Preserve o destaque de filtro ativo e o foco por teclado.
+
+Mantenha retos os marcadores laterais de seleção e as divisórias. O raio dos campos não se aplica às linhas da árvore ou da grade. Confira os painéis lado a lado nos temas claro e escuro e em larguras reduzidas.
+
 ## 24. PropertyGrid
 **Propósito:** Lista agrupada e colapsável de propriedades editáveis do elemento selecionado.
 Cada categoria usa o componente `PropertyCategory`, que agrupa as linhas editáveis e as ações relacionadas.

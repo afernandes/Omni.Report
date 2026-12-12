@@ -14,15 +14,13 @@ internal static class DesignerCommandCatalog
     [
         ("Arrow keys", "Move selection by 1 mm"),
         ("Shift+Arrow keys", "Move selection by 10 mm"),
-        ("F2", "Edit component"),
-        ("F8", "Open the expression editor"),
         ("Esc", "Exit preview or close dialog"),
         ("Ctrl+O", "Open a .repx file"),
         ("Ctrl+K", "Command palette"),
     ];
 
     /// <summary>Builds the list for this host: the fixed commands plus one export per registered exporter.</summary>
-    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null)
+    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null, bool hasStorage = false)
     {
         translate ??= static key => key;
         var commands = new List<DesignerCommand>
@@ -30,9 +28,11 @@ internal static class DesignerCommandCatalog
             new("file.new", translate("New"), "File", "plus"),
             new("file.open", translate("Open report…"), "File", "folder-open", "Ctrl+O"),
             new("file.save", translate("Save"), "File", "save", "Ctrl+S"),
+            new("file.copy", translate("Download REPX copy"), "File", "save"),
             new("file.repjson", translate("Save a REPJSON copy"), "File", "save"),
             new("file.saveas", translate("Save as…"), "File", "save", "Ctrl+Shift+S"),
         };
+        if (hasStorage) commands.Insert(2, new("file.library", translate("Open from library"), "File", "folder-open"));
         for (int i = 0; i < exporters.Count; i++)
         {
             commands.Add(new("file.export." + exporters[i].Format, string.Format(System.Globalization.CultureInfo.CurrentCulture, translate("Export {0}"), exporters[i].Label), "File",
@@ -50,6 +50,10 @@ internal static class DesignerCommandCatalog
             new("edit.paste", translate("Paste"), "Edit", "clipboard-paste", "Ctrl+V"),
             new("edit.duplicate", translate("Duplicate"), "Edit", "copy", "Ctrl+D"),
             new("edit.delete", translate("Delete"), "Edit", "trash-2", "Del"),
+            new("edit.component", translate("Edit component"), "Edit", "pencil", "F2"),
+            new("edit.expression", translate("Open the expression editor"), "Edit", "function-square", "F8"),
+            new("edit.lock", translate("Toggle lock"), "Edit", "lock"),
+            new("edit.visibility", translate("Toggle visibility"), "Edit", "eye"),
             new("edit.selectall", translate("Select all in band"), "Edit", "box-select", "Ctrl+A", StartsGroup: true),
 
             new("view.grid", translate("Toggle grid"), "View", "grid-3x3"),
@@ -59,6 +63,14 @@ internal static class DesignerCommandCatalog
             new("view.zoomin", translate("Zoom in"), "View", "plus", StartsGroup: true),
             new("view.zoomout", translate("Zoom out"), "View", "minus"),
             new("view.zoom100", translate("Zoom 100%"), "View", "search"),
+            new("view.fitwidth", translate("Fit width"), "View", "move-horizontal"),
+            new("view.fitpage", translate("Fit page"), "View", "square"),
+            new("view.fitselection", translate("Zoom to selection"), "View", "search"),
+            new("view.maximize", translate("Maximize canvas"), "View", "layout-list", StartsGroup: true),
+            new("view.fullscreen", translate("Full screen"), "View", "square"),
+            new("view.problems", translate("Problems"), "View", "alert-triangle"),
+            new("view.workspace", translate("Workspace preferences"), "View", "settings"),
+            new("view.reset", translate("Restore defaults"), "View", "undo-2"),
         ]);
 
         bool firstGroup = true;
@@ -86,6 +98,8 @@ internal static class DesignerCommandCatalog
             new("arrange.size.width", translate("Match width"), "Arrange", "move-horizontal", StartsGroup: true),
             new("arrange.size.height", translate("Match height"), "Arrange", "move-vertical"),
             new("arrange.size.both", translate("Match size"), "Arrange", "square"),
+            new("arrange.band.horizontal", translate("Center in band (horizontal)"), "Arrange", "align-center-vertical"),
+            new("arrange.band.vertical", translate("Center in band (vertical)"), "Arrange", "align-center-horizontal"),
             new("arrange.order.front", translate("Bring to front"), "Arrange", "chevrons-up", StartsGroup: true),
             new("arrange.order.forward", translate("Bring forward"), "Arrange", "chevron-up"),
             new("arrange.order.backward", translate("Send backward"), "Arrange", "chevron-down"),

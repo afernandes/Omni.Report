@@ -165,7 +165,7 @@ public sealed class DesignerState : Notifying
     public bool RulersVisible { get => _rulersVisible; set => Set(ref _rulersVisible, value); }
 
     private BandViewModel? _activeBand;
-    /// <summary>The "focused" band — receives paste, click-toolbox-add, and Insert menu
+    /// <summary>The "focused" band — receives paste, toolbox clicks, and palette insertion
     /// commands. Auto-updates to the band of the selected element. Null = no band focus
     /// (falls back to Detail). Set by clicking on a band strip or empty band area.</summary>
     public BandViewModel? ActiveBand

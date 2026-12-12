@@ -1,0 +1,20 @@
+.property-star {
+    display: grid;
+    place-items: center;
+    flex: 0 0 19px;
+    min-height: 23px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+}
+
+.property-star:is(:hover, :focus-visible, [aria-pressed=true]) {
+    color: var(--accent);
+}
+
+.property-star:focus-visible {
+    outline: 2px solid var(--selection);
+    outline-offset: -2px;
+}

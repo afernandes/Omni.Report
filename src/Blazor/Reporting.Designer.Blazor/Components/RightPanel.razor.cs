@@ -14,6 +14,7 @@ using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
+using Reporting.Designer.Blazor.PropertyEditing;
 using Reporting.Designer.Blazor.PropertyEditing.Search;
 using Reporting.Designer.Blazor.Services;
 namespace Reporting.Designer.Blazor.Components;
@@ -25,7 +26,33 @@ public partial class RightPanel
     [Parameter] public EventCallback OnSearchProperties { get; set; }
     private ElementReference _panel;
     private ElementReference _filterToggle;
-    private bool _expressionsOnly;
+    private string _filter = "all";
+    private bool _alphabetical;
+    private PropertyViewOptions ViewOptions => new(_filter, _alphabetical, Resources?.Favorites ?? _favorites,
+        EventCallback.Factory.Create<string>(this, ToggleFavoriteAsync));
+
+    private async Task ToggleFavoriteAsync(string path)
+    {
+        var favorites = Resources?.Favorites ?? _favorites;
+        if (!favorites.Remove(path)) favorites.Add(path);
+        else if (_filter == "favorites") await FocusFilterAsync();
+        if (Resources is not null) await Resources.SaveFavoritesAsync();
+    }
+
+    [CascadingParameter] private Features.Formatting.DesignerResources? Resources { get; set; }
+    private readonly HashSet<string> _favorites = new(StringComparer.Ordinal);
+    [CascadingParameter] private CommandHistory? History { get; set; }
+
+    private void Unlock()
+    {
+        var actions = Selection.Where(e => e.IsLocked)
+            .Select(e => (IDesignerCommand)new ChangePropertyCommand<bool>("Unlock", () => e.IsLocked,
+                value => e.IsLocked = value, false)).ToArray();
+        if (actions.Length == 0) return;
+        var action = new CompositeCommand("Unlock selection", actions);
+        if (History is null) action.Execute();
+        else History.Push(action);
+    }
     private ValueTask FocusFilterAsync() => _filterToggle.FocusAsync(preventScroll: true);
     private string? _pathToReveal;
 
@@ -37,16 +64,23 @@ public partial class RightPanel
             PropertySearchCatalog.Build(selected.ToElement().GetType(), rows, key => T(key));
     }
 
+    internal void ShowOutline()
+    {
+        _tab = 1;
+        StateHasChanged();
+    }
+
     internal void ShowProperties()
     {
         _tab = 0;
-        _expressionsOnly = false;
+        _filter = "all";
         StateHasChanged();
     }
 
     internal void RevealProperty(string path)
     {
         _tab = 0;
+        _filter = "all";
         _pathToReveal = path;
         StateHasChanged();
     }

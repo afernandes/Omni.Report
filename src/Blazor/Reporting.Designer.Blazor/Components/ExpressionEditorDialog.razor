@@ -7,7 +7,13 @@
         @* Wider dialog frame — 3-column layout: catalog | editor | snippets/preview *@
         @* Bounded height so the side panels scroll INTERNALLY (their content has overflow:auto) instead
            of growing the whole modal — keeping the centre editor panel always visible. *@
-        <div style="width:1000px;max-width:90vw;display:grid;grid-template-columns:240px 1fr 260px;gap:12px;height:min(78vh, 640px);">
+        <div class="expression-tabs">
+            @foreach (var part in new[] { "Editor", "Fields", "Examples" })
+            {
+                <button type="button" aria-pressed="@(_part == part ? "true" : "false")" @onclick="() => _part = part">@T(part)</button>
+            }
+        </div>
+        <div class="expression-grid" data-part="@_part" style="width:1000px;max-width:90vw;display:grid;grid-template-columns:240px 1fr 260px;gap:12px;height:min(78vh, 640px);">
 
             @* ╔════ LEFT: Catalog with search + collapsible categories ════════ *@
             <div style="display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--border);border-radius:var(--r-2);background:var(--bg-panel);">
@@ -54,7 +60,7 @@
                     <MonacoEditor @ref="_monaco"
                                   DomId="@_monacoId"
                                   InitialValue="@_initialSnapshot"
-                                  Height="280px"
+                                  Height="clamp(140px, 32dvh, 280px)"
                                   Label="@T("Expression")"
                                   Theme="@Theme"
                                   Completions="_completions"

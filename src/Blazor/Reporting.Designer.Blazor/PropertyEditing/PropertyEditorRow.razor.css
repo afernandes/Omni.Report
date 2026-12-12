@@ -62,10 +62,7 @@
     overflow-wrap: anywhere;
 }
 
-.expression-state {
-    flex-basis: 100%;
-    font: 600 var(--fs-xs) var(--font-sans);
-}
+
 
 .is-bound .p-editor {
     padding-block: 3px;

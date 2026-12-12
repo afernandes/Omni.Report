@@ -212,3 +212,12 @@
     font-size: 12px;
     font-family: 'IBM Plex Mono', Consolas, monospace;
 }
+
+@container designer (max-width: 740px) {
+    .ds-head-row, .ds-query-toolbar { flex-wrap: wrap; gap: 6px; }
+    .ds-head-name, .ds-head-kind { flex: 1 1 210px; min-width: 0; }
+    .ds-tabs { overflow-x: auto; }
+    .ds-tab { flex: none; min-height: 40px; }
+    .ds-params-row, .ds-rel-row { grid-template-columns: repeat(2,minmax(0,1fr)); padding-block: 6px; }
+    .ds-params-row > *, .ds-rel-row > * { min-width: 0; }
+}

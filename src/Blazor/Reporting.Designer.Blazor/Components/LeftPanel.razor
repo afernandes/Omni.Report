@@ -2,6 +2,7 @@
 @namespace Reporting.Designer.Blazor.Components
 
 <aside class="left-panel" aria-label="@T("Left panel")">
+    <div class="sheet-grip" role="separator" tabindex="0" aria-label="@T("Resize panel")" aria-valuemin="30" aria-valuemax="90" aria-valuenow="55"></div>
     <div class="panel-tabs" role="tablist">
         <button class="panel-tab @(_tab == 0 ? "is-active" : null)"
                 role="tab" aria-selected="@(_tab == 0 ? "true" : "false")" type="button" @onclick="@(() => _tab = 0)">
@@ -46,5 +47,5 @@
         }
     </div>
 
-    <div class="split-handle right" aria-hidden="true"></div>
+    <div class="split-handle right" role="separator" tabindex="0" aria-orientation="vertical" aria-label="@T("Left panel")" aria-valuemin="180" aria-valuenow="240"></div>
 </aside>

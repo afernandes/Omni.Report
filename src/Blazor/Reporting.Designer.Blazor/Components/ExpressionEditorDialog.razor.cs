@@ -33,6 +33,7 @@ public partial class ExpressionEditorDialog : IDisposable
     private string _initialSnapshot = string.Empty;
     private string _filter = string.Empty;
     private bool _wasVisible;
+    private string _part = "Editor";
     private ValidationResult? _validationResult;
     private EvalResult? _evalResult;
     private IReadOnlyList<MonacoCompletionItem> _completions = Array.Empty<MonacoCompletionItem>();
@@ -131,6 +132,7 @@ public partial class ExpressionEditorDialog : IDisposable
         // isn't wiped by parent re-renders during typing.
         if (Visible && !_wasVisible)
         {
+            _part = "Editor";
             _initialSnapshot = InitialExpression ?? string.Empty;
             _value = _initialSnapshot;
             _validationResult = null;
@@ -291,6 +293,7 @@ public partial class ExpressionEditorDialog : IDisposable
     // ─── Editor interactions ───────────────────────────────────────────────────
     private async Task Insert(string token)
     {
+        _part = "Editor";
         if (_monaco is not null)
         {
             await _monaco.InsertAsync(token);
@@ -300,6 +303,7 @@ public partial class ExpressionEditorDialog : IDisposable
 
     private async Task InsertSnippet(string template)
     {
+        _part = "Editor";
         if (_monaco is not null)
         {
             await _monaco.SetValueAsync(template);

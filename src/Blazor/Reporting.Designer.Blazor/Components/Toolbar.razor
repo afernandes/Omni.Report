@@ -17,7 +17,7 @@
 
     <div class="tb-group">
         <button class="tb-btn" type="button" title="@T("Cut (Ctrl+X)")"
-                disabled="@(!HasSelection)" @onclick="OnCutClicked">
+                disabled="@(!HasSelection || SelectionLocked)" @onclick="OnCutClicked">
             <Icon Name="scissors" Size="16" CssClass="icon icon-16" />
         </button>
         <button class="tb-btn" type="button" title="@T("Copy (Ctrl+C)")"
@@ -31,7 +31,7 @@
     </div>
     <div class="tb-sep"></div>
 
-    <div class="tb-group" aria-label="@T("Insert")">
+    <div class="tb-group optional-tools" aria-label="@T("Insert")">
         <button class="tb-btn" type="button" title="@T("Text")"
                 @onclick="@(() => OnInsert.InvokeAsync(DesignerElementKind.TextBox))">
             <Icon Name="type" Size="16" CssClass="icon icon-16" />
@@ -56,13 +56,13 @@
 
     <div class="tb-sep"></div>
     <button class="tb-btn" type="button" title="@T("Delete (Del)")"
-            disabled="@(!HasSelection)" @onclick="OnDeleteClicked">
+            disabled="@(!HasSelection || SelectionLocked)" @onclick="OnDeleteClicked">
         <Icon Name="trash-2" Size="16" CssClass="icon icon-16" />
     </button>
 
     @* Alignment group — only enabled when multi-select *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="@T("Align")">
+    <div class="tb-group optional-tools" aria-label="@T("Align")">
         <button class="tb-btn" type="button" title="@T("Align left")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnAlignLeft.InvokeAsync())">
             <Icon Name="align-start-vertical" Size="16" CssClass="icon icon-16" />
@@ -101,7 +101,7 @@
 
     @* Same-size operations — Visual Studio / DevExpress style *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="@T("Match size")">
+    <div class="tb-group optional-tools" aria-label="@T("Match size")">
         <button class="tb-btn" type="button" title="@T("Match width of first selected element")"
                 disabled="@(!MultiSelected)" @onclick="@(() => OnSameWidth.InvokeAsync())">
             <Icon Name="move-horizontal" Size="16" CssClass="icon icon-16" />
@@ -118,28 +118,29 @@
 
     @* Z-order *@
     <div class="tb-sep"></div>
-    <div class="tb-group" aria-label="@T("Order")">
+    <div class="tb-group optional-tools" aria-label="@T("Order")">
         <button class="tb-btn" type="button" title="@T("Bring to front")"
-                disabled="@(!HasSelection)" @onclick="@(() => OnBringToFront.InvokeAsync())">
+                disabled="@(!HasSelection || SelectionLocked)" @onclick="@(() => OnBringToFront.InvokeAsync())">
             <Icon Name="chevrons-up" Size="16" CssClass="icon icon-16" />
         </button>
         <button class="tb-btn" type="button" title="@T("Bring forward")"
-                disabled="@(!HasSelection)" @onclick="@(() => OnBringForward.InvokeAsync())">
+                disabled="@(!HasSelection || SelectionLocked)" @onclick="@(() => OnBringForward.InvokeAsync())">
             <Icon Name="chevron-up" Size="16" CssClass="icon icon-16" />
         </button>
         <button class="tb-btn" type="button" title="@T("Send backward")"
-                disabled="@(!HasSelection)" @onclick="@(() => OnSendBackward.InvokeAsync())">
+                disabled="@(!HasSelection || SelectionLocked)" @onclick="@(() => OnSendBackward.InvokeAsync())">
             <Icon Name="chevron-down" Size="16" CssClass="icon icon-16" />
         </button>
         <button class="tb-btn" type="button" title="@T("Send to back")"
-                disabled="@(!HasSelection)" @onclick="@(() => OnSendToBack.InvokeAsync())">
+                disabled="@(!HasSelection || SelectionLocked)" @onclick="@(() => OnSendToBack.InvokeAsync())">
             <Icon Name="chevrons-down" Size="16" CssClass="icon icon-16" />
         </button>
     </div>
 
     <div class="tb-spacer"></div>
+    <button type="button" class="tb-btn toolbar-more" title="@T("More commands")" aria-label="@T("More commands")" @onclick="OnMore">•••</button>
 
-    <div class="tb-group">
+    <div class="tb-group grid-tools">
         <button class="tb-btn @(GridVisible ? "is-toggled" : null)" type="button" title="@T("Grid")"
                 @onclick="@(() => OnToggleGrid.InvokeAsync(!GridVisible))">
             <Icon Name="grid-3x3" Size="16" CssClass="icon icon-16" />

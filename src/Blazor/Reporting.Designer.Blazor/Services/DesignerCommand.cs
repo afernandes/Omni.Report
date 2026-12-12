@@ -9,4 +9,7 @@ namespace Reporting.Designer.Blazor.Services;
 /// <param name="Shortcut">Keyboard shortcut that actually triggers the command, or null when there is none.</param>
 /// <param name="StartsGroup">True when a separator precedes the command in its menu.</param>
 public sealed record DesignerCommand(string Id, string Title, string Menu, string Icon, string? Shortcut = null,
-    bool StartsGroup = false);
+    bool StartsGroup = false)
+{
+    public Func<string?>? DisabledReason { get; init; }
+}

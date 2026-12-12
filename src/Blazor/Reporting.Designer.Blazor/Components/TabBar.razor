@@ -5,7 +5,7 @@
     @foreach (var tab in Tabs)
     {
         <div class="tab @(ReferenceEquals(tab, ActiveTab) ? "is-active" : null)"
-             role="tab"
+             role="tab" tabindex="0" aria-selected="@(ReferenceEquals(tab, ActiveTab) ? "true" : "false")"
              @onclick="@(() => Activate.InvokeAsync(tab))">
             <Icon Name="@tab.Icon" Size="12" CssClass="icon icon-12 tab-icon" />
             <span class="tab-name">@tab.FileName</span>

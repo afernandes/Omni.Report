@@ -1,0 +1,62 @@
+@inherits LocalizedDesignerComponent
+@using Reporting.Layout.Analysis
+<section aria-label="@T("Problems")">
+    <header>
+        <button type="button" aria-pressed="@(_tab == 0 ? "true" : "false")" @onclick="() => _tab = 0">@T("Problems") (@Issues.Count)</button>
+        <button type="button" aria-pressed="@(_tab == 1 ? "true" : "false")" @onclick="() => _tab = 1">@T("History")</button>
+        <button type="button" aria-pressed="@(_tab == 2 ? "true" : "false")" @onclick="() => _tab = 2">@T("Output")</button>
+        @foreach (var extension in Panels)
+        {
+            <button type="button" aria-pressed="@(_tab == 3 && _active == extension.Id ? "true" : "false")" @onclick="() => { _tab = 3; _active = extension.Id; }">@T(extension.Title)</button>
+        }
+        <button type="button" aria-label="@T("Close")" @onclick="Close">×</button>
+    </header>
+    @if (_tab == 0)
+    {
+        <div class="filters">
+            <select aria-label="@T("Severity")" @bind="_severity">
+                <option value="">@T("All severities")</option>
+                @foreach (var level in Enum.GetValues<IssueSeverity>())
+                {
+                    <option value="@level">@T(level.ToString()) (@Issues.Count(i => i.Severity == level))</option>
+                }
+            </select>
+            <select aria-label="@T("Origin")" @bind="_origin">
+                <option value="">@T("All origins")</option>
+                @foreach (var origin in Issues.Select(i => i.Origin).Distinct())
+                {
+                    <option value="@origin">@T(origin)</option>
+                }
+            </select>
+            <button type="button" @onclick="Analyze">@T("Analyze report")</button>
+        </div>
+        @if (!Filtered.Any())
+        {
+            <p role="status">@T("No problems match these filters.")</p>
+        }
+        @foreach (var item in Filtered)
+        {
+            <div class="issue">
+                <button type="button" @onclick="() => Reveal.InvokeAsync(item)">
+                    <strong>@T(item.Severity.ToString()) · @item.Code · @T(item.Origin) @item.Property</strong>
+                    @T(item.Message) <em>@T(item.Recommendation)</em>
+                </button>
+                @if (item.Code == "AREA001" && item.ElementId is not null)
+                {
+                    <button type="button" @onclick="() => Confirm(item)">@T(_confirm == item ? "Confirm move" : "Move inside")</button>
+                }
+            </div>
+        }
+    }
+    else if (_tab < 3)
+    {
+        @foreach (var line in _tab == 1 ? State.History.UndoDescriptions : Output)
+        {
+            <p>@T(line)</p>
+        }
+    }
+    else if (Panels.FirstOrDefault(panel => panel.Id == _active) is { } selected)
+    {
+        @selected.Render(State)
+    }
+</section>

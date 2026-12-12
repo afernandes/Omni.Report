@@ -379,6 +379,8 @@ public partial class BandCanvas
             + (child.IsBold ? " bold" : null)
             + (AlignClass(child) is { Length: > 0 } a ? " " + a : null);
         builder.AddAttribute(1, "class", cls);
+        builder.AddAttribute(1, "data-child-id", child.Id);
+        builder.AddAttribute(2, "data-invisible", child.IsVisible ? null : "true");
         builder.AddAttribute(2, "style", ElementStyle(child) + (child.IsVisible ? string.Empty : "opacity:0.4;"));
         builder.AddAttribute(3, "title", OverflowTitle(child));
         builder.AddAttribute(4, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => OnElementClicked(child, e)));

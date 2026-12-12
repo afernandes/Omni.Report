@@ -23,6 +23,7 @@ public sealed class DocumentTab : Notifying, IDisposable
     internal int ScriptColumn { get; set; } = 1;
 
     private string _fileName;
+    internal string? StorageName { get; set; }
     public string FileName { get => _fileName; set => Set(ref _fileName, value); }
     private ReportDefinitionViewModel _report;
     public ReportDefinitionViewModel Report

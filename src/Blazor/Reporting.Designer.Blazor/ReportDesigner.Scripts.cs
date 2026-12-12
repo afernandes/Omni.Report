@@ -59,13 +59,15 @@ public partial class ReportDesigner
 
     private void OpenScripts()
     {
-        if (State.IsPreviewing) ClosePreview();
+        _drawer = null;
+        if (State.IsPreviewing || _previewCancellation is not null) ClosePreview();
         State.ActiveTab.CodeVisited = true;
         State.ActiveTab.CodeView = true;
     }
 
     private async Task ShowLayoutAsync()
     {
+        if (State.IsPreviewing || _previewCancellation is not null) ClosePreview();
         if (!await FlushCodeAsync())
         {
             return;

@@ -23,3 +23,21 @@
 .code-tools input { width: 9em; }
 .code-tools button:focus-visible, .code-tools select:focus-visible, .code-tools input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .code-tools .function-list { margin-inline-start: auto; }
+
+.code-tools .code-more, .code-keys { display: none; }
+@container designer (max-width: 900px) {
+    .code-tools { padding: 4px; gap: 4px; }
+    .code-tools .code-more { display: inline-flex; }
+    .code-tools:not(.open) > :not(.code-more,.code-module,.code-validate,.code-add) { display: none; }
+    .code-module { flex: 1; min-width: 95px; }
+    .code-module select { min-width: 0; flex: 1; }
+    .code-surface { padding: 0; }
+    .code-keys { display: flex; overflow-x: auto; flex: none; background: var(--bg-panel); }
+    .code-tools button, .code-tools input, .code-tools select, .code-keys button {
+        min-width: 36px;
+        min-height: 38px;
+        padding: 4px;
+    }
+    .code-keys button:active { background: var(--accent-soft); }
+    .code-issue { min-height: 40px; }
+}

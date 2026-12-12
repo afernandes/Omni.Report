@@ -1,0 +1,208 @@
+using Microsoft.JSInterop;
+using Reporting.Designer.Blazor.Features.Commands;
+using Reporting.Designer.Blazor.Features.Formatting;
+using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Geometry;
+
+namespace Reporting.Designer.Blazor;
+
+public partial class ReportDesigner
+{
+    // ─── JS interop callbacks ───────────────────────────────────────────────────
+    /// <summary>Called from <c>omniDesigner</c> when keyboard focus enters or leaves a text field inside the
+    /// Designer, so <c>OnKeyDown</c> leaves the field's keys (Backspace, arrows, Ctrl+Z…) to the field.</summary>
+    [JSInvokable]
+    public void OnTextFieldFocusChanged(bool inTextField) => _focusInTextField = inTextField;
+
+    /// <summary>Called from <c>omniDesigner</c> when a pointer gesture (move/resize) commits.</summary>
+    [JSInvokable]
+    public Task<bool> OnGestureCommit(GesturePayload payload)
+    {
+        if (State.IsPreviewing || payload.Kind is not ("move" or "resize")) return Task.FromResult(false);
+        var changes = new List<IDesignerCommand>();
+        var heights = new Dictionary<BandViewModel, Unit>();
+        var ids = new HashSet<string>();
+        foreach (var gesture in payload.Siblings.Prepend(payload))
+        {
+            var band = State.Report.Bands.FirstOrDefault(b => b.Kind.ToString() == gesture.BandKind
+                && b.Elements.Any(e => e.Id == gesture.ElementId));
+            var element = band?.Elements.FirstOrDefault(e => e.Id == gesture.ElementId);
+            if (band is null || element is null || !ids.Add(element.Id) || SelectionCommands.IsProtected(element)
+                || SelectionEdit.IsBound(element, "Bounds"))
+            {
+                return Task.FromResult(false);
+            }
+
+            var area = BandDesignArea.For(State.Report.PageSetup, band);
+            var resize = gesture == payload && payload.Kind == "resize";
+            var proposed = new Rectangle(Unit.FromMm(gesture.XMm), Unit.FromMm(gesture.YMm),
+                resize ? Unit.FromMm(gesture.WidthMm) : element.Width,
+                resize ? Unit.FromMm(gesture.HeightMm) : element.Height);
+            var bounds = area?.Fit(proposed) ?? proposed;
+            if (bounds.X != element.X || bounds.Y != element.Y)
+                changes.Add(new MoveElementCommand(element, bounds.X, bounds.Y));
+            if (resize && (bounds.Width != element.Width || bounds.Height != element.Height))
+                changes.Add(new ResizeElementCommand(element, bounds.Width, bounds.Height));
+
+            var bottom = bounds.Y + bounds.Height;
+            if (area is null && bottom > heights.GetValueOrDefault(band, band.Height)
+                && !band.PropertyExpressions.ContainsKey("Height"))
+            {
+                heights[band] = bottom;
+            }
+        }
+        foreach (var (band, height) in heights)
+            changes.Add(new ChangePropertyCommand<Unit>("Grow band", () => band.Height, value => band.Height = value, height));
+        if (changes.Count == 0) return Task.FromResult(false);
+        State.History.Push(new CompositeCommand(payload.Kind == "move" ? "Move element" : "Resize element", changes));
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> when a field is dropped from the data tree.</summary>
+    [JSInvokable]
+    public Task OnFieldDrop(FieldDropPayload payload)
+    {
+        var band = State.Report.Bands.FirstOrDefault(b => b.Kind.ToString() == payload.BandKind);
+        if (band is null)
+        {
+            return Task.CompletedTask;
+        }
+        if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
+        var element = new ElementViewModel(DesignerElementKind.TextBox, Guid.NewGuid().ToString("n"))
+        {
+            X = Unit.FromMm(payload.XMm),
+            Y = Unit.FromMm(payload.YMm),
+            Width = Unit.FromMm(50),
+            Height = Unit.FromMm(6),
+            Name = payload.FieldName.Replace('.', '_'),
+            Expression = "{Fields." + payload.FieldName + "}",
+        };
+        FitElementInBand(band, element);
+        State.History.Push(new AddElementCommand(band, element));
+        State.SelectedElement = element;
+        State.ActiveBand = band;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> when a band resize handle commits.</summary>
+    [JSInvokable]
+    public Task OnBandResize(BandResizePayload payload)
+    {
+        var band = State.Report.Bands.FirstOrDefault(b => b.Kind.ToString() == payload.BandKind);
+        if (band is null)
+        {
+            return Task.CompletedTask;
+        }
+        if (band.Kind == DesignerBandKind.Detail && State.Report.PageSetup.Labels is not null)
+        {
+            return Task.CompletedTask;
+        }
+        // Floor: never shrink below the bottom edge of the lowest element in this band.
+        // Crystal Reports / SSRS / DevExpress all clamp the band-resize handle here — going
+        // below would leave elements visually overflowing into the next band.
+        double elementsFloorMm = 0;
+        foreach (var el in band.Elements)
+        {
+            var bottom = el.Y.ToMm() + el.Height.ToMm();
+            if (bottom > elementsFloorMm)
+            {
+                elementsFloorMm = bottom;
+            }
+        }
+        var minH = Math.Max(2, elementsFloorMm);
+        var newH = Unit.FromMm(Math.Max(minH, payload.HeightMm));
+        if (!State.IsPreviewing && newH != band.Height && !band.PropertyExpressions.ContainsKey("Height"))
+        {
+            State.History.Push(new ChangePropertyCommand<Unit>("Resize band", () => band.Height, h => band.Height = h, newH));
+        }
+        return Task.CompletedTask;
+    }
+
+    private bool DropOutsideCell(BandViewModel band, double x, double y)
+        => BandDesignArea.For(State.Report.PageSetup, band) is { } area
+            && (x < 0 || y < 0 || x >= area.Width.ToMm() || y >= area.Height.ToMm());
+
+    // A zoom change re-rasterizes the preview at the new density: a 96-DPI image enlarged to 200% blurs.
+    private void OnPreviewZoomChanged(int zoom)
+    {
+        _previewZoom = zoom;
+        if (_previewPages is Services.PreviewPageCache pages)
+        {
+            pages.SetScale(_devicePixelRatio * zoom / 100.0);
+        }
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> when the user wheel-scrolls with Ctrl
+    /// held inside the canvas. Routes to the active surface — design canvas adjusts
+    /// <c>State.Zoom</c> (0.25–4.0); preview mode adjusts <c>_previewZoom</c> (25–400%).
+    /// Both ranges intentionally mirror their corresponding toolbar buttons.</summary>
+    [JSInvokable]
+    public Task OnZoomDelta(double delta)
+    {
+        if (State.IsPreviewing)
+        {
+            return _canvasRegion?.ZoomByAsync((int)Math.Round(delta * 100)) ?? Task.CompletedTask;
+        }
+        else
+        {
+            SetZoom(State.Zoom + delta);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> when the marquee finishes — receives the ids
+    /// of all elements caught under the rectangle.</summary>
+    [JSInvokable]
+    public Task OnMarqueeSelect(string[] elementIds)
+    {
+        var all = State.Report.Bands.SelectMany(b => b.Elements).ToDictionary(e => e.Id);
+        var picked = elementIds.Where(all.ContainsKey).Select(id => all[id]).ToList();
+        if (picked.Count == 0)
+        {
+            State.ClearSelection();
+        }
+        else
+        {
+            State.SelectMany(picked);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> on Shift+click to toggle multi-selection.</summary>
+    [JSInvokable]
+    public Task OnShiftClickElement(string elementId)
+    {
+        var el = State.Report.Bands.SelectMany(b => b.Elements).FirstOrDefault(e => e.Id == elementId);
+        if (el is not null)
+        {
+            State.ToggleSelection(el);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Called from <c>omniDesigner</c> when a toolbox item is dropped on a band.</summary>
+    [JSInvokable]
+    public Task OnToolboxDrop(DropPayload payload)
+    {
+        var component = State.Components.Find(payload.Kind);
+        var kind = DesignerElementKind.External;
+        if (component is null && (!Enum.TryParse(payload.Kind, out kind) || !Enum.IsDefined(kind) || kind == DesignerElementKind.External))
+        {
+            return Task.CompletedTask;
+        }
+        var band = State.Report.Bands.FirstOrDefault(b => b.Kind.ToString() == payload.BandKind);
+        if (band is null)
+        {
+            return Task.CompletedTask;
+        }
+        if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
+        var x = Unit.FromMm(payload.XMm);
+        var y = Unit.FromMm(payload.YMm);
+        var element = component is null ? NewElement(kind, x, y) : NewComponent(component, x, y);
+        FitElementInBand(band, element);
+        State.History.Push(new AddElementCommand(band, element));
+        State.SelectedElement = element;
+        State.ActiveBand = band;
+        return Task.CompletedTask;
+    }
+}

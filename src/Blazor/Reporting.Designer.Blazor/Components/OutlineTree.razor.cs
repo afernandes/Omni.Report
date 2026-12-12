@@ -62,12 +62,14 @@ public partial class OutlineTree
             {
                 _subscribed.Changed -= StateHasChanged;
             }
+            _collapsed.Clear();
             _subscribed = Report;
             if (_subscribed is not null)
             {
                 _subscribed.Changed += StateHasChanged;
             }
         }
+        RevealSelection();
     }
 
     public void Dispose()
@@ -80,16 +82,6 @@ public partial class OutlineTree
 
     [CascadingParameter] private CommandHistory? History { get; set; }
     [CascadingParameter] private DesignerFocusScope? FocusScope { get; set; }
-
-    private static IEnumerable<ElementViewModel> OutlineElements(BandViewModel band)
-    {
-        foreach (var element in band.Elements)
-        {
-            yield return element;
-            foreach (var child in element.Children)
-                yield return child;
-        }
-    }
 
     private void Execute(IDesignerCommand command)
     {
@@ -109,6 +101,7 @@ public partial class OutlineTree
 
     private async Task RemoveElementAsync(BandViewModel band, ElementViewModel element)
     {
+        if (Features.Commands.SelectionCommands.IsProtected(element)) return;
         // Keep shortcuts inside the Designer when the focused delete button disappears.
         if (FocusScope?.Root is { } root)
             await root.FocusAsync(preventScroll: true);

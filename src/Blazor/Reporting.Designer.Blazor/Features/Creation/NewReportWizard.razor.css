@@ -1,0 +1,18 @@
+.creation { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.gallery, .settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 8px; }
+.gallery button, .field button {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+.gallery button { display: flex; align-items: center; gap: 8px; min-height: 52px; }
+button:hover { border-color: var(--accent); background: #cb6b1412; }
+.field { display: flex; align-items: center; gap: 4px; }
+.field label { flex: 1; overflow-wrap: anywhere; }
+label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.creation label input:not([type=checkbox]), .creation select { min-width: 0; max-width: 100%; flex: 1 1 135px; }
+.wizard-preview { height: min(52vh, 540px); min-width: 0; }
+[role=alert] { color: var(--danger); overflow-wrap: anywhere; }

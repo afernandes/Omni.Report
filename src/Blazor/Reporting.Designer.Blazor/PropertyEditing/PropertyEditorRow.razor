@@ -1,12 +1,13 @@
 @inherits LocalizedDesignerComponent
 
-<div class="prop-row @(Expanded && Expression is null ? "expanded-row" : null) @(UsesExpression ? "is-bound" : null)" data-property="@Descriptor.Path"
+<div class="prop-row @(Matches ? "is-match" : null) @(Expanded && Expression is null ? "expanded-row" : null) @(UsesExpression ? "is-bound" : null)" data-property="@Descriptor.Path"
      data-property-label="@PropertyLabel">
-    @if (FocusFilter is not null && UsesExpression && ParentLabels is not null)
+    @if (FocusFilter is not null && Matches && ParentLabels is not null)
     {
         <div class="property-context">@ParentLabels</div>
     }
-    <div class="p-label" title="@(Descriptor.Description is null ? null : T(Descriptor.Description))">
+    <div class="p-label" title="@Tooltip">
+        <PropertyFavorite Path="@Descriptor.Path" Label="@PropertyLabel" />
         @if (HasMembers && FocusFilter is null)
         {
             <button type="button" class="property-disclosure" data-expand="@Descriptor.Path"
@@ -22,11 +23,12 @@
         }
     </div>
     <div class="p-editor">
-        @if (UsesExpression)
+        @if (Mixed && !_editingMixed)
         {
-            <span class="expression-state">@T("Expression")</span>
+            <button type="button" class="bound-expression" disabled="@UsesExpression"
+                    @onclick="() => _editingMixed = true">@T("Mixed values")</button>
         }
-        @if (Expression is not null)
+        else if (Expression is not null)
         {
             <button type="button" class="bound-expression mono" title="@Expression"
                     @onclick="EditExpression">@Expression</button>
@@ -69,7 +71,7 @@
                 <Icon Name="undo-2" Size="12" />
             </button>
         }
-        @if (Expression is not null)
+        @if (Expression is not null || (Mixed && UsesExpression))
         {
             <button class="icon-btn" type="button" title="@T("Remove expression (use fixed value)")"
                     aria-label="@($"{PropertyLabel} · {T("Remove expression (use fixed value)")}")"

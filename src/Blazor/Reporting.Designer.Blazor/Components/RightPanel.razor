@@ -2,25 +2,49 @@
 @namespace Reporting.Designer.Blazor.Components
 
 <aside class="right-panel" aria-label="@T("Right panel")" @ref="_panel">
-    <div class="split-handle left" aria-hidden="true"></div>
+    <div class="split-handle left" role="separator" tabindex="0" aria-orientation="vertical" aria-label="@T("Right panel")" aria-valuemin="180" aria-valuenow="300"></div>
 
+    <div class="sheet-grip" role="separator" tabindex="0" aria-label="@T("Resize panel")" aria-valuemin="30" aria-valuemax="90" aria-valuenow="55"></div>
     <div class="panel-tabs" role="tablist">
         <button class="panel-tab @(_tab == 0 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 0)">@T("Properties")</button>
+                role="tab" aria-selected="@(_tab == 0 ? "true" : "false")" type="button" @onclick="@(() => _tab = 0)">@T("Properties")</button>
         <button class="panel-tab @(_tab == 1 ? "is-active" : null)"
-                role="tab" type="button" @onclick="@(() => _tab = 1)">@T("Outline")</button>
+                role="tab" aria-selected="@(_tab == 1 ? "true" : "false")" type="button" @onclick="@(() => _tab = 1)">@T("Outline")</button>
     </div>
 
-    @if (_tab == 0 && Selected is not null && Selection.Count <= 1)
+    @if (_tab == 0 && Selected is not null)
     {
         <div class="property-tools">
-            <button type="button" class="property-search-trigger" @onclick="OnSearchProperties">
-                <Icon Name="search" Size="14" /> @T("Search properties")
+            @if (Selection.Count <= 1)
+            {
+                <button type="button" class="property-search-trigger panel-field panel-search" aria-haspopup="dialog" @onclick="OnSearchProperties">
+                    <Icon Name="search" Size="12" CssClass="icon icon-12" />
+                    <span>@T("Search properties")…</span>
+                </button>
+            }
+            <select class="property-filter panel-field" aria-label="@T("Property filter")" @ref="_filterToggle" @bind="_filter">
+                <option value="all">@T("All properties")</option>
+                <option value="changed">@T("Modified")</option>
+                <option value="favorites">@T("Favorites")</option>
+                <option value="bound">@T("With expression")</option>
+            </select>
+            <button type="button" class="property-sort panel-field" aria-label="@T("Alphabetical order")"
+                    aria-pressed="@(_alphabetical ? "true" : "false")"
+                    title="@T(_alphabetical ? "Group by category" : "Alphabetical order")"
+                    @onclick="() => _alphabetical = !_alphabetical">
+                @if (_alphabetical)
+                {
+                    <Icon Name="list-tree" Size="15" />
+                }
+                else
+                {
+                    <span aria-hidden="true">A–Z</span>
+                }
             </button>
-            <label class="expression-filter-toggle">
-                <input type="checkbox" @ref="_filterToggle" @bind="_expressionsOnly" />
-                @T("With expression")
-            </label>
+            @if (Selection.Any(item => item.IsLocked))
+            {
+                <button class="property-unlock panel-field" type="button" @onclick="Unlock">@T("Unlock")</button>
+            }
         </div>
     }
     <div class="panel-body">
@@ -34,23 +58,27 @@
                         @T("Outside the editable area: {0}", string.IsNullOrWhiteSpace(outside.Name) ? T(outside.Kind.ToString()) : outside.Name)
                     </button>
                 }
-                @if (Selection.Count > 1)
-                {
-                    <MultiSelectionPanel Report="Report" Selection="Selection" />
-                }
-                else
-                {
-                    <CascadingValue Name="RevealProperty" Value="@_pathToReveal">
-                        <CascadingValue Name="ActiveExpressionFilter" TValue="Func<ValueTask>" Value="@(_expressionsOnly ? FocusFilterAsync : null)">
-                            <PropertyGrid DataSources="DataSources" Report="Report" Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
-                                          FieldDataSet="@FieldDataSet" MasterDataSet="@SelectedDetailDataSet" Relations="Relations"
-                                          OnCreateNamedStyle="HandleCreateNamedStyle"
-                                          OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"
-                                          OnDeleteNamedStyle="@(n => Report.RemoveNamedStyle(n))"
-                                          OnOpenExpressionEditor="OnOpenExpressionEditor" OnEditMeasure="OnEditMeasure" />
+                <div inert="@(Selection.Any(Features.Commands.SelectionCommands.IsProtected) || Features.Commands.SelectionCommands.IsProtected(Selected) ? "" : null)">
+                    <CascadingValue Value="ViewOptions">
+                        <CascadingValue Name="ActiveExpressionFilter" TValue="Func<ValueTask>" Value="@(_filter != "all" ? FocusFilterAsync : null)">
+                            @if (Selection.Count > 1)
+                            {
+                                <MultiSelectionPanel Report="Report" Selection="Selection" EditExpression="OnOpenExpressionEditor" />
+                            }
+                            else
+                            {
+                                <CascadingValue Name="RevealProperty" Value="@_pathToReveal">
+                                    <PropertyGrid DataSources="DataSources" Report="Report" Element="Selected" BandLabel="@BandLabel" NamedStyleNames="Report.NamedStyleNames"
+                                                  FieldDataSet="@FieldDataSet" MasterDataSet="@SelectedDetailDataSet" Relations="Relations"
+                                                  OnCreateNamedStyle="HandleCreateNamedStyle"
+                                                  OnRenameNamedStyle="@(t => Report.RenameNamedStyle(t.OldName, t.NewName))"
+                                                  OnDeleteNamedStyle="@(n => Report.RemoveNamedStyle(n))"
+                                                  OnOpenExpressionEditor="OnOpenExpressionEditor" OnEditMeasure="OnEditMeasure" />
+                                </CascadingValue>
+                            }
                         </CascadingValue>
                     </CascadingValue>
-                }
+                </div>
             </div>
         }
         @if (_tab == 1)
