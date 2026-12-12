@@ -33,6 +33,10 @@ public static partial class SkiaPrimitiveRenderer
         {
             return primary.Typeface;
         }
+        if (Reporting.Fonts.ReportFonts.Current?.Strict == true && (codepoint > char.MaxValue || !char.IsControl((char)codepoint)))
+        {
+            throw new InvalidOperationException($"Font '{primary.Typeface.FamilyName}' does not contain U+{codepoint:X4}.");
+        }
         var fallback = SKFontManager.Default.MatchCharacter(codepoint);
         if (fallback is null)
         {

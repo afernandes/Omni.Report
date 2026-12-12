@@ -514,9 +514,7 @@ public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
     private GdiFont CreateFont(ReportingFont font)
         // A metafile graphics surface reports the reference device DPI, which can differ from
         // the requested bitmap DPI. Explicit pixel sizes keep recorded glyphs at the right scale.
-        => _recording is not null
-            ? new(font.Family, (float)font.Size * _dpi / 72f, font.Style.ToGdiFontStyle(), GraphicsUnit.Pixel)
-            : new(font.Family, (float)font.Size, font.Style.ToGdiFontStyle(), GraphicsUnit.Point);
+        => GdiReportFonts.Create(font, _recording is null ? null : _dpi);
 
     private GdiPen CreatePen(PenStyle pen)
     {

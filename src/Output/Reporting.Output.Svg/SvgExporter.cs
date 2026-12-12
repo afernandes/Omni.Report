@@ -61,7 +61,7 @@ public sealed class SvgExporter : IReportExporter
             DrawPage(canvas, page, widthPt, heightPt, textWriter);
         }
         var raw = textWriter.GetSvg();
-        var cleaned = InjectViewBox(StripXmlProlog(raw), widthPt, heightPt);
+        var cleaned = textWriter.EmbedFonts(InjectViewBox(StripXmlProlog(raw), widthPt, heightPt));
         return new SvgPageFragment(widthPt, heightPt, cleaned);
     }
 
@@ -134,7 +134,7 @@ public sealed class SvgExporter : IReportExporter
         }
 
         var raw = textWriter.GetSvg();
-        var withViewBox = InjectViewBox(StripXmlProlog(raw), maxWidth, totalHeight);
+        var withViewBox = textWriter.EmbedFonts(InjectViewBox(StripXmlProlog(raw), maxWidth, totalHeight));
         // Standalone .svg gets the XML prolog back; embedded HTML usage strips it again.
         var bytes = Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + withViewBox);
         output.Write(bytes, 0, bytes.Length);

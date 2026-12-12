@@ -20,21 +20,10 @@
             }
             @if (text)
             {
-                <input class="family" aria-label="@T("Font family")" list="@_fonts" value="@Common(i => i.FontFamily)" placeholder="@T("Mixed values")"
-                       @onchange='e => Change("Style.Font.Family", i => i.FontFamily = e.Value?.ToString()?.Trim() is { Length: > 0 } name ? name : i.FontFamily)' />
-                <datalist id="@_fonts">
-                    @foreach (var font in Resources?.Fonts ?? [])
-                    {
-                        <option value="@font"></option>
-                    }
-                </datalist>
-                <input class="size" type="number" min="1" max="999" step=".5" aria-label="@T("Font size")" value="@Common(i => i.FontSize.ToString(System.Globalization.CultureInfo.InvariantCulture))" @onchange="FontSize" />
-                <button type="button" title="@T("Bold")" aria-label="@T("Bold")" aria-pressed="@Pressed(i => i.IsBold)"
-                        @onclick='() => Change("Style.Font.Style", i => i.IsBold = !Items.All(x => x.IsBold))'><b>B</b></button>
-                <button type="button" title="@T("Italic")" aria-label="@T("Italic")" aria-pressed="@Pressed(i => i.IsItalic)"
-                        @onclick='() => Change("Style.Font.Style", i => i.IsItalic = !Items.All(x => x.IsItalic))'><i>I</i></button>
-                <button type="button" title="@T("Underline")" aria-label="@T("Underline")" aria-pressed="@Pressed(i => i.IsUnderline)"
-                        @onclick='() => Change("Style.Font.Style", i => i.IsUnderline = !Items.All(x => x.IsUnderline))'><u>U</u></button>
+                <FontPicker Family="@Common(i => i.FontFamily)" FamilyChanged='value => Change("Style.Font.Family", i => i.FontFamily = value)' />
+                <FontPicker Size="@(Items.All(i => i.FontSize == First.FontSize) ? First.FontSize : (double?)null)"
+                            SizeChanged='value => Change("Style.Font.Size", i => i.FontSize = value)' />
+                <FontStyleSelector Value="CommonStyle" Mixed="MixedStyle" Toggle="ToggleStyle" />
                 <label title="@T("Text color")">A<input type="color" list="@_colors" aria-label="@T("Text color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.ForeColor))" @onchange="e => SetColor(e, false)" /></label>
             }
             <label title="@T("Background color")"><Icon Name="square" Size="12" /><input type="color" list="@_colors" aria-label="@T("Background color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.BackgroundColor ?? Color.White))" @onchange="e => SetColor(e, true)" /></label>

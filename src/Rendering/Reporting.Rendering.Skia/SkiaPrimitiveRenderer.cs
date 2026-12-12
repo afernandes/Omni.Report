@@ -518,8 +518,7 @@ public static partial class SkiaPrimitiveRenderer
 
     private static SKFont CreateFont(Reporting.Styling.Font font, float dpi, Func<SKTypeface, SKTypeface>? substituteTypeface)
     {
-        var typeface = SKTypeface.FromFamilyName(font.Family, font.Style.ToSKFontStyle())
-                       ?? SKTypeface.Default;
+        var typeface = SkiaFontFaces.Resolve(font);
         if (substituteTypeface is not null)
         {
             typeface = substituteTypeface(typeface);

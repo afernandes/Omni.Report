@@ -18,6 +18,7 @@ public sealed record WorkspacePreferences
     public string PropertyUnit { get; init; } = "mm";
     public int Precision { get; init; } = 1;
     public string[] FavoritePaths { get; init; } = [];
+    public string[] RecentFonts { get; init; } = [];
     public Color[] RecentColors { get; init; } = [];
 
     private double Millimeters => PropertyUnit switch { "cm" => 10, "in" => 25.4, _ => 1 };
@@ -34,6 +35,7 @@ public sealed record WorkspacePreferences
         Precision = Math.Clamp(Precision, 0, 4),
         PropertyUnit = PropertyUnit is "cm" or "in" ? PropertyUnit : "mm",
         FavoritePaths = FavoritePaths ?? [],
+        RecentFonts = RecentFonts ?? [],
         RecentColors = RecentColors ?? [],
         GridMillimeters = double.IsFinite(GridMillimeters) ? Math.Clamp(GridMillimeters, 0.1, 50) : 1,
         GuideTolerance = Math.Clamp(GuideTolerance, 0, 20),

@@ -33,6 +33,18 @@ public sealed class ReportingBuilder : IReportOutputBuilder
         Services.AddSingleton<IReportSerializer>(sp => sp.GetRequiredService<RepxSerializer>());
     }
 
+    /// <summary>Registers trusted application fonts for the process at startup.</summary>
+    public ReportingBuilder AddFonts(Action<ReportFontBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new ReportFontBuilder();
+        configure(builder);
+        var resolver = builder.Build();
+        Services.AddSingleton(resolver);
+        Reporting.Fonts.ReportFonts.Default = resolver;
+        return this;
+    }
+
     public IServiceCollection Services { get; }
 
     /// <summary>Application functions available to expressions in this configuration.</summary>

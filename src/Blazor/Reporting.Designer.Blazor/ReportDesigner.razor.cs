@@ -109,7 +109,12 @@ public partial class ReportDesigner
         {
             _exporterDescriptors = registry.Descriptors;
         }
-        _resources = new(Services.GetServices<Features.Formatting.IReportResourceProvider>(), () => _preferences, ApplyWorkspaceAsync);
+        _resources = new(Services.GetServices<Features.Formatting.IReportResourceProvider>(), () => _preferences, ApplyWorkspaceAsync)
+        {
+            FontOptions = Services.GetService<Microsoft.Extensions.Options.IOptions<Features.Formatting.DesignerFontOptions>>()?.Value ?? new(),
+            UsedFonts = () => State.Report.AllElements().Select(e => e.FontFamily)
+                .Append(State.Report.PageSetup.Watermark?.Text?.Font.Family ?? string.Empty)
+        };
         _storage = Services.GetService<Features.Documents.IReportStorage>();
         _commandService = new DesignerCommandService(State,
             Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build(_exporterDescriptors, key => T(key), _storage is not null), Services.GetServices<IDesignerAction>(), key => T(key), RunCommandAsync);
@@ -185,6 +190,9 @@ public partial class ReportDesigner
             State.History.RecordExecuted(new CompositeCommand(locked ? "Lock selection" : "Change visibility", commands));
         }
     }
+
+    private readonly string _fontRules = string.Concat(
+        Reporting.Fonts.ReportFonts.Current?.Faces.Select(Reporting.Fonts.ReportFontCss.Rule) ?? []);
 
     private int TotalElementCount => State.Report.Bands.Sum(b => b.Elements.Count);
 
@@ -485,6 +493,15 @@ public partial class ReportDesigner
             Text = spec.DefaultText ?? string.Empty,
             Expression = spec.DefaultExpression ?? string.Empty,
         };
+        if (element.IsTextStyled && _resources?.FontOptions.DefaultFont is { } font)
+        {
+            element.FontFamily = font.Family;
+            element.FontSize = font.Size;
+            element.IsBold = font.Style.HasFlag(Reporting.Styling.FontStyle.Bold);
+            element.IsItalic = font.Style.HasFlag(Reporting.Styling.FontStyle.Italic);
+            element.IsUnderline = font.Style.HasFlag(Reporting.Styling.FontStyle.Underline);
+            element.IsStrikethrough = font.Style.HasFlag(Reporting.Styling.FontStyle.Strikeout);
+        }
         return element;
     }
 

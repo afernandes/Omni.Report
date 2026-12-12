@@ -1,0 +1,17 @@
+@inherits LocalizedDesignerComponent
+<div class="font-picker @(SizeMode ? "font-size-picker" : "font-family-picker")" @ref="_host">
+    @if (SizeMode)
+    {
+        <input type="text" class="size" inputmode="decimal" aria-label="@T("Font size")"
+               placeholder="—" value="@FormattedSize" @onchange="CommitSize" @key="_revision" />
+    }
+    <button type="button" class="font-toggle" aria-label="@Label" title="@Label"
+            aria-haspopup="listbox" aria-expanded="false" @onclick="OpenAsync">
+        @if (!SizeMode)
+        {
+            <span>@(string.IsNullOrWhiteSpace(Family) ? T("Mixed values") : Family)</span>
+        }
+        <Icon Name="chevron-down" Size="12" />
+    </button>
+    <input type="hidden" @onchange="CommitChoiceAsync" />
+</div>

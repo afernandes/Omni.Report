@@ -1,0 +1,34 @@
+.font-picker {
+    display: inline-flex;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+    height: 28px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    color: var(--text-primary);
+}
+.font-picker:focus-within { border-color: var(--accent); }
+.font-family-picker { flex: 1 1 124px; }
+.font-size-picker { flex: 0 1 76px; }
+.font-picker .font-toggle, .font-picker input.size {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0 4px;
+    gap: 3px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    border: 0;
+}
+.font-toggle { cursor: pointer; flex: 1; }
+.font-toggle span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.font-picker .font-toggle:hover { background: var(--accent-soft); }
+.font-picker .size { width: 50px; text-align: right; }
+.font-size-picker .font-toggle { flex: none; }
+@container designer (max-width: 599px) {
+    .font-picker { height: 38px; }
+}

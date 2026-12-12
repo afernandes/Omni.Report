@@ -7,8 +7,25 @@ internal sealed class DesignerResources(IEnumerable<IReportResourceProvider> pro
     Func<WorkspacePreferences, Task> save)
 {
     public HashSet<string> Favorites { get; } = new(StringComparer.Ordinal);
-    public IEnumerable<string> Fonts => providers.SelectMany(p => p.Fonts)
-        .Concat(["Arial", "Calibri", "Courier New", "Georgia", "Inter", "Segoe UI", "Times New Roman", "Verdana"]).Distinct();
+    public DesignerFontOptions FontOptions { get; init; } = new();
+    public Func<IEnumerable<string>> UsedFonts { get; init; } = () => [];
+    public string[] ReportFonts => Sorted(UsedFonts());
+    public string[] RecentFonts => preferences().RecentFonts.Take(Math.Max(0, FontOptions.RecentLimit)).ToArray();
+    public IEnumerable<string> Fonts => Sorted(providers.SelectMany(p => p.Fonts)
+        .Concat(Reporting.Fonts.ReportFonts.Current?.Faces.Select(f => f.Family) ?? [])
+        .Concat(FontOptions.IncludeSystemFonts ? SkiaSharp.SKFontManager.Default.FontFamilies : [])
+        .Append(FontOptions.DefaultFont?.Family ?? string.Empty)
+        .Concat(FontOptions.Families).Concat(ReportFonts).Concat(RecentFonts));
+
+    private static string[] Sorted(IEnumerable<string> values) => values
+        .Where(v => !string.IsNullOrWhiteSpace(v)).Select(v => v.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    public Task RememberFontAsync(string family) => save(preferences() with
+    {
+        RecentFonts = RecentFonts.Prepend(family).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(Math.Clamp(FontOptions.RecentLimit, 0, 50)).ToArray()
+    });
     public IEnumerable<Color> Colors => preferences().RecentColors.Concat(providers.SelectMany(p => p.Colors)).Distinct();
 
     public Task RememberAsync(Color color) => save(preferences() with

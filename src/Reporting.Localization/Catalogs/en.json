@@ -1393,5 +1393,20 @@
   "Module options": "Module options",
   "Decrease font size": "Decrease font size",
   "Increase font size": "Increase font size",
-  "Preview options": "Preview options"
+  "Preview options": "Preview options",
+  "Recent fonts": "Recent fonts",
+  "All fonts": "All fonts",
+  "In this report": "In this report",
+  "Search fonts…": "Search fonts…",
+  "Use font": "Use font",
+  "Sample text · 1,234.56": "Sample text · 1,234.56",
+  "No matching fonts": "No matching fonts",
+  "Font style": "Font style",
+  "Suggested sizes": "Suggested sizes",
+  "Strikethrough": "Strikethrough",
+  "Underline": "Underline",
+  "Font family unavailable.": "Font family unavailable.",
+  "Font variant unavailable.": "Font variant unavailable.",
+  "Register the font or choose another family.": "Register the font or choose another family.",
+  "Server font. Web embedding is disabled.": "Server font. Web embedding is disabled."
 }

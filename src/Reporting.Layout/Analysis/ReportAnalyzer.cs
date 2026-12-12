@@ -40,6 +40,26 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 yield return new("PARAM001", IssueSeverity.Error, "Parameters", "Missing or duplicate parameter name.", "Use a unique name.", Property: group.Key);
             }
         }
+        var fonts = Fonts.ReportFonts.Current;
+        var named = fonts is null ? null : Internal.StyleResolver.FlattenNamedStyles(report.NamedStyles);
+        if (page.Watermark is { Enabled: true, Text: { Enabled: true } mark } &&
+            FontProblem(mark.Font, null, "Watermark.Text.Font") is { } watermarkIssue)
+        {
+            yield return watermarkIssue;
+        }
+
+        ReportIssue? FontProblem(Styling.Font? font, string? id, string path)
+        {
+            if (font is null || fonts is null) return null;
+            var result = fonts.Resolve(font);
+            if (!result.Substituted) return null;
+            var message = result.FamilyMissing ? "Font family unavailable." : "Font variant unavailable.";
+            return new(result.FamilyMissing ? "FONT001" : "FONT002",
+                fonts.Strict ? IssueSeverity.Error : IssueSeverity.Warning, "Resources",
+                (translate?.Invoke(message) ?? message) + $" {font.Family} ({font.Style}) → {result.Family} ({result.Style})",
+                "Register the font or choose another family.", id, path);
+        }
+
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (items, area) in Regions())
@@ -85,6 +105,11 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 if (item.Style.BasedOn is { Length: > 0 } style && !report.NamedStyles.ContainsKey(style))
                 {
                     yield return new("STYLE001", IssueSeverity.Warning, "Resources", "Named style was not found.", "Choose an existing style.", item.Id, "Style.BasedOn");
+                }
+                if (fonts is not null && !item.PropertyExpressions.Keys.Any(p => p is "Style.Font" or "Style.Font.Family"))
+                {
+                    var font = Internal.StyleResolver.WithNamedBase(item.Style, named).Font;
+                    if (FontProblem(font, item.Id, "Style.Font") is { } issue) yield return issue;
                 }
                 var bounds = item.Bounds;
                 if (bounds.X.Mils < 0 || bounds.Y.Mils < 0 || bounds.Right > area)

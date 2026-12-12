@@ -78,6 +78,10 @@
     {
         <WorkspaceDialog Value="_preferences" Apply="ApplyWorkspaceAsync" Close="CloseWorkspace" Reset="ResetWorkspaceAsync" />
     }
+    @if (_fontRules.Length > 0)
+    {
+        <style>@((MarkupString)_fontRules)</style>
+    }
     <div class="app designer-shell @(_problemsOpen ? "with-problems" : "")">
         <TopBar OnDocuments="() => _documentsOpen = true" OnMore="() => _moreOpen = true" Dirty="State.IsDirty" DocumentCount="State.Tabs.Count" DocumentName="@State.Report.Name"
                 IsDarkTheme="@(State.Theme == "dark")"

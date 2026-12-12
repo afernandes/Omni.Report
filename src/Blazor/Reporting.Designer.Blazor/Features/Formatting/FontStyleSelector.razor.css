@@ -1,0 +1,21 @@
+.font-styles { display: flex; min-width: 0; flex-wrap: wrap; gap: 1px; }
+.font-styles button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    flex: 0 1 calc((100% - 3px) / 4);
+    max-width: 24px;
+    min-width: 18px;
+    height: 28px;
+    padding: 0;
+    color: var(--text-primary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--r-2);
+    cursor: pointer;
+}
+.font-styles button:hover, .font-styles button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }
+.font-styles button[aria-pressed=mixed] { border: 1px dashed currentColor; }
+@container designer (max-width: 599px) {
+    .font-styles button { width: 34px; max-width: 34px; height: 36px; }
+}

@@ -1,0 +1,11 @@
+@inherits LocalizedDesignerComponent
+<div class="font-styles" role="group" aria-label="@T("Font style")">
+    @foreach (var (flag, label, icon) in Styles)
+    {
+        <button type="button" aria-pressed="@(Mixed.HasFlag(flag) ? "mixed" : Value.HasFlag(flag) ? "true" : "false")"
+                title="@T(label)" aria-label="@T(label)" @onclick="() => Toggle.InvokeAsync(flag)">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="@icon" /></svg>
+        </button>
+    }
+</div>

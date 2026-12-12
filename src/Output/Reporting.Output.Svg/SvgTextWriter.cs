@@ -1,3 +1,4 @@
+using Reporting.Fonts;
 using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
@@ -9,6 +10,15 @@ namespace Reporting.Output.Svg;
 /// <summary>Preserves the original Unicode and glyph positions in native SVG text elements.</summary>
 internal sealed class SvgTextWriter(MemoryStream stream)
 {
+    private readonly HashSet<ReportFontFace> _embedded = [];
+
+    internal string EmbedFonts(string svg)
+    {
+        if (_embedded.Count == 0) return svg;
+        var end = svg.IndexOf('>', svg.IndexOf("<svg", StringComparison.Ordinal));
+        return svg.Insert(end + 1, "<style>" + string.Concat(_embedded.Select(ReportFontCss.Rule)) + "</style>");
+    }
+
     private readonly List<Replacement> _replacements = [];
 
     public void DrawRun(SKCanvas canvas, string text, float x, float y, SKFont font, SKPaint paint)
@@ -42,6 +52,18 @@ internal sealed class SvgTextWriter(MemoryStream stream)
         // which conflates characters sharing a glyph (e.g. NBSP/space) and can return zero on
         // Windows under concurrency, dropping both characters and their positions.
         var element = XElement.Parse(drawn[tagStart..(tagEnd + 1)] + "</text>");
+        if (ReportFonts.Current is { Faces.Count: > 0 } resolver)
+        {
+            var typeface = font.Typeface;
+            var style = (typeface.IsBold ? Styling.FontStyle.Bold : 0) | (typeface.IsItalic ? Styling.FontStyle.Italic : 0);
+            var face = resolver.Faces.FirstOrDefault(f => f.AllowWebEmbedding && f.Style == style &&
+                string.Equals(f.Family, typeface.FamilyName, StringComparison.OrdinalIgnoreCase));
+            if (face is not null)
+            {
+                _embedded.Add(face);
+                element.SetAttributeValue("font-family", face.Family);
+            }
+        }
         var glyphs = font.GetGlyphs(Encoding.UTF8.GetBytes(text), SKTextEncoding.Utf8);
         var positions = font.GetGlyphPositions(glyphs);
         var value = new StringBuilder(text.Length);

@@ -32,6 +32,8 @@ public partial class ReportDesigner
         {
             if (debounce) await Task.Delay(300, token);
             var report = State.BuildDefinition();
+            using var fonts = Reporting.Fonts.ReportFonts.Current is null
+                ? Reporting.Fonts.ReportFonts.Use(new Reporting.Rendering.Skia.ReportFontBuilder().Build()) : null;
             var results = new List<ReportIssue>();
             foreach (var rule in Analyzers.Prepend(new ReportAnalyzer(key => T(key))))
             {
