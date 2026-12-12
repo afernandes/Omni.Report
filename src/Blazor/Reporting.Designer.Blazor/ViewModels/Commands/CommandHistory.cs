@@ -11,6 +11,7 @@ public sealed class CommandHistory : Notifying
     public int Limit { get; init; } = 100;
     public long Revision { get; private set; }
 
+    public IEnumerable<string> UndoDescriptions => _undo.Select(command => command.Description);
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
     public IDesignerCommand? PeekUndo => _undo.Count > 0 ? _undo.Peek() : null;
@@ -35,9 +36,10 @@ public sealed class CommandHistory : Notifying
     public bool Undo()
     {
         if (!CanUndo) return false;
-        var c = _undo.Pop();
-        Revision++;
+        var c = _undo.Peek();
         c.Undo();
+        _undo.Pop();
+        Revision++;
         _redo.Push(c);
         RaiseChanged();
         return true;
@@ -46,9 +48,10 @@ public sealed class CommandHistory : Notifying
     public bool Redo()
     {
         if (!CanRedo) return false;
-        var c = _redo.Pop();
-        Revision++;
+        var c = _redo.Peek();
         c.Execute();
+        _redo.Pop();
+        Revision++;
         _undo.Push(c);
         RaiseChanged();
         return true;

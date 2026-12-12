@@ -23,6 +23,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PropertyGrid
 {
+    [CascadingParameter] private PropertyEditing.PropertyViewOptions? View { get; set; }
     [CascadingParameter(Name = "ActiveExpressionFilter")] private Func<ValueTask>? ActiveExpressionFilter { get; set; }
     protected override ElementViewModel? EditedElement => Element;
     [Parameter] public ReportDefinitionViewModel? Report { get; set; }
@@ -136,13 +137,13 @@ public partial class PropertyGrid
 
     private void SetDimension(string property, string? raw)
     {
-        if (Element is not null && ParseMm(raw) is { } value)
+        if (Element is not null && ParseLength(raw) is { } value)
         {
             BandDesignArea.EditProperty(Report, Element, property, value);
         }
     }
 
-    private static string ToMm(Unit u) => u.ToMm().ToString("F1", CultureInfo.InvariantCulture);
+    [CascadingParameter] private Features.Workspace.WorkspacePreferences Preferences { get; set; } = new();
 
     private static string ColorHex(Color c)
     {
@@ -153,14 +154,14 @@ public partial class PropertyGrid
     // Single per-element source (the [ToolboxElement] annotation via ToolboxCatalog) drives the header icon.
     private static string KindIcon(ElementViewModel e) => e.ToolboxIcon;
 
-    private static Unit? ParseMm(string? raw)
+    private Unit? ParseLength(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
             return null;
         }
         return double.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out var mm)
-                    ? Unit.FromMm(mm) : null;
+                    ? Preferences.Length(mm) : null;
     }
 
     // ─── Conditional formats ───────────────────────────────────────────────────

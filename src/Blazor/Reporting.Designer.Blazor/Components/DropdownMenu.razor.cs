@@ -92,15 +92,6 @@ public partial class DropdownMenu
         Menus.Close();
     }
 
-    private void OnHostMouseEnter()
-    {
-        // If a sibling is already open, switch to this one on hover (no click needed).
-        if (!Disabled && !SplitTrigger && !_open && Menus.AnyOpen)
-        {
-            Open();
-        }
-    }
-
     private async Task RegisterOutsideClickAsync()
     {
         try

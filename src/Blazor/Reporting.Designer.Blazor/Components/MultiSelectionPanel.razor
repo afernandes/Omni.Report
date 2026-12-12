@@ -4,35 +4,26 @@
 @using System.Globalization
 @implements IDisposable
 
-@* Property panel shown when the selection has 2+ elements. Mirrors Visual Studio /
-   WinForms designer behavior:
-   • Common-value fields show the value, editable.
-   • Mixed-value fields show "—" placeholder, still editable.
-   • Editing any field writes to EVERY selected element.
-   • Type-specific sections (Font / Color) only render if at least one selected element
-     supports the property. *@
 
-<div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--bg-surface);">
+
+<div class="property-summary">
     <Icon Name="layers" Size="16" CssClass="icon icon-16" />
     <div style="flex:1;min-width:0;">
         <div style="font-size:12px;font-weight:600;color:var(--text-primary);">
-            @Selection.Count elementos selecionados
+            @T("{0} elements selected", Selection.Count)
         </div>
         <div style="font-size:10px;color:var(--text-tertiary);font-family:var(--font-mono);">
             @KindsBreakdown()
         </div>
     </div>
-    <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);padding:1px 5px;border:1px solid var(--accent);border-radius:2px;">@Selection.Count sel.</span>
+    <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);padding:1px 5px;border:1px solid var(--accent);border-radius:2px;">@Selection.Count</span>
 </div>
 
-<PropertyCategory Title="Layout">
-    @GeometryRow(nameof(ElementViewModel.X), e => e.X)
-    @GeometryRow(nameof(ElementViewModel.Y), e => e.Y)
-    @GeometryRow(nameof(ElementViewModel.Width), e => e.Width)
-    @GeometryRow(nameof(ElementViewModel.Height), e => e.Height)
-</PropertyCategory>
-
-@* Positional align / distribute — moves the selected elements relative to each other (≠ the text alignment below). *@
+<omni-property-list alphabetical="@(View?.Alphabetical == true ? "" : null)" class="@(View?.Filter is not (null or "all") ? "expression-filtered" : null)">
+@if (View?.Filter is not (null or "all"))
+{
+    <p class="expression-filter-empty" role="status">@T("No matching properties.")</p>
+}
 <PropertyCategory Title="Arrange">
     <div class="prop-row">
         <div class="p-label">@T("Align")</div>
@@ -69,98 +60,38 @@
     }
 </PropertyCategory>
 
-@if (Selection.Any(HasTextContent))
+@if (_warning)
 {
-    <PropertyCategory Title="Appearance">
-
-        <div class="prop-row">
-            <div class="p-label">@T("Font")</div>
-            <div class="p-editor">
-                <input value="@CommonValue(e => e.FontFamily, "—")"
-                       placeholder="—"
-                       @onchange="@(e => Apply(el => { if (HasTextContent(el)) el.FontFamily = e.Value?.ToString() ?? el.FontFamily; }))"
-                       style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
-                <span style="color:var(--text-tertiary);">·</span>
-                <input value="@CommonValue(e => e.FontSize.ToString("F1", CultureInfo.InvariantCulture), "—")" type="text"
-                       placeholder="—"
-                       @onchange="@(e => SetFontSize(e.Value?.ToString()))"
-                       style="width:46px;font-family:var(--font-mono);font-size:11.5px;text-align:right;" />
-                <span class="p-unit">@T("pt")</span>
-            </div>
-        </div>
-
-        <div class="prop-row">
-            <div class="p-label">@T("Style")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(TriState(e => e.IsBold)        == TriBool.AllOn ? "is-on" : TriState(e => e.IsBold)        == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsBold,        (e, v) => e.IsBold = v))">@T("B")</button>
-                    <button class="@(TriState(e => e.IsItalic)      == TriBool.AllOn ? "is-on" : TriState(e => e.IsItalic)      == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsItalic,      (e, v) => e.IsItalic = v))">@T("I")</button>
-                    <button class="@(TriState(e => e.IsUnderline)   == TriBool.AllOn ? "is-on" : TriState(e => e.IsUnderline)   == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsUnderline,   (e, v) => e.IsUnderline = v))">@T("U")</button>
-                    <button class="@(TriState(e => e.IsStrikethrough) == TriBool.AllOn ? "is-on" : TriState(e => e.IsStrikethrough) == TriBool.Mixed ? "is-mixed" : null)" type="button" @onclick="@(() => ToggleBool(e => e.IsStrikethrough, (e, v) => e.IsStrikethrough = v))">@T("S")</button>
-                </span>
-            </div>
-        </div>
-
-        <div class="prop-row">
-            <div class="p-label">@T("Color")</div>
-            <div class="p-editor">
-                @{
-                    var fore = CommonColor(e => e.ForeColor);
-                }
-                <span class="color-swatch" style="@(fore is null ? "background:repeating-linear-gradient(45deg,#bbb 0 4px,#eee 4px 8px);" : $"background:{ColorHex(fore.Value)};")"></span>
-                <input type="color" value="@(fore is null ? "#000000" : ColorHex(fore.Value))"
-                       @onchange="@(e => SetForeColor(e.Value?.ToString()))"
-                       style="width:36px;height:16px;cursor:pointer;" />
-                <span class="mono" style="font-size:11.5px;">@(fore is null ? T("Mixed") : ColorHex(fore.Value))</span>
-            </div>
-        </div>
-
-        <div class="prop-row">
-            <div class="p-label">@T("Horizontal alignment")</div>
-            <div class="p-editor">
-                <span class="align-row" aria-label="@T("Horizontal")">
-                    @{ var hAlign = CommonValue<HorizontalAlignment>(e => e.HorizontalAlignment, null); }
-                    <button class="@(hAlign == HorizontalAlignment.Left   ? "is-on" : null)" type="button"
-                            @onclick="@(() => Apply(el => { if (HasTextContent(el)) el.HorizontalAlignment = HorizontalAlignment.Left; }))">
-                        <Icon Name="align-left" Size="12" CssClass="icon icon-12" />
-                    </button>
-                    <button class="@(hAlign == HorizontalAlignment.Center ? "is-on" : null)" type="button"
-                            @onclick="@(() => Apply(el => { if (HasTextContent(el)) el.HorizontalAlignment = HorizontalAlignment.Center; }))">
-                        <Icon Name="align-center" Size="12" CssClass="icon icon-12" />
-                    </button>
-                    <button class="@(hAlign == HorizontalAlignment.Right  ? "is-on" : null)" type="button"
-                            @onclick="@(() => Apply(el => { if (HasTextContent(el)) el.HorizontalAlignment = HorizontalAlignment.Right; }))">
-                        <Icon Name="align-right" Size="12" CssClass="icon icon-12" />
-                    </button>
-                </span>
-            </div>
-        </div>
-    </PropertyCategory>
+    <p role="alert">@T("Check the value or remove the expression before changing it.")</p>
 }
-
-<PropertyCategory Title="Behavior">
-    <div class="prop-row">
-        <div class="p-label">@T("Locked")</div>
+<PropertyCategory Title="Designer">
+    <div class="prop-row @(View?.Matches("IsLocked", Selection.Any(e => e.IsLocked), false) == true ? "is-match" : null)" data-search-property="IsLocked">
+        <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
         <div class="p-editor">
-            <span class="editor-toggle">
-                <button class="@(TriState(e => e.IsLocked) == TriBool.AllOn ? "is-on" : TriState(e => e.IsLocked) == TriBool.Mixed ? "is-mixed" : null)"
-                        type="button"
-                        @onclick="@(() => ToggleBool(e => e.IsLocked, (e, v) => e.IsLocked = v))">
-                    @(TriState(e => e.IsLocked) == TriBool.AllOn ? T("Yes") : TriState(e => e.IsLocked) == TriBool.Mixed ? "—" : T("No"))
-                </button>
-            </span>
-        </div>
-    </div>
-    <div class="prop-row">
-        <div class="p-label">@T("Visible")</div>
-        <div class="p-editor">
-            <span class="editor-toggle">
-                <button class="@(TriState(e => e.IsVisible) == TriBool.AllOn ? "is-on" : TriState(e => e.IsVisible) == TriBool.Mixed ? "is-mixed" : null)"
-                        type="button"
-                        @onclick="@(() => ToggleBool(e => e.IsVisible, (e, v) => e.IsVisible = v))">
-                    @(TriState(e => e.IsVisible) == TriBool.AllOn ? T("Yes") : TriState(e => e.IsVisible) == TriBool.Mixed ? "—" : T("No"))
-                </button>
-            </span>
+            <button type="button" class="icon-btn" @onclick="LockSelection">@T("Lock")</button>
         </div>
     </div>
 </PropertyCategory>
+@{ var properties = _properties; }
+@foreach (var group in properties.CommonProperties().GroupBy(p => p.Category))
+{
+    var fields = group.ToArray();
+    <PropertyCategory Title="@group.Key" @key="group.Key">
+        @foreach (var property in fields)
+        {
+            <PropertyEditorRow @key="property.Path" Owner="properties.First" OwnerType="@properties.First.GetType()" Descriptor="property"
+                               Value="@property.Get(properties.First)" Mixed="properties.IsMixed(property)" HasContentExpression="properties.HasExpression(property.Path)"
+                               Expression="@properties.First.PropertyExpressions.GetValueOrDefault(property.Path)"
+                               ValueChanged="value => Set(property, value)" OnEditExpression="EditExpression"
+                               MemberValueChanged="change => Set(change.Property, change.Value)"
+                               OnRemoveExpression="path => properties.RemoveBinding(path)" />
+        }
+        @if (View is { Alphabetical: false, Filter: "all" } && fields.Any(p => p.HasDefault && properties.Changed(p) && !properties.IsBound(p)))
+        {
+            <button type="button" class="property-reset" title="@T("Reset unbound properties in this category")" @onclick="() => Reset(fields)">
+                <Icon Name="undo-2" Size="12" /> @T("Reset properties")
+            </button>
+        }
+    </PropertyCategory>
+}
+</omni-property-list>

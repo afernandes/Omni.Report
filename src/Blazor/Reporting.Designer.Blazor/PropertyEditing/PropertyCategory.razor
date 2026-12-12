@@ -1,6 +1,6 @@
 @inherits LocalizedDesignerComponent
 
-<omni-property-category expression-filter="@(ActiveExpressionFilter is null ? null : "")">
+<omni-property-category alphabetical="@(View?.Alphabetical == true ? "" : null)" expression-filter="@(ActiveExpressionFilter is null ? null : "")">
     <details class="prop-section" open>
         <summary class="prop-section-head @(Accent ? "is-accent" : null)">
             <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />

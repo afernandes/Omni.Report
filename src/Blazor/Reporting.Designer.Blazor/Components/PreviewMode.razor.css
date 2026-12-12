@@ -62,3 +62,17 @@
     outline: 2px solid var(--accent);
     outline-offset: -2px;
 }
+
+.preview-region .preview-toolbar { height: auto; min-height: 36px; flex-wrap: wrap; gap: 4px; padding: 4px; }
+.preview-viewer { flex: 1; min-height: 0; min-width: 0; }
+.preview-viewer ::deep .omni-viewer { border-radius: 0; }
+
+.preview-region .preview-toolbar .preview-more { display: none; }
+@container (max-width: 860px) {
+    .preview-region .preview-toolbar .preview-more { display: inline-flex; }
+    .preview-toolbar:not(.open) > button:not(:first-child,.preview-more),
+    .preview-toolbar > .tb-sep { display: none; }
+    .preview-toolbar > button:not(:first-child,.preview-more) { order: 2; }
+    .preview-region .preview-toolbar ::deep .tb-btn { min-height: 38px; min-width: 36px; padding: 4px 6px; }
+    .preview-toolbar .preview-actions .preview-print { font-size: 0; gap: 0; }
+}

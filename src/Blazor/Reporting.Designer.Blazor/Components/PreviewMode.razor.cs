@@ -1,3 +1,4 @@
+using Reporting.Viewer.Blazor;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -20,6 +21,11 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PreviewMode
 {
+    [Parameter] public Reporting.Layout.PreparedReport? Prepared { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+    [Parameter] public bool ShowParameters { get; set; }
+    [Parameter] public EventCallback OnParameters { get; set; }
+    [Parameter] public EventCallback<string> OnSource { get; set; }
     [Parameter] public IReadOnlyList<byte[]> Pages { get; set; } = [];
     [Parameter] public int CurrentPage { get; set; }
     [Parameter] public EventCallback OnExit { get; set; }
@@ -45,7 +51,34 @@ public partial class PreviewMode
     // Local backing fields used only when the parent doesn't control Zoom.
     private int _zoom => Zoom > 0 ? Zoom : 100;
 
-    private int PageCount => Pages?.Count ?? 0;
+    [Parameter] public double RasterScale { get; set; } = 1;
+    public Task ZoomByAsync(int step) => _viewer?.AdjustZoomAsync(step) ?? Task.CompletedTask;
+    private ReportViewer? _viewer;
+    private bool _browse;
+    [Parameter] public bool Mobile { get; set; }
+    private bool _more;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Mobile) _options = _options with { InitialZoomMode = ReportViewerZoomMode.FitWidth };
+    }
+
+    private ReportViewerOptions _options = new()
+    {
+        ShowPrint = false,
+        ShowExport = false,
+        InitialZoomMode = ReportViewerZoomMode.FitPage
+    };
+
+    private void SwitchFormat() => _options = _options with
+    {
+        PageFormat = _options.PageFormat == ReportViewerPageFormat.Svg
+            ? ReportViewerPageFormat.Png : ReportViewerPageFormat.Svg
+    };
+
+    private Task NavigateAsync(int index) => _viewer?.GoToPageAsync(index) ?? Task.CompletedTask;
+    private int PageCount => Prepared?.PageCount ?? Pages?.Count ?? 0;
     private bool ExportDisabled => PageCount == 0 || IsBusy;
 
     private ExporterDescriptor? PrimaryExporter =>

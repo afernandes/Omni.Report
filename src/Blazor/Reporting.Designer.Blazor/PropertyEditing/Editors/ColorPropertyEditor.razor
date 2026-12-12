@@ -7,8 +7,9 @@
     var col = current as Color?;
 }
 <span class="color-swatch" style="background:@(col is { } c ? c.ToHex() : "transparent");@(col is null ? "border-style:dashed;" : null)"></span>
-<input aria-label="@Context.Label" type="color" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)"
-       @onchange="@(e => Context.SetValueAsync(ColorHexUtil.WithRgb(col ?? Color.Black, e.Value?.ToString())))"
+<Reporting.Designer.Blazor.Features.Formatting.ColorChoices Id="_palette" />
+<input aria-label="@Context.Label" type="color" list="@_palette" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)"
+       @onchange="@(e => ChooseAsync(col ?? Color.Black, e))"
        style="width:36px;height:16px;cursor:pointer;" />
 @if (col is { } color)
 {

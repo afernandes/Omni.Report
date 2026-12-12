@@ -1,0 +1,19 @@
+section {
+    min-width: 0;
+    max-height: min(28vh, 230px);
+    overflow: auto;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+}
+header, .filters, .issue { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 8px; }
+header { position: sticky; top: 0; background: var(--bg-surface); border-bottom: 1px solid var(--border); }
+button, select { font: inherit; color: inherit; padding: 4px 8px; background: transparent; border: 1px solid transparent; cursor: pointer; max-width: 100%; }
+select { border-color: var(--border); }
+option { background: Canvas; color: CanvasText; }
+header button:last-child { margin-left: auto; }
+button:hover, button[aria-pressed=true] { border-color: var(--accent); background: #e578221a; }
+.issue button:first-child { text-align: start; flex: 1 1 240px; overflow-wrap: anywhere; }
+strong { margin-right: 10px; }
+em { display: inline-block; }
+p { margin: 4px 12px; overflow-wrap: anywhere; }

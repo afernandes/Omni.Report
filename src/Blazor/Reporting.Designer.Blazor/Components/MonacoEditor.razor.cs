@@ -186,6 +186,9 @@ public partial class MonacoEditor
         catch { }
     }
 
+    internal ValueTask SetFontSizeAsync(int size) =>
+        Js.InvokeVoidAsync("omniMonaco.fontSize", DomId, size);
+
     /// <summary>Inserts at the cursor; in the plain-text fallback, which does not track the cursor, appends.</summary>
     public async Task InsertAsync(string text)
     {

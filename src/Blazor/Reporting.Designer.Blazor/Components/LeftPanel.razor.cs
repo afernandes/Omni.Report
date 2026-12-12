@@ -43,6 +43,20 @@ public partial class LeftPanel
     private string _search = "";
     private DataGroup? _parameterGroup;
 
+    internal void ShowToolbox()
+    {
+        _tab = 0;
+        StateHasChanged();
+    }
+
+    public void ShowDataSources()
+    {
+        _tab = 1;
+        _search = "";
+        _sourcesOpen = true;
+        StateHasChanged();
+    }
+
     public void ShowParameters()
     {
         _tab = 1;

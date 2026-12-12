@@ -3,14 +3,22 @@
 
 @foreach (var group in _descriptors.GroupBy(descriptor => descriptor.Category))
 {
+    var fields = group.ToArray();
     <PropertyCategory @key="group.Key" Title="@group.Key">
-        @foreach (var descriptor in group)
+        @foreach (var descriptor in fields)
         {
             <PropertyEditorRow @key="descriptor.Path" Owner="_model" OwnerType="_ownerType" Descriptor="descriptor"
                                Value="@descriptor.Get(_model)" Expression="@_model.PropertyExpressions.GetValueOrDefault(descriptor.Path)"
                                ValueChanged="value => SetLiteral(descriptor, value)" OnEditExpression="OnEditExpression"
                                MemberValueChanged="change => SetLiteral(change.Property, change.Value)"
                                OnRemoveExpression="RemoveExpression" />
+        }
+        @if (Report is not null && View is { Alphabetical: false, Filter: "all" } && Element is not null
+            && fields.Any(p => p.HasDefault && !Equals(p.Get(_model), p.DefaultValue) && !Features.Formatting.SelectionEdit.IsBound(Element, p.Path)))
+        {
+            <button type="button" class="property-reset" title="@T("Reset unbound properties in this category")" @onclick="() => Reset(fields)">
+                <Icon Name="undo-2" Size="12" /> @T("Reset properties")
+            </button>
         }
     </PropertyCategory>
 }

@@ -13,53 +13,60 @@
 }
 
 .property-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 5px 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 30px;
+    flex: none;
+    gap: 5px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
 }
 
-.property-search-trigger,
-.expression-filter-toggle {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 6px;
-    min-height: 28px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-2);
-    background: var(--bg-surface);
-    color: var(--text-secondary);
-    text-align: start;
-    font-size: var(--fs-sm);
+.property-tools > .panel-field {
     cursor: pointer;
 }
 
-.property-search-trigger {
-    flex: 1 1 auto;
+.property-search-trigger, .property-unlock {
+    grid-column: 1 / -1;
+    text-align: start;
 }
 
-.expression-filter-toggle input {
-    appearance: auto;
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    accent-color: var(--data-bound);
+.property-search-trigger span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-.expression-filter-toggle:has(:checked) {
-    border-color: var(--data-bound);
-    background: var(--data-bound-soft);
-    color: var(--text-primary);
+.property-sort {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    font-weight: 600;
 }
 
-.expression-filter-toggle:focus-within {
-    outline: 2px solid var(--selection);
-    outline-offset: 1px;
-}
-
-.property-search-trigger:hover,
-.property-search-trigger:focus-visible {
+.property-sort[aria-pressed=true], .property-filter:has(option:checked:not([value=all])) {
+    color: var(--accent);
     border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.property-filter option {
+    background: var(--bg-surface);
     color: var(--text-primary);
+}
+
+.right-panel {
+    container: properties / inline-size;
+}
+
+@container properties (max-width: 215px) {
+    .property-tools {
+        padding-inline: 4px;
+        gap: 3px;
+        grid-template-columns: minmax(0, 1fr) 26px;
+    }
+
+    .property-filter, .property-sort {
+        padding-inline: 2px;
+        font-size: 11px;
+    }
 }

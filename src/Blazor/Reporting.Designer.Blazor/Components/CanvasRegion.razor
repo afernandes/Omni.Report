@@ -17,6 +17,7 @@
         @* Régua vertical — mesma lógica no eixo Y. *@
         <canvas class="canvas-ruler-v" @ref="_vRuler" aria-hidden="true"></canvas>
         <div class="canvas-scroll"  data-omni-zoom-host @ref="_scrollRef">
+            <div class="zoom-extent">
             <div class="canvas-stage" style="@($"transform:scale({Zoom.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)});transform-origin:0 0;")">
                 <BandCanvas @ref="_canvas" Report="Report" OnEditComponent="OnEditComponent"
                             SelectedElement="Selected"
@@ -29,12 +30,14 @@
                             Relations="Relations"
                             Parameters="Parameters" />
             </div>
+            </div>
         </div>
     </div>
 
     @if (IsPreviewing)
     {
-        <PreviewMode Pages="PreviewPages"
+        <PreviewMode Mobile="Mobile" @ref="_preview" RasterScale="RasterScale" @key="Prepared" Pages="PreviewPages" Prepared="Prepared" OnRefresh="OnRefresh"
+                     ShowParameters="ShowParameters" OnParameters="OnParameters" OnSource="OnSource"
                      CurrentPage="PreviewCurrentPage"
                      PaperWidthMm="@Report.PageSetup.PageWidth.ToMm()"
                      Zoom="PreviewZoom"

@@ -19,6 +19,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class StatusBar
 {
+    [Parameter] public EventCallback OnProblems { get; set; }
     [Parameter] public double SelectedX { get; set; }
     [Parameter] public double SelectedY { get; set; }
     [Parameter] public double SelectedW { get; set; }

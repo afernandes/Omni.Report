@@ -7,11 +7,17 @@
         <span>@T("Report Designer")</span>
         @if (!string.IsNullOrEmpty(DocumentName))
         {
-            <span class="crumb">· @DocumentName</span>
+            <span class="crumb" title="@DocumentName">· @DocumentName</span>
         }
     </div>
 
-    <nav class="menu" aria-label="@T("Main menu")">
+    <button type="button" class="main-menu-toggle" aria-expanded="false" aria-controls="@_menuId" aria-label="@T("Main menu")">
+        <svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M1 3h14M1 8h14M1 13h14" />
+        </svg>
+        @T("Menu")
+    </button>
+    <nav id="@_menuId" class="menu" aria-label="@T("Main menu")">
         @* Menus come from the Designer's command list (DesignerCommandCatalog) — the same list the command palette and
            the shortcuts dialog use — so a command cannot be missing from one place or advertise a different shortcut.
            Only Arquivo has hand-written items: opening a file needs a real <InputFile> the user clicks. *@
@@ -24,13 +30,13 @@
                the panel's @onclick would otherwise close the menu, removing this <InputFile> from the DOM
                before OnChange can fire (the file would silently never open). The label still triggers its
                wrapped <InputFile> natively. *@
-            <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
+            <label class="dropdown-item" role="button" tabindex="0" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
                 <span>@T("Open report…")</span>
                 <span class="shortcut">@T("Ctrl+O")</span>
                 <InputFile OnChange="OnLoadFile" accept=".repx,.repjson" style="display:none" />
             </label>
-            <label class="dropdown-item" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
+            <label class="dropdown-item" role="button" tabindex="0" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
                 <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
                 <span>@T("Import RDL…")</span>
                 <span class="shortcut"></span>
@@ -42,7 +48,7 @@
                 <MenuCommandItem Command="command" OnSelect="OnMenuCommand" Disabled="@(IsBusy && IsOutputCommand(command))" />
             }
         </DropdownMenu>
-        @foreach (var menu in Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Menus.Skip(1))
+        @foreach (var menu in Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Menus.Where(menu => menu is not ("File" or "Insert")))
         {
             var items = CommandsOf(menu).ToList();
             @if (items.Count > 0)
@@ -57,7 +63,13 @@
         }
     </nav>
 
-    <button class="cmd-trigger" type="button" @onclick="OnOpenPaletteClicked" aria-label="@T("Command palette")">
+    <button type="button" class="mobile-document" aria-label="@T("Open documents")" title="@DocumentName" @onclick="OnDocuments">
+        <span>@DocumentName</span>
+        @if (Dirty) { <span class="dirty-dot" title="@T("Unsaved changes")"></span> }
+        @if (DocumentCount > 1) { <small>@DocumentCount</small> }
+        <Icon Name="chevron-down" Size="12" />
+    </button>
+    <button class="cmd-trigger" title="@T("Search commands or properties…") (Ctrl+K)" type="button" @onclick="OnOpenPaletteClicked" aria-label="@T("Command palette")">
         <Icon Name="search" Size="14" />
         <span class="cmd-text">@T("Search commands or properties…")</span>
         <span class="cmd-kbd">
@@ -66,11 +78,11 @@
     </button>
 
     <div class="topbar-right">
-        <label class="icon-btn" type="button" title="@T("Open .repx (Ctrl+O)")" style="cursor:pointer;">
+        <label class="icon-btn" role="button" tabindex="0" aria-label="@T("Open report…")" title="@T("Open .repx (Ctrl+O)")" style="cursor:pointer;">
             <Icon Name="folder-open" Size="16" />
             <InputFile data-designer-open="true" style="display:none" OnChange="OnLoadFile" accept=".repx,.repjson" />
         </label>
-        <button class="icon-btn" type="button" title="@T("Save (Ctrl+S)")" @onclick="OnSaveClicked"><Icon Name="save" Size="16" /></button>
+        <button class="icon-btn" type="button" data-save title="@T("Save (Ctrl+S)")" @onclick="OnSaveClicked"><Icon Name="save" Size="16" /></button>
         <button class="icon-btn" type="button" title="@T("Validate report")" @onclick="@(() => OnMenuCommand.InvokeAsync("report.validate"))"><Icon Name="shield-check" Size="16" /></button>
         <div class="div-v"></div>
         <button class="icon-btn" type="button" title="@T("Theme (Ctrl+Shift+L)")" @onclick="OnToggleThemeClicked">
@@ -85,4 +97,5 @@
         </button>
         <button class="icon-btn" type="button" title="@T("Page setup")" @onclick="@(() => OnMenuCommand.InvokeAsync("report.pagesetup"))"><Icon Name="settings" Size="16" /></button>
     </div>
+    <button class="mobile-more" type="button" aria-label="@T("More actions")" @onclick="OnMore">•••</button>
 </header>

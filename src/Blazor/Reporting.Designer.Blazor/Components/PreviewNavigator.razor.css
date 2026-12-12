@@ -1,0 +1,6 @@
+.navigate { max-height: 25vh; overflow: auto; padding: 5px; }
+form, .thumbnails { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+form > * { min-width: 0; max-width: min(260px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumbnails button { padding: 3px; border: 1px solid var(--border); }
+.thumbnails button[aria-current] { border-color: var(--accent); }
+img { height: 56px; max-width: 72px; object-fit: contain; display: block; }

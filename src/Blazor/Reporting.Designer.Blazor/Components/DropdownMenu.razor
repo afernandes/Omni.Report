@@ -3,8 +3,7 @@
 @implements IDisposable
 @inject IJSRuntime Js
 
-<div @ref="_menuRoot" class="dropdown-host" style="@(SplitTrigger ? null : "position:relative;display:inline-block;")"
-     @onmouseenter="OnHostMouseEnter"
+<div @ref="_menuRoot" class="dropdown-host"
      @onkeydown="OnKeyDown" @onkeydown:stopPropagation="@(SplitTrigger && _open)">
     <button @ref="_trigger" class="@(SplitTrigger ? "tb-btn primary split-toggle" : "menu-item") @(_open ? "is-open" : null)"
             type="button" @onclick="Toggle" disabled="@Disabled"
@@ -21,8 +20,7 @@
     </button>
     @if (_open)
     {
-        <div id="@_panelId" class="dropdown-panel" role="@(SplitTrigger ? "group" : null)" aria-label="@(SplitTrigger ? Label : null)"
-             style="@(SplitTrigger ? null : "position:absolute;top:100%;left:0;min-width:240px;background:var(--bg-surface,#fff);border:1px solid var(--border,#E5E2D9);border-radius:6px;box-shadow:0 8px 28px rgba(20,18,14,0.14);padding:4px;z-index:1000;margin-top:2px;")"
+        <div id="@_panelId" class="dropdown-panel" role="group" aria-label="@Label"
              @onclick="OnPanelClicked">
             @ChildContent
         </div>

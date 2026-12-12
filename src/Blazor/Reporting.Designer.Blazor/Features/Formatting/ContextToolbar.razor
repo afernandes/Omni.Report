@@ -1,0 +1,133 @@
+@using Reporting.Designer.Blazor.Services
+@inherits LocalizedDesignerComponent
+<div class="context-tools" role="group" aria-label="@T("Format selection")">
+    @if (Items.Count == 0)
+    {
+        <span>@T("Select a component to format it")</span>
+    }
+    else if (Locked)
+    {
+        <span>@T("Selection contains locked items")</span>
+    }
+    else
+    {
+        var text = Items.All(item => item.IsTextStyled);
+        <ColorChoices Id="_colors" />
+        <div class="actions @(_expanded ? "expanded" : "")">
+            @if (Items.Count == 1)
+            {
+                <button type="button" title="@T("Edit component")" @onclick="() => EditComponent.InvokeAsync()"><Icon Name="pencil" Size="14" />@T("Edit")</button>
+            }
+            @if (text)
+            {
+                <input class="family" aria-label="@T("Font family")" list="@_fonts" value="@Common(i => i.FontFamily)" placeholder="@T("Mixed values")"
+                       @onchange='e => Change("Style.Font.Family", i => i.FontFamily = e.Value?.ToString()?.Trim() is { Length: > 0 } name ? name : i.FontFamily)' />
+                <datalist id="@_fonts">
+                    @foreach (var font in Resources?.Fonts ?? [])
+                    {
+                        <option value="@font"></option>
+                    }
+                </datalist>
+                <input class="size" type="number" min="1" max="999" step=".5" aria-label="@T("Font size")" value="@Common(i => i.FontSize.ToString(System.Globalization.CultureInfo.InvariantCulture))" @onchange="FontSize" />
+                <button type="button" title="@T("Bold")" aria-label="@T("Bold")" aria-pressed="@Pressed(i => i.IsBold)"
+                        @onclick='() => Change("Style.Font.Style", i => i.IsBold = !Items.All(x => x.IsBold))'><b>B</b></button>
+                <button type="button" title="@T("Italic")" aria-label="@T("Italic")" aria-pressed="@Pressed(i => i.IsItalic)"
+                        @onclick='() => Change("Style.Font.Style", i => i.IsItalic = !Items.All(x => x.IsItalic))'><i>I</i></button>
+                <button type="button" title="@T("Underline")" aria-label="@T("Underline")" aria-pressed="@Pressed(i => i.IsUnderline)"
+                        @onclick='() => Change("Style.Font.Style", i => i.IsUnderline = !Items.All(x => x.IsUnderline))'><u>U</u></button>
+                <label title="@T("Text color")">A<input type="color" list="@_colors" aria-label="@T("Text color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.ForeColor))" @onchange="e => SetColor(e, false)" /></label>
+            }
+            <label title="@T("Background color")"><Icon Name="square" Size="12" /><input type="color" list="@_colors" aria-label="@T("Background color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.BackgroundColor ?? Color.White))" @onchange="e => SetColor(e, true)" /></label>
+            @if (Items.All(i => i.Kind == DesignerElementKind.Image))
+            {
+                <button type="button" @onclick='() => Run.InvokeAsync("arrange.band.horizontal")'>@T("Center in band (horizontal)")</button>
+                <button type="button" @onclick='() => Run.InvokeAsync("arrange.band.vertical")'>@T("Center in band (vertical)")</button>
+                <select aria-label="@T("Image sizing")" value="@Common(i => i.ImageSizing.ToString())" @onchange='e => Change("Sizing", i => i.ImageSizing = Enum.Parse<ImageSizing>(e.Value!.ToString()!))'>
+                    @foreach (var sizing in Enum.GetValues<ImageSizing>())
+                    {
+                        <option value="@sizing">@T(sizing.ToString())</option>
+                    }
+                </select>
+            }
+            @if (text)
+            {
+                <select aria-label="@T("Horizontal alignment")" value="@Common(i => i.HorizontalAlignment.ToString())" @onchange='e => Change("Style.HorizontalAlignment", i => i.HorizontalAlignment = Enum.Parse<HorizontalAlignment>(e.Value!.ToString()!))'>
+                    @foreach (var alignment in Enum.GetValues<HorizontalAlignment>())
+                    {
+                        <option value="@alignment">@T(alignment.ToString())</option>
+                    }
+                </select>
+                <select aria-label="@T("Vertical alignment")" value="@Common(i => i.VerticalAlignment.ToString())" @onchange='e => Change("Style.VerticalAlignment", i => i.VerticalAlignment = Enum.Parse<VerticalAlignment>(e.Value!.ToString()!))'>
+                    @foreach (var alignment in Enum.GetValues<VerticalAlignment>())
+                    {
+                        <option value="@alignment">@T(alignment.ToString())</option>
+                    }
+                </select>
+            }
+            @if (text)
+            {
+                <select aria-label="@T("Format")" value="@Common(i => i.Format)" @onchange='e => Change("Style.Format", i => i.Format = e.Value?.ToString() is { Length: > 0 } f ? f : null)'>
+                    <option value="">@T("General")</option>
+                    <option value="N2">@T("Number")</option>
+                    <option value="C2">@T("Currency")</option>
+                    <option value="P2">@T("Percent")</option>
+                    <option value="d">@T("Date")</option>
+                    <option value="g">@T("Date and time")</option>
+                </select>
+            }
+            @if (Items.Count == 1 && First.Kind == DesignerElementKind.Tablix)
+            {
+                <input aria-label="@T("Data source")" value="@First.TablixDataSet" @onchange='e => Change("DataSetName", i => i.TablixDataSet = e.Value?.ToString() ?? "")' />
+                @if (First.TablixIsMatrix)
+                {
+                    <input aria-label="@T("Row group")" value="@First.TablixRowGroupsText.Replace("\n", "; ")" @onchange="e => ChangeAxis(e, true)" />
+                    <input aria-label="@T("Column group")" value="@First.TablixColumnGroupsText.Replace("\n", "; ")" @onchange="e => ChangeAxis(e, false)" />
+                    <select aria-label="@T("Add measure")" value="" disabled="@(!First.CanEditMatrixMeasures)" @onchange="AddMeasure">
+                        <option value="" disabled>+ @T("Measure")</option>
+                        @foreach (var field in State.DataSources.FirstOrDefault(source => source.Name == First.TablixDataSet)?.Fields ?? [])
+                        {
+                            <option value="@field.Name">@field.Name</option>
+                        }
+                    </select>
+                    <button type="button" aria-pressed="@Pressed(i => i.TablixRowSubtotals)" @onclick='() => Change("RowSubtotals", i => i.TablixRowSubtotals = !i.TablixRowSubtotals)'>@T("Row subtotals")</button>
+                    <button type="button" aria-pressed="@Pressed(i => i.TablixColumnSubtotals)" @onclick='() => Change("ColumnSubtotals", i => i.TablixColumnSubtotals = !i.TablixColumnSubtotals)'>@T("Column subtotals")</button>
+                }
+                else
+                {
+                    <button type="button" @onclick='() => Change("Columns", i => i.AddTablixColumn())'>+ @T("Column")</button>
+                }
+            }
+            <button type="button" title="@T("All borders")" aria-label="@T("All borders")" @onclick='() => Change("Style.Border", i => i.Border = Border.Uniform(BorderLineStyle.Solid, Unit.FromMm(.25), Color.Black))'><Icon Name="grid-3x3" Size="14" /></button>
+            <button type="button" title="@T("No borders")" aria-label="@T("No borders")" @onclick='() => Change("Style.Border", i => i.Border = Border.None)'>⊠</button>
+            @if (State.Report.NamedStyleNames.Count > 0)
+            {
+                <select aria-label="@T("Named style")" value="@Common(i => i.BasedOn)" @onchange='e => Change("Style.BasedOn", i => i.BasedOn = e.Value?.ToString() is { Length: > 0 } name ? name : null)'>
+                    <option value="">@T("None")</option>
+                    @foreach (var name in State.Report.NamedStyleNames)
+                    {
+                        <option>@name</option>
+                    }
+                </select>
+            }
+            <button type="button" @onclick="() => _brush = First.ToElement().Style">@T("Copy style")</button>
+            <button type="button" disabled="@(_brush is null)" @onclick="() => PasteStyle(_brush!)">@T("Paste style")</button>
+            <button type="button" @onclick="() => PasteStyle(Style.Default)">@T("Clear formatting")</button>
+            <select @key="_expressionVersion" aria-label="@T("Edit expression")" value="" @onchange="ChooseExpression">
+                <option value="" disabled>fx</option>
+                @foreach (var property in new PropertySelection(Items, State.Report, State.History).CommonProperties())
+                {
+                    <option value="@property.Path">@T(property.Label)</option>
+                }
+            </select>
+            @foreach (var command in AdditionalCommands())
+            {
+                <button type="button" disabled="@(command.DisabledReason?.Invoke() is not null)" @onclick="() => Run.InvokeAsync(command.Id)">@T(command.Title)</button>
+            }
+        </div>
+        <button type="button" aria-label="@T("More formatting options")" aria-expanded="@(_expanded ? "true" : "false")" @onclick="() => _expanded = !_expanded">•••</button>
+        @if (_warning)
+        {
+            <span role="alert">@T("Edit the expression first")</span>
+        }
+    }
+</div>

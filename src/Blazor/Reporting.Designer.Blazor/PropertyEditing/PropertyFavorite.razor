@@ -1,0 +1,12 @@
+@inherits LocalizedDesignerComponent
+
+@if (View is not null)
+{
+    <button type="button" class="property-star" title="@T(Favorite ? "Remove from favorites" : "Add to favorites")"
+            aria-label="@($"{T("Favorite")} · {Label}")" aria-pressed="@(Favorite ? "true" : "false")"
+            @onclick="() => View.ToggleFavorite.InvokeAsync(Path)">
+        <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="@(Favorite ? "currentColor" : "none")">
+            <path d="M12 2.8l2.9 6 6.7.9-4.8 4.7 1.1 6.6-5.9-3.1L6.1 21l1.1-6.6-4.8-4.7 6.7-.9Z" />
+        </svg>
+    </button>
+}

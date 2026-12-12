@@ -26,7 +26,7 @@
                     <div class="cmdp-group">@T(g.Key)</div>
                     @foreach (var cmd in g)
                     {
-                        <div class="cmdp-item @(cmd == active ? "is-hl" : null)" data-command-id="@cmd.Id"
+                        <div class="cmdp-item @(cmd == active ? "is-hl" : null)" data-command-id="@cmd.Id" title="@cmd.DisabledReason?.Invoke()" aria-disabled="@(cmd.DisabledReason?.Invoke() is null ? "false" : "true")"
                              role="option" id="@OptionId(cmd)" aria-selected="@(cmd == active ? "true" : "false")"
                              @onclick="@(() => Execute(cmd))">
                             <Icon Name="@cmd.Icon" Size="16" CssClass="icon icon-16 ic" />

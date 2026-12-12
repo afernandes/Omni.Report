@@ -35,13 +35,40 @@ public partial class PropertyEditorRow
     private bool _membersOpen;
     private bool UsesExpression => Expression is not null || HasContentExpression;
     private string PropertyLabel => ParentLabels is null ? T(Descriptor.Label) : $"{ParentLabels} › {T(Descriptor.Label)}";
-    private bool ShowMembers => _membersOpen || FocusFilter is not null &&
-        Owner?.PropertyExpressions.Keys.Any(path => path.StartsWith(Descriptor.Path + ".", StringComparison.Ordinal)) == true;
+    [CascadingParameter] private PropertyViewOptions? View { get; set; }
+    [Parameter] public bool Mixed { get; set; }
+    private bool _editingMixed;
+    private bool Changed => Mixed || UsesExpression || (Descriptor.HasDefault
+        ? !Equals(Value, Descriptor.DefaultValue)
+        : Value is not null && Value is not "");
+    private bool Matches => View?.Matches(Descriptor.Path, Changed, UsesExpression) == true;
+
+    private string Tooltip
+    {
+        get
+        {
+            var origin = Mixed ? T("Mixed values") : UsesExpression ? T("Expression")
+                : Value is null && Descriptor.Path.StartsWith("Style.", StringComparison.Ordinal)
+                    ? T("Inherited") : T(Changed ? "Literal" : "Default");
+            return $"{PropertyLabel} · {origin}" + (Descriptor.Description is { } text ? $" — {T(text)}" : "");
+        }
+    }
+
+    private bool ShowMembers => _membersOpen || View?.Filter switch
+    {
+        "changed" => true,
+        "favorites" => View.Favorites.Any(IsDescendant),
+        "bound" => Owner?.PropertyExpressions.Keys.Any(IsDescendant) == true,
+        _ => false
+    };
+
+    private bool IsDescendant(string path) => path.StartsWith(Descriptor.Path + ".", StringComparison.Ordinal);
     private bool HasMembers => MemberValueChanged.HasDelegate && Owner is not null &&
         Reporting.Metadata.ReportCompoundAttribute.For(Descriptor.Type) is not null;
 
     protected override void OnParametersSet()
     {
+        if (!Mixed) _editingMixed = false;
         if (FocusFilter is null && HasMembers && RevealPath?.StartsWith(Descriptor.Path + ".", StringComparison.Ordinal) == true)
         {
             _membersOpen = true;

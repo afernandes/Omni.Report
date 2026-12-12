@@ -18,23 +18,23 @@ else
     var sectionParameters = SectionParameters(element, model, options);
     <CascadingValue Value="options">
     <!-- Header chip: element kind + name + selection count -->
-    <div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--bg-surface);">
+    <div class="property-summary">
         <Icon Name="@KindIcon(element)" ComponentType="@(element.ExternalComponentType)" Size="16" CssClass="icon icon-16" />
         <div style="flex:1;min-width:0;">
             <div style="font-size:12px;font-weight:600;color:var(--text-primary);">
                 @T(element.KindLabel) · @(element.Name ?? element.Id[..Math.Min(6, element.Id.Length)])
             </div>
             <div style="font-size:10px;color:var(--text-tertiary);font-family:var(--font-mono);">
-                @BandLabel · #@element.Id[..Math.Min(6, element.Id.Length)]
+                @BandLabel
             </div>
         </div>
         <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">@T("1 selected")</span>
     </div>
 
-    <div class="@(ActiveExpressionFilter is not null ? "expression-filtered" : null)">
+    <omni-property-list alphabetical="@(View?.Alphabetical == true ? "" : null)" class="@(ActiveExpressionFilter is not null ? "expression-filtered" : null)">
     @if (ActiveExpressionFilter is not null)
     {
-        <p class="expression-filter-empty" role="status">@T("No properties on this element use an expression.")</p>
+        <p class="expression-filter-empty" role="status">@T(View?.Filter == "bound" ? "No properties on this element use an expression." : "No matching properties.")</p>
     }
     <PropertyCategory Title="Layout">
         @if (element.ParentElement is not null)
@@ -48,9 +48,9 @@ else
         {
             var path = $"Bounds.{name}";
             <ElementPropertyRow Element="element" Model="model" Path="@path" Label="@name" OnEditExpression="OnOpenExpressionEditor">
-                <input type="number" step="0.1" value="@ToMm(dimension)" aria-label="@T(name)"
+                <input type="number" step="@Preferences.Step" value="@Preferences.Display(dimension)" aria-label="@T(name)"
                        @onchange="e => SetDimension(name, e.Value?.ToString())" />
-                <span class="p-unit">mm</span>
+                <span class="p-unit">@Preferences.PropertyUnit</span>
             </ElementPropertyRow>
         }
     </PropertyCategory>
@@ -100,7 +100,7 @@ else
                     </div>
                 </div>
             }
-            <div class="prop-row">
+            <div class="prop-row style-command">
                 <div class="p-editor">
                     <button class="icon-btn" type="button" @onclick="CreateNamedStyle"
                             style="font-size:10.5px;padding:2px 8px;align-self:flex-start;"
@@ -140,8 +140,8 @@ else
     }
 
     <PropertyCategory Title="Designer">
-        <div class="prop-row" data-search-property="IsLocked">
-            <div class="p-label">@T("Locked")</div>
+        <div class="prop-row @(View?.Matches("IsLocked", element.IsLocked, false) == true ? "is-match" : null)" data-search-property="IsLocked">
+            <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
             <div class="p-editor">
                 <span class="editor-toggle">
                     <button class="@(element.IsLocked ? "is-on" : null)" type="button"
@@ -163,7 +163,7 @@ else
          to bind it to an expression. A new derived element gets all of this for free. *@
     @* @key=Element recreates the section (and its per-property UI state, e.g. the format "Custom…" flag)
        on every selection, so transient editor state never leaks from one element to the next. *@
-    <PropertyGridMetaSection @key="element" Element="element" OnEditExpression="@(path => OnOpenExpressionEditor.InvokeAsync(path))" />
+    <PropertyGridMetaSection Report="Report" @key="element" Element="element" OnEditExpression="@(path => OnOpenExpressionEditor.InvokeAsync(path))" />
 
     @foreach (var section in _registry.SectionsFor(model.GetType()))
     {
@@ -329,6 +329,6 @@ else
 
     <!-- legacy heading kept for backward-compatible tests (Identidade/Posição/Tipografia). -->
     <div style="display:none">@T("Identity · Position (mm) · Typography")</div>
-    </div>
+    </omni-property-list>
     </CascadingValue>
 }

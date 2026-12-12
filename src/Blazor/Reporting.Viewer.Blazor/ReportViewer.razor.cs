@@ -18,7 +18,7 @@ namespace Reporting.Viewer.Blazor;
 /// </summary>
 public partial class ReportViewer : ComponentBase, IDisposable
 {
-    [Inject] private ReportViewerOptions GlobalOptions { get; set; } = default!;
+    private ReportViewerOptions GlobalOptions => Services.GetService<ReportViewerOptions>() ?? ReportViewerOptions.Default;
     [Inject] private IJSRuntime Js { get; set; } = default!;
     [Inject] private ILogger<ReportViewer> Logger { get; set; } = default!;
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -158,7 +158,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
                 RenderedReport rendered => new ViewerPageCache(rendered, _renderDpi, _pageFormat),
                 _ => null,
             };
-            _pages?.SetScale(_zoomPercent / 100.0);
+            _pages?.SetScale(_zoomPercent / 100.0 * ResolvedOptions.RasterScale);
             LoadPage();
         }
         catch (ArgumentOutOfRangeException ex)
@@ -175,7 +175,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private Task NextPageAsync() => GoToPageAsync(_currentPageIndex + 1);
     private Task LastPageAsync() => GoToPageAsync(PageCount - 1);
 
-    private Task GoToPageAsync(int index)
+    /// <summary>Raised when navigation changes the zero-based page index.</summary>
+    [Parameter] public EventCallback<int> PageIndexChanged { get; set; }
+
+    /// <summary>Navigates to a zero-based page within the active document.</summary>
+    public Task GoToPageAsync(int index)
     {
         if (PageCount == 0)
         {
@@ -187,6 +191,8 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _currentPageIndex = clamped;
             UpdateSelectedSection();
             LoadPage();
+            StateHasChanged();
+            return PageIndexChanged.InvokeAsync(clamped);
         }
         return Task.CompletedTask;
     }
@@ -270,10 +276,17 @@ public partial class ReportViewer : ComponentBase, IDisposable
         _zoomMeasurementFailed = false;
         _zoomMode = ReportViewerZoomMode.Manual;
         _zoomPercent = Clamp(percent);
-        if (_pages?.SetScale(_zoomPercent / 100.0) == true)
+        if (_pages?.SetScale(_zoomPercent / 100.0 * ResolvedOptions.RasterScale) == true)
         {
             LoadPage();
         }
+    }
+
+    /// <summary>Adjusts the zoom relative to the current manual or fitted size.</summary>
+    public async Task AdjustZoomAsync(int step)
+    {
+        await StepZoomAsync(step);
+        StateHasChanged();
     }
 
     private async Task StepZoomAsync(int step)

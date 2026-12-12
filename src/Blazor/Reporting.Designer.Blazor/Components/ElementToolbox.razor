@@ -1,7 +1,7 @@
 @inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 
-<div class="toolbox-search">
+<div class="toolbox-search panel-field panel-search">
     <Icon Name="search" Size="12" CssClass="icon icon-12" />
     <input placeholder="@T("Filter elements…")" type="text"
            value="@_filter" @oninput="@(e => _filter = e.Value?.ToString() ?? string.Empty)" />

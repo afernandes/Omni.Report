@@ -69,6 +69,16 @@ public partial class ReportDesigner
     {
         if (string.IsNullOrWhiteSpace(expression)) return null;
         var path = _bindingPath;
+        if (path is not null && _bindingBand is null && _componentEdit is null && State.SelectedElements.Count > 1)
+        {
+            foreach (var candidate in State.SelectedElements)
+            {
+                if (PropertyBindingPaths.FindConflict(candidate.PropertyExpressions.Keys, path) is { } other)
+                {
+                    return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, other);
+                }
+            }
+        }
         if (_bindingBand is null && path is not null && (_componentEdit?.Draft ?? State.SelectedElement) is { } element &&
             PropertyBindingPaths.FindConflict(element.PropertyExpressions.Keys, path) is { } conflict)
         {
@@ -83,6 +93,23 @@ public partial class ReportDesigner
             definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables);
         }
         var validator = new LayoutExpressionValidator(definition, BindingParameterOverrides(), _bindingCompiler);
+        if (path is not null && _bindingBand is null && _componentEdit is null && State.SelectedElements.Count > 1)
+        {
+            foreach (var candidate in State.SelectedElements)
+            {
+                var owner = validator.Targets.FirstOrDefault(t => t.Owner is ReportElement e && e.Id == candidate.Id);
+                if (owner is null || ReportPropertyPath.Find(owner.Owner.GetType(), path) is not { } binding)
+                {
+                    return T("Property unavailable for this selection.");
+                }
+                var problem = validator.Validate(owner.Name + "." + path, expression, binding.Phase, owner.Source);
+                if (problem is not null) return problem.Format(key => T(key));
+                var invalid = ExpressionValidator.Validate(expression, State.DataSources, State.Parameters,
+                    T, true, SourceFor(candidate, false), ActiveFunctions);
+                if (invalid is not null) return invalid;
+            }
+            return null;
+        }
         LayoutExpressionTarget? target;
         if (_bindingBand is { } band)
         {

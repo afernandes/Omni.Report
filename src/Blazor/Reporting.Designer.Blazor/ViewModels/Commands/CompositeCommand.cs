@@ -11,24 +11,36 @@ public sealed class CompositeCommand : IDesignerCommand
     public CompositeCommand(string description, IReadOnlyList<IDesignerCommand> commands)
     {
         Description = description;
-        _commands = commands;
+        _commands = commands.ToArray();
     }
 
     public string Description { get; }
 
     public void Execute()
     {
-        foreach (var c in _commands)
+        var completed = 0;
+        try
         {
-        c.Execute();
+            for (; completed < _commands.Count; completed++) _commands[completed].Execute();
+        }
+        catch
+        {
+            while (completed > 0) _commands[--completed].Undo();
+            throw;
         }
     }
 
     public void Undo()
     {
-        for (int i = _commands.Count - 1; i >= 0; i--)
+        var index = _commands.Count - 1;
+        try
         {
-            _commands[i].Undo();
+            for (; index >= 0; index--) _commands[index].Undo();
+        }
+        catch
+        {
+            while (++index < _commands.Count) _commands[index].Execute();
+            throw;
         }
     }
 }

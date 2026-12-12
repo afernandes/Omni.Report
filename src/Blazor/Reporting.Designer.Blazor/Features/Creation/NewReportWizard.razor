@@ -1,0 +1,118 @@
+@using Reporting.Authoring
+@using Reporting.Viewer.Blazor
+@inherits LocalizedDesignerComponent
+@implements IDisposable
+<DesignerModal Visible="true" Title="@T("New report")" OnClose="Cancel">
+    <ChildContent>
+        <div class="creation">
+            <strong>@(_step + 1) / 4 · @T(_step switch { 0 => "Template", 1 => "Data and fields", 2 => "Layout", _ => "Preview" })</strong>
+            @if (_step == 0)
+            {
+                <div class="gallery">
+                    @foreach (var kind in Enum.GetValues<ReportTemplate>())
+                    {
+                        <button type="button" data-template="@kind" @onclick="() => Pick(kind)">
+                            <Icon Name="@(kind switch { ReportTemplate.Matrix => "grid-3x3", ReportTemplate.Labels => "barcode", ReportTemplate.Thermal => "receipt", _ => "file-text" })" Size="20" />
+                            @T(kind.ToString()) @(kind == ReportTemplate.Thermal ? "80 mm" : "")
+                        </button>
+                    }
+                    @foreach (var model in Templates.SelectMany(provider => provider.Templates))
+                    {
+                        <button type="button" @onclick="() => Pick(ReportTemplate.Blank, model)">@model.Name</button>
+                    }
+                    @foreach (var wizard in Wizards)
+                    {
+                        <button type="button" @onclick="() => Pick(ReportTemplate.Tabular, wizard: wizard)">@T(wizard.Title)</button>
+                    }
+                </div>
+            }
+            else if (_step == 1)
+            {
+                <label>@T("Name")<input @bind="_name" /></label>
+                @if (NeedsData)
+                {
+                    <label>@T("Data source")
+                        <select value="@_source" @onchange="e => SelectSource(e.Value?.ToString())">
+                            @foreach (var source in Schema.DataSources) { <option>@source.Name</option> }
+                        </select>
+                    </label>
+                    @if (_fields.Count == 0) { <p>@T("Add a source with fields in Data first.")</p> }
+                    @foreach (var field in _fields)
+                    {
+                        var index = _fields.IndexOf(field);
+                        <div class="field" @key="field">
+                            <label><input type="checkbox" checked="@_selected.Contains(field)" @onchange="e => { if (e.Value is true) _selected.Add(field); else _selected.Remove(field); }" />@field</label>
+                            <button type="button" disabled="@(index == 0)" aria-label="@T("Move up") @field" @onclick="() => Move(index, -1)">↑</button>
+                            <button type="button" disabled="@(index == _fields.Count - 1)" aria-label="@T("Move down") @field" @onclick="() => Move(index, 1)">↓</button>
+                        </div>
+                    }
+                }
+            }
+            else if (_step == 2 && _custom is null)
+            {
+                <div class="settings">
+                    @if (NeedsData)
+                    {
+                        @if (_template is ReportTemplate.Grouped or ReportTemplate.Matrix)
+                        {
+                            <label>@T("Group by")<select @bind="_group">@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                        }
+                        @if (_template == ReportTemplate.Matrix)
+                        {
+                            <label>@T("Column group")<select @bind="_column">@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                        }
+                        @if (_template == ReportTemplate.MasterDetail)
+                        {
+                            <label>@T("Relation")
+                                <select @bind="_relation">
+                                    @foreach (var link in SelectedSource!.Relations) { <option>@link.Name</option> }
+                                </select>
+                            </label>
+                            @if (SelectedSource!.Relations.Count == 0) { <p>@T("Choose a child relation.")</p> }
+                        }
+                        @if (_template != ReportTemplate.Labels)
+                        {
+                            <label>@T("Total")<select @bind="_total"><option value="">—</option>@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                            <label><input type="checkbox" @bind="_count" />@T("Count instead of sum")</label>
+                        }
+                        <label>@T("Sort by")<select @bind="_sort"><option value="">—</option>@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                        <label><input type="checkbox" @bind="_descending" />@T("Descending")</label>
+                        <label>@T("Filter expression")<input @bind="_filter" /></label>
+                    }
+                    @if (_template != ReportTemplate.Thermal)
+                    {
+                        <label>@T("Paper")<select @bind="_paper">@foreach (var paper in _papers) { <option>@paper.Name</option> }</select></label>
+                        <label><input type="checkbox" @bind="_landscape" />@T("Landscape")</label>
+                    }
+                    @if (_template == ReportTemplate.Labels)
+                    {
+                        <label>@T("Columns")<input type="number" min="1" max="50" @bind="_columns" /></label>
+                        <label>@T("Label height (mm)")<input type="number" min="1" step=".1" @bind="_height" /></label>
+                        <label>@T("Column gap (mm)")<input type="number" min="0" step=".1" @bind="_gap" /></label>
+                        <label>@T("Row gap (mm)")<input type="number" min="0" step=".1" @bind="_vertical" /></label>
+                    }
+                    @if (NeedsData) { <label>@T("Accent color")<input type="color" @bind="_accent" /></label> }
+                </div>
+            }
+            else if (_step == 2)
+            {
+                <p>@_custom?.Name · @_custom?.PageSetup.Paper.Name</p>
+            }
+            @foreach (var issue in _issues) { <p>@issue.Code · @T(issue.Message) @T(issue.Recommendation)</p> }
+            @if (_error is not null) { <p role="alert">@T(_error)</p> }
+            @if (_request is not null) { <p role="status">@T("Preparing report…")</p> }
+            @if (_preview is not null)
+            {
+                <div class="wizard-preview"><ReportViewer PreparedReport="_preview" Options="_options" /></div>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="Cancel">@T("Cancel")</button>
+        @if (_step > 0)
+        {
+            <button type="button" class="btn" disabled="@(_request is not null)" @onclick="Back">@T("Back")</button>
+            <button type="button" class="btn primary" disabled="@(_request is not null)" @onclick="NextAsync">@T(_step switch { 1 => "Next", 2 => "Preview", _ => "Create" })</button>
+        }
+    </Footer>
+</DesignerModal>

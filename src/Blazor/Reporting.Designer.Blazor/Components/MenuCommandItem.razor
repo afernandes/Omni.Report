@@ -5,6 +5,6 @@
 {
     <div class="dropdown-sep"></div>
 }
-<button class="dropdown-item" type="button" disabled="@Disabled" @onclick="Select">
+<button class="dropdown-item" type="button" title="@Command.DisabledReason?.Invoke()" disabled="@(Disabled || Command.DisabledReason?.Invoke() is not null)" @onclick="Select">
     <Icon Name="@Command.Icon" Size="12" CssClass="icon icon-12" /><span>@Command.Title</span><span class="shortcut">@Command.Shortcut</span>
 </button>

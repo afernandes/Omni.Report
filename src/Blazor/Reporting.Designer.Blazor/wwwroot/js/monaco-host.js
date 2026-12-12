@@ -637,5 +637,9 @@
         return [position.lineNumber, position.column];
     }
 
-    window.omniMonaco = { flushScript, reveal, mark, scriptText, mount, unmount, getValue, setValue, insertAtCursor, setTheme };
+    function fontSize(id, size) {
+        editors.get(id)?.editor.updateOptions({ fontSize: size });
+    }
+
+    window.omniMonaco = { fontSize, flushScript, reveal, mark, scriptText, mount, unmount, getValue, setValue, insertAtCursor, setTheme };
 })();

@@ -18,7 +18,13 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class CanvasRegion
 {
+    [Parameter] public bool Mobile { get; set; }
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
+    [Parameter] public Reporting.Layout.PreparedReport? Prepared { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+    [Parameter] public bool ShowParameters { get; set; }
+    [Parameter] public EventCallback OnParameters { get; set; }
+    [Parameter] public EventCallback<string> OnSource { get; set; }
     [Parameter] public ElementViewModel? Selected { get; set; }
     private BandCanvas? _canvas;
     internal void BeginInlineEdit(ElementViewModel element) => _canvas?.BeginInlineEdit(element);
@@ -36,6 +42,9 @@ public partial class CanvasRegion
     /// <summary>Master-detail relations, passed straight through to the BandCanvas's
     /// SubDetail DataMember picker. Nullable so blank-relation reports stay simple.</summary>
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }
+    private PreviewMode? _preview;
+    [Parameter] public double RasterScale { get; set; } = 1;
+    public Task ZoomByAsync(int step) => _preview?.ZoomByAsync(step) ?? Task.CompletedTask;
     [Parameter] public bool IsPreviewing { get; set; }
     [Parameter] public IReadOnlyList<byte[]> PreviewPages { get; set; } = [];
     [Parameter] public int PreviewCurrentPage { get; set; }
@@ -57,11 +66,14 @@ public partial class CanvasRegion
 
     /// <summary>Ruler display unit (cm / mm / in). Cycled via the corner button; pushed to the
     /// JS ruler engine which redraws labels and the guide readout in the chosen unit.</summary>
+    [Parameter] public string RulerUnit { get; set; } = "cm";
+    [Parameter] public EventCallback<string> RulerUnitChanged { get; set; }
     private string _rulerUnit = "cm";
 
     private async Task CycleRulerUnit()
     {
         _rulerUnit = _rulerUnit switch { "cm" => "mm", "mm" => "in", _ => "cm" };
+        await RulerUnitChanged.InvokeAsync(_rulerUnit);
         try { await JS.InvokeVoidAsync("omniDesigner.setRulerUnit", _rulerUnit, _scrollRef); }
         catch (JSException) { }
         catch (InvalidOperationException) { }
@@ -73,6 +85,12 @@ public partial class CanvasRegion
     {
         try
         {
+            if (RulerUnitChanged.HasDelegate && _rulerUnit != RulerUnit)
+            {
+                _rulerUnit = RulerUnit;
+                await JS.InvokeVoidAsync("omniDesigner.setRulerUnit", _rulerUnit, _scrollRef);
+                StateHasChanged();
+            }
             if (!_rulersAttached)
             {
                 _rulersAttached = true;

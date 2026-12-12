@@ -89,7 +89,7 @@ public sealed class PreviewHiDpiTests : BunitContext
     }
 
     [Fact]
-    public async Task Preview_TelaComRazaoDois_RasterizaPelaRazao()
+    public async Task Preview_HighDensityDisplay_RasterizesAtDeviceResolution()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.Setup<double>("omniDesigner.devicePixelRatio").SetResult(2);
@@ -99,9 +99,11 @@ public sealed class PreviewHiDpiTests : BunitContext
         await designer.InvokeAsync(() => state.CommandPaletteOpen = true);
         await designer.Find(".cmdp-item[data-command-id='view.preview']").ClickAsync(new());
 
+        designer.Find(".preview-viewer .page-svg");
+        await designer.Find(".preview-format").ClickAsync(new());
         designer.WaitForAssertion(() =>
         {
-            var src = designer.Find(".preview-page img").GetAttribute("src")!;
+            var src = designer.Find(".preview-viewer .page-image").GetAttribute("src")!;
             var png = Convert.FromBase64String(src["data:image/png;base64,".Length..]);
             WidthOf(png).Should().BeGreaterThan(1500, "an A4 page is 794 px wide at 96 DPI; a 2x screen needs ~1588");
         }, TimeSpan.FromSeconds(10));
@@ -110,7 +112,7 @@ public sealed class PreviewHiDpiTests : BunitContext
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task Preview_BotaoERoda_ReamostramSemAlterarLarguraDoPapel(double ratio)
+    public async Task Preview_ButtonAndWheel_ResampleWithoutChangingPaperSize(double ratio)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.Setup<double>("omniDesigner.devicePixelRatio").SetResult(ratio);
@@ -118,22 +120,21 @@ public sealed class PreviewHiDpiTests : BunitContext
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
         await designer.InvokeAsync(() => state.CommandPaletteOpen = true);
         await designer.Find(".cmdp-item[data-command-id='view.preview']").ClickAsync(new());
-        var widthStyle = designer.Find(".preview-page").GetAttribute("style")!.Split(';')[0];
+        await designer.Find(".preview-format").ClickAsync(new());
+        await designer.Find(".preview-viewer .zoom-select").ChangeAsync("100");
+        var width = designer.Find(".page-image").GetAttribute("width");
         var original = PreviewPng(designer);
 
-        await designer.FindAll(".preview-toolbar .zoom-btn")[1].ClickAsync(new());
+        await designer.Find(".preview-viewer button[aria-label='Zoom in']").ClickAsync(new());
 
         WidthOf(PreviewPng(designer)).Should().BeGreaterThan(WidthOf(original));
-        designer.Find(".preview-page").GetAttribute("style").Should().StartWith(widthStyle)
-            .And.Contain("transform:scale(1.10)");
-
-        await designer.InvokeAsync(() => designer.Instance.OnZoomDelta(0.9));
+        designer.Find(".page-image").GetAttribute("width").Should().Be(width);
+        await designer.InvokeAsync(() => designer.Instance.OnZoomDelta(0.75));
 
         var zoomed = PreviewPng(designer);
         WidthOf(zoomed).Should().BeInRange(WidthOf(original) * 2 - 2, WidthOf(original) * 2 + 2);
         ((long)WidthOf(zoomed) * HeightOf(zoomed)).Should().BeLessThanOrEqualTo(16_000_000);
-        designer.Find(".preview-page").GetAttribute("style").Should().StartWith(widthStyle)
-            .And.Contain("transform:scale(2.00)");
+        designer.Find(".page-image").GetAttribute("width").Should().Be(width);
     }
 
     [Theory]
@@ -160,7 +161,7 @@ public sealed class PreviewHiDpiTests : BunitContext
         ratio.SetResult(2); // A late JS response must not publish a preview after cancellation.
         await pending.WaitAsync(TimeSpan.FromSeconds(5));
         state.IsPreviewing.Should().BeFalse();
-        designer.FindAll(".preview-page img").Should().BeEmpty();
+        designer.FindAll(".preview-viewer .page-image").Should().BeEmpty();
     }
 
     private static DesignerState CreateState()
@@ -176,7 +177,7 @@ public sealed class PreviewHiDpiTests : BunitContext
 
     private static byte[] PreviewPng(IRenderedComponent<ReportDesigner> designer)
     {
-        var source = designer.Find(".preview-page img").GetAttribute("src")!;
+        var source = designer.Find(".preview-viewer .page-image").GetAttribute("src")!;
         return Convert.FromBase64String(source["data:image/png;base64,".Length..]);
     }
 

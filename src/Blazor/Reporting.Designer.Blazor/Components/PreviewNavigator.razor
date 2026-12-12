@@ -1,0 +1,25 @@
+@inherits LocalizedDesignerComponent
+@implements IDisposable
+<div class="navigate">
+    <form @onsubmit="FindAsync" @onsubmit:preventDefault>
+        <input type="search" placeholder="@T("Find text")" aria-label="@T("Find text")" @bind="_query" @bind:event="oninput" />
+        <button type="submit" class="tb-btn">@T("Find next")</button>
+        <span role="status">@_message</span>
+        <select aria-label="@T("Go to source")" value="" @onchange="RevealAsync">
+            <option value="">@T("Go to source")</option>
+            @foreach (var item in _items)
+            {
+                <option value="@item.Id">@item.Label</option>
+            }
+        </select>
+    </form>
+    <div class="thumbnails" aria-label="@T("Thumbnails")">
+        @for (var i = Math.Max(0, Index - 2); i < Math.Min(Document.PageCount, Index + 3); i++)
+        {
+            var target = i;
+            <button type="button" aria-current="@(i == Index ? "page" : null)" @onclick="() => Navigate.InvokeAsync(target)">
+                <img src="@_images[i]" alt="" />@(i + 1)
+            </button>
+        }
+    </div>
+</div>

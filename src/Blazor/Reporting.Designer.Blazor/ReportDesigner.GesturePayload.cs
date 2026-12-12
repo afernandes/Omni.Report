@@ -21,6 +21,7 @@ public partial class ReportDesigner
 
     public sealed partial class GesturePayload
     {
+        public GesturePayload[] Siblings { get; set; } = [];
         public string Kind { get; set; } = "";
         public string ElementId { get; set; } = "";
         public string BandKind { get; set; } = "";

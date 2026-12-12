@@ -394,9 +394,13 @@ Dentro do editor de expressões, se **Tab** inserir uma tabulação, use **Ctrl+
 
 ### Revisar as propriedades com expressão
 
-O **fx** contornado abre o editor para vincular uma propriedade. Quando ela usa uma fórmula, o **fx** aparece preenchido e o campo exibe o rótulo **Expressão**. Marque **Com expressão** para revisar os vínculos do elemento selecionado. A expressão principal de uma caixa de texto ou de um código de barras também aparece quando está preenchida.
+Na guia **Propriedades**, use a lista abaixo da busca para alternar entre **Todas as propriedades**, **Modificadas**, **Favoritas** e **Com expressão**. O botão **A–Z** ordena os nomes no idioma da interface. Clique no ícone de categorias para voltar ao agrupamento anterior. Os mesmos editores e ações ficam disponíveis nas duas ordenações.
 
-No exemplo 29, o filtro revela **Borda › Topo › Cor**, mesmo com a borda recolhida. A busca de propriedades passa a considerar os resultados filtrados. Use **fx** para editar a fórmula ou **×** para remover o vínculo e voltar ao valor fixo. Desmarque **Com expressão** para voltar à lista completa com as seções e os lados da borda como estavam.
+Use a estrela ao lado do nome para favoritar uma propriedade. A estrela preenchida indica que ela foi salva nas preferências. Cada lado de uma borda tem um caminho próprio. Por exemplo, favoritar a cor da borda superior mantém a cor da borda inferior fora da lista. Para remover uma favorita, clique novamente na estrela ou use Tab e Espaço.
+
+Passe o mouse sobre o nome para consultar a origem do valor e a descrição disponível. O **fx** contornado abre o editor para vincular uma propriedade. O **fx** preenchido indica uma expressão em uso. Selecione **Com expressão** para revisar os vínculos do elemento selecionado. A expressão principal de uma caixa de texto ou de um código de barras também aparece quando está preenchida.
+
+No exemplo 29, o filtro revela **Borda › Topo › Cor**, mesmo com a borda recolhida. A busca de propriedades passa a considerar os resultados filtrados. Use **fx** para editar a fórmula ou **×** para remover o vínculo e voltar ao valor fixo. Selecione **Todas as propriedades** para voltar à lista completa com as seções e os lados da borda como estavam.
 
 ### Navegar pelas categorias
 

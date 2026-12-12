@@ -219,3 +219,13 @@
     border-top: 1px solid #f5c6c6;
     font-size: 12px;
 }
+
+@container (max-width: 600px) {
+    .omni-viewer-toolbar { padding: 4px; gap: 4px; justify-content: center; }
+    .tb-sep { display: none; }
+    .tb-group { gap: 2px; min-width: 0; }
+    .tb-btn, .zoom-select, .page-input, .section-select { min-height: 38px; }
+    .tb-btn { min-width: 36px; padding-inline: 5px; }
+    .page-input { font-size: 16px; }
+    .section-picker { max-width: 76%; }
+}

@@ -2,10 +2,16 @@
 @namespace Reporting.Designer.Blazor.Components
 @implements IDisposable
 
-<div class="outline-root" style="padding: 6px 4px;">
+<div class="outline-root" @ref="_root">
+    <input type="search" class="outline-search" placeholder="@T("Search outline")" aria-label="@T("Search outline")"
+           @bind="_query" @bind:event="oninput" />
+    @if (_issue is not null)
+    {
+        <div role="alert" class="outline-issue">@_issue</div>
+    }
 
     <!-- Band management toolbar -->
-    <div style="display:flex;align-items:center;gap:4px;padding:4px 6px;margin-bottom:4px;border-bottom:1px solid var(--border);">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;margin-bottom:4px;border-bottom:1px solid var(--border);">
         <span style="font-size:var(--fs-xs);color:var(--text-tertiary);letter-spacing:var(--tracked);text-transform:uppercase;flex:1;">@T("Bands")</span>
         @foreach (var kind in _optional)
         {
@@ -22,11 +28,17 @@
     @foreach (var band in Report.Bands)
     {
         var capturedBand = band;
+        var showAll = MatchesBand(band);
+        if (!showAll && !band.Elements.Any(Matches)) continue;
         <div class="outline-row is-band @(band == ActiveBand ? "is-active" : null)"
+             @ondragover:preventDefault="true" @ondrop="() => TransferAsync(_dragging, capturedBand, capturedBand.Elements.Count)"
              @onclick="@(() => OnBandActivated.InvokeAsync(capturedBand))">
-            <Icon Name="chevron-down" Size="12" CssClass="chev icon icon-12" />
+            <button type="button" class="outline-disclosure" aria-label="@GetBandLabel(band)"
+                    aria-expanded="@(Expanded(band) ? "true" : "false")" @onclick="() => Toggle(capturedBand)" @onclick:stopPropagation>
+                <Icon Name="@(Expanded(band) ? "chevron-down" : "chevron-right")" Size="12" />
+            </button>
             <Icon Name="layout-list" Size="12" CssClass="type-i icon icon-12" />
-            <span class="outline-label">@GetBandLabel(band)</span>
+            <button type="button" class="outline-label">@GetBandLabel(band)</button>
             <span class="outline-tail">
                 @($"{(BandDesignArea.For(Report.PageSetup, band)?.Height ?? band.Height).ToMm():F0}mm · {band.Elements.Count}")
             </span>
@@ -75,24 +87,66 @@
             </div>
         }
 
-        @foreach (var el in OutlineElements(band))
+        @if (!Expanded(band)) continue;
+        @foreach (var (el, depth) in Descendants(band.Elements, showAll))
         {
             var child = el.ParentElement is not null;
             var label = string.IsNullOrEmpty(el.Name) ? T(el.KindLabel) : el.Name;
             var error = ExpressionDiagnostic is null
                 ? ExpressionValidator.Validate(el.Expression, DataSources, Parameters)
                 : ExpressionDiagnostic(el);
-            <div @key="el" class="outline-row @(child ? "depth-2" : "depth-1") @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
+            var summary = Summary(el);
+            var locked = Features.Commands.SelectionCommands.IsProtected(el);
+            <div @key="el" data-outline-id="@el.Id" style="--depth:@depth"
+                 draggable="@(!locked && !child ? "true" : "false")"
+                 @ondragstart="() => _dragging = el" @ondragend="() => _dragging = null"
+                 @ondragover:preventDefault="true" @ondrop="() => TransferAsync(_dragging, capturedBand, capturedBand.Elements.IndexOf(el))"
+                 class="outline-row depth-@depth @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
                  @onclick="@(() => OnSelect.InvokeAsync(el))">
-                <span></span>
+                @if (el.Children.Count > 0)
+                {
+                    <button type="button" class="outline-disclosure" aria-label="@label" aria-expanded="@(Expanded(el) ? "true" : "false")"
+                            @onclick="() => Toggle(el)" @onclick:stopPropagation>
+                        <Icon Name="@(Expanded(el) ? "chevron-down" : "chevron-right")" Size="12" />
+                    </button>
+                }
+                else
+                {
+                    <span></span>
+                }
                 <Icon Name="@KindIcon(el)" ComponentType="@el.ExternalComponentType" Size="12" CssClass="type-i icon icon-12" />
-                <button type="button" class="outline-label" title="@label">@label</button>
+                @if (_editing == el)
+                {
+                    <div class="rename-controls" @onclick:stopPropagation>
+                        <input @ref="_renameField" aria-label="@T("Component name")" @bind="_name" @bind:event="oninput"
+                               @onkeydown="RenameKey" @onkeydown:stopPropagation />
+                        <button type="button" aria-label="@T("Apply")" @onclick="CommitRename">✓</button>
+                        <button type="button" aria-label="@T("Cancel")" @onclick="CancelRename">×</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="outline-label" title="@($"{label} {summary}")"
+                            @onkeydown="key => RowKeyAsync(key, capturedBand, el)" @onkeydown:stopPropagation
+                            @ondblclick="() => StartRename(el)">
+                        @label
+                        @if (!string.IsNullOrWhiteSpace(summary))
+                        {
+                            <small>@summary</small>
+                        }
+                    </button>
+                }
                 <div class="outline-actions" @onclick:stopPropagation="true">
+                    @if (el.PropertyExpressions.Count > 0 || !string.IsNullOrWhiteSpace(el.Expression))
+                    {
+                        <span class="outline-fx" title="@T("With expression")">fx</span>
+                    }
                     @if (error is not null)
                     {
                         <span class="outline-err" title="@T("Invalid expression")">⚠</span>
                     }
                     <button class="outline-btn @(el.IsVisible ? null : "is-off")" type="button"
+                            disabled="@(locked || Features.Formatting.SelectionEdit.IsBound(el, "Visible"))"
                             title="@(el.IsVisible ? T("Hide") : T("Show"))"
                             @onclick="@(() => ToggleVisibility(el))">
                         <Icon Name="@(el.IsVisible ? "eye" : "eye-off")" Size="14" CssClass="icon" />
@@ -106,6 +160,7 @@
                         </button>
                     }
                     <button class="outline-btn outline-del" type="button"
+                            disabled="@Features.Commands.SelectionCommands.IsProtected(el)"
                             title="@(child ? T("Delete rectangle child") : T("Delete element"))"
                             @onclick="@(() => RemoveElementAsync(capturedBand, el))">
                         <Icon Name="trash-2" Size="14" CssClass="icon" />

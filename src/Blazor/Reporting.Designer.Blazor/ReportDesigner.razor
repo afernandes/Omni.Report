@@ -1,14 +1,23 @@
+@using Reporting.Designer.Blazor.Features.Creation
+@using Reporting.Designer.Blazor.Features.Diagnostics
+@using Reporting.Designer.Blazor.Features.Formatting
 @inherits LocalizedDesignerComponent
 @using Reporting.Designer.Blazor.ComponentEditing
+@using Reporting.Designer.Blazor.Features.Workspace
 @namespace Reporting.Designer.Blazor
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
+<CascadingValue Value="_preferences">
+<CascadingValue Value="_resources" IsFixed="true">
 <CascadingValue Value="_menus" IsFixed="true">
 <CascadingValue Value="_focusScope" IsFixed="true">
 <CascadingValue Name="ExpressionDiagnostic" Value="@((Func<ElementViewModel, string?>)FirstProblem)" IsFixed="true">
 <CascadingValue Value="State.History">
-<div class="report-designer" tabindex="0"
+<div class="report-designer @WorkspaceClass" tabindex="0" data-preferences="@PreferencesKey"
+     data-grid-step="@_preferences.GridMillimeters.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+     data-guide-tolerance="@(_preferences.ShowGuides ? _preferences.GuideTolerance : 0)"
+     style="@($"--designer-grid:{(_preferences.GridMillimeters * 720 / 210).ToString(System.Globalization.CultureInfo.InvariantCulture)}px")"
      @onkeydown="OnKeyDown" @ref="_rootRef">
     @if (State.IsPreviewing && _previewDiagnostics.Count > 0)
     {
@@ -31,12 +40,50 @@
             <button type="button" class="tb-btn" @onclick="DismissAlert">@T("Close")</button>
         </div>
     }
-    <div class="app designer-shell">
-        <TopBar DocumentName="@State.Report.Name"
+    @if (_discard is { } closing)
+    {
+        <DesignerModal Visible="true" Title="@T("Unsaved changes")" OnClose="() => _discard = null">
+            <ChildContent>@closing.FileName · @T("Discard unsaved changes?")</ChildContent>
+            <Footer>
+                <button type="button" class="btn" @onclick="() => _discard = null">@T("Cancel")</button>
+                <button type="button" class="btn primary" @onclick="() => CloseDocumentAsync(closing)">@T("Discard")</button>
+            </Footer>
+        </DesignerModal>
+    }
+    @if (_saveAs is not null)
+    {
+        <DesignerModal Visible="true" Title="@T("Save as…")" OnClose="() => _saveAs = null">
+            <ChildContent><label>@T("File name")<input @bind="_newName" /></label></ChildContent>
+            <Footer>
+                <button type="button" class="btn" @onclick="() => _saveAs = null">@T("Cancel")</button>
+                <button type="button" class="btn primary" disabled="@_saving" @onclick="() => SaveDocumentAsync(_newName, true)">@T("Save")</button>
+            </Footer>
+        </DesignerModal>
+    }
+    @if (_library is not null)
+    {
+        <DesignerModal Visible="true" Title="@T("Open from library")" OnClose="() => _library = null">
+            @foreach (var name in _library)
+            {
+                <button type="button" class="btn" @onclick="() => LoadStoredAsync(name)">@name</button>
+            }
+            @if (_library.Count == 0) { <p>@T("No saved reports.")</p> }
+        </DesignerModal>
+    }
+    @if (_schema is not null)
+    {
+        <NewReportWizard Schema="_schema" Prepare="PrepareDraftAsync" Create="CreateDocumentAsync" Cancel="CancelCreation" />
+    }
+    @if (_workspaceDialog)
+    {
+        <WorkspaceDialog Value="_preferences" Apply="ApplyWorkspaceAsync" Close="CloseWorkspace" Reset="ResetWorkspaceAsync" />
+    }
+    <div class="app designer-shell @(_problemsOpen ? "with-problems" : "")">
+        <TopBar OnDocuments="() => _documentsOpen = true" OnMore="() => _moreOpen = true" Dirty="State.IsDirty" DocumentCount="State.Tabs.Count" DocumentName="@State.Report.Name"
                 IsDarkTheme="@(State.Theme == "dark")"
                 OnToggleTheme="OnToggleTheme"
                 OnOpenPalette="OnOpenPalette"
-                OnSave="OnSave"
+                OnSave='() => OnMenuCommand("file.save")'
                 OnLoad="OnLoadFile"
                 OnLoadRdl="OnLoadRdlFile"
                 OnMenuCommand="OnMenuCommand"
@@ -47,18 +94,54 @@
                 ActiveTab="State.ActiveTab"
                 Activate="OnActivateTab"
                 Close="OnCloseTab"
-                OnNew="OnNewTab" />
+                OnNew='() => OnMenuCommand("file.new")' />
 
         <div class="view-tabs" role="tablist" data-report-view-tabs aria-label="@T("Report view")">
-            <button id="@(_viewId + "-layout-tab")" type="button" role="tab" aria-selected="@((!ShowCode).ToString().ToLowerInvariant())"
-                    aria-controls="@(_viewId + "-layout")" tabindex="@(ShowCode ? -1 : 0)" @onclick="ShowLayoutAsync">
+            <button id="@(_viewId + "-layout-tab")" type="button" role="tab" aria-selected="@((!ShowCode && !State.IsPreviewing).ToString().ToLowerInvariant())"
+                    aria-controls="@(_viewId + "-layout")" tabindex="@(ShowCode || State.IsPreviewing ? -1 : 0)" @onclick="ShowLayoutAsync">
                 <Icon Name="layout-list" Size="14" />@T("Layout")
             </button>
             <button id="@(_viewId + "-code-tab")" type="button" role="tab" aria-selected="@(ShowCode.ToString().ToLowerInvariant())"
                     aria-controls="@(_viewId + "-code")" tabindex="@(ShowCode ? 0 : -1)" @onclick="OpenScripts">
                 <Icon Name="file-code" Size="14" />@T("Code")
             </button>
+            <button type="button" role="tab" aria-selected="@(State.IsPreviewing ? "true" : "false")"
+                    tabindex="@(State.IsPreviewing ? 0 : -1)" aria-controls="@(_viewId + "-layout")" @onclick="OnPreview">
+                <Icon Name="play" Size="14" />@T("Preview")
+            </button>
         </div>
+        <div class="workspace-actions">
+            @if (!ShowCode && !State.IsPreviewing)
+            {
+                <button type="button" title="@T("Toggle toolbox")" aria-label="@T("Toggle toolbox")" @onclick='() => TogglePanelAsync("left")'><Icon Name="columns-3" Size="15" /></button>
+                <button type="button" title="@T("Toggle properties")" aria-label="@T("Toggle properties")" @onclick='() => TogglePanelAsync("right")'><Icon Name="layout-list" Size="15" /></button>
+            }
+            <button type="button" title="@T("Workspace preferences")" aria-label="@T("Workspace preferences")" @onclick="() => _workspaceDialog = true"><Icon Name="settings" Size="15" /></button>
+        </div>
+        <div class="tool-stack">
+        @if (_phone && !ShowCode && !State.IsPreviewing)
+        {
+            <div class="mobile-actions" role="group" aria-label="@T("Layout")">
+                <button type="button" aria-label="@T("Undo")" disabled="@(!State.History.CanUndo)" @onclick="OnUndo"><Icon Name="undo-2" Size="17" /></button>
+                <button type="button" aria-label="@T("Redo")" disabled="@(!State.History.CanRedo)" @onclick="OnRedo"><Icon Name="redo-2" Size="17" /></button>
+                <button type="button" aria-pressed="@(!_pan ? "true" : "false")" @onclick="() => _pan = false">@T("Select")</button>
+                <button type="button" aria-pressed="@(_pan ? "true" : "false")" @onclick="() => _pan = true">@T("Pan")</button>
+                <label class="mobile-zoom">
+                    @($"{Math.Round(State.Zoom * 100)}% ▾")
+                    <select aria-label="@T("Zoom")" @onchange="MobileZoomChanged" @key="(_fitMode, State.Zoom)">
+                        <option disabled selected>@T("Zoom")</option>
+                        <option value="width">@T("Fit width")</option>
+                        <option value="page">@T("Fit page")</option>
+                        <option value="selection" disabled="@(State.SelectedElement is null)">@T("Zoom to selection")</option>
+                        @foreach (var percent in new[] { 25, 50, 75, 100, 125, 150, 200, 300, 400 })
+                        {
+                            <option value="@percent">@percent%</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" aria-label="@T("More actions")" @onclick="() => _moreOpen = true">•••</button>
+            </div>
+        }
         @if (ShowCode)
         {
             <div class="toolbar">
@@ -69,47 +152,57 @@
         }
         else
         {
-        <Toolbar CanUndo="State.History.CanUndo"
+        <Toolbar OnMore="OnOpenPalette" CanUndo="State.History.CanUndo"
                  CanRedo="State.History.CanRedo"
+                 SelectionLocked="@(!_selection.CanEdit)"
                  HasSelection="@(State.SelectedElement is not null)"
                  HasClipboard="@(State.Clipboard.Count > 0)"
-                 MultiSelected="@(State.SelectedElements.Count > 1)"
-                 CanDistribute="@(State.SelectedElements.Count >= 3)"
+                 MultiSelected="@(_selection.CanEdit && State.SelectedElements.Count > 1)"
+                 CanDistribute="@(_selection.CanEdit && State.SelectedElements.Count >= 3)"
                  GridVisible="State.GridVisible"
                  SnapEnabled="State.SnapToGrid"
-                 RulersVisible="State.RulersVisible"
+                 RulersVisible="ShowRulers"
                  Zoom="State.Zoom"
-                 OnUndo="OnUndo"
-                 OnRedo="OnRedo"
-                 OnDelete="OnDeleteSelected"
-                 OnPreview="OnPreview"
-                 OnCut="OnCut"
-                 OnCopy="OnCopy"
-                 OnPaste="OnPaste"
-                 OnPageSetup="OnOpenPageSetup"
+                 OnUndo='() => OnMenuCommand("edit.undo")'
+                 OnRedo='() => OnMenuCommand("edit.redo")'
+                 OnDelete='() => OnMenuCommand("edit.delete")'
+                 OnPreview='() => OnMenuCommand("view.preview")'
+                 OnCut='() => OnMenuCommand("edit.cut")'
+                 OnCopy='() => OnMenuCommand("edit.copy")'
+                 OnPaste='() => OnMenuCommand("edit.paste")'
+                 OnPageSetup='() => OnMenuCommand("report.pagesetup")'
                  OnInsert="OnInsert"
-                 OnToggleGrid="v => State.GridVisible = v"
-                 OnToggleSnap="v => State.SnapToGrid = v"
-                 OnToggleRulers="v => State.RulersVisible = v"
-                 OnZoomChange="v => State.Zoom = v"
-                 OnAlignLeft="() => Align(AlignOp.Left)"
-                 OnAlignCenterH="() => Align(AlignOp.CenterH)"
-                 OnAlignRight="() => Align(AlignOp.Right)"
-                 OnAlignTop="() => Align(AlignOp.Top)"
-                 OnAlignMiddleV="() => Align(AlignOp.MiddleV)"
-                 OnAlignBottom="() => Align(AlignOp.Bottom)"
-                 OnDistributeH="() => Align(AlignOp.DistributeH)"
-                 OnDistributeV="() => Align(AlignOp.DistributeV)"
-                 OnSameWidth="() => Align(AlignOp.SameWidth)"
-                 OnSameHeight="() => Align(AlignOp.SameHeight)"
-                 OnSameBoth="() => Align(AlignOp.SameBoth)"
-                 OnBringForward="() => ChangeZOrder(+1)"
-                 OnSendBackward="() => ChangeZOrder(-1)"
-                 OnBringToFront="BringToFront"
-                 OnSendToBack="SendToBack" />
+                 OnToggleGrid='_ => OnMenuCommand("view.grid")'
+                 OnToggleSnap='_ => OnMenuCommand("view.snap")'
+                 OnToggleRulers='_ => OnMenuCommand("view.rulers")'
+                 OnZoomChange="SetZoom"
+                 OnAlignLeft='() => OnMenuCommand("arrange.align.left")'
+                 OnAlignCenterH='() => OnMenuCommand("arrange.align.centerh")'
+                 OnAlignRight='() => OnMenuCommand("arrange.align.right")'
+                 OnAlignTop='() => OnMenuCommand("arrange.align.top")'
+                 OnAlignMiddleV='() => OnMenuCommand("arrange.align.middlev")'
+                 OnAlignBottom='() => OnMenuCommand("arrange.align.bottom")'
+                 OnDistributeH='() => OnMenuCommand("arrange.distribute.h")'
+                 OnDistributeV='() => OnMenuCommand("arrange.distribute.v")'
+                 OnSameWidth='() => OnMenuCommand("arrange.size.width")'
+                 OnSameHeight='() => OnMenuCommand("arrange.size.height")'
+                 OnSameBoth='() => OnMenuCommand("arrange.size.both")'
+                 OnBringForward='() => OnMenuCommand("arrange.order.forward")'
+                 OnSendBackward='() => OnMenuCommand("arrange.order.backward")'
+                 OnBringToFront='() => OnMenuCommand("arrange.order.front")'
+                 OnSendToBack='() => OnMenuCommand("arrange.order.back")' />
 
+            @if (!State.IsPreviewing)
+            {
+                <ContextToolbar State="State" Commands="_commands" Run="OnMenuCommand" EditExpression="OpenExpressionEditor" EditComponent="EditSelectionAsync" />
+            }
         }
+        </div>
         <div class="workspace" hidden="@ShowCode" role="tabpanel" id="@(_viewId + "-layout")" aria-labelledby="@(_viewId + "-layout-tab")">
+            @if (_drawer is not null && !_phone)
+            {
+                <button type="button" class="drawer-backdrop" aria-label="@T("Close")" @onclick="() => _drawer = null"></button>
+            }
             <LeftPanel @ref="_leftPanel" Components="State.Components" OnAddComponent="OnInsertComponent" DataSources="State.DataSources"
                        OnAddSystemField="OnAddSystemField"
                        OnEditDataSource="OnEditDataSource"
@@ -124,21 +217,22 @@
                        OnRemoveVariable="OnRemoveVariable"
                        OnAddDataSource="OnAddDataSource" />
 
-            <CanvasRegion @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
+            <CanvasRegion Mobile="_phone" RasterScale="_devicePixelRatio" RulerUnit="@_preferences.Unit" RulerUnitChanged="value => ApplyWorkspaceAsync(_preferences with { Unit = value })" @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
                           EditExpression="OpenInlineExpression"
                           Selected="State.SelectedElement"
                           SelectionChanged="OnSelectionChanged"
                           ActiveBand="State.ActiveBand"
                           ActiveBandChanged="OnActiveBandChanged"
                           GridVisible="State.GridVisible"
-                          RulersVisible="State.RulersVisible"
+                          RulersVisible="ShowRulers"
                           SnapToGrid="State.SnapToGrid"
                           Zoom="State.Zoom"
                           DataSources="State.DataSources"
                           Relations="State.Relations"
                           Parameters="State.Parameters"
                           IsPreviewing="State.IsPreviewing"
-                          PreviewPages="_previewPages"
+                          PreviewPages="_previewPages" Prepared="_previewPrepared" OnRefresh="OnPreview"
+                          ShowParameters="State.Parameters.Any(p => !p.Hidden)" OnParameters="() => PreviewAsync(true)" OnSource="RevealSource"
                           PreviewCurrentPage="_previewCurrentPage"
                           OnExitPreview="ClosePreview"
                           OnPreviewPageChanged="i => _previewCurrentPage = i"
@@ -171,7 +265,52 @@
             }
         </section>
 
-        <StatusBar SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
+        @if (_problemsOpen)
+        {
+            <ProblemsPanel @key="State.History" State="State" Issues="_issues" Analyze="AnalyzeAsync" Reveal="RevealIssueAsync"
+                           Fix="FixIssueAsync" Close="ToggleProblemsAsync" Output="@(_outputError is null ? _previewDiagnostics : _previewDiagnostics.Append(_outputError))" />
+        }
+        @if (_phone && !ShowCode && !State.IsPreviewing)
+        {
+            <nav class="mobile-nav" aria-label="@T("Workspace")">
+                @foreach (var (id, icon, caption) in new[] { ("add", "plus", "Add"), ("data", "database", "Data"), ("outline", "list-tree", "Outline"), ("properties", "settings", "Properties") })
+                {
+                    <button type="button" aria-expanded="@(_drawer is not null && _panel == id ? "true" : "false")" @onclick="() => ShowPanel(id)">
+                        <Icon Name="@icon" Size="17" />@T(caption)
+                    </button>
+                }
+            </nav>
+        }
+        @if (_documentsOpen)
+        {
+            <DesignerModal Visible="true" Title="@T("Open documents")" OnClose="() => _documentsOpen = false">
+                <div class="mobile-list">
+                    @foreach (var tab in State.Tabs)
+                    {
+                        <div class="document-row">
+                            <button type="button" aria-current="@(tab == State.ActiveTab ? "true" : "false")" @onclick="() => SelectDocumentAsync(tab)">@tab.FileName @(tab.IsDirty ? "●" : "")</button>
+                            <button type="button" aria-label="@($"{T("Close")} {tab.FileName}")" @onclick="() => CloseMobileDocumentAsync(tab)"><Icon Name="x" Size="16" /></button>
+                        </div>
+                    }
+                    <button type="button" @onclick='() => MobileActionAsync("file.new")'>+ @T("New report")</button>
+                    <button type="button" @onclick='() => MobileActionAsync("file.open")'>@T("Open report…")</button>
+                </div>
+            </DesignerModal>
+        }
+        @if (_moreOpen)
+        {
+            <DesignerModal Visible="true" Title="@T("More actions")" OnClose="() => _moreOpen = false">
+                <div class="mobile-list">
+                    <button type="button" @onclick='() => MobileActionAsync("issues")'>@T("Problems") (@TotalExpressionErrors)</button>
+                    <button type="button" @onclick='() => MobileActionAsync("bands")'>@T("Band labels") @(_bandsHidden ? "" : "✓")</button>
+                    @foreach (var command in _commands.Where(c => c.Id is "edit.cut" or "edit.copy" or "edit.paste" or "edit.delete" or "edit.duplicate" or "edit.lock" or "view.rulers" or "view.grid" or "view.snap" or "report.pagesetup" or "report.validate" || c.Id.StartsWith("arrange.", StringComparison.Ordinal)))
+                    {
+                        <MenuCommandItem Command="command" OnSelect="MobileActionAsync" />
+                    }
+                </div>
+            </DesignerModal>
+        }
+        <StatusBar OnProblems="ToggleProblemsAsync" SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
                    SelectedY="@(State.SelectedElement?.Y.ToMm() ?? 0)"
                    SelectedW="@(State.SelectedElement?.Width.ToMm() ?? 0)"
                    SelectedH="@(State.SelectedElement?.Height.ToMm() ?? 0)"
@@ -329,5 +468,8 @@
 </CascadingValue>
 
 </CascadingValue>
+</CascadingValue>
+</CascadingValue>
+
 </CascadingValue>
 </CascadingValue>

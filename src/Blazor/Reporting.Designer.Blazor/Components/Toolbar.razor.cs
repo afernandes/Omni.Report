@@ -21,6 +21,8 @@ public partial class Toolbar
 {
     [Parameter] public bool CanUndo { get; set; }
     [Parameter] public bool CanRedo { get; set; }
+    [Parameter] public EventCallback OnMore { get; set; }
+    [Parameter] public bool SelectionLocked { get; set; }
     [Parameter] public bool HasSelection { get; set; }
     [Parameter] public bool HasClipboard { get; set; }
     [Parameter] public bool GridVisible { get; set; } = true;
