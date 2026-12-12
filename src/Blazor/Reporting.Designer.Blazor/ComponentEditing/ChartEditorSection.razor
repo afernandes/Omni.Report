@@ -1,0 +1,41 @@
+@using Reporting.Designer.Blazor.PropertyEditing
+@using Reporting.Designer.Blazor.PropertyEditing.Sections
+@inherits PropertySectionComponent
+
+@{ var element = Context.Element; }
+<PropertyCategory Title="Chart">
+    <ElementPropertyRow Element="element" Model="Context.Model" Path="Kind" Label="Type" OnEditExpression="Context.OnEditExpression" />
+    <ElementPropertyRow Element="element" Model="Context.Model" Path="Title" Label="Title" OnEditExpression="Context.OnEditExpression" />
+    <ElementPropertyRow Element="element" Model="Context.Model" Path="ShowLegend" Label="Legend" OnEditExpression="Context.OnEditExpression" />
+    <ElementPropertyRow Element="element" Model="Context.Model" Path="Series" Label="Series" Expanded="true" PreferChildContent="true" OnEditExpression="Context.OnEditExpression">
+        <div class="chart-series">
+            <datalist id="@_fields">
+                @foreach (var field in Context.Options.Fields)
+                {
+                    <option value="@($"Fields.{field}")"></option>
+                }
+            </datalist>
+            @foreach (var series in element.ChartSeries)
+            {
+                <fieldset @key="series">
+                    <legend>@series.Name</legend>
+                    <label>@T("Name")<input type="text" @bind="series.Name" /></label>
+                    <label>@T("Color")<input type="color" @bind="series.ColorHex" /></label>
+                    <label>@T("Category")<input type="text" list="@_fields" @bind="series.CategoryExpression" /></label>
+                    <label>@T("Value")<input type="text" list="@_fields" @bind="series.ValueExpression" /></label>
+                    @if (element.ChartKind == ChartKind.Bubble)
+                    {
+                        <label>@T("Bubble size")<input type="text" list="@_fields" @bind="series.SizeExpression" /></label>
+                    }
+                    @if (element.ChartKind == ChartKind.Stock)
+                    {
+                        <label>@T("High (stock)")<input type="text" list="@_fields" @bind="series.HighExpression" /></label>
+                        <label>@T("Low (stock)")<input type="text" list="@_fields" @bind="series.LowExpression" /></label>
+                    }
+                    <button type="button" class="btn" @onclick="() => element.ChartSeries.Remove(series)">@T("Remove")</button>
+                </fieldset>
+            }
+            <button type="button" class="btn add-series" @onclick="AddSeries">@T("Add series")</button>
+        </div>
+    </ElementPropertyRow>
+</PropertyCategory>

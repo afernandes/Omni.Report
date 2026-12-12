@@ -8,6 +8,8 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class PropertyGridMetaSection
 {
     protected override ElementViewModel? EditedElement => Element;
+    /// <summary>Restricts a component dialog to its own property group.</summary>
+    [Parameter] public string? Category { get; set; }
     [Parameter] public ElementViewModel? Element { get; set; }
 
     /// <summary>Immutable owner for hosts that embed the grid independently of the design canvas.</summary>
@@ -23,7 +25,8 @@ public partial class PropertyGridMetaSection
     {
         _model = Element?.ToElement() ?? Model ?? throw new InvalidOperationException("A report element is required.");
         _ownerType = _model.GetType();
-        _descriptors = PropertyGridDescriptors.For(_ownerType);
+        var descriptors = PropertyGridDescriptors.For(_ownerType);
+        _descriptors = Category is null ? descriptors : descriptors.Where(d => d.Category == Category).ToArray();
     }
 
     private async Task SetLiteral(PropertyGridDescriptor descriptor, object? value)

@@ -16,6 +16,7 @@ public partial class ElementPropertyRow
     [Parameter] public string? ExpressionButtonTitle { get; set; }
     [Parameter] public bool HasContentExpression { get; set; }
     [Parameter] public bool Expanded { get; set; }
+    [Parameter] public bool PreferChildContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     protected override ElementViewModel EditedElement => Element;
@@ -25,6 +26,11 @@ public partial class ElementPropertyRow
     protected override void OnParametersSet()
     {
         _ownerType = Model.GetType();
-        _descriptor = PropertyGridDescriptors.ForPath(_ownerType, Path) with { Label = Label };
+        var descriptor = PropertyGridDescriptors.ForPath(_ownerType, Path);
+        _descriptor = descriptor with
+        {
+            Label = Label,
+            ExplicitEditor = descriptor.ExplicitEditor && !(PreferChildContent && ChildContent is not null)
+        };
     }
 }

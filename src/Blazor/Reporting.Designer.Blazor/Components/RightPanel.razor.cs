@@ -37,6 +37,13 @@ public partial class RightPanel
             PropertySearchCatalog.Build(selected.ToElement().GetType(), rows, key => T(key));
     }
 
+    internal void ShowProperties()
+    {
+        _tab = 0;
+        _expressionsOnly = false;
+        StateHasChanged();
+    }
+
     internal void RevealProperty(string path)
     {
         _tab = 0;

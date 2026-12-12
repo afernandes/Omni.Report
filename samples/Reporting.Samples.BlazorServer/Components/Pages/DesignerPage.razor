@@ -60,6 +60,8 @@
             @onclick='() => LoadSample("order-scripts")'>28 · Order scripts</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-expiry-badge"
             @onclick='() => LoadSample("expiry-badge")'>29 · Expiry badge</button>
+    <button type="button" class="sandbox-btn" data-testid="load-sample-child"
+            @onclick='() => LoadSample("child")'>30 · Subreport</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-mapa"
             @onclick='() => LoadSample("mapa")'
             title="Map — projeção Web Mercator, contorno do Brasil + graticule.">14 · Mapa</button>
@@ -73,7 +75,7 @@
 </div>
 
 <div class="designer-host" data-testid="designer-host">
-    <ReportDesigner @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" />
+    <ReportDesigner @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync" />
 </div>
 
 <style>

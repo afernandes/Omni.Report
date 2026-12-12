@@ -1,0 +1,261 @@
+using Bunit;
+using Reporting.Components;
+using Reporting.CodeFirst;
+using Reporting.Designer.Blazor.ComponentEditing;
+using Reporting.Designer.Blazor.PropertyEditing;
+using Reporting.Samples.PropertyEditors;
+using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Elements;
+using Reporting.Geometry;
+using Reporting.Samples.ExpiryBadge;
+using Xunit;
+
+namespace Reporting.Designer.Blazor.Tests;
+
+public sealed class ComponentEditingTests : BunitContext
+{
+    private readonly DesignerState _state = new() { Components = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>() };
+
+    public ComponentEditingTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        _state.ReplaceActiveReport(new ReportDefinitionViewModel("Parent"));
+    }
+
+    private ElementViewModel Add(DesignerElementKind kind)
+    {
+        var element = new ElementViewModel(kind, "test-id")
+        {
+            Width = Unit.FromMm(70), Height = Unit.FromMm(20)
+        };
+        _state.Report.FindBand(DesignerBandKind.Detail)!.AddElement(element);
+        return element;
+    }
+
+    private IRenderedComponent<ReportDesigner> RenderDesigner() =>
+        Render<ReportDesigner>(p => p.Add(c => c.InitialState, _state));
+
+    [Theory]
+    [InlineData(DesignerElementKind.Image)]
+    [InlineData(DesignerElementKind.Barcode)]
+    [InlineData(DesignerElementKind.QrCode)]
+    [InlineData(DesignerElementKind.Chart)]
+    [InlineData(DesignerElementKind.Tablix)]
+    [InlineData(DesignerElementKind.Subreport)]
+    public void DoubleClick_SupportedComponent_OpensCancelableDraft(DesignerElementKind kind)
+    {
+        var item = Add(kind);
+        var original = item.ToElement();
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        Assert.Equal(kind.ToString(), designer.Find(".component-editor").GetAttribute("data-component"));
+        designer.Find(".dlg-overlay").KeyDown("Escape");
+        Assert.Empty(designer.FindAll(".component-editor"));
+        Assert.Equal(original, item.ToElement());
+        Assert.False(_state.History.CanUndo);
+    }
+
+    [Fact]
+    public async Task Apply_CodeContentAndOptions_UsesOneUndoAndPreservesBindings()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "Before";
+        item.SetPropertyExpression("Visible", "true");
+        var before = item.ToElement();
+        var designer = RenderDesigner();
+        designer.Find(".el").Click();
+        designer.Find(".report-designer").KeyDown("F2");
+        designer.Find(".component-editor [data-property=Expression] input").Change("After");
+        designer.Find(".component-editor [data-property=Symbology] select").Change("Code39");
+        Assert.Equal(before, item.ToElement());
+        designer.Find(".component-apply").Click();
+        var after = Assert.IsType<BarcodeElement>(item.ToElement());
+        Assert.Equal("After", after.Expression);
+        Assert.Equal(BarcodeSymbology.Code39, after.Symbology);
+        Assert.Equal("true", after.PropertyExpressions["Visible"]);
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(before.Bounds, after.Bounds);
+        await designer.InvokeAsync(() => _state.History.Undo());
+        Assert.Equal(before, item.ToElement());
+        Assert.False(_state.History.CanUndo);
+        await designer.InvokeAsync(() => _state.History.Redo());
+        Assert.Equal(after, item.ToElement());
+    }
+
+    [Fact]
+    public void Apply_InvalidBarcode_LeavesDialogOpenAndDocumentUnchanged()
+    {
+        var item = Add(DesignerElementKind.QrCode);
+        item.Expression = "Example";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".component-editor [data-property=Expression] input").Change("");
+        designer.Find(".component-apply").Click();
+        Assert.NotEmpty(designer.FindAll(".editor-warning"));
+        Assert.Equal("Example", item.Expression);
+        Assert.False(_state.History.CanUndo);
+    }
+
+    [Fact]
+    public void Edit_LockedComponent_DoesNotOpenEditor()
+    {
+        var item = Add(DesignerElementKind.Image);
+        item.IsLocked = true;
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".report-designer").KeyDown("F2");
+        Assert.Empty(designer.FindAll(".component-editor"));
+    }
+
+    [Fact]
+    public void Edit_ChartSeries_CancelDiscardsAddedSeries()
+    {
+        var item = Add(DesignerElementKind.Chart);
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".add-series").Click();
+        Assert.Single(designer.FindAll(".chart-series fieldset"));
+        designer.Find(".dlg-foot button").Click();
+        Assert.Empty(item.ChartSeries);
+        Assert.False(_state.History.CanUndo);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_ExternalDraft_RoundTripsMetadataAndExpressions(bool json)
+    {
+        _state.LoadDefinition(ExpiryBadgeReport.Build().Definition);
+        var item = _state.Report.AllElements().Single();
+        var registry = new ComponentEditorRegistry().Register<ExpiryBadgeElement, ExpiryBadgeEditor>();
+        Assert.Equal(typeof(ExpiryBadgeEditor), registry.Resolve(item.ToElement()));
+        var session = new ComponentEditSession(_state.ActiveTab, item, registry.Resolve(item.ToElement())!, null);
+        session.Draft.SetPropertyExpression("ShowCaption", "false");
+        Assert.Null(session.Commit(_state.ActiveTab));
+        var reopened = new DesignerState { Components = _state.Components };
+        if (json) reopened.LoadRepJson(_state.SaveRepJson());
+        else reopened.Load(_state.Save());
+        var model = Assert.IsType<ExpiryBadgeElement>(reopened.Report.AllElements().Single().ToElement());
+        Assert.Equal("false", model.PropertyExpressions["ShowCaption"]);
+        Assert.Equal(new DateOnly(2030, 6, 30), model.ExpiresOn);
+        Assert.True(model.PropertyExpressions.ContainsKey("Style.Border.Top.Color"));
+    }
+
+    [Fact]
+    public async Task OpenSubreport_RegisteredId_ReusesChildAndPreservesParent()
+    {
+        var item = Add(DesignerElementKind.Subreport);
+        item.SubreportReportId = "Child";
+        var parent = _state.ActiveTab;
+        var calls = 0;
+        Task<ReportDefinition?> Resolve(string id, CancellationToken token)
+        {
+            Assert.Equal("Child", id);
+            calls++;
+            return Task.FromResult<ReportDefinition?>(ReportBuilder.Create("Child").Build().Definition);
+        }
+        var designer = Render<ReportDesigner>(p => p.Add(c => c.InitialState, _state)
+            .Add(c => c.ResolveSubreportAsync, Resolve));
+        designer.Find(".el").DoubleClick();
+        Assert.Equal(2, _state.Tabs.Count);
+        var child = _state.ActiveTab;
+        Assert.NotSame(parent.History, child.History);
+        await designer.InvokeAsync(() => { _state.ActiveTab = parent; });
+        designer.Find(".el").DoubleClick();
+        Assert.Same(child, _state.ActiveTab);
+        Assert.Equal(1, calls);
+        Assert.Equal(2, _state.Tabs.Count);
+    }
+
+    [Fact]
+    public void OpenSubreport_MissingId_OffersBindingEditor()
+    {
+        var item = Add(DesignerElementKind.Subreport);
+        item.SubreportReportId = "Missing";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        Assert.Single(_state.Tabs);
+        Assert.Contains("catalog", designer.Find(".editor-warning").TextContent);
+        Assert.NotNull(designer.Find(".component-editor [data-property=ReportId]"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Commit_MatrixMeasure_RoundTripsExpressionAndMasterRelation(bool json)
+    {
+        var item = Add(DesignerElementKind.Tablix);
+        item.SetTablixMatrix(true);
+        item.TablixMasterRelation = "StoreSales";
+        var session = new ComponentEditSession(_state.ActiveTab, item,
+            new ComponentEditorRegistry().Resolve(item.ToElement())!, null);
+        session.Draft.SetMatrixMeasure(0, title: "Revenue", expression: "Sum(Fields.Amount)");
+        Assert.Null(session.Commit(_state.ActiveTab));
+        var reopened = new DesignerState();
+        if (json) reopened.LoadRepJson(_state.SaveRepJson());
+        else reopened.Load(_state.Save());
+        var table = reopened.Report.AllElements().Single();
+        Assert.Equal("StoreSales", table.TablixMasterRelation);
+        var measure = Assert.Single(table.MatrixMeasures);
+        Assert.Equal("Revenue", measure.MeasureTitle);
+        Assert.Equal("Sum(Fields.Amount)", Assert.IsType<TextBoxElement>(measure.Content).Expression);
+    }
+
+    [Fact]
+    public void Cancel_RegisteredEditor_DiscardsLivePreview()
+    {
+        Services.AddOmniReportComponentEditors(editors => editors.Register<ExpiryBadgeElement, ExpiryBadgeEditor>());
+        _state.LoadDefinition(ExpiryBadgeReport.Build().Definition);
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".component-editor input[type=date]").Change("2032-08-14");
+        Assert.Contains("2032-08-14", designer.Find(".expiry-preview output").TextContent);
+        designer.Find(".dlg-overlay").KeyDown("Escape");
+        designer.Find(".el").DoubleClick();
+        Assert.Contains("2030-06-30", designer.Find(".expiry-preview output").TextContent);
+        Assert.False(_state.History.CanUndo);
+    }
+
+    [Fact]
+    public void Apply_UnchangedImage_DoesNotCreateHistory()
+    {
+        Add(DesignerElementKind.Image);
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".component-apply").Click();
+        Assert.Empty(designer.FindAll(".component-editor"));
+        Assert.False(_state.History.CanUndo);
+    }
+
+    [Fact]
+    public void ForElement_MatrixSourceChanged_UsesDraftFieldsBeforeMasterRelation()
+    {
+        var item = Add(DesignerElementKind.Tablix);
+        item.SetTablixMatrix(true);
+        item.TablixMasterRelation = "StoreSales";
+        DesignerDataSource[] sources =
+        [
+            new("Sales", [new("Amount", DesignerFieldType.Money)]),
+            new("Orders", [new("Quantity", DesignerFieldType.Number)])
+        ];
+        PropertyOptionContext Options() => PropertyOptionContext.ForElement(item.ToElement(), sources, null,
+            "Stores", [new DesignerRelation("StoreSales", "Stores", "Id", "Sales", "StoreId")]);
+        Assert.Equal("Amount", Assert.Single(Options().Fields));
+        item.TablixDataSet = "Orders";
+        Assert.Equal("Quantity", Assert.Single(Options().Fields));
+    }
+
+    [Fact]
+    public void OpenSubreport_ResolverFails_ShowsBindingEditorWithoutExposingException()
+    {
+        var item = Add(DesignerElementKind.Subreport);
+        item.SubreportReportId = "Child";
+        var designer = Render<ReportDesigner>(p => p.Add(c => c.InitialState, _state)
+            .Add(c => c.ResolveSubreportAsync, (_, _) => throw new InvalidOperationException("Private details")));
+        designer.Find(".el").DoubleClick();
+        Assert.Single(_state.Tabs);
+        Assert.Contains("catalog", designer.Find(".editor-warning").TextContent);
+        Assert.DoesNotContain("Private details", designer.Markup);
+        Assert.False(_state.History.CanUndo);
+    }
+}

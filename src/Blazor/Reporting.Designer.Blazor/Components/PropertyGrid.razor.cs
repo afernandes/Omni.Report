@@ -100,19 +100,9 @@ public partial class PropertyGrid
     protected override void OnInitialized() =>
         _registry = Services.GetService<IOptions<PropertyEditorRegistry>>()?.Value ?? PropertyEditorRegistry.Default;
 
-    private PropertyOptionContext CreateOptions(ReportElement model)
-    {
-        var source = FieldDataSet ?? MasterDataSet;
-        if (model is TablixElement table)
-        {
-            var master = Report?.FindBand(DesignerBandKind.Detail)?.DataSetName ?? MasterDataSet;
-            var child = string.IsNullOrWhiteSpace(table.MasterRelation) ? null : Relations?.FirstOrDefault(relation =>
-                string.Equals(relation.ParentSource, master, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(relation.Name, table.MasterRelation, StringComparison.OrdinalIgnoreCase))?.ChildSource;
-            source = table.DataSetName ?? child ?? master ?? DataSources.FirstOrDefault()?.Name;
-        }
-        return new PropertyOptionContext(model, DataSources, source);
-    }
+    private PropertyOptionContext CreateOptions(ReportElement model) =>
+        PropertyOptionContext.ForElement(model, DataSources, FieldDataSet ?? MasterDataSet,
+            Report?.FindBand(DesignerBandKind.Detail)?.DataSetName ?? MasterDataSet, Relations);
 
     private Dictionary<string, object> SectionParameters(ElementViewModel element, ReportElement model, PropertyOptionContext options) =>
         new() { [nameof(PropertySectionComponent.Context)] = new PropertySectionContext(element, model, options,

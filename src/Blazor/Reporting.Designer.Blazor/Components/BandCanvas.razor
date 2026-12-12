@@ -10,7 +10,7 @@
        box-sizing:border-box keeps the paper's total width = page-width regardless of
        margins. *@
     <div class="page @(GridVisible ? "with-grid" : null)"
-         data-designer-page
+         data-designer-page tabindex="-1"
          style="@($"width:{PxStr(PageWidthMm)}px;min-height:{PxStr(Report.PageSetup.PageHeight.ToMm())}px;padding:{PxStr(MarginTopMm)}px {PxStr(MarginRightMm)}px {PxStr(MarginBottomMm)}px {PxStr(MarginLeftMm)}px;box-sizing:border-box;")"
          @ref="_pageRef"
          @onclick="ClearSelection">
@@ -98,23 +98,26 @@
                             }
                             @if (_inlineEditElement == el)
                             {
-                                @* The editor fills the element itself — so it inherits the element's exact
-                                   on-screen position (zoom, band offset, gutters all already applied to .el)
-                                   instead of recomputing page-relative mm coordinates that drifted. *@
-                                <textarea class="inline-editor"
-                                          @ref="_inlineEditorRef"
-                                          style="position:absolute;inset:0;width:100%;height:100%;box-sizing:border-box;z-index:40;background:white;border:2px solid var(--accent);font-family:inherit;font-size:11px;padding:2px;outline:none;resize:none;"
-                                          @onblur="CommitInlineEdit"
-                                          @onkeydown="OnInlineEditKey"
-                                          @onclick:stopPropagation="true"
-                                          @ondblclick:stopPropagation="true"
-                                          @bind="_inlineEditValue"></textarea>
+                                <div class="inline-frame" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                    <textarea class="inline-editor" rows="1" spellcheck="false"
+                                              aria-label="@(el.Kind == DesignerElementKind.Label ? T("Label") : T("Expression"))"
+                                              @ref="_inlineEditorRef"
+                                              @onblur="CommitInlineEdit"
+                                              @onkeydown="OnInlineEditKey"
+                                              @bind="_inlineEditValue" @bind:event="oninput"></textarea>
+                                    @if (EditExpression.HasDelegate)
+                                    {
+                                        <button type="button" class="inline-fx" tabindex="-1" aria-keyshortcuts="F8"
+                                                aria-label="@T("Expression editor (F8)")" title="@T("Expression editor (F8)")"
+                                                @onmousedown:preventDefault="true" @onclick="OpenInlineExpression">fx</button>
+                                    }
+                                </div>
                             }
-                            @if (IsDataKind(el))
+                            @if (_inlineEditElement != el && IsDataKind(el))
                             {
                                 <span class="fx-badge">@T("fx")</span>
                             }
-                            @if (el.IsSelected)
+                            @if (el.IsSelected && _inlineEditElement != el)
                             {
                                 <div class="selection-ring" aria-hidden="true"></div>
                                 <div class="handles">

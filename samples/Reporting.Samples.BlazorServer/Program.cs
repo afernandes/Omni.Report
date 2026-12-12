@@ -1,3 +1,5 @@
+using Reporting.Designer.Blazor.ComponentEditing;
+using Reporting.Samples.ExpiryBadge;
 using Omni.Localization;
 using Reporting.Localization;
 using System.Globalization;
@@ -50,6 +52,8 @@ builder.Services.AddOmniReportDesignerDataConnect();
 // printing, chain `.WithNativePrinter<WindowsSpoolerPrinter>()`.
 builder.Services.AddOmniReportDesignerPrinting();
 builder.Services.AddDeliveryWindowEditors();
+builder.Services.AddOmniReportComponentEditors(editors =>
+    editors.Register<ExpiryBadgeElement, ExpiryBadgeEditor>());
 builder.Services.AddOmniTranslations<ReportResource>("pt-BR", new Dictionary<string, string>
 {
     ["Expiry badge"] = "Selo de vencimento",

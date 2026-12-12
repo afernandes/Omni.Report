@@ -1,0 +1,12 @@
+@using Reporting.Designer.Blazor.PropertyEditing
+@using Reporting.Designer.Blazor.PropertyEditing.Sections
+@inherits PropertySectionComponent
+
+<PropertyCategory Title="Data" Accent="true">
+    <ElementPropertyRow Element="Context.Element" Model="Context.Model" Path="Expression" Label="Content"
+                        HasContentExpression="@(!string.IsNullOrEmpty(Context.Element.Expression))"
+                        OnEditExpression="path => Context.OnEditExpression.InvokeAsync(Context.Element.GetPropertyExpression(path) is null ? null : path)">
+        <input type="text" aria-label="@T("Content")" @bind="Context.Element.Expression" />
+    </ElementPropertyRow>
+</PropertyCategory>
+<BarcodePropertySection Context="Context" />

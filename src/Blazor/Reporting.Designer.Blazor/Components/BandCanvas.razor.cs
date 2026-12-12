@@ -92,6 +92,10 @@ public partial class BandCanvas
     private ElementReference _pageRef;
     private bool _pageMarqueeAttached;
 
+    [CascadingParameter] private CommandHistory? History { get; set; }
+    [Parameter] public EventCallback<string> EditExpression { get; set; }
+
+    private bool _focusInline;
     private ElementViewModel? _inlineEditElement;
     private string _inlineEditValue = string.Empty;
     private ElementReference _inlineEditorRef;
@@ -195,10 +199,12 @@ public partial class BandCanvas
         }
 
         // Focus inline editor if it just opened.
-        if (_inlineEditElement is not null)
+        if (_focusInline && _inlineEditElement is not null)
         {
-            try { await Js.InvokeVoidAsync("omniDesigner.focus", _inlineEditorRef); }
-            catch (JSException) { }
+            _focusInline = false;
+            try { await Js.InvokeVoidAsync("omniDesigner.focusInline", _inlineEditorRef); }
+            catch (JSDisconnectedException) { }
+            catch (JSException) { await _inlineEditorRef.FocusAsync(preventScroll: true); }
             catch (InvalidOperationException) { }
         }
     }
@@ -235,7 +241,16 @@ public partial class BandCanvas
         return SelectedElementChanged.InvokeAsync(element);
     }
 
-    private void OnElementDoubleClicked(ElementViewModel element)
+    [Parameter] public EventCallback<ElementViewModel> OnEditComponent { get; set; }
+
+    private Task OnElementDoubleClicked(ElementViewModel element)
+    {
+        if (OnEditComponent.HasDelegate) return OnEditComponent.InvokeAsync(element);
+        BeginInlineEdit(element);
+        return Task.CompletedTask;
+    }
+
+    internal void BeginInlineEdit(ElementViewModel element)
     {
         // Only Label and TextBox support inline edit (their content is editable).
         if (element.Kind != DesignerElementKind.Label && element.Kind != DesignerElementKind.TextBox)
@@ -246,31 +261,43 @@ public partial class BandCanvas
         {
             return;
         }
+        _focusInline = true;
         _inlineEditElement = element;
         _inlineEditValue = element.Kind == DesignerElementKind.Label
             ? element.Text
             : element.Expression;
+        StateHasChanged();
     }
 
-    private async Task CommitInlineEdit()
+    private Task OpenInlineExpression()
     {
-        if (_inlineEditElement is null)
-        {
-            return;
-        }
-        var el = _inlineEditElement;
-        var newValue = _inlineEditValue ?? string.Empty;
-        if (el.Kind == DesignerElementKind.Label)
-        {
-            el.Text = newValue;
-        }
-        else
-        {
-            el.Expression = newValue;
-        }
+        if (_inlineEditElement is null) return Task.CompletedTask;
         _inlineEditElement = null;
-        _inlineEditValue = string.Empty;
-        await Task.CompletedTask;
+        return EditExpression.InvokeAsync(_inlineEditValue);
+    }
+
+    private Task CommitInlineEdit()
+    {
+        var element = _inlineEditElement;
+        _inlineEditElement = null;
+        if (element is null || element.IsLocked) return Task.CompletedTask;
+
+        bool label = element.Kind == DesignerElementKind.Label;
+        string Read() => label ? element.Text : element.Expression;
+        void Write(string value)
+        {
+            if (label) element.Text = value;
+            else element.Expression = value;
+        }
+
+        if (Read() != _inlineEditValue)
+        {
+            var change = new ChangePropertyCommand<string>(label ? "Edit text" : "Edit expression",
+                Read, Write, _inlineEditValue);
+            if (History is null) change.Execute();
+            else History.Push(change);
+        }
+        return Task.CompletedTask;
     }
 
     private async Task OnInlineEditKey(KeyboardEventArgs e)
@@ -284,6 +311,13 @@ public partial class BandCanvas
         {
             await CommitInlineEdit();
         }
+        else
+        {
+            return;
+        }
+
+        try { await _pageRef.FocusAsync(preventScroll: true); }
+        catch (JSDisconnectedException) { }
     }
 
     private static bool IsDataKind(ElementViewModel e)
@@ -352,15 +386,17 @@ public partial class BandCanvas
         // Stop the pointerdown so the parent rectangle's JS drag handler never grabs a child click.
         builder.AddEventStopPropagationAttribute(6, "onpointerdown", true);
 
-        builder.OpenElement(7, "div");
-        builder.AddAttribute(8, "class", "el-content");
-        builder.AddContent(9, ElementInner(child));
+        builder.AddAttribute(7, "ondblclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => OnElementDoubleClicked(child)));
+        builder.AddEventStopPropagationAttribute(8, "ondblclick", true);
+        builder.OpenElement(9, "div");
+        builder.AddAttribute(10, "class", "el-content");
+        builder.AddContent(11, ElementInner(child));
         builder.CloseElement();
 
         if (child.Kind == DesignerElementKind.Rectangle && child.Children.Count > 0 && depth < MaxNestDepth)
         {
-            builder.OpenElement(10, "div");
-            builder.AddAttribute(11, "class", "el-children");
+            builder.OpenElement(12, "div");
+            builder.AddAttribute(13, "class", "el-children");
             foreach (var grand in child.Children)
             {
                 RenderChildCore(builder, grand, depth + 1);
@@ -370,9 +406,9 @@ public partial class BandCanvas
 
         if (child.IsSelected)
         {
-            builder.OpenElement(12, "div");
-            builder.AddAttribute(13, "class", "selection-ring");
-            builder.AddAttribute(14, "aria-hidden", "true");
+            builder.OpenElement(14, "div");
+            builder.AddAttribute(15, "class", "selection-ring");
+            builder.AddAttribute(16, "aria-hidden", "true");
             builder.CloseElement();
         }
 

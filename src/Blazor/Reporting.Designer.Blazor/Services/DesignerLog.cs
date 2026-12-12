@@ -50,4 +50,7 @@ internal static partial class DesignerLog
 
     [LoggerMessage(EventId = 6, Level = LogLevel.Warning, Message = "Failed to initialize the Monaco editor ({ExceptionType})")]
     private static partial void MonacoMountFailedCore(ILogger logger, string exceptionType);
+
+    [LoggerMessage(EventId = 7, Level = LogLevel.Warning, Message = "Failed to open a subreport ({ExceptionType})")]
+    internal static partial void SubreportOpenFailed(ILogger logger, string exceptionType);
 }

@@ -135,6 +135,7 @@ public partial class ReportDesigner
 
     public async ValueTask DisposeAsync()
     {
+        _childRequest?.Cancel();
         State.Changed -= OnDesignerChanged;
         _previewCancellation?.Cancel();
         _previewPages = [];
@@ -247,6 +248,7 @@ public partial class ReportDesigner
         var multi = State.SelectedElements.Count > 1;
         _ctxItems = new[]
         {
+            new ContextMenu.ContextMenuItem { Label = T("Edit component"), Shortcut = "F2", IsDisabled = multi || element.IsLocked, OnClick = EventCallback.Factory.Create(this, EditSelectionAsync) },
             new ContextMenu.ContextMenuItem { Label = multi ? T("Cut ({0})", State.SelectedElements.Count) : T("Cut"), Shortcut = "Ctrl+X", OnClick = EventCallback.Factory.Create(this, OnCut) },
             new ContextMenu.ContextMenuItem { Label = multi ? T("Copy ({0})", State.SelectedElements.Count) : T("Copy"),   Shortcut = "Ctrl+C", OnClick = EventCallback.Factory.Create(this, OnCopy) },
             new ContextMenu.ContextMenuItem { Label = T("Duplicate"), Shortcut = "Ctrl+D", OnClick = EventCallback.Factory.Create(this, DuplicateSelected) },
@@ -583,6 +585,12 @@ public partial class ReportDesigner
     private string? _bindingPath;
     private int? _measureIndex;
 
+    private async Task OpenInlineExpression(string draft)
+    {
+        await OpenExpressionEditor();
+        _expressionDraft = draft;
+    }
+
     private async Task OpenExpressionEditor(string? bindingPath = null)
     {
         _expressionDraft = null;
@@ -604,7 +612,7 @@ public partial class ReportDesigner
     {
         if (_bindingBand is not null && _bindingPath is not null)
             return _bindingBand.PropertyExpressions.GetValueOrDefault(_bindingPath) ?? string.Empty;
-        if (State.SelectedElement is not { } el)
+        if ((_componentEdit?.Draft ?? State.SelectedElement) is not { } el)
         {
             return string.Empty;
         }
@@ -624,6 +632,13 @@ public partial class ReportDesigner
             State.History.Push(new ChangePropertyCommand<string?>("Edit band expression",
                 () => band.PropertyExpressions.GetValueOrDefault(bandPath),
                 value => band.SetExpression(bandPath, value), expression));
+        }
+        else if (_componentEdit is { } session)
+        {
+            var draft = session.Draft;
+            if (_measureIndex is int measure) draft.SetMatrixMeasure(measure, expression: expression);
+            else if (_bindingPath is { } binding) draft.SetPropertyExpression(binding, expression);
+            else draft.Expression = expression;
         }
         else if (State.SelectedElement is { } el)
         {
@@ -1286,6 +1301,7 @@ public partial class ReportDesigner
             // Convert parameter cache to the paginator's runtime dictionary, coercing strings
             // to the declared CLR type (DateTime, decimal, bool).
             var runtimeParams = CoerceParameterValues(prompted);
+            var children = await ResolvePreviewChildrenAsync(cancellation.Token);
 
             using var scripts = OpenScriptRun(definition, cancellation.Token);
             var rendered = await paginator.PrepareAsync(new Reporting.Layout.PaginationRequest
@@ -1296,6 +1312,7 @@ public partial class ReportDesigner
                 Limits = PreviewLimits,
                 DataSources = registry,
                 Parameters = runtimeParams,
+                SubreportResolver = children,
             }, cancellationToken: cancellation.Token);
 
             if (!ReferenceEquals(previewTab, State.ActiveTab) || generation != _previewGeneration) { rendered.Dispose(); return false; }
@@ -1612,6 +1629,11 @@ public partial class ReportDesigner
         {
             if (State.IsPreviewing) { ClosePreview(); return; }
             State.SelectedElement = null;
+            return;
+        }
+        if (e.Key == "F2" && !e.AltKey && !e.CtrlKey && !e.MetaKey && !e.ShiftKey)
+        {
+            await EditSelectionAsync();
             return;
         }
         if (e.Key == "Delete" || e.Key == "Backspace") { OnDeleteSelected(); return; }
@@ -2043,6 +2065,20 @@ public partial class ReportDesigner
         _layoutDiagnostics = null;
         if (!ReferenceEquals(_visibleTab, State.ActiveTab) || !ReferenceEquals(_visibleReport, State.Report))
         {
+            foreach (var (key, child) in _childTabs)
+            {
+                if (!State.Tabs.Contains(child.Tab) || child.Tab.Report != child.Report)
+                {
+                    _childTabs.Remove(key);
+                }
+            }
+            if (_componentEdit is not null)
+            {
+                _componentEdit = null;
+                _expressionEditorOpen = false;
+                _expressionDraft = null;
+                _bindingPath = null;
+            }
             _visibleTab = State.ActiveTab;
             _visibleReport = State.Report;
             _measureIndex = null;

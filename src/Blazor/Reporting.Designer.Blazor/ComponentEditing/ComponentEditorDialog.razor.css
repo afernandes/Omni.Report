@@ -1,0 +1,29 @@
+.component-editor {
+    min-width: 0;
+    color: var(--text-primary);
+}
+
+.component-editor ::deep .prop-section {
+    margin-bottom: 10px;
+}
+
+.component-editor ::deep .prop-row {
+    min-height: 32px;
+}
+
+.component-editor ::deep .p-editor {
+    min-width: 0;
+}
+
+.component-editor ::deep :is(input:not([type=checkbox]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.editor-warning {
+    padding: 9px 12px;
+    margin: 0 0 12px;
+    background: var(--bg-panel);
+    border-left: 3px solid var(--accent);
+    overflow-wrap: anywhere;
+}

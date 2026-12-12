@@ -727,6 +727,9 @@
     listen(document, "pointerdown", ev => {
         const host = ev.target?.closest?.(".report-designer");
         if (!host) return;
+        // Canvas drag and marquee handlers cancel the browser's normal focus transfer.
+        const active = document.activeElement;
+        if (active?.matches(".inline-editor") && !active.parentElement.contains(ev.target)) active.blur();
         if (ev.target?.closest?.('input, textarea, select, [contenteditable="true"], .monaco-editor, .monaco-host')) return;
         later(() => {
             if (!host.contains(document.activeElement)) {
@@ -1602,7 +1605,7 @@
             if (!element.dataset.omniMoveBound) {
                 element.dataset.omniMoveBound = "1";
                 listen(element, "pointerdown", ev => {
-                    if (ev.target.classList?.contains("handle")) return;
+                    if (ev.target.closest?.(".inline-frame, .handle")) return;
                     if (ev.button !== 0) return;
                     // Shift- or Ctrl/Cmd-click toggles multi-selection (industry standard).
                     // Both keys delegate to the same .NET method — selection semantics are
@@ -1659,6 +1662,28 @@
 
         // Focus shim — needed so global keyboard shortcuts work inside WebView.
         focus(rootEl) { rootEl?.focus?.(); },
+        focusInline(input) {
+            if (!input) return;
+            input.addEventListener("keydown", ev => {
+                if (ev.isComposing) {
+                    ev.stopPropagation();
+                    return;
+                }
+                if (ev.key === "Enter" && !ev.shiftKey) ev.preventDefault();
+                if (ev.key === "F5" || ((ev.ctrlKey || ev.metaKey) && ["p", "s"].includes(ev.key.toLowerCase()))) {
+                    input.blur();
+                }
+                if (ev.key === "F8") {
+                    const button = input.parentElement.querySelector(".inline-fx");
+                    if (!button) return;
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    button.click();
+                }
+            });
+            input.focus({ preventScroll: true });
+            input.select();
+        },
     };
     }
     function rootOf(element) { return element?.closest?.(".report-designer") || null; }
@@ -1722,7 +1747,7 @@
             instances.delete(root);
         }
     };
-    for (const method of ["attachElement", "attachToolbox", "attachField", "attachBandResize", "attachPageMarquee", "attachRulers", "focus", "openFile", "positionContextMenu", ...scoped]) {
+    for (const method of ["attachElement", "attachToolbox", "attachField", "attachBandResize", "attachPageMarquee", "attachRulers", "focus", "focusInline", "openFile", "positionContextMenu", ...scoped]) {
         api[method] = (...args) => {
             const root = resolve(args);
             if (scoped.has(method) && rootOf(args.at(-1))) args.pop();

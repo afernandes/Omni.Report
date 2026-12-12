@@ -5,6 +5,80 @@ e pode ser embedded em qualquer Blazor Web App ou MAUI Blazor Hybrid. O visual s
 design system **Print Studio** (paleta ferrugem `#C2410C`, IBM Plex Sans/Mono, Bootstrap
 5.3.3, ícones Lucide).
 
+## Editores de componentes
+
+Selecione um componente e pressione **F2**, dê dois cliques nele ou use **Editar componente** no menu de contexto. **F8** continua abrindo o editor de expressões. O comando de edição atua sobre uma única seleção desbloqueada.
+
+| Componente | Ação principal |
+|---|---|
+| Rótulo e caixa de texto | Editar no local. Em um controle aninhado, abrir o editor de expressões |
+| Imagem | Escolher arquivo de até 4 MB, caminho, URL ou expressão e ajustar o dimensionamento |
+| Código de barras e QR Code | Editar o conteúdo e a simbologia ou o nível de correção de erros |
+| Gráfico | Alterar tipo, título, legenda e séries. Informar categoria e valor por série |
+| Tabela | Editar colunas, linhas e células do Tablix |
+| Matriz | Ajustar fonte, vínculo mestre, grupos e medidas do mesmo Tablix |
+| Sub-relatório | Abrir uma guia ou editar o vínculo quando o filho estiver indisponível |
+| Outros | Abrir o editor registrado pela aplicação ou mostrar o painel de propriedades |
+
+Nos diálogos, **Aplicar** confirma o conjunto de mudanças em uma única operação. **Cancelar** ou **Esc** descarta o rascunho. Ao usar **fx**, confirme primeiro a expressão e em seguida o componente. Se cancelar o componente, a alteração na expressão também será descartada. Depois de aplicar, use **Ctrl+Z** para desfazer e **Ctrl+Y** para refazer.
+
+Para experimentar no Designer do exemplo Blazor Server, abra **20 · Sales matrix**, edite o título de uma medida e abra **fx**. Cancele somente a expressão e observe que o novo título continua no diálogo. Aplique, pressione **Ctrl+Z** e confira com **F2** que o título anterior voltou.
+
+### Registrar um editor externo
+
+O exemplo **29 · Expiry badge** usa o [editor do selo de vencimento](../samples/Reporting.Samples.PropertyEditors/ExpiryBadgeEditor.razor). Após registrar o modelo no catálogo de componentes, associe o tipo ao editor no programa da aplicação Blazor.
+
+```csharp
+using Reporting.Designer.Blazor.ComponentEditing;
+using Reporting.Samples.ExpiryBadge;
+using Reporting.Samples.PropertyEditors;
+
+builder.Services.AddOmniReportComponentEditors(editors =>
+    editors.Register<ExpiryBadgeElement, ExpiryBadgeEditor>());
+```
+
+Crie um componente Razor derivado de `PropertySectionComponent`. A versão mínima abaixo reaproveita os campos e as expressões da categoria do selo.
+
+```razor
+@using Reporting.Designer.Blazor.Components
+@using Reporting.Designer.Blazor.PropertyEditing.Sections
+@inherits PropertySectionComponent
+
+<PropertyGridMetaSection Element="Context.Element"
+                         Category="Expiry badge"
+                         OnEditExpression="Context.OnEditExpression" />
+```
+
+Edite apenas `Context.Element`, que é o rascunho. Use `Context.Model` para ler a definição atual, como faz a [prévia do selo](../samples/Reporting.Samples.PropertyEditors/ExpiryBadgeEditor.razor.cs). O Designer cuida da confirmação e do histórico. Para trocar apenas um campo, como o calendário, use `AddOmniReportPropertyEditors`. O registro do editor inteiro é por tipo concreto e pode substituir um editor padrão. O REPX e o REPJSON guardam a definição do relatório. A aplicação escolhe os componentes de interface confiáveis.
+
+### Abrir um sub-relatório
+
+O exemplo **30 · Subreport** contém uma referência criada com `.Subreport("Expiry")`. No Designer, informe `ResolveSubreportAsync="ResolveChildAsync"`. O exemplo permite somente o identificador cadastrado.
+
+```csharp
+private static Task<Reporting.ReportDefinition?> ResolveChildAsync(string id, CancellationToken token)
+{
+    token.ThrowIfCancellationRequested();
+    return Task.FromResult(id == "Expiry" ? ExpiryBadgeReport.Build().Definition : null);
+}
+```
+
+Em produção, autorize a consulta no catálogo do usuário e retorne `null` para referências indisponíveis. Evite usar o identificador como caminho ou URL. Se a consulta falhar ou faltar o identificador, o Designer oferece o editor de vínculo, dados e parâmetros. A definição incorporada pode ser aberta diretamente.
+
+Abra o filho, volte ao pai e repita o duplo clique. A guia do filho é reutilizada e mantém seu próprio histórico. **A edição da guia não atualiza automaticamente o catálogo nem a definição incorporada no pai.** A aplicação controla a persistência. A prévia do pai consulta o catálogo para as referências diretas e não utiliza rascunhos de outras guias.
+
+## Editar texto diretamente na página
+
+Dê dois cliques em um **Rótulo** ou em uma **Caixa de texto** desbloqueada. A área de edição acompanha o elemento e pode crescer temporariamente para acomodar várias linhas, sem alterar as dimensões impressas.
+
+| Ação | Resultado |
+|---|---|
+| Enter ou clique fora | Confirma a edição em uma operação do histórico |
+| Shift+Enter | Insere uma quebra de linha |
+| Esc | Descarta o rascunho |
+| Botão **fx** ou F8 durante a edição | Abre o editor de expressões com o rascunho. Aplicar salva a expressão e Cancelar preserva o valor original |
+| Ctrl+Z ou Ctrl+Y depois de confirmar | Desfaz ou refaz a edição no relatório |
+
 ## Criar e editar parâmetros
 
 Abra **Dados → Parâmetros** ou use **Relatório → Parâmetros** para abrir o grupo pelo menu. A antiga guia separada foi incorporada a **Dados**, junto com as fontes e as variáveis. Filtre por nome ou texto de apresentação. A busca também encontra fontes, campos e variáveis, sem modificar a ordem do relatório.
