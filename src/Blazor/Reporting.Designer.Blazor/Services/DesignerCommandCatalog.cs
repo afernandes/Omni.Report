@@ -106,6 +106,7 @@ internal static class DesignerCommandCatalog
             new("arrange.order.back", translate("Send to back"), "Arrange", "chevrons-down"),
 
             new("report.parameters", translate("Parameters"), "Report", "settings"),
+            new("report.colors", translate("Replace colors…"), "Report", "replace"),
             new("report.pagesetup", translate("Page setup…"), "Report", "file-cog"),
             new("view.preview", translate("Preview"), "Report", "play", "F5"),
             new("report.code", translate("Report code"), "Report", "file-code"),

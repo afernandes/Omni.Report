@@ -10,6 +10,40 @@ namespace Reporting.Styling;
 /// <param name="A">Alpha: 0 is fully transparent, 255 fully opaque.</param>
 public readonly record struct Color(byte R, byte G, byte B, byte A)
 {
+    private readonly string? _semanticKey;
+
+    /// <summary>Palette entry to resolve at rendering time. Channels store the portable fallback.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SemanticKey
+    {
+        get => _semanticKey;
+        init
+        {
+            if (value is not null) ReportPalette.ValidateKey(value);
+            _semanticKey = value;
+        }
+    }
+
+    /// <summary>References a named color with a literal fallback for standalone reports.</summary>
+    public static Color Semantic(string key, Color fallback)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (fallback.SemanticKey is not null)
+            throw new ArgumentException("A fallback must be a literal color.", nameof(fallback));
+        return fallback with { SemanticKey = key };
+    }
+
+    /// <summary>Returns a literal color using the current generation scope.</summary>
+    public Color Resolve() => SemanticKey is null ? this : Resolve(ReportPalette.Current);
+
+    /// <summary>Returns a literal color using the supplied palette or the stored fallback.</summary>
+    public Color Resolve(ReportPalette? palette) =>
+        SemanticKey is { } key && palette is not null && palette.Colors.TryGetValue(key, out var color)
+            ? color : this with { SemanticKey = null };
+
+    /// <summary>Encodes the color for storage in a report definition.</summary>
+    public string ToDefinition() => SemanticKey is null ? ToHex() : $"@{SemanticKey}:{ToHex()}";
+
     /// <summary>Fully transparent. Used as "no fill" — a background set to this paints nothing.</summary>
     public static readonly Color Transparent = new(0, 0, 0, 0);
 
@@ -41,11 +75,19 @@ public readonly record struct Color(byte R, byte G, byte B, byte A)
     /// <c>#AARRGGBB</c> literal, while the record's own order is RGBA.</summary>
     public static Color FromArgb(byte a, byte r, byte g, byte b) => new(r, g, b, a);
 
-    /// <summary>Parses <c>#RRGGBB</c> or <c>#AARRGGBB</c>. The leading <c>#</c> is optional.</summary>
+    /// <summary>Parses <c>#RRGGBB</c> or <c>#AARRGGBB</c>. Also accepts a semantic color with a hex fallback.</summary>
     /// <exception cref="FormatException">The literal is not 6 or 8 hex digits.</exception>
     public static Color FromHex(string hex)
     {
         ArgumentNullException.ThrowIfNull(hex);
+        if (hex.StartsWith('@'))
+        {
+            var separator = hex.IndexOf(":#", StringComparison.Ordinal);
+            if (separator < 2 || hex.Length - separator is not (8 or 10))
+                throw new FormatException("Expected @Key:#RRGGBB or @Key:#AARRGGBB.");
+            try { return Semantic(hex[1..separator], FromHex(hex[(separator + 1)..])); }
+            catch (ArgumentException ex) { throw new FormatException("Invalid palette key.", ex); }
+        }
         var span = hex.AsSpan().TrimStart('#');
         return span.Length switch
         {

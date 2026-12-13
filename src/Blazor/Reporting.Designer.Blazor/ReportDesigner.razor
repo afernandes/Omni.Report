@@ -335,6 +335,10 @@
                         Commands="_commands"
                         OnExecute="OnPaletteCommand" />
 
+        @if (_replaceColorsOpen)
+        {
+            <ReplaceColorsDialog State="State" OnClose="() => _replaceColorsOpen = false" />
+        }
         <PageSetupDialog Visible="_pageSetupOpen"
                          PageHeaderHeight="@(State.Report.FindBand(DesignerBandKind.PageHeader)?.Height ?? Unit.Zero)"
                          DetailHeight="@(State.Report.FindBand(DesignerBandKind.Detail)?.Height ?? Unit.Zero)"

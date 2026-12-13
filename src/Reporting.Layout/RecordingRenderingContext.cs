@@ -83,10 +83,7 @@ public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
         {
             return;
         }
-        _pages.Add(new RenderedPage(
-            _pageNumber,
-            _currentSetup,
-            new EquatableArray<LayoutPrimitive>([.. _current])));
+        _pages.Add(PageColors.Create(_pageNumber, _currentSetup, _current.ToArray()));
         _current = null;
         _currentSetup = null;
         _clips.Clear();

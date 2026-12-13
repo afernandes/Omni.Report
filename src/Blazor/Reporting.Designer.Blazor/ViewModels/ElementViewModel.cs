@@ -158,6 +158,8 @@ public sealed partial class ElementViewModel : Notifying
     // the placeholder as a literal — which would silently opt the element out of named-style inheritance
     // (#181-183/#188-189) just by opening and saving it. Editing the matching editor clears the flag.
     private bool _foreColorInherited;
+    internal bool HasBackgroundImage => _backgroundImage is not null;
+    internal bool IsFontInherited => _fontInherited;
     private bool _fontInherited;
 
     private bool _isBold;
@@ -179,7 +181,16 @@ public sealed partial class ElementViewModel : Notifying
     public double FontSize { get => _fontSize; set { if (Set(ref _fontSize, value)) { _fontInherited = false; } } }
 
     private Color _foreColor = Color.Black;
-    public Color ForeColor { get => _foreColor; set { if (Set(ref _foreColor, value)) { _foreColorInherited = false; } } }
+    internal bool IsForeColorInherited => _foreColorInherited;
+    public Color ForeColor
+    {
+        get => _foreColor;
+        set
+        {
+            _foreColorInherited = false;
+            Set(ref _foreColor, value);
+        }
+    }
 
     private Color? _fillColor;
     public Color? FillColor { get => _fillColor; set => Set(ref _fillColor, value); }
@@ -191,6 +202,9 @@ public sealed partial class ElementViewModel : Notifying
     private Color? _backgroundGradientEndColor;
     /// <summary>Gradient end colour (<see cref="Style.BackgroundGradientEndColor"/>); blends from <see cref="BackgroundColor"/>.</summary>
     public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
+
+    private int _backgroundGradientAngle;
+    public int BackgroundGradientAngle { get => _backgroundGradientAngle; set => Set(ref _backgroundGradientAngle, value); }
 
     private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
     /// <summary>Background gradient direction (<see cref="Style.BackgroundGradient"/>); None = solid fill.</summary>
@@ -904,6 +918,7 @@ public sealed partial class ElementViewModel : Notifying
             Format: Format,
             BackgroundImage: _backgroundImage,
             BackgroundGradientEndColor: BackgroundGradientEndColor,
+            BackgroundGradientAngle: BackgroundGradientAngle,
             BackgroundGradient: BackgroundGradient,
             BasedOn: BasedOn);
 
@@ -999,6 +1014,7 @@ public sealed partial class ElementViewModel : Notifying
             FillColor = FillColor,
             BackgroundColor = BackgroundColor,
             BackgroundGradientEndColor = BackgroundGradientEndColor,
+            BackgroundGradientAngle = BackgroundGradientAngle,
             BackgroundGradient = BackgroundGradient,
             BasedOn = BasedOn,
             HorizontalAlignment = HorizontalAlignment,
@@ -1022,6 +1038,7 @@ public sealed partial class ElementViewModel : Notifying
             ImagePath = ImagePath,
             ImageExpression = ImageExpression,
         };
+        c._foreColorInherited = _foreColorInherited;
         c._textRuns = _textRuns; // EquatableArray is immutable → safe to share on clone
         foreach (var child in Children) // deep-clone container children (fresh ids) so paste duplicates the whole subtree
         {
@@ -1140,6 +1157,7 @@ public sealed partial class ElementViewModel : Notifying
         ForeColor = element.Style.ForeColor ?? Color.Black;
         BackgroundColor = element.Style.BackgroundColor;
         BackgroundGradientEndColor = element.Style.BackgroundGradientEndColor;
+        BackgroundGradientAngle = element.Style.BackgroundGradientAngle;
         BackgroundGradient = element.Style.BackgroundGradient;
         BasedOn = element.Style.BasedOn;
         _backgroundImage = element.Style.BackgroundImage; // preserved (no editor yet) so edits don't drop it

@@ -126,6 +126,8 @@ internal static class StyleResolver
             BackgroundColor = backgroundColor,
             BackgroundGradientEndColor = backgroundGradientEndColor,
             BackgroundGradient = gradient,
+            BackgroundGradientAngle = overlay.BackgroundGradient != BackgroundGradientType.None
+                ? overlay.BackgroundGradientAngle : overlay.BackgroundColor is null ? baseStyle.BackgroundGradientAngle : 0,
             Border = overlay.Border ?? baseStyle.Border,
             Padding = overlay.Padding ?? baseStyle.Padding,
             HorizontalAlignment = overlay.HorizontalAlignment,
@@ -146,6 +148,6 @@ internal static class StyleResolver
         {
             return null;
         }
-        return new BrushStyle(start.Value, style.BackgroundGradientEndColor, style.BackgroundGradient);
+        return new BrushStyle(start.Value, style.BackgroundGradientEndColor, style.BackgroundGradient, style.BackgroundGradientAngle);
     }
 }

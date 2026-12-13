@@ -66,7 +66,7 @@ public sealed class CompoundPropertyEditingTests : BunitContext
         var grid = Render<PropertyGrid>(p => p.Add(x => x.Element, element));
         grid.Find("[data-expand='Style.Border']").Click();
         grid.Find("[data-expand='Style.Border.Top']").Click();
-        grid.Find("[data-property='Style.Border.Top.Color'] input[type=color]").Change("#123456");
+        grid.Find("[data-property='Style.Border.Top.Color'] .ink-value").Change("#8C123456");
 
         var report = ReportDefinition.Empty("Edges") with { Detail = DetailBand.Empty with { Elements = new([element.ToElement()]) } };
         IReportSerializer serializer = json ? new RepJsonSerializer() : new RepxSerializer();
@@ -78,7 +78,7 @@ public sealed class CompoundPropertyEditingTests : BunitContext
         var reopened = Render<PropertyGrid>(p => p.Add(x => x.Element, restored));
         reopened.Find("[data-expand='Style.Border']").Click();
         reopened.Find("[data-expand='Style.Border.Top']").Click();
-        Assert.Equal("#123456", reopened.Find("[data-property='Style.Border.Top.Color'] input[type=color]").GetAttribute("value"));
+        Assert.Equal("#8C123456", reopened.Find("[data-property='Style.Border.Top.Color'] .ink-value").GetAttribute("value"));
     }
 
     [Fact]
@@ -127,8 +127,7 @@ public sealed class CompoundPropertyEditingTests : BunitContext
         var grid = Render<PropertyGrid>(p => p.Add(x => x.Element, element));
         grid.Find("[data-expand='Style.Border']").Click();
         grid.Find("[data-expand='Style.Border.Top']").Click();
-        grid.Find("[data-property='Style.Border.Top.Color'] input[type=color]").Change("#204060");
-        grid.Find("[data-property='Style.Border.Top.Color'] input[type=number]").Change("255");
+        grid.Find("[data-property='Style.Border.Top.Color'] .ink-value").Change("#204060");
         Assert.Equal(new Color(32, 64, 96, 255), element.ToElement().Style.Border!.Top.Color);
         Assert.Equal(BorderSide.None, element.ToElement().Style.Border!.Left);
     }

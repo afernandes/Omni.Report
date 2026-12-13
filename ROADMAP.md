@@ -1013,6 +1013,13 @@ grupo.
 
 ## P5 — Features recomendadas
 
+### Cores do Designer — etapa E
+
+- **E1 · Implementada.** Contraste do texto sobre fundo sólido, com estilos herdados, opacidade e aviso COLOR001.
+- **E2 · Implementada.** Substituição por grupo com contagem, preservação de expressões e desfazer em uma operação. [Guia de cores](docs/designer-cores.md).
+- **E3 · Implementada.** Cores semânticas com reserva em REPX e REPJSON, paleta por empresa no Designer, Code First e Canvas. [Guia de integração](docs/designer-cores.md#usar-um-relatório-com-as-cores-de-várias-empresas).
+- **E4 · Implementada.** Preenchimentos linear por ângulo, espelhado e bicolor no Designer, Code First e Canvas. REPX e REPJSON preservam o ângulo. O RDL usa aproximação com aviso. [Guia de preenchimentos](docs/designer-cores.md#ajustar-o-ângulo-e-o-tipo-de-preenchimento).
+
 ### 46. Watermark + rotação ✅
 
 - **A · Implementada.** Marca de texto e imagem em `PageSetup`, com opacidade, rotação e camada independentes, no Designer, Code First e Canvas Low Level. [Guia de autoria e saídas](docs/marca-dagua.md).

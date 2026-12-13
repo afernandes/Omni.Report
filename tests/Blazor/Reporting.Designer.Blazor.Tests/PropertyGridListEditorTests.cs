@@ -46,7 +46,7 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
             .Add(x => x.Descriptor, desc));
 
         cut.Markup.Should().Contain("Add");
-        cut.FindAll("input[type=color]").Count.Should().Be(2, "one colour field rendered per GaugeRange item");
+        cut.FindAll(".ink-value").Count.Should().Be(2, "one colour field rendered per GaugeRange item");
     }
 
     [Fact]
@@ -96,10 +96,8 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
     }
 
     [Fact]
-    public void A_translucent_colour_hex_renders_as_rgb_not_black()
+    public void Render_TranslucentHex_PreservesArgb()
     {
-        // A loaded #AARRGGBB must show as #RRGGBB in <input type=color> (which can't take 8 digits), not
-        // reset to #000000. The alpha-safe handling now lives in the shared ColorHexUtil, used by both editors.
         var vm = ElementViewModel.FromElement(new GaugeElement
         {
             Id = "g1",
@@ -109,15 +107,15 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
         var desc = PropertyGridDescriptors.For(typeof(GaugeElement)).Single(d => d.Name == "Ranges");
         var cut = Render<PropertyGridListEditor>(p => p.Add(x => x.Element, vm).Add(x => x.Descriptor, desc));
 
-        cut.FindAll("input[type=color]")[0].GetAttribute("value")
-            .Should().Be("#FF0000", "the 8-digit alpha hex is RGB-stripped for the colour input, not reset to black");
+        cut.FindAll(".ink-value")[0].GetAttribute("value")
+            .Should().Be("#80FF0000", "the picker preserves the exact alpha byte");
     }
 
     [Fact]
     public void Clearing_a_nullable_series_colour_reverts_it_to_null_for_the_auto_palette()
     {
         // ChartSeries.Color is Color? — null = "use the auto palette". The list editor's color-picker must
-        // offer a clear (×) back to null, matching the metadata section (parity via the shared IsNullable).
+        // allow clearing back to null, matching the metadata section (parity via the shared IsNullable).
         var vm = ElementViewModel.FromElement(new ChartElement
         {
             Id = "c1",
@@ -127,7 +125,7 @@ public class PropertyGridListEditorTests : Bunit.BunitContext
         var desc = PropertyGridDescriptors.For(typeof(ChartElement)).Single(d => d.Name == "Series");
         var cut = Render<PropertyGridListEditor>(p => p.Add(x => x.Element, vm).Add(x => x.Descriptor, desc));
 
-        cut.FindAll("button").First(b => (b.GetAttribute("title") ?? "").Contains("Clear")).Click();
+        cut.Find(".ink-value").Change("");
 
         ((ChartElement)vm.ToElement()).Series[0].Color.Should().BeNull("clearing reverts the series to the auto palette");
     }

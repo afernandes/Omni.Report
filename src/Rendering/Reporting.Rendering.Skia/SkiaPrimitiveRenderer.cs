@@ -416,33 +416,20 @@ public static partial class SkiaPrimitiveRenderer
         var paint = new SKPaint { Color = fill.Color.ToSKColor(), Style = SKPaintStyle.Fill, IsAntialias = true };
         if (fill.HasGradient && fill.GradientEndColor is { } end)
         {
-            var colors = new[] { fill.Color.ToSKColor(), end.ToSKColor() };
+            var axis = GradientAxis.Create(fill, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
+            var (colors, positions) = GradientAxis.Stops(fill.Gradient, fill.Color.ToSKColor(), end.ToSKColor());
+            // Alpha is supplied by the stops. Do not multiply it by the first color again.
+            paint.Color = SKColors.White;
             paint.Shader = fill.Gradient == BackgroundGradientType.Center
                 ? SKShader.CreateRadialGradient(
                     new SKPoint(bounds.MidX, bounds.MidY), Math.Max(bounds.Width, bounds.Height) / 2f,
-                    colors, null, SKShaderTileMode.Clamp)
+                    colors, positions, SKShaderTileMode.Clamp)
                 : SKShader.CreateLinearGradient(
-                    GradientStart(fill.Gradient, bounds), GradientEnd(fill.Gradient, bounds),
-                    colors, null, SKShaderTileMode.Clamp);
+                    new SKPoint(axis.X1, axis.Y1), new SKPoint(axis.X2, axis.Y2),
+                    colors, positions, SKShaderTileMode.Clamp);
         }
         return paint;
     }
-
-    private static SKPoint GradientStart(BackgroundGradientType kind, SKRect r) => kind switch
-    {
-        BackgroundGradientType.LeftRight => new SKPoint(r.Left, r.MidY),
-        BackgroundGradientType.DiagonalLeft => new SKPoint(r.Left, r.Top),
-        BackgroundGradientType.DiagonalRight => new SKPoint(r.Right, r.Top),
-        _ => new SKPoint(r.MidX, r.Top), // TopBottom + fallback
-    };
-
-    private static SKPoint GradientEnd(BackgroundGradientType kind, SKRect r) => kind switch
-    {
-        BackgroundGradientType.LeftRight => new SKPoint(r.Right, r.MidY),
-        BackgroundGradientType.DiagonalLeft => new SKPoint(r.Right, r.Bottom),
-        BackgroundGradientType.DiagonalRight => new SKPoint(r.Left, r.Bottom),
-        _ => new SKPoint(r.MidX, r.Bottom), // TopBottom + fallback
-    };
 
     /// <summary>Applies <paramref name="clip"/> (if any) to the canvas and returns the save-count to restore
     /// after the primitive is drawn (null = nothing pushed). Shared by every SKCanvas-based replay loop

@@ -20,7 +20,7 @@
                 <fieldset @key="series">
                     <legend>@series.Name</legend>
                     <label>@T("Name")<input type="text" @bind="series.Name" /></label>
-                    <label>@T("Color")<input type="color" @bind="series.ColorHex" /></label>
+                    <label>@T("Color")<ColorPicker Label="@T("Color")" Clearable Value="series.Color" ValueChanged="value => series.Color = value" /></label>
                     <label>@T("Category")<input type="text" list="@_fields" @bind="series.CategoryExpression" /></label>
                     <label>@T("Value")<input type="text" list="@_fields" @bind="series.ValueExpression" /></label>
                     @if (element.ChartKind == ChartKind.Bubble)

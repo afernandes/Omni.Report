@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Formatting.Colors;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -123,11 +124,14 @@ public partial class BandCanvas
     /// <summary>Always-invariant px-string. Critical: server-side Blazor in pt-BR would otherwise
     /// format <c>154.35</c> as <c>"154,35px"</c> — CSS invalid — and every band would collapse
     /// to height 0, stacking every element on the same Y.</summary>
-    private static string BandContentStyle(BandViewModel band, BandDesignArea? area)
+    [CascadingParameter] private Features.Formatting.DesignerResources? Resources { get; set; }
+    private Reporting.Styling.ReportPalette? Palette => Resources?.Palette;
+
+    private string BandContentStyle(BandViewModel band, BandDesignArea? area)
     {
         var size = area is null ? string.Empty : $"width:{PxStr(area.Width.ToMm())}px;height:{PxStr(area.Height.ToMm())}px;";
         return band.BackgroundColor is { } color
-            ? $"{size}background-color:#{color.R:X2}{color.G:X2}{color.B:X2}{color.A:X2};"
+            ? $"{size}background-color:{ColorCssConverter.Css(color.Resolve(Palette))};"
             : size;
     }
 
@@ -330,7 +334,7 @@ public partial class BandCanvas
         _ => string.Empty,
     };
 
-    private static string ElementStyle(ElementViewModel e)
+    private string ElementStyle(ElementViewModel e)
     {
         // All CSS numerics must be invariant-formatted — see PxStr docstring above.
         var x = PxStr(e.X.ToMm());
@@ -345,10 +349,12 @@ public partial class BandCanvas
             (false, true) => "line-through",
             _ => "none"
         };
-        var color = "#" + (e.ForeColor.ToHex().Length == 9
-                             ? e.ForeColor.ToHex()[3..]
-                             : e.ForeColor.ToHex().TrimStart('#'));
-        return $"left:{x}px;top:{y}px;width:{w}px;height:{h}px;font-size:{sizePx}px;color:{color};" +
+        var style = Report.DesignColors(e);
+        var color = ColorCssConverter.Css((style.ForeColor ?? e.ForeColor).Resolve(Palette));
+        var start = style.BackgroundColor ?? style.BackgroundGradientEndColor;
+        var fill = ColorCssConverter.Fill(start?.Resolve(Palette), style.BackgroundGradientEndColor?.Resolve(Palette), style.BackgroundGradient, style.BackgroundGradientAngle);
+        var background = start is null ? "" : $"background:{fill};";
+        return $"left:{x}px;top:{y}px;width:{w}px;height:{h}px;font-size:{sizePx}px;color:{color};{background}" +
             $"font-family:{Reporting.Fonts.ReportFontCss.Quote(e.FontFamily)};font-style:{(e.IsItalic ? "italic" : "normal")};text-decoration:{decoration};";
     }
 
@@ -436,7 +442,7 @@ public partial class BandCanvas
             case DesignerElementKind.TextBox:
                 var expr = string.IsNullOrEmpty(e.Expression) ? "{expression}" : e.Expression;
                 builder.OpenElement(0, "span");
-                builder.AddAttribute(1, "style", "color:var(--data-bound);font-family:inherit;");
+                builder.AddAttribute(1, "style", "color:inherit;font-family:inherit;");
                 builder.AddContent(2, expr);
                 builder.CloseElement();
                 break;
@@ -449,18 +455,14 @@ public partial class BandCanvas
 
             case DesignerElementKind.Rectangle:
                 builder.OpenElement(0, "span");
-                var bg = e.FillColor is null ? "transparent" : "#" + (e.FillColor.Value.ToHex().Length == 9
-                                                                       ? e.FillColor.Value.ToHex()[3..]
-                                                                       : e.FillColor.Value.ToHex().TrimStart('#'));
+                var bg = ColorCssConverter.Css(e.FillColor?.Resolve(Palette));
                 builder.AddAttribute(1, "style", $"display:block;width:100%;height:100%;background:{bg};border:1px solid currentColor;box-sizing:border-box;");
                 builder.CloseElement();
                 break;
 
             case DesignerElementKind.Ellipse:
                 builder.OpenElement(0, "span");
-                var bg2 = e.FillColor is null ? "transparent" : "#" + (e.FillColor.Value.ToHex().Length == 9
-                                                                       ? e.FillColor.Value.ToHex()[3..]
-                                                                       : e.FillColor.Value.ToHex().TrimStart('#'));
+                var bg2 = ColorCssConverter.Css(e.FillColor?.Resolve(Palette));
                 builder.AddAttribute(1, "style", $"display:block;width:100%;height:100%;background:{bg2};border:1px solid currentColor;border-radius:50%;box-sizing:border-box;");
                 builder.CloseElement();
                 break;

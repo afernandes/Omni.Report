@@ -140,26 +140,32 @@ public sealed class PreviewHiDpiTests : BunitContext
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Preview_ConsultaDeDprPendente_CancelaAoTrocarDocumentoOuDescartar(bool dispose)
+    public async Task Preview_PendingPixelRatio_CancelsOnDocumentChangeOrDisposal(bool dispose)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var ratio = JSInterop.Setup<double>("omniDesigner.devicePixelRatio");
+        // Wait for the JS call itself. A pending lookup need not trigger another render.
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ratio = JSInterop.Setup<double>("omniDesigner.devicePixelRatio", invocation =>
+        {
+            started.TrySetResult(invocation.CancellationToken.GetValueOrDefault());
+            return true;
+        });
         var state = CreateState();
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
         await designer.InvokeAsync(() => state.CommandPaletteOpen = true);
         var pending = designer.Find(".cmdp-item[data-command-id='view.preview']").ClickAsync(new());
-        designer.WaitForAssertion(() => ratio.Invocations.Should().ContainSingle());
-        var cancellation = ratio.Invocations.Single().CancellationToken.GetValueOrDefault();
+        var cancellation = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellation.CanBeCanceled.Should().BeTrue();
 
         if (dispose)
             await designer.InvokeAsync(() => designer.Instance.DisposeAsync().AsTask());
         else
-            await designer.InvokeAsync(() => state.OpenNewDocument("Outro"));
+            await designer.InvokeAsync(() => state.OpenNewDocument("Other"));
 
         cancellation.IsCancellationRequested.Should().BeTrue();
         ratio.SetResult(2); // A late JS response must not publish a preview after cancellation.
         await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        ratio.Invocations.Should().ContainSingle();
         state.IsPreviewing.Should().BeFalse();
         designer.FindAll(".preview-viewer .page-image").Should().BeEmpty();
     }

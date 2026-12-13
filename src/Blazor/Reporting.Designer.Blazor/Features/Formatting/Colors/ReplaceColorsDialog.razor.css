@@ -1,0 +1,13 @@
+.replace-colors { display: grid; gap: 12px; min-width: 0; }
+.color-pair { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: end; gap: 8px; }
+.color-pair > div { display: grid; gap: 5px; min-width: 0; }
+.replace-colors p { margin: 0; color: var(--text-secondary); }
+.replace-colors fieldset { border: 1px solid var(--border); padding: 6px 10px; margin: 0; min-width: 0; }
+.replace-colors label { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 29px; }
+.replace-colors label span { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.replace-colors input { accent-color: var(--accent); }
+@container designer (max-width: 500px) {
+    .color-pair { grid-template-columns: 1fr; }
+    .color-pair button { justify-self: center; }
+    .replace-colors label { min-height: 36px; }
+}

@@ -44,22 +44,9 @@ public partial class BorderPropertyEditor
         return new Border(side, side, side, side);
     }
 
-    private static Border WithBorderColor(Border current, string? hex)
+    private static Border WithBorderColor(Border current, Color color)
     {
-        if (string.IsNullOrEmpty(hex))
-        {
-            return current;
-        }
-        try
-        {
-            var baseSide = FirstVisibleSide(current) ?? current.Top;
-            // Keep the existing alpha — the colour input only provides #RRGGBB.
-            var side = baseSide with { Color = Color.FromHex(hex) with { A = baseSide.Color.A } };
-            return new Border(side, side, side, side);
-        }
-        catch (FormatException)
-        {
-            return current;
-        }
+        var side = (FirstVisibleSide(current) ?? current.Top) with { Color = color };
+        return new Border(side, side, side, side);
     }
 }

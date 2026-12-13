@@ -872,6 +872,10 @@ internal static class RepJsonWriter
         {
             o["backgroundGradient"] = style.BackgroundGradient.ToString();
         }
+        if (style.BackgroundGradientAngle != 0)
+        {
+            o["backgroundGradientAngle"] = style.BackgroundGradientAngle;
+        }
         if (style.BackgroundGradientEndColor is not null)
         {
             o["backgroundGradientEndColor"] = Formats.FormatColor(style.BackgroundGradientEndColor.Value);

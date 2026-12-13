@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Formatting.Colors;
 using Microsoft.AspNetCore.Components;
 using Reporting.Designer.Blazor.Features.Commands;
 using Reporting.Designer.Blazor.Services;
@@ -67,16 +68,47 @@ public partial class ContextToolbar
     }
 
     [CascadingParameter] private DesignerResources? Resources { get; set; }
-    private readonly string _colors = $"colors-{Guid.NewGuid():N}";
+    private TextContrast? Contrast => Items.Count == 1 &&
+        State.Report.Bands.FirstOrDefault(b => b.Elements.Contains(First)) is { } band
+            ? TextContrast.Evaluate(State.Report, band, First, Resources?.Palette) : null;
 
-    private async Task SetColor(ChangeEventArgs args, bool background)
+    private bool Shapes => Items.All(i => i.Kind is DesignerElementKind.Rectangle or DesignerElementKind.Ellipse);
+    private string BackgroundPath => Shapes ? "FillColor" : "Style.BackgroundColor";
+    private Color? Background(ElementViewModel item) => Shapes ? item.FillColor : item.BackgroundColor;
+    private static readonly string[] FillPaths =
+        ["Style.BackgroundColor", "Style.BackgroundGradientEndColor", "Style.BackgroundGradient", "Style.BackgroundGradientAngle"];
+    private bool CanEditFill => !Shapes && Items.All(i => FillPaths.All(p => !SelectionEdit.IsBound(i, p)));
+
+    private void ChangeBackground(Color? value)
     {
-        var hex = args.Value?.ToString();
-        if (background)
-            Change("Style.BackgroundColor", item => item.BackgroundColor = ColorHexUtil.WithRgb(item.BackgroundColor ?? Color.White, hex));
-        else
-            Change("Style.ForeColor", item => item.ForeColor = ColorHexUtil.WithRgb(item.ForeColor, hex));
-        if (!_warning && Resources is not null) await Resources.RememberAsync(ColorHexUtil.WithRgb(Color.Black, hex));
+        if (value is null && CanEditFill)
+        {
+            _warning = !SelectionEdit.Apply(Items, State.History, "Clear fill", item =>
+            {
+                item.BackgroundColor = null;
+                item.BackgroundGradientEndColor = null;
+                item.BackgroundGradient = BackgroundGradientType.None;
+                item.BackgroundGradientAngle = 0;
+            }, FillPaths);
+            return;
+        }
+        var shapes = Shapes;
+        Change(BackgroundPath, item =>
+        {
+            if (shapes) item.FillColor = value;
+            else item.BackgroundColor = value;
+        });
+    }
+
+    private void ChangeFill((Color Start, Color End, BackgroundGradientType Direction, int Angle) fill)
+    {
+        _warning = !SelectionEdit.Apply(Items, State.History, "Change fill", item =>
+        {
+            item.BackgroundColor = fill.Start;
+            item.BackgroundGradientEndColor = fill.Direction == BackgroundGradientType.None ? null : fill.End;
+            item.BackgroundGradient = fill.Direction;
+            item.BackgroundGradientAngle = fill.Angle;
+        }, FillPaths);
     }
 
     private void AddMeasure(ChangeEventArgs args)

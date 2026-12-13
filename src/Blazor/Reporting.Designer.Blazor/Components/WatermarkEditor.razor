@@ -41,7 +41,8 @@ else
                         <FontPicker Size="text.Font.Size" SizeChanged="value => UpdateText(current => current with { Font = current.Font with { Size = value } })" />
                     </label>
                     <label>@T("Text color")
-                        <input type="color" @bind:get="@($"#{text.Color.R:X2}{text.Color.G:X2}{text.Color.B:X2}")" @bind:set="(string value) => UpdateText(current => current with { Color = Color.FromHex(value) with { A = text.Color.A } })" />
+                        <ColorPicker Label="@T("Text color")" Value="text.Color"
+                                     ValueChanged="value => UpdateText(current => current with { Color = value!.Value })" />
                     </label>
                     <FontStyleSelector Value="text.Font.Style" Toggle="flag => SetFontStyle(flag, !text.Font.Style.HasFlag(flag))" />
                     <label>@T("Text rotation")

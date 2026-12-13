@@ -44,8 +44,11 @@ public sealed record Style(
     BackgroundGradientType BackgroundGradient = BackgroundGradientType.None,
     // Name of a report-level named style this one inherits from (SSRS Style[@Name] reuse). The named style is the
     // base; this Style's own set members overlay it. Resolved at render via the report's NamedStyles table. Not a
-    // visual prop, so not flattened into the metadata grid. Last positional param to preserve ctor compat.
-    string? BasedOn = null)
+    // visual prop, so not flattened into the metadata grid.
+    string? BasedOn = null,
+    [property: PropertyGrid(Category = "Appearance", Order = 5, Label = "Gradient angle (°)")]
+    [property: DrawingProperty]
+    int BackgroundGradientAngle = 0)
 {
     /// <summary>A style with every member unset, i.e. "inherit everything". This is what an element
     /// carries until something is declared on it — the null members are meaningful, not missing.</summary>

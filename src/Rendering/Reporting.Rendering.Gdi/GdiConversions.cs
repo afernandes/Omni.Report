@@ -26,7 +26,10 @@ internal static class GdiConversions
         => new(p.X.Px(dpi), p.Y.Px(dpi));
 
     public static GdiColor ToGdiColor(this ReportingColor c)
-        => GdiColor.FromArgb(c.A, c.R, c.G, c.B);
+    {
+        c = c.Resolve();
+        return GdiColor.FromArgb(c.A, c.R, c.G, c.B);
+    }
 
     public static GdiFontStyle ToGdiFontStyle(this ReportingFontStyle style)
     {

@@ -12,7 +12,7 @@ internal static class WatermarkXml
         if (mark.Text is { } text)
         {
             element.Add(new XElement("Text", Appearance(text),
-                new XAttribute("Rotation", text.Rotation), new XAttribute("Color", text.Color.ToHex()),
+                new XAttribute("Rotation", text.Rotation), new XAttribute("Color", text.Color.ToDefinition()),
                 new XAttribute("Family", text.Font.Family), new XAttribute("Size", text.Font.Size),
                 new XAttribute("Style", text.Font.Style), text.Value));
         }

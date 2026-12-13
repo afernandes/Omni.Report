@@ -27,6 +27,9 @@ public sealed class ConditionalFormatRule : Notifying
     /// <summary>Gradient end colour for the conditional fill (start = <see cref="BackgroundColor"/>).</summary>
     public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
 
+    private int _backgroundGradientAngle;
+    public int BackgroundGradientAngle { get => _backgroundGradientAngle; set => Set(ref _backgroundGradientAngle, value); }
+
     private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
     /// <summary>Conditional fill gradient direction (None = solid). StyleResolver.Merge applies it on match.</summary>
     public BackgroundGradientType BackgroundGradient { get => _backgroundGradient; set => Set(ref _backgroundGradient, value); }
@@ -47,6 +50,7 @@ public sealed class ConditionalFormatRule : Notifying
             ForeColor: ForeColor,
             BackgroundColor: BackgroundColor,
             BackgroundGradientEndColor: BackgroundGradientEndColor,
+            BackgroundGradientAngle: BackgroundGradientAngle,
             BackgroundGradient: BackgroundGradient);
         return new ConditionalFormat(Condition, style);
     }
@@ -59,6 +63,7 @@ public sealed class ConditionalFormatRule : Notifying
             ForeColor = cf.Style.ForeColor,
             BackgroundColor = cf.Style.BackgroundColor,
             BackgroundGradientEndColor = cf.Style.BackgroundGradientEndColor,
+            BackgroundGradientAngle = cf.Style.BackgroundGradientAngle,
             BackgroundGradient = cf.Style.BackgroundGradient,
         };
         if (cf.Style.Font is { } f)

@@ -495,13 +495,13 @@ Sete editores polimórficos. Todos compartilham o slot `.p-editor`.
 **Estados:** open (chevron rotacionado).
 **Blazor:** `RD.Designer.Components.Editors.SelectEditor`. Custom `<select>` com `appearance:none`.
 
-### 27.4 ColorEditor
-**Propósito:** Swatch + hex; clique abre popover com paleta + HSL sliders + recentes + eyedropper.
-**Props:** `Color Value`, `IList<Color> RecentColors`, `IList<Color> Palette`.
-**Eventos:** `OnChange(Color)`.
-**Estados:** popover open.
-**Tokens:** `--bg-surface`, `--border`, `--popover-shadow`.
-**Blazor:** `RD.Designer.Components.Editors.ColorEditor`. Popover via Tippy.js ou nativo Popover API.
+### 27.4 ColorPicker
+**Propósito:** amostra e hexadecimal na grade, botão dividido na barra, paletas e edição avançada no mesmo seletor.
+**Propriedades:** `Color? Value`, `Clearable`, `Compact`, `Split`, `Mixed`, `AllowGradient`.
+**Eventos:** `ValueChanged` e `FillChanged` confirmam a edição. O rascunho fica no navegador.
+**Estados:** valor ausente, herdado, transparente, misto, com expressão e bloqueado.
+**Estilo:** campos com borda e raio do painel, divisórias retas, amostras sobre quadriculado.
+**Blazor:** `Features/Formatting/Colors/ColorPicker`. Consulte o [guia de cores](../../../../docs/designer-cores.md).
 
 ### 27.5 FontEditor
 **Propósito:** Combo família + tamanho + toggles B/I/U/S.

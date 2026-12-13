@@ -612,7 +612,7 @@ internal static partial class RdlWriter
         XElement? item = el switch
         {
             LabelElement lbl => Textbox(TextRunValue(lbl.Text ?? string.Empty)),
-            TextBoxElement tb => WriteTextBox(tb),
+            TextBoxElement tb => WriteTextBox(tb, warnings),
             LineElement line => WriteLine(line),
             RectangleElement rect => WriteRectangle(rect, warnings),
             ImageElement img => WriteImage(img, warnings),
@@ -626,7 +626,7 @@ internal static partial class RdlWriter
         {
             return null;
         }
-        WriteCommon(item, el);
+        WriteCommon(item, el, warnings);
         return item;
     }
 
@@ -792,7 +792,7 @@ internal static partial class RdlWriter
     private static XElement TextRunValue(string value)
         => new(Rdl + "TextRun", new XElement(Rdl + "Value", value));
 
-    private static XElement WriteTextBox(TextBoxElement tb)
+    private static XElement WriteTextBox(TextBoxElement tb, List<string> warnings)
     {
         var runs = new XElement(Rdl + "TextRuns");
         if (tb.TextRuns.Count > 0)
@@ -800,7 +800,7 @@ internal static partial class RdlWriter
             foreach (var run in tb.TextRuns)
             {
                 var rdlRun = new XElement(Rdl + "TextRun", new XElement(Rdl + "Value", ValueOf(run.Value)));
-                var runStyle = run.Style is null ? null : StyleElement(run.Style);
+                var runStyle = run.Style is null ? null : StyleElement(run.Style, warnings);
                 if (runStyle is not null)
                 {
                     rdlRun.Add(runStyle);
@@ -888,13 +888,13 @@ internal static partial class RdlWriter
 
     // ── Common attributes: Name, bounds, style, visibility, bookmark, action ──────
 
-    private static void WriteCommon(XElement item, ReportElement el)
+    private static void WriteCommon(XElement item, ReportElement el, List<string> warnings)
     {
         // RDL requires @Name on every report item (XSD minOccurs + ReportItems!Name references). When the model
         // has no name, synthesize a stable unique one from the element Id; RdlImporter strips this synthetic
         // prefix back to null on import, so the round-trip stays clean.
         item.SetAttributeValue("Name", string.IsNullOrEmpty(el.Name) ? SyntheticNamePrefix + el.Id : el.Name);
-        var style = StyleElement(el.Style);
+        var style = StyleElement(el.Style, warnings);
         // Style sub-properties driven by an expression (conditional formatting) — inverse of ReadStyleExpressions.
         WriteStyleExpressions(ref style, el.PropertyExpressions);
         if (style is not null)
@@ -1023,7 +1023,7 @@ internal static partial class RdlWriter
 
     // ── Style ─────────────────────────────────────────────────────────────────────
 
-    private static XElement? StyleElement(Style style)
+    private static XElement? StyleElement(Style style, List<string> warnings)
     {
         if (style == Style.Default)
         {
@@ -1067,7 +1067,26 @@ internal static partial class RdlWriter
         // independently for full losslessness).
         if (style.BackgroundGradient != BackgroundGradientType.None && style.BackgroundGradientEndColor is { } backEnd)
         {
-            s.Add(new XElement(Rdl + "BackgroundGradientType", style.BackgroundGradient.ToString()));
+            var direction = style.BackgroundGradient;
+            if (direction is BackgroundGradientType.Angled or BackgroundGradientType.Reflected or BackgroundGradientType.Split)
+            {
+                var degrees = (style.BackgroundGradientAngle % 360 + 360) % 360;
+                var reverse = degrees is >= 158 and < 338;
+                direction = (degrees % 180) switch
+                {
+                    < 23 or >= 158 => BackgroundGradientType.LeftRight,
+                    < 68 => BackgroundGradientType.DiagonalLeft,
+                    < 113 => BackgroundGradientType.TopBottom,
+                    _ => BackgroundGradientType.DiagonalRight
+                };
+                if (reverse && style.BackgroundColor is { } start)
+                {
+                    s.SetElementValue(Rdl + "BackgroundColor", backEnd.ToHex());
+                    backEnd = start;
+                }
+                warnings.Add($"RDL_GRADIENT: {style.BackgroundGradient} at {degrees} degrees approximated by {direction}.");
+            }
+            s.Add(new XElement(Rdl + "BackgroundGradientType", direction.ToString()));
             s.Add(new XElement(Rdl + "BackgroundGradientEndColor", backEnd.ToHex()));
         }
         WriteBorder(s, style.Border);

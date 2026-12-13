@@ -22,4 +22,14 @@ public enum BackgroundGradientType
 
     /// <summary>Diagonal blend from the top-right corner.</summary>
     DiagonalRight,
+
+    /// <summary>Linear blend at a clockwise angle measured from the positive X axis.</summary>
+    Angled,
+
+    /// <summary>Blend from the start color at both edges to the end color in the middle.</summary>
+    Reflected,
+
+    /// <summary>Two solid regions separated at the midpoint of the gradient axis.</summary>
+    Split,
+
 }

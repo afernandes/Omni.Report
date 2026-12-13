@@ -212,6 +212,7 @@ public partial class ReportDesigner
         var children = await ResolvePreviewChildrenAsync(token);
         token.ThrowIfCancellationRequested();
         using var scripts = OpenScriptRun(report, token);
+        using var palette = _resources.Palette?.Use();
         return await new Reporting.Layout.ReportPaginator().PrepareAsync(new Reporting.Layout.PaginationRequest
         {
             Definition = report,

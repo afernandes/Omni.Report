@@ -103,7 +103,7 @@ public partial class NewReportWizard
         var blueprint = new ReportBlueprint(_name, _template, page, _source, _fields.Where(_selected.Contains).ToArray(),
             _template is ReportTemplate.Matrix or ReportTemplate.Grouped ? Optional(_group) : null,
             _template == ReportTemplate.Matrix ? Optional(_column) : null, Optional(_total), Optional(_filter),
-            Optional(_sort), _descending, _relation, ColorHexUtil.WithRgb(Color.Black, _accent), _count);
+            Optional(_sort), _descending, _relation, Color.FromHex(_accent), _count);
         if (_wizard is not null) return _wizard.Create(blueprint, Schema);
         if (!NeedsData) return blueprint.Build([]);
         return blueprint.Build(Schema.DataSources) with { Parameters = Schema.Parameters };

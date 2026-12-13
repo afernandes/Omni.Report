@@ -12,7 +12,6 @@
     else
     {
         var text = Items.All(item => item.IsTextStyled);
-        <ColorChoices Id="_colors" />
         <div class="actions @(_expanded ? "expanded" : "")">
             @if (Items.Count == 1)
             {
@@ -24,9 +23,24 @@
                 <FontPicker Size="@(Items.All(i => i.FontSize == First.FontSize) ? First.FontSize : (double?)null)"
                             SizeChanged='value => Change("Style.Font.Size", i => i.FontSize = value)' />
                 <FontStyleSelector Value="CommonStyle" Mixed="MixedStyle" Toggle="ToggleStyle" />
-                <label title="@T("Text color")">A<input type="color" list="@_colors" aria-label="@T("Text color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.ForeColor))" @onchange="e => SetColor(e, false)" /></label>
+                <ColorPicker Split Target="text" Label="@T("Text color")" Value="@(First.IsForeColorInherited ? null : First.ForeColor)"
+                             Mixed="@Items.Any(i => i.ForeColor != First.ForeColor || i.IsForeColorInherited != First.IsForeColorInherited)"
+                             Disabled='@Items.Any(i => SelectionEdit.IsBound(i, "Style.ForeColor"))'
+                             ValueChanged='value => Change("Style.ForeColor", i => i.ForeColor = value!.Value)' />
             }
-            <label title="@T("Background color")"><Icon Name="square" Size="12" /><input type="color" list="@_colors" aria-label="@T("Background color")" value="@Common(i => ColorHexUtil.ToRgbHex(i.BackgroundColor ?? Color.White))" @onchange="e => SetColor(e, true)" /></label>
+            <ColorPicker Split Clearable Target="@(Shapes ? "fill" : "background")" Label="@T("Background color")"
+                         Value="@Background(First)" Mixed="@Items.Any(i => Background(i) != Background(First))"
+                         Disabled="@Items.Any(i => SelectionEdit.IsBound(i, BackgroundPath))"
+                         ValueChanged="ChangeBackground" AllowGradient="CanEditFill" End="First.BackgroundGradientEndColor"
+                         Angle="First.BackgroundGradientAngle" Direction="First.BackgroundGradient" FillChanged="ChangeFill" />
+            @if (Contrast is { } contrast)
+            {
+                var description = T(contrast.Low ? "Low contrast {0}:1 (recommended {1}:1)" : "Contrast {0}:1 (recommended {1}:1)",
+                    contrast.Ratio.ToString("0.00"), contrast.Minimum);
+                <span class="contrast-score @(contrast.Low ? "low" : "")" title="@description" aria-label="@description" role="status">
+                    @(contrast.Low ? "⚠" : "Aa") @(contrast.Ratio.ToString("0.00")):1
+                </span>
+            }
             @if (Items.All(i => i.Kind == DesignerElementKind.Image))
             {
                 <button type="button" @onclick='() => Run.InvokeAsync("arrange.band.horizontal")'>@T("Center in band (horizontal)")</button>

@@ -25,24 +25,13 @@
                 switch (field.Editor)
                 {
                     case "color-hex":
-                        var hex = val as string is { Length: > 0 } s ? s : "#000000";
-                        <input type="color" value="@ColorHexUtil.ToRgbHexString(hex)" title="@T(field.Label)"
-                               @onchange="@(e => EditField(r, field, ColorHexUtil.MergeHexAlpha(hex, e.Value?.ToString())))"
-                               style="width:28px;height:18px;padding:0;cursor:pointer;flex:0 0 auto;" />
+                        <ColorPicker Compact Label="@T(field.Label)" Value="@ColorCssConverter.Parse(val as string)"
+                                     ValueChanged="value => EditField(r, field, value?.ToDefinition())" />
                         break;
 
                     case "color-picker":
-                        var col = val as Color?;
-                        <span title="@T(field.Label)"
-                              style="width:14px;height:14px;border-radius:2px;border:1px solid var(--border);flex:0 0 auto;background:@(col is { } c ? c.ToHex() : "transparent");@(col is null ? "border-style:dashed;" : null)"></span>
-                        <input type="color" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)" title="@T(field.Label)"
-                               @onchange="@(e => EditField(r, field, ColorHexUtil.WithRgb(col ?? Color.Black, e.Value?.ToString())))"
-                               style="width:28px;height:18px;padding:0;cursor:pointer;flex:0 0 auto;" />
-                        @if (col is not null && field.IsNullable)
-                        {
-                            <button class="icon-btn" type="button" title="@T("Clear (automatic palette)")" @onclick="@(() => EditField(r, field, null))"
-                                    style="width:16px;height:16px;color:var(--text-tertiary);flex:0 0 auto;">×</button>
-                        }
+                        <ColorPicker Compact Label="@T(field.Label)" Value="@(val as Color?)" Clearable="field.IsNullable"
+                                     ValueChanged="value => EditField(r, field, value)" />
                         break;
 
                     case "enum":

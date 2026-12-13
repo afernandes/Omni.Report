@@ -162,7 +162,7 @@ internal static partial class ChartRenderer
 
         for (int s = 0; s < chart.Series.Count; s++)
         {
-            var color = chart.Series[s].Color ?? Palette[s % Palette.Length];
+            var color = chart.Series[s].Color?.Resolve() ?? Palette[s % Palette.Length];
             var sd = new SeriesData { Name = chart.Series[s].Name, Color = color };
             int n = data.Categories.Count;
             var aggVal = new double[n];

@@ -133,6 +133,7 @@ public partial class ReportDesigner
                 else if (_preferences.LeftCollapsed || _maximized) await TogglePanelAsync("left");
                 _leftPanel?.ShowParameters();
                 break;
+            case "report.colors": _replaceColorsOpen = true; break;
             case "report.pagesetup": _pageSetupOpen = true; break;
             case "report.code": OpenScripts(); break;
             case "report.validate": ValidateExpressions(); break;

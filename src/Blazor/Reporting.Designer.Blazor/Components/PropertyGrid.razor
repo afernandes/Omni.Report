@@ -191,15 +191,9 @@ else
                                           @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> @T("Bold")</label>
                             <label><input type="checkbox" checked="@rule.Italic"
                                           @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> @T("Italic")</label>
-                            <input type="color" value="@(rule.ForeColor is null ? "#000000" : ColorHex(rule.ForeColor.Value))"
-                                   @onchange="@(e => rule.ForeColor = TryColor(e.Value?.ToString()))"
-                                   title="@T("Fore")" style="width:24px;height:16px;cursor:pointer;" />
-                            <input type="color" value="@(rule.BackgroundColor is null ? "#ffffff" : ColorHex(rule.BackgroundColor.Value))"
-                                   @onchange="@(e => rule.BackgroundColor = TryColor(e.Value?.ToString()))"
-                                   title="@T("Background (start)")" style="width:24px;height:16px;cursor:pointer;" />
-                            <input type="color" value="@(rule.BackgroundGradientEndColor is null ? "#ffffff" : ColorHex(rule.BackgroundGradientEndColor.Value))"
-                                   @onchange="@(e => rule.BackgroundGradientEndColor = TryColor(e.Value?.ToString()))"
-                                   title="@T("Background (gradient end)")" style="width:24px;height:16px;cursor:pointer;" />
+                            <ColorPicker Compact Clearable Label="@T("Fore")" Value="rule.ForeColor" ValueChanged="value => rule.ForeColor = value" />
+                            <ColorPicker Compact Clearable Label="@T("Background (start)")" Value="rule.BackgroundColor" ValueChanged="value => rule.BackgroundColor = value" />
+                            <ColorPicker Compact Clearable Label="@T("Background (gradient end)")" Value="rule.BackgroundGradientEndColor" ValueChanged="value => rule.BackgroundGradientEndColor = value" />
                             <select title="@T("Gradient")" style="font-size:10px;"
                                     @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">
                                 @foreach (var g in Enum.GetValues<BackgroundGradientType>())

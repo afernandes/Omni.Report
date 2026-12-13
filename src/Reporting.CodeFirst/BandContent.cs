@@ -274,8 +274,8 @@ public sealed class BandContent
 
     /// <summary>Two-colour gradient background: <paramref name="start"/> blends to <paramref name="end"/>
     /// along <paramref name="type"/> (default top→bottom; <see cref="BackgroundGradientType.Center"/> is radial).</summary>
-    public BandContent BackgroundGradient(Color start, Color end, BackgroundGradientType type = BackgroundGradientType.TopBottom)
-        => MutateStyle(s => s with { BackgroundColor = start, BackgroundGradientEndColor = end, BackgroundGradient = type });
+    public BandContent BackgroundGradient(Color start, Color end, BackgroundGradientType type = BackgroundGradientType.TopBottom, int angle = 0)
+        => MutateStyle(s => s with { BackgroundColor = start, BackgroundGradientEndColor = end, BackgroundGradient = type, BackgroundGradientAngle = angle });
 
     /// <summary>Inherits a report-level named style (defined via <c>ReportBuilderRoot.NamedStyle</c>): it becomes the
     /// base, and any inline style set here overlays it. See <see cref="Style.BasedOn"/>.</summary>

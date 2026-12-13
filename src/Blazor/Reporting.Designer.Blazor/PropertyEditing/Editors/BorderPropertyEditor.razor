@@ -24,9 +24,8 @@
                    @onchange="@(e => Context.SetValueAsync(WithBorderThickness(border!, ParseNumber(e.Value))))"
                    style="width:52px;font-family:var(--font-mono);font-size:11.5px;" />
             <span class="p-unit">@T("pt")</span>
-            <input type="color" value="@ColorHexUtil.ToRgbHex(bside.Color)"
-                   @onchange="@(e => Context.SetValueAsync(WithBorderColor(border!, e.Value?.ToString())))"
-                   style="width:36px;height:16px;cursor:pointer;" />
+            <ColorPicker Compact Label="@T("Color")" Value="bside.Color"
+                         ValueChanged="value => Context.SetValueAsync(WithBorderColor(border!, value!.Value))" />
         }
     </div>
 </details>

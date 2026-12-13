@@ -10,10 +10,12 @@ namespace Reporting.Rendering;
 /// <param name="Color">Solid fill colour, and the start colour of a gradient.</param>
 /// <param name="GradientEndColor">End colour of the gradient. Null means a solid fill.</param>
 /// <param name="Gradient">Direction of the blend. <see cref="BackgroundGradientType.None"/> means solid.</param>
+/// <param name="GradientAngle">Clockwise degrees from left to right.</param>
 public sealed record BrushStyle(
     Color Color,
     Color? GradientEndColor = null,
-    BackgroundGradientType Gradient = BackgroundGradientType.None)
+    BackgroundGradientType Gradient = BackgroundGradientType.None,
+    int GradientAngle = 0)
 {
     /// <summary>Opaque black fill.</summary>
     public static readonly BrushStyle Black = new(Color.Black);
@@ -25,7 +27,7 @@ public sealed record BrushStyle(
     public static readonly BrushStyle Transparent = new(Color.Transparent);
 
     /// <summary>Visible when the solid/start colour OR (for a gradient) the end colour has any opacity.</summary>
-    public bool IsVisible => Color.A > 0 || (HasGradient && GradientEndColor!.Value.A > 0);
+    public bool IsVisible => Color.Resolve().A > 0 || (HasGradient && GradientEndColor!.Value.Resolve().A > 0);
 
     /// <summary>True when a real gradient should be drawn (direction set AND an end colour present).</summary>
     public bool HasGradient => Gradient != BackgroundGradientType.None && GradientEndColor is not null;
