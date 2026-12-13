@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Formatting.Colors;
 using Microsoft.AspNetCore.Components;
 using Reporting.Designer.Blazor.Features.Formatting;
 using Reporting.Designer.Blazor.ViewModels;
@@ -39,6 +40,18 @@ public partial class ReportDesigner
             {
                 token.ThrowIfCancellationRequested();
                 results.AddRange(rule.Analyze(report, token));
+            }
+            foreach (var band in State.Report.Bands)
+            {
+                foreach (var item in band.Elements)
+                {
+                    if (TextContrast.Evaluate(State.Report, band, item, _resources?.Palette) is { Low: true } contrast)
+                    {
+                        results.Add(new("COLOR001", IssueSeverity.Warning, "Appearance",
+                            T("Low contrast {0}:1 (recommended {1}:1)", contrast.Ratio.ToString("0.00"), contrast.Minimum),
+                            "Check text and background colors.", item.Id, "Style.ForeColor"));
+                    }
+                }
             }
             foreach (var element in State.Report.AllElements())
             {

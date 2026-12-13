@@ -663,7 +663,8 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         var backgroundGradient = Enum.TryParse<BackgroundGradientType>(Attr(el, "BackgroundGradient"), out var bg) ? bg : BackgroundGradientType.None;
         var backgroundGradientEndColor = ReadOptionalColor(el.Element("BackgroundGradientEndColor"));
         var basedOn = Attr(el, "BasedOn");
-        return new Style(font, foreColor, backgroundColor, border, padding, horizontal, vertical, wordWrap, format, backgroundImage, backgroundGradientEndColor, backgroundGradient, basedOn);
+        return new Style(font, foreColor, backgroundColor, border, padding, horizontal, vertical, wordWrap, format, backgroundImage, backgroundGradientEndColor, backgroundGradient, basedOn,
+            int.TryParse(Attr(el, "BackgroundGradientAngle"), System.Globalization.NumberStyles.Integer, Inv, out var angle) ? angle : 0);
     }
 
     private static Font ReadFont(XElement el)

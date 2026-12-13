@@ -145,12 +145,6 @@ public partial class PropertyGrid
 
     [CascadingParameter] private Features.Workspace.WorkspacePreferences Preferences { get; set; } = new();
 
-    private static string ColorHex(Color c)
-    {
-        var h = c.ToHex();
-        return h.Length == 9 ? "#" + h[3..] : h; // strip alpha for HTML color picker
-    }
-
     // Single per-element source (the [ToolboxElement] annotation via ToolboxCatalog) drives the header icon.
     private static string KindIcon(ElementViewModel e) => e.ToolboxIcon;
 
@@ -168,15 +162,6 @@ public partial class PropertyGrid
     private void AddConditionalFormat()
     {
         Element?.ConditionalFormats.Add(new ConditionalFormatRule());
-    }
-
-    private static Color? TryColor(string? hex)
-    {
-        if (string.IsNullOrEmpty(hex))
-        {
-            return null;
-        }
-        try { return Color.FromHex(hex); } catch { return null; }
     }
 
     // ─── RDL interactions (Bookmark / DocumentMap / Action) ────────────────────

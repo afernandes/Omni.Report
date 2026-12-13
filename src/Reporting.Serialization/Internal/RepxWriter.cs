@@ -680,6 +680,10 @@ internal static class RepxWriter
         {
             el.SetAttributeValue("BackgroundGradient", style.BackgroundGradient);
         }
+        if (style.BackgroundGradientAngle != 0)
+        {
+            el.SetAttributeValue("BackgroundGradientAngle", style.BackgroundGradientAngle);
+        }
         if (style.BackgroundGradientEndColor is not null)
         {
             el.Add(new XElement("BackgroundGradientEndColor", Formats.FormatColor(style.BackgroundGradientEndColor.Value)));

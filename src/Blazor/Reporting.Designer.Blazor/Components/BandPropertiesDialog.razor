@@ -111,12 +111,8 @@
                             }
                             else
                             {
-                                <input id="@(_detailSourceId + path)" type="color" value="@(Band.BackgroundColor is { } c ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : "#ffffff")"
-                                       @onchange="e => Band.BackgroundColor = Reporting.Styling.Color.FromHex((string)e.Value!)" />
-                                @if (Band.BackgroundColor.HasValue)
-                                {
-                                    <button class="icon-btn" type="button" title="@T("Clear")" @onclick="() => Band.BackgroundColor = null">×</button>
-                                }
+                                <ColorPicker Id="@(_detailSourceId + path)" Clearable Target="band" Label="@label"
+                                             Value="Band.BackgroundColor" ValueChanged="value => Band.BackgroundColor = value" />
                             }
                             <button type="button" class="icon-btn bp-fx" aria-label="@($"{label} · {T("Edit expression (fx)")}")"
                                     @onclick="() => OnEditExpression.InvokeAsync(path)">fx</button>

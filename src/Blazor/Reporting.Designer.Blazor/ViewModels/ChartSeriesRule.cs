@@ -30,7 +30,7 @@ public sealed class ChartSeriesRule : Notifying
     /// Null model colour surfaces a sensible default; an unparseable value is ignored.</summary>
     public string ColorHex
     {
-        get => _color?.ToHex() ?? "#4F46E5";
+        get => _color?.ToDefinition() ?? "#4F46E5";
         set { try { Color = Reporting.Styling.Color.FromHex(value); } catch (FormatException) { } }
     }
 

@@ -1991,6 +1991,7 @@
     return {
         dispose() {
             root.closeFontPicker?.(false);
+            root.closeColorPicker?.(false);
             lifetime.abort();
             teardownRulers();
             for (const observer of observers.values()) observer.disconnect();
@@ -2124,6 +2125,7 @@
 
     // The popup lives in the top layer, so scrollable panels cannot clip it.
     function openFontPicker(host, model) {
+        host.closest(".report-designer")?.closeColorPicker?.();
         if (!host?.isConnected) return;
         const root = host.closest(".report-designer");
         const trigger = host.querySelector(".font-toggle");
@@ -2309,8 +2311,13 @@
         query.focus({ preventScroll: true });
     }
 
+    const colorPickerUrl = new URL("colorPicker.js", document.currentScript?.src || document.baseURI).href;
     const api = {
         openFontPicker,
+        async openColorPicker(host, model) {
+            const picker = await import(colorPickerUrl);
+            picker.open(host, model);
+        },
         stepOutline(tree, id, offset) {
             const rows = [...tree.querySelectorAll("[data-outline-id]")];
             const index = rows.findIndex(row => row.dataset.outlineId === id);

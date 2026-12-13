@@ -4,11 +4,8 @@ using Reporting.Styling;
 namespace Reporting.Designer.Blazor.Services;
 
 /// <summary>
-/// Helpers for editing colours through an <c>&lt;input type=color&gt;</c>, which only round-trips
-/// <c>#RRGGBB</c>. They strip the 8-digit <c>#AARRGGBB</c> form for display and re-attach the original
-/// alpha on write, so a translucent colour is never silently forced opaque. Shared by EVERY colour editor
-/// to keep them in parity — a past divergence (the metadata section got alpha-safe handling but the list
-/// editor kept the raw form) dropped alpha only in the list editor.
+/// RGB-only adapters for hosts that supply six-digit color values.
+/// The Designer picker uses full ARGB literals and converts them to CSS only for display.
 /// </summary>
 public static class ColorHexUtil
 {

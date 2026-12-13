@@ -80,7 +80,7 @@ internal static class Formats
             new Unit(int.Parse(parts[3], Culture)));
     }
 
-    public static string FormatColor(Color c) => c.ToHex();
+    public static string FormatColor(Color c) => c.ToDefinition();
     public static Color ParseColor(string? text)
     {
         if (string.IsNullOrEmpty(text))

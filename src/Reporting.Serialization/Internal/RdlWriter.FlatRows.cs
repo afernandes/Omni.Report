@@ -31,7 +31,7 @@ internal static partial class RdlWriter
                 var item = new XElement(Rdl + "TablixCell");
                 if (anchors.TryGetValue((row, col), out var cell))
                 {
-                    var contents = cell.Content is null ? new XElement(Rdl + "CellContents") : CellContents(cell.Content);
+                    var contents = cell.Content is null ? new XElement(Rdl + "CellContents") : CellContents(cell.Content, warnings);
                     if (cell.ColumnSpan > 1)
                     {
                         contents.Add(new XElement(Rdl + "ColSpan", cell.ColumnSpan));

@@ -320,24 +320,14 @@ public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
             };
         }
 
-        var (from, to) = GradientAxis(fill.Gradient, rect);
-        return new LinearGradientBrush(from, to, fill.Color.ToGdiColor(), end.ToGdiColor())
+        var axis = GradientAxis.Create(fill, rect.Left, rect.Top, rect.Width, rect.Height);
+        var (colors, positions) = GradientAxis.Stops(fill.Gradient, fill.Color.ToGdiColor(), end.ToGdiColor());
+        return new LinearGradientBrush(new PointF(axis.X1, axis.Y1), new PointF(axis.X2, axis.Y2), colors[0], colors[^1])
         {
-            // GDI+ tiles past the axis by default and is known to fringe the first pixel column; flipping the
-            // tile keeps that edge clean. The fill never exceeds the rect that defines the axis anyway.
             WrapMode = WrapMode.TileFlipXY,
+            InterpolationColors = new ColorBlend { Colors = colors, Positions = positions }
         };
     }
-
-    /// <summary>Start/end points of a linear gradient — the same axes as
-    /// <c>SkiaPrimitiveRenderer.GradientStart/GradientEnd</c>, so both backends blend identically.</summary>
-    private static (PointF From, PointF To) GradientAxis(BackgroundGradientType kind, RectangleF r) => kind switch
-    {
-        BackgroundGradientType.LeftRight     => (new PointF(r.Left, r.Top + (r.Height / 2f)), new PointF(r.Right, r.Top + (r.Height / 2f))),
-        BackgroundGradientType.DiagonalLeft  => (new PointF(r.Left, r.Top), new PointF(r.Right, r.Bottom)),
-        BackgroundGradientType.DiagonalRight => (new PointF(r.Right, r.Top), new PointF(r.Left, r.Bottom)),
-        _                                    => (new PointF(r.Left + (r.Width / 2f), r.Top), new PointF(r.Left + (r.Width / 2f), r.Bottom)), // TopBottom + fallback
-    };
 
     public void DrawImage(ReadOnlySpan<byte> imageData, ReportingRectangle bounds,
         Reporting.Elements.ImageSizing sizing = Reporting.Elements.ImageSizing.Fit)

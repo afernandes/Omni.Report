@@ -116,10 +116,7 @@ internal sealed class PageAccumulator
     {
         _cancellationToken.ThrowIfCancellationRequested();
         _budget?.Page();
-        var completed = new RenderedPage(
-            PageNumber,
-            _setup,
-            new EquatableArray<LayoutPrimitive>(_current.ToArray()));
+        var completed = PageColors.Create(PageNumber, _setup, _current.ToArray());
         if (_sink is null) _pages.Add(completed);
         else _sink(completed);
         Reporting.Diagnostics.ReportTelemetry.RecordPage();

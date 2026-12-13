@@ -660,7 +660,8 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             backgroundImage,
             (string?)o["backgroundGradientEndColor"] is { } bce ? Formats.ParseColor(bce) : null,
             Enum.TryParse<BackgroundGradientType>((string?)o["backgroundGradient"], out var bg) ? bg : BackgroundGradientType.None,
-            (string?)o["basedOn"]);
+            (string?)o["basedOn"],
+            (int?)o["backgroundGradientAngle"] ?? 0);
     }
 
     private static Border ReadBorder(JsonObject o)

@@ -54,7 +54,7 @@ internal static partial class RdlWriter
             tablix.Add(new XElement(Rdl + "TablixCorner",
                 new XElement(Rdl + "TablixCornerRows",
                     new XElement(Rdl + "TablixCornerRow",
-                        new XElement(Rdl + "TablixCornerCell", CellContents(corner.Content))))));
+                        new XElement(Rdl + "TablixCornerCell", CellContents(corner.Content, warnings))))));
         }
 
         // Body: a single column/row carrying the (1,1) value cell. The importer reads only the first <Textbox>
@@ -69,7 +69,7 @@ internal static partial class RdlWriter
                 new XElement(Rdl + "TablixRow",
                     new XElement(Rdl + "Height", rowH),
                     new XElement(Rdl + "TablixCells",
-                        new XElement(Rdl + "TablixCell", CellContents(body?.Content)))))));
+                        new XElement(Rdl + "TablixCell", CellContents(body?.Content, warnings)))))));
 
         tablix.Add(WriteTablixHierarchy("TablixColumnHierarchy", tx.ColumnGroups, tx.ColumnSubtotals, warnings));
         tablix.Add(WriteTablixHierarchy("TablixRowHierarchy", tx.RowGroups, tx.RowSubtotals, warnings));
@@ -91,7 +91,7 @@ internal static partial class RdlWriter
 
     // A <CellContents><Textbox> for a Tablix cell: a Label → literal value; a TextBox → "=expr"; plus the
     // content's own <Style> (the importer reads the body cell's style via ReadStyle).
-    private static XElement CellContents(ReportElement? content)
+    private static XElement CellContents(ReportElement? content, List<string> warnings)
     {
         var textbox = content switch
         {
@@ -103,7 +103,7 @@ internal static partial class RdlWriter
         textbox.SetAttributeValue("Name", content is { Name: { Length: > 0 } cellName }
             ? cellName
             : SyntheticNamePrefix + (content?.Id ?? Guid.NewGuid().ToString("n")));
-        var style = content is null ? null : StyleElement(content.Style);
+        var style = content is null ? null : StyleElement(content.Style, warnings);
         if (style is not null)
         {
             textbox.Add(style);
@@ -261,9 +261,9 @@ internal static partial class RdlWriter
         var rows = new XElement(Rdl + "TablixRows");
         if (hasHeader)
         {
-            rows.Add(FlatRow(pageHeader!.Height, headerEls, edgeList));
+            rows.Add(FlatRow(pageHeader!.Height, headerEls, edgeList, warnings));
         }
-        rows.Add(FlatRow(detail.Height, detailEls, edgeList));
+        rows.Add(FlatRow(detail.Height, detailEls, edgeList, warnings));
 
         var tablix = new XElement(Rdl + "Tablix", new XElement(Rdl + "TablixBody", columns, rows));
 
@@ -316,7 +316,7 @@ internal static partial class RdlWriter
     // edge (emitted with <ColSpan> when it covers more than one); a column no element starts on becomes an
     // empty placeholder cell. This is the inverse of the importer's edge/ColSpan walk (which drops empty cells
     // but still advances the column index).
-    private static XElement FlatRow(Unit height, List<ReportElement> els, List<int> edges)
+    private static XElement FlatRow(Unit height, List<ReportElement> els, List<int> edges, List<string> warnings)
     {
         var tablixCells = new XElement(Rdl + "TablixCells");
         var columnCount = Math.Max(edges.Count - 1, 0);
@@ -329,7 +329,7 @@ internal static partial class RdlWriter
                 var el = els[elIdx++];
                 var endCol = ColumnOf(edges, el.Bounds.X.Mils + el.Bounds.Width.Mils);
                 var span = Math.Max(endCol - col, 1);
-                var cell = new XElement(Rdl + "TablixCell", CellContents(el));
+                var cell = new XElement(Rdl + "TablixCell", CellContents(el, warnings));
                 if (span > 1)
                 {
                     cell.Add(new XElement(Rdl + "ColSpan", span.ToString(CultureInfo.InvariantCulture)));
@@ -339,7 +339,7 @@ internal static partial class RdlWriter
             }
             else
             {
-                tablixCells.Add(new XElement(Rdl + "TablixCell", CellContents(null))); // gap → empty cell
+                tablixCells.Add(new XElement(Rdl + "TablixCell", CellContents(null, warnings))); // gap → empty cell
                 col++;
             }
         }

@@ -1,24 +1,3 @@
 @inherits PropertyEditorComponent
-@using Reporting.Designer.Blazor.Services
-
-@{
-    var d = Context.Property;
-    var current = Context.Value;
-    var col = current as Color?;
-}
-<span class="color-swatch" style="background:@(col is { } c ? c.ToHex() : "transparent");@(col is null ? "border-style:dashed;" : null)"></span>
-<Reporting.Designer.Blazor.Features.Formatting.ColorChoices Id="_palette" />
-<input aria-label="@Context.Label" type="color" list="@_palette" value="@ColorHexUtil.ToRgbHex(col ?? Color.Black)"
-       @onchange="@(e => ChooseAsync(col ?? Color.Black, e))"
-       style="width:36px;height:16px;cursor:pointer;" />
-@if (col is { } color)
-{
-    <input type="number" min="0" max="255" step="1" value="@color.A" class="color-alpha"
-           aria-label="@T("Opacity of {0} (0–255)", Context.Label)" title="@T("Opacity of {0} (0–255)", Context.Label)"
-           @onchange="e => SetAlpha(color, e)" />
-}
-@if (col is not null && d.IsNullable)
-{
-    <button class="icon-btn" type="button" title="@T("Clear")" @onclick="@(() => Context.SetValueAsync(null))"
-            style="width:18px;height:18px;">×</button>
-}
+<ColorPicker Label="@Context.Label" Value="@(Context.Value as Color?)" Clearable="Context.Property.IsNullable"
+             Target="@Target" ValueChanged="value => Context.SetValueAsync(value)" />

@@ -5,6 +5,10 @@ e pode ser embedded em qualquer Blazor Web App ou MAUI Blazor Hybrid. O visual s
 design system **Print Studio** (paleta ferrugem `#C2410C`, IBM Plex Sans/Mono, Bootstrap
 5.3.3, ícones Lucide).
 
+## Cores e preenchimentos
+
+Veja [como escolher cores, aplicar gradientes e configurar paletas](designer-cores.md).
+
 ## Fontes
 
 Veja [como escolher, registrar e validar fontes](designer-fontes.md) no Designer, no Code First e no Canvas.

@@ -51,6 +51,15 @@ builder.Services.AddOmniReportDesignerDataConnect();
 // Server, WebAssembly, MAUI). For Windows desktop hosts that want silent direct-to-spooler
 // printing, chain `.WithNativePrinter<WindowsSpoolerPrinter>()`.
 builder.Services.AddOmniReportDesignerPrinting();
+
+// Replace the sample values with the current tenant's brand colors.
+builder.Services.AddScoped(_ => new Reporting.Styling.ReportPalette(new Dictionary<string, Reporting.Styling.Color>
+{
+    ["Primary"] = Reporting.Styling.Color.FromHex("#1E3A5F"),
+    ["Secondary"] = Reporting.Styling.Color.FromHex("#007D80"),
+    ["Success"] = Reporting.Styling.Color.FromHex("#137547"),
+    ["Warning"] = Reporting.Styling.Color.FromHex("#AD5100")
+}));
 builder.Services.AddDeliveryWindowEditors();
 builder.Services.AddOmniReportComponentEditors(editors =>
     editors.Register<ExpiryBadgeElement, ExpiryBadgeEditor>());

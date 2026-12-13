@@ -26,7 +26,7 @@ internal static partial class RdlWriter
             for (int col = 0; col < columnCount; col++)
             {
                 bool detail = row == 0 && col < measures.Count;
-                cells.Add(new XElement(Rdl + "TablixCell", BodyCell(measures[col % measures.Count], detail, matrix.DataSetName)));
+                cells.Add(new XElement(Rdl + "TablixCell", BodyCell(measures[col % measures.Count], detail, matrix.DataSetName, warnings)));
             }
             bodyRows.Add(new XElement(Rdl + "TablixRow", new XElement(Rdl + "Height", "6.5mm"), cells));
         }
@@ -35,7 +35,7 @@ internal static partial class RdlWriter
         if (FindCell(matrix, 0, 0)?.Content is { } corner)
         {
             int headerRows = matrix.ColumnGroups.Count + (titles ? 1 : 0);
-            var contents = CellContents(corner);
+            var contents = CellContents(corner, warnings);
             if (headerRows > 1) contents.Add(new XElement(Rdl + "RowSpan", headerRows));
             if (matrix.RowGroups.Count > 1) contents.Add(new XElement(Rdl + "ColSpan", matrix.RowGroups.Count));
             tablix.Add(new XElement(Rdl + "TablixCorner", new XElement(Rdl + "TablixCornerRows",
@@ -82,7 +82,7 @@ internal static partial class RdlWriter
         .Count(member => member.Element(Rdl + "TablixMembers") is null);
 
     private static XElement Header(int sizeMm, string value) => new(Rdl + "TablixHeader",
-        new XElement(Rdl + "Size", Size(Unit.FromMm(sizeMm))), CellContents(new LabelElement { Text = value }));
+        new XElement(Rdl + "Size", Size(Unit.FromMm(sizeMm))), CellContents(new LabelElement { Text = value }, []));
 
     private static string SubtotalExpression(string format, string expression)
     {
@@ -92,12 +92,12 @@ internal static partial class RdlWriter
             .Select(part => "\"" + part.Replace("\"", "\"\"") + "\""));
     }
 
-    private static XElement BodyCell(TablixCell cell, bool detail, string? dataset)
+    private static XElement BodyCell(TablixCell cell, bool detail, string? dataset, List<string> warnings)
     {
         var text = (TextBoxElement)cell.Content!;
         // A legacy field cell has implicit Sum semantics. In a grouped RDL textbox a bare field means First.
         var expression = RdlMatrixExpression.Project(text.Expression, dataset);
-        var contents = CellContents(text with { Expression = expression });
+        var contents = CellContents(text with { Expression = expression }, warnings);
         var textbox = contents.Element(Rdl + "Textbox")!;
         if (!detail)
         {

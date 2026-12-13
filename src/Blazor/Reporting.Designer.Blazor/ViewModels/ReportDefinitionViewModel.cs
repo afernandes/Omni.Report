@@ -33,10 +33,33 @@ public sealed class ReportDefinitionViewModel : Notifying
     private EquatableArray<ReportScript> _scripts = EquatableArray<ReportScript>.Empty;
     public EquatableArray<ReportScript> Scripts { get => _scripts; set => Set(ref _scripts, value); }
 
+    private Layout.NamedStyleResolver? _styleResolver;
     private EquatableDictionary<string, Style> _namedStyles = EquatableDictionary<string, Style>.Empty;
+    private EquatableDictionary<string, Style> NamedStyles
+    {
+        get => _namedStyles;
+        set
+        {
+            _namedStyles = value;
+            _styleResolver = null;
+        }
+    }
+
+    internal Style DesignColors(ElementViewModel item)
+    {
+        var style = new Style(ForeColor: item.IsForeColorInherited ? null : item.ForeColor,
+            BackgroundColor: item.BackgroundColor, BackgroundGradientEndColor: item.BackgroundGradientEndColor,
+            BackgroundGradientAngle: item.BackgroundGradientAngle,
+            BackgroundGradient: item.BackgroundGradient, BasedOn: item.BasedOn);
+        if (item.BasedOn is null) return style;
+        _styleResolver ??= new Layout.NamedStyleResolver(NamedStyles);
+        return _styleResolver.Resolve(style);
+    }
 
     /// <summary>Names of the report's named styles (sorted), for the PropertyGrid's <c>BasedOn</c> picker.</summary>
-    public IReadOnlyList<string> NamedStyleNames => _namedStyles.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+    internal Style GetNamedStyle(string name) => NamedStyles[name];
+    internal IEnumerable<Style> NamedStyleValues => NamedStyles.Values;
+    public IReadOnlyList<string> NamedStyleNames => NamedStyles.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
 
     /// <summary>Adds or replaces a named style — the Designer's "save as named style" (capture an element's style
     /// as a reusable one). Raises <c>Changed</c> so the BasedOn picker refreshes.</summary>
@@ -46,9 +69,9 @@ public sealed class ReportDefinitionViewModel : Notifying
         {
             return;
         }
-        var dict = _namedStyles.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+        var dict = NamedStyles.ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
         dict[name] = style;
-        _namedStyles = new EquatableDictionary<string, Style>(dict);
+        NamedStyles = new EquatableDictionary<string, Style>(dict);
         RaiseChanged();
     }
 
@@ -56,17 +79,17 @@ public sealed class ReportDefinitionViewModel : Notifying
     /// named style based on it), so no element is left pointing at a style that no longer exists.</summary>
     public void RemoveNamedStyle(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || !_namedStyles.ContainsKey(name))
+        if (string.IsNullOrWhiteSpace(name) || !NamedStyles.ContainsKey(name))
         {
             return;
         }
-        var dict = _namedStyles
+        var dict = NamedStyles
             .Where(kv => !string.Equals(kv.Key, name, StringComparison.Ordinal))
             .ToDictionary(
                 kv => kv.Key,
                 kv => string.Equals(kv.Value.BasedOn, name, StringComparison.Ordinal) ? kv.Value with { BasedOn = null } : kv.Value,
                 StringComparer.Ordinal);
-        _namedStyles = new EquatableDictionary<string, Style>(dict);
+        NamedStyles = new EquatableDictionary<string, Style>(dict);
         foreach (var el in AllElements())
         {
             if (string.Equals(el.BasedOn, name, StringComparison.Ordinal))
@@ -83,15 +106,15 @@ public sealed class ReportDefinitionViewModel : Notifying
     {
         if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName)
             || string.Equals(oldName, newName, StringComparison.Ordinal)
-            || !_namedStyles.ContainsKey(oldName) || _namedStyles.ContainsKey(newName))
+            || !NamedStyles.ContainsKey(oldName) || NamedStyles.ContainsKey(newName))
         {
             return;
         }
-        var dict = _namedStyles.ToDictionary(
+        var dict = NamedStyles.ToDictionary(
             kv => string.Equals(kv.Key, oldName, StringComparison.Ordinal) ? newName : kv.Key,
             kv => string.Equals(kv.Value.BasedOn, oldName, StringComparison.Ordinal) ? kv.Value with { BasedOn = newName } : kv.Value,
             StringComparer.Ordinal);
-        _namedStyles = new EquatableDictionary<string, Style>(dict);
+        NamedStyles = new EquatableDictionary<string, Style>(dict);
         foreach (var el in AllElements())
         {
             if (string.Equals(el.BasedOn, oldName, StringComparison.Ordinal))
@@ -232,7 +255,7 @@ public sealed class ReportDefinitionViewModel : Notifying
                 : new EquatableArray<Reporting.Parameters.ReportVariable>(variables.Select(v => v.ToVariable()).ToArray()),
             Metadata     = _metadata,
             Scripts = Scripts,
-            NamedStyles  = _namedStyles,
+            NamedStyles  = this.NamedStyles,
         };
     }
 
@@ -314,7 +337,7 @@ public sealed class ReportDefinitionViewModel : Notifying
         var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup };
         vm._metadata = definition.Metadata;       // preserved opaquely (no editor yet) so save doesn't drop them
         vm._scripts = definition.Scripts;
-        vm._namedStyles = definition.NamedStyles;
+        vm.NamedStyles = definition.NamedStyles;
         vm.Bands.Clear();
         if (definition.ReportHeader is { } rh)
         {

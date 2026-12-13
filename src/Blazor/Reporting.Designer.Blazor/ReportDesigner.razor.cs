@@ -59,6 +59,7 @@ public partial class ReportDesigner
     private int _previewZoom = 100;
     // window.devicePixelRatio, read when a preview is prepared (the window may have moved to another screen since).
     private double _devicePixelRatio = 1;
+    private bool _replaceColorsOpen;
     private bool _pageSetupOpen;
     private bool _expressionEditorOpen;
     private bool _printDialogOpen;
@@ -112,6 +113,10 @@ public partial class ReportDesigner
         _resources = new(Services.GetServices<Features.Formatting.IReportResourceProvider>(), () => _preferences, ApplyWorkspaceAsync)
         {
             FontOptions = Services.GetService<Microsoft.Extensions.Options.IOptions<Features.Formatting.DesignerFontOptions>>()?.Value ?? new(),
+            Palette = Services.GetService<Reporting.Styling.ReportPalette>(),
+            ColorOptions = Services.GetService<Microsoft.Extensions.Options.IOptions<Features.Formatting.Colors.DesignerColorOptions>>()?.Value ?? new(),
+            SelectionColors = () => State.SelectedElements.Count == 1 ? State.Report.DesignColors(State.SelectedElements[0]) : null,
+            UsedColors = () => Features.Formatting.Colors.ReportColorCollector.Collect(State.Report),
             UsedFonts = () => State.Report.AllElements().Select(e => e.FontFamily)
                 .Append(State.Report.PageSetup.Watermark?.Text?.Font.Family ?? string.Empty)
         };

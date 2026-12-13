@@ -24,7 +24,10 @@ internal static class SkiaConversions
         => new(p.X.Px(dpi), p.Y.Px(dpi));
 
     public static SKColor ToSKColor(this Color color)
-        => new(color.R, color.G, color.B, color.A);
+    {
+        color = color.Resolve();
+        return new(color.R, color.G, color.B, color.A);
+    }
 
     public static SKTextAlign ToSKTextAlign(this HorizontalAlignment alignment)
         => alignment switch

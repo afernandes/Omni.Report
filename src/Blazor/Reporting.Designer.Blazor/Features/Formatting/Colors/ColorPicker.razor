@@ -1,0 +1,36 @@
+@inherits LocalizedDesignerComponent
+
+<div @ref="_host" class="ink-picker @(Split ? "ink-split" : Compact ? "ink-compact" : "")" data-target="@Target">
+    @if (Split)
+    {
+        <button type="button" class="ink-repeat" title="@RepeatLabel" aria-label="@RepeatLabel" disabled="@Disabled" @onclick="RepeatAsync">
+            @if (Target == "text")
+            {
+                <strong>A</strong>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M2 12 12 2l9 10H2l9 9 9-9M5 2l8 8M21 16q-4 6 0 6t0-6Z" />
+                </svg>
+            }
+            <span class="ink-strip @(Last is null ? "empty" : "")" style="--ink:@ColorCssConverter.Css(Last?.Resolve(Palette))"></span>
+        </button>
+    }
+    <button type="button" id="@Id" class="ink-toggle" title="@Description" aria-label="@Description" disabled="@Disabled"
+            aria-haspopup="dialog" aria-expanded="false" @onclick="OpenAsync">
+        @if (!Split)
+        {
+            <span class="ink-sample @(Mixed ? "mixed" : Effective is null ? "empty" : "")" style="--ink:@ColorCssConverter.Css(Effective?.Resolve(Palette))"></span>
+            @if (!Compact)
+            {
+                <span class="ink-caption">@Caption</span>
+            }
+        }
+        @if (!Compact)
+        {
+            <Icon Name="chevron-down" Size="12" />
+        }
+    </button>
+    <input type="hidden" class="ink-value" value="@Value?.ToDefinition()" @onchange="CommitAsync" />
+</div>

@@ -1,0 +1,42 @@
+@inherits LocalizedDesignerComponent
+
+<DesignerModal Visible="true" Title="@T("Replace colors")" HeadIcon="replace" OnClose="OnClose">
+    <ChildContent>
+        <div class="replace-colors">
+            <div class="color-pair">
+                <div>
+                    <span>@T("Find color") · @Opacity(_source)</span>
+                    <ColorPicker Label="@T("Find color")" Value="_source" ValueChanged="SetSource" />
+                </div>
+                <button type="button" class="btn" title="@T("Swap colors")" aria-label="@T("Swap colors")" @onclick="Swap"><Icon Name="replace" Size="16" /></button>
+                <div>
+                    <span>@T("Replace with") · @Opacity(_destination)</span>
+                    <ColorPicker Label="@T("Replace with")" Value="_destination" ValueChanged="SetDestination" />
+                </div>
+            </div>
+            <p>@T("Matches include opacity. Expressions and locked items are skipped.")</p>
+            <fieldset>
+                <legend>@T("Replace in")</legend>
+                @foreach (var scope in Enum.GetValues<ColorScope>())
+                {
+                    <label>
+                        <input type="checkbox" checked="@_scopes.Contains(scope)" @onchange="() => Toggle(scope)" />
+                        @T(ScopeLabel(scope))
+                        <span>@_all.CountFor(scope)</span>
+                    </label>
+                }
+            </fieldset>
+            @if (_scopes.Contains(ColorScope.Styles))
+            {
+                <p>@T("Changing a named style affects all items that inherit it.")</p>
+            }
+            <strong role="status">@(_source == _destination
+                ? T("Choose a different replacement color.")
+                : T("Colors to replace: {0}", _plan.Count))</strong>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button class="btn" type="button" @onclick="OnClose">@T("Cancel")</button>
+        <button class="btn primary" type="button" disabled="@(_plan.Count == 0)" @onclick="ApplyAsync">@T("Replace colors")</button>
+    </Footer>
+</DesignerModal>

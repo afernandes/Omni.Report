@@ -91,7 +91,7 @@
                         <label>@T("Column gap (mm)")<input type="number" min="0" step=".1" @bind="_gap" /></label>
                         <label>@T("Row gap (mm)")<input type="number" min="0" step=".1" @bind="_vertical" /></label>
                     }
-                    @if (NeedsData) { <label>@T("Accent color")<input type="color" @bind="_accent" /></label> }
+                    @if (NeedsData) { <label>@T("Accent color")<ColorPicker Label="@T("Accent color")" Value="@ColorCssConverter.Parse(_accent)" ValueChanged="value => _accent = value!.Value.ToDefinition()" /></label> }
                 </div>
             }
             else if (_step == 2)
