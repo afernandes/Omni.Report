@@ -162,24 +162,14 @@ jobs:
 
   build-android:
     name: Build real Android printing target
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Use a writable SDK directory for workload installation
-        run: echo "DOTNET_INSTALL_DIR=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
       - name: Install Android workload
-        shell: pwsh
-        run: |
-          # Retry transient package download failures.
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            dotnet workload install android
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($attempt -eq 3) { exit $LASTEXITCODE }
-            Start-Sleep -Seconds (15 * $attempt)
-          }
+        run: dotnet workload install android --version 10.0.405
       - name: Compile Android driver (not the portable stub)
         run: dotnet build src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true
