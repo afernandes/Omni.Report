@@ -43,8 +43,10 @@
             }
             @if (Items.All(i => i.Kind == DesignerElementKind.Image))
             {
-                <button type="button" @onclick='() => Run.InvokeAsync("arrange.band.horizontal")'>@T("Center in band (horizontal)")</button>
-                <button type="button" @onclick='() => Run.InvokeAsync("arrange.band.vertical")'>@T("Center in band (vertical)")</button>
+                <button type="button" disabled='@IsDisabled("arrange.band.horizontal")'
+                        @onclick='() => Run.InvokeAsync("arrange.band.horizontal")'>@T("Center in band (horizontal)")</button>
+                <button type="button" disabled='@IsDisabled("arrange.band.vertical")'
+                        @onclick='() => Run.InvokeAsync("arrange.band.vertical")'>@T("Center in band (vertical)")</button>
                 <select aria-label="@T("Image sizing")" value="@Common(i => i.ImageSizing.ToString())" @onchange='e => Change("Sizing", i => i.ImageSizing = Enum.Parse<ImageSizing>(e.Value!.ToString()!))'>
                     @foreach (var sizing in Enum.GetValues<ImageSizing>())
                     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Reporting.Bands;
 using Reporting.Common;
 using Reporting.Data;
@@ -53,6 +54,25 @@ public sealed record ReportDefinition(
     /// <summary>Free-form key/value bag. Carries RDL report-level fields that have no first-class property
     /// (<c>Language</c>, <c>Description</c>, <c>Author</c>, …) so they survive a round-trip.</summary>
     public EquatableDictionary<string, string> Metadata { get; init; } = EquatableDictionary<string, string>.Empty;
+
+    /// <summary>Resolves the explicit formatting culture. An empty language name denotes
+    /// invariant culture. Missing or unsupported names leave the engine default in effect.</summary>
+    public CultureInfo? ResolveCulture()
+    {
+        if (!Metadata.TryGetValue("Language", out var language) || language is null)
+            return null;
+        if (language.Length == 0)
+            return CultureInfo.InvariantCulture;
+        try
+        {
+            // Reject uninitialized ICU locales before they reach numeric or date formatting.
+            return CultureInfo.GetCultureInfo(language, predefinedOnly: true);
+        }
+        catch (CultureNotFoundException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>Reusable named styles (SSRS <c>Style[@Name]</c>): a table of styles an element's
     /// <see cref="Style.BasedOn"/> can inherit from. Resolved at render — the named style is the base, the

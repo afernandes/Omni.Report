@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Selection;
 using Reporting.Designer.Blazor.Services;
 using Reporting.Designer.Blazor.ViewModels;
 
@@ -6,15 +7,20 @@ namespace Reporting.Designer.Blazor.Features.Commands;
 internal sealed class DesignerCommandService
 {
     private readonly DesignerState _state;
-    private readonly Func<string, Task> _run;
+    private readonly Dictionary<string, Func<Task>> _handlers;
+    private readonly Func<bool> _isOutputBusy;
+    private readonly Action<string> _unknown;
     private readonly Dictionary<string, IDesignerAction> _extensions;
     public IReadOnlyList<DesignerCommand> Commands { get; }
 
     public DesignerCommandService(DesignerState state, IReadOnlyList<DesignerCommand> defaults,
-        IEnumerable<IDesignerAction> actions, Func<string, string> translate, Func<string, Task> run)
+        IEnumerable<IDesignerAction> actions, Func<string, string> translate, DesignerCommandBindings bindings,
+        Func<bool> isOutputBusy, Action<string> unknown)
     {
         _state = state;
-        _run = run;
+        _unknown = unknown;
+        _isOutputBusy = isOutputBusy;
+        _handlers = defaults.ToDictionary(c => c.Id, c => bindings.Resolve(c.Id), StringComparer.Ordinal);
         _extensions = actions.ToDictionary(a => a.Command.Id, StringComparer.Ordinal);
         var commands = defaults.ToList();
         foreach (var action in _extensions.Values)
@@ -34,6 +40,8 @@ internal sealed class DesignerCommandService
         }).ToArray();
     }
 
+    public bool CanExecute(string id) => (_handlers.ContainsKey(id) || _extensions.ContainsKey(id)) && Reason(id) is null;
+
     public string? Reason(string id)
     {
         if (_extensions.TryGetValue(id, out var action))
@@ -42,6 +50,9 @@ internal sealed class DesignerCommandService
             if (_state.SelectedElements.Any(SelectionCommands.IsProtected)) return "Unlock the selection to edit it.";
             return action.UnavailableReason(_state);
         }
+        if (_isOutputBusy() && (id == "view.preview" || DesignerCommandCatalog.IsOutputCommand(id)))
+            return "Finish the current export or print operation first.";
+
         var selection = _state.SelectedElements;
         var arrange = id.StartsWith("arrange.", StringComparison.Ordinal);
         var needsSelection = arrange || id is "edit.component" or "edit.expression" or "edit.lock" or "edit.visibility" or "view.fitselection" or "edit.delete" or "edit.cut" or "edit.copy" or "edit.duplicate";
@@ -58,7 +69,7 @@ internal sealed class DesignerCommandService
             return "Unlock the selection to edit it.";
         }
         if (arrange && !id.StartsWith("arrange.order.", StringComparison.Ordinal)
-            && selection.Any(item => Formatting.SelectionEdit.IsBound(item, "Bounds")))
+            && selection.Any(SelectionLayout.HasBoundGeometry))
         {
             return "Edit the expression first";
         }
@@ -72,6 +83,8 @@ internal sealed class DesignerCommandService
         }
         return id switch
         {
+            "edit.selectall" when (_state.ActiveBand ?? _state.Report.FindBand(DesignerBandKind.Detail)) is not { Elements.Count: > 0 }
+                => "The band has no components.",
             "edit.undo" when !_state.History.CanUndo => "Nothing to undo.",
             "edit.redo" when !_state.History.CanRedo => "Nothing to redo.",
             "edit.paste" when _state.Clipboard.Count == 0 => "The clipboard is empty.",
@@ -82,7 +95,12 @@ internal sealed class DesignerCommandService
     public Task ExecuteAsync(string id)
     {
         if (Reason(id) is not null) return Task.CompletedTask;
-        if (!_extensions.TryGetValue(id, out var action)) return _run(id);
+        if (_handlers.TryGetValue(id, out var execute)) return execute();
+        if (!_extensions.TryGetValue(id, out var action))
+        {
+            _unknown(id);
+            return Task.CompletedTask;
+        }
         if (action.CreateCommand(_state) is { } edit) _state.History.Push(edit);
         return Task.CompletedTask;
     }

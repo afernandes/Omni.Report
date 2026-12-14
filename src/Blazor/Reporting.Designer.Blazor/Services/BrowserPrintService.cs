@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Output;
 using Microsoft.JSInterop;
 using Reporting.Common;
 using Reporting.Layout;
@@ -100,7 +101,7 @@ public sealed class BrowserPrintService : IDesignerPrintService
                 break;
 
             case PrintOutputMode.SaveAsPdf:
-                var fileName = SafeFileName(report.Name) + ".pdf";
+                var fileName = OutputFileName.Sanitize(report.Name) + ".pdf";
                 await _js.InvokeVoidAsync("omniViewer.download", cancellationToken,
                     fileName, "application/pdf", pdf);
                 break;
@@ -142,13 +143,5 @@ public sealed class BrowserPrintService : IDesignerPrintService
         }
 
         return new RenderedReport(report.Name, new EquatableArray<RenderedPage>(selected.ToArray()));
-    }
-
-    private static string SafeFileName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name)) return "report";
-        foreach (var c in System.IO.Path.GetInvalidFileNameChars())
-            name = name.Replace(c, '_');
-        return name;
     }
 }

@@ -12,7 +12,6 @@ public partial class ReportDesigner
     private IReadOnlyList<ReportIssue> _issues = [];
     private CancellationTokenSource? _analysis;
     private bool _problemsOpen;
-    private string? _outputError;
 
     private async Task ToggleProblemsAsync()
     {
@@ -81,13 +80,13 @@ public partial class ReportDesigner
                 else if (provider.Validate(module.Source) is { } error)
                     results.Add(new("CODE", IssueSeverity.Error, "Code", error.Message, "Check the script.", ScriptIndex: i, Line: error.Line, Column: error.Column));
             }
-            if (_previewPrepared is { } prepared)
+            if (_preview.Document is { } prepared)
             {
                 foreach (var issue in prepared.Diagnostics)
                     results.Add(new(issue.Code, IssueSeverity.Warning, issue.Feature, issue.Message, "Review the preview."));
             }
-            if (_outputError is not null)
-                results.Add(new("EXPORT", IssueSeverity.Error, "Export", _outputError, "Check host registration."));
+            if (_output.ExportError is not null)
+                results.Add(new("EXPORT", IssueSeverity.Error, "Export", _output.ExportError, "Check host registration."));
             token.ThrowIfCancellationRequested();
             _issues = results.Distinct().OrderBy(i => i.Severity).ToArray();
         }

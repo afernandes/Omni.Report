@@ -19,11 +19,11 @@
      data-guide-tolerance="@(_preferences.ShowGuides ? _preferences.GuideTolerance : 0)"
      style="@($"--designer-grid:{(_preferences.GridMillimeters * 720 / 210).ToString(System.Globalization.CultureInfo.InvariantCulture)}px")"
      @onkeydown="OnKeyDown" @ref="_rootRef">
-    @if (State.IsPreviewing && _previewDiagnostics.Count > 0)
+    @if (State.IsPreviewing && _preview.Diagnostics.Count > 0)
     {
         <div class="pagination-warning" role="alert">
             <strong>@T("Preview limitations")</strong>
-            @foreach (var message in _previewDiagnostics) { <p>@message</p> }
+            @foreach (var message in _preview.Diagnostics) { <p>@message</p> }
         </div>
     }
     @if (_alert is { } alert)
@@ -40,39 +40,39 @@
             <button type="button" class="tb-btn" @onclick="DismissAlert">@T("Close")</button>
         </div>
     }
-    @if (_discard is { } closing)
+    @if (_documents.Closing is { } closing)
     {
-        <DesignerModal Visible="true" Title="@T("Unsaved changes")" OnClose="() => _discard = null">
+        <DesignerModal Visible="true" Title="@T("Unsaved changes")" OnClose="() => _documents.CancelDiscard()">
             <ChildContent>@closing.FileName · @T("Discard unsaved changes?")</ChildContent>
             <Footer>
-                <button type="button" class="btn" @onclick="() => _discard = null">@T("Cancel")</button>
-                <button type="button" class="btn primary" @onclick="() => CloseDocumentAsync(closing)">@T("Discard")</button>
+                <button type="button" class="btn" @onclick="() => _documents.CancelDiscard()">@T("Cancel")</button>
+                <button type="button" class="btn primary" @onclick="() => OnDiscardAsync(closing)">@T("Discard")</button>
             </Footer>
         </DesignerModal>
     }
-    @if (_saveAs is not null)
+    @if (_documents.SaveAsName is not null)
     {
-        <DesignerModal Visible="true" Title="@T("Save as…")" OnClose="() => _saveAs = null">
-            <ChildContent><label>@T("File name")<input @bind="_newName" /></label></ChildContent>
+        <DesignerModal Visible="true" Title="@T("Save as…")" OnClose="() => _documents.SaveAsName = null">
+            <ChildContent><label>@T("File name")<input @bind="_documents.SaveAsName" /></label></ChildContent>
             <Footer>
-                <button type="button" class="btn" @onclick="() => _saveAs = null">@T("Cancel")</button>
-                <button type="button" class="btn primary" disabled="@_saving" @onclick="() => SaveDocumentAsync(_newName, true)">@T("Save")</button>
+                <button type="button" class="btn" @onclick="() => _documents.SaveAsName = null">@T("Cancel")</button>
+                <button type="button" class="btn primary" disabled="@_documents.IsSaving" @onclick="() => SaveDocumentAsync(true)">@T("Save")</button>
             </Footer>
         </DesignerModal>
     }
-    @if (_library is not null)
+    @if (_documents.Library is not null)
     {
-        <DesignerModal Visible="true" Title="@T("Open from library")" OnClose="() => _library = null">
-            @foreach (var name in _library)
+        <DesignerModal Visible="true" Title="@T("Open from library")" OnClose="() => _documents.CloseLibrary()">
+            @foreach (var name in _documents.Library)
             {
                 <button type="button" class="btn" @onclick="() => LoadStoredAsync(name)">@name</button>
             }
-            @if (_library.Count == 0) { <p>@T("No saved reports.")</p> }
+            @if (_documents.Library.Count == 0) { <p>@T("No saved reports.")</p> }
         </DesignerModal>
     }
-    @if (_schema is not null)
+    @if (_documents.Schema is not null)
     {
-        <NewReportWizard Schema="_schema" Prepare="PrepareDraftAsync" Create="CreateDocumentAsync" Cancel="CancelCreation" />
+        <NewReportWizard Schema="_documents.Schema" Prepare="PrepareDraftAsync" Create="CreateDocumentAsync" Cancel="_documents.CancelCreation" />
     }
     @if (_workspaceDialog)
     {
@@ -85,14 +85,14 @@
     <div class="app designer-shell @(_problemsOpen ? "with-problems" : "")">
         <TopBar OnDocuments="() => _documentsOpen = true" OnMore="() => _moreOpen = true" Dirty="State.IsDirty" DocumentCount="State.Tabs.Count" DocumentName="@State.Report.Name"
                 IsDarkTheme="@(State.Theme == "dark")"
-                OnToggleTheme="OnToggleTheme"
+                OnToggleTheme='() => OnMenuCommand("view.theme")'
                 OnOpenPalette="OnOpenPalette"
                 OnSave='() => OnMenuCommand("file.save")'
                 OnLoad="OnLoadFile"
                 OnLoadRdl="OnLoadRdlFile"
                 OnMenuCommand="OnMenuCommand"
                 Commands="_commands"
-                IsBusy="@(_exportingFormat is not null)" />
+                IsBusy="_output.IsBusy" />
 
         <TabBar Tabs="State.Tabs"
                 ActiveTab="State.ActiveTab"
@@ -106,11 +106,11 @@
                 <Icon Name="layout-list" Size="14" />@T("Layout")
             </button>
             <button id="@(_viewId + "-code-tab")" type="button" role="tab" aria-selected="@(ShowCode.ToString().ToLowerInvariant())"
-                    aria-controls="@(_viewId + "-code")" tabindex="@(ShowCode ? 0 : -1)" @onclick="OpenScripts">
+                    aria-controls="@(_viewId + "-code")" tabindex="@(ShowCode ? 0 : -1)" @onclick='() => OnMenuCommand("report.code")'>
                 <Icon Name="file-code" Size="14" />@T("Code")
             </button>
             <button type="button" role="tab" aria-selected="@(State.IsPreviewing ? "true" : "false")"
-                    tabindex="@(State.IsPreviewing ? 0 : -1)" aria-controls="@(_viewId + "-layout")" @onclick="OnPreview">
+                    tabindex="@(State.IsPreviewing ? 0 : -1)" aria-controls="@(_viewId + "-layout")" @onclick='() => OnMenuCommand("view.preview")'>
                 <Icon Name="play" Size="14" />@T("Preview")
             </button>
         </div>
@@ -126,8 +126,8 @@
         @if (_phone && !ShowCode && !State.IsPreviewing)
         {
             <div class="mobile-actions" role="group" aria-label="@T("Layout")">
-                <button type="button" aria-label="@T("Undo")" disabled="@(!State.History.CanUndo)" @onclick="OnUndo"><Icon Name="undo-2" Size="17" /></button>
-                <button type="button" aria-label="@T("Redo")" disabled="@(!State.History.CanRedo)" @onclick="OnRedo"><Icon Name="redo-2" Size="17" /></button>
+                <button type="button" aria-label="@T("Undo")" disabled='@(!_commandService.CanExecute("edit.undo"))' @onclick='() => OnMenuCommand("edit.undo")'><Icon Name="undo-2" Size="17" /></button>
+                <button type="button" aria-label="@T("Redo")" disabled='@(!_commandService.CanExecute("edit.redo"))' @onclick='() => OnMenuCommand("edit.redo")'><Icon Name="redo-2" Size="17" /></button>
                 <button type="button" aria-pressed="@(!_pan ? "true" : "false")" @onclick="() => _pan = false">@T("Select")</button>
                 <button type="button" aria-pressed="@(_pan ? "true" : "false")" @onclick="() => _pan = true">@T("Pan")</button>
                 <label class="mobile-zoom">
@@ -136,7 +136,7 @@
                         <option disabled selected>@T("Zoom")</option>
                         <option value="width">@T("Fit width")</option>
                         <option value="page">@T("Fit page")</option>
-                        <option value="selection" disabled="@(State.SelectedElement is null)">@T("Zoom to selection")</option>
+                        <option value="selection" disabled='@(!_commandService.CanExecute("view.fitselection"))'>@T("Zoom to selection")</option>
                         @foreach (var percent in new[] { 25, 50, 75, 100, 125, 150, 200, 300, 400 })
                         {
                             <option value="@percent">@percent%</option>
@@ -149,20 +149,21 @@
         @if (ShowCode)
         {
             <div class="toolbar">
-                <button type="button" class="tb-btn" title="@T("Undo (Ctrl+Z)")" disabled="@(!State.History.CanUndo)" @onclick="OnUndo"><Icon Name="undo-2" Size="16" /></button>
-                <button type="button" class="tb-btn" title="@T("Redo (Ctrl+Y)")" disabled="@(!State.History.CanRedo)" @onclick="OnRedo"><Icon Name="redo-2" Size="16" /></button>
-                <button type="button" class="tb-btn" @onclick="OnPreview"><Icon Name="play" Size="14" />@T("Preview")</button>
+                <button type="button" class="tb-btn" title="@T("Undo (Ctrl+Z)")" disabled='@(!_commandService.CanExecute("edit.undo"))' @onclick='() => OnMenuCommand("edit.undo")'><Icon Name="undo-2" Size="16" /></button>
+                <button type="button" class="tb-btn" title="@T("Redo (Ctrl+Y)")" disabled='@(!_commandService.CanExecute("edit.redo"))' @onclick='() => OnMenuCommand("edit.redo")'><Icon Name="redo-2" Size="16" /></button>
+                <button type="button" class="tb-btn" @onclick='() => OnMenuCommand("view.preview")'><Icon Name="play" Size="14" />@T("Preview")</button>
             </div>
         }
         else
         {
-        <Toolbar OnMore="OnOpenPalette" CanUndo="State.History.CanUndo"
-                 CanRedo="State.History.CanRedo"
-                 SelectionLocked="@(!_selection.CanEdit)"
-                 HasSelection="@(State.SelectedElement is not null)"
-                 HasClipboard="@(State.Clipboard.Count > 0)"
-                 MultiSelected="@(_selection.CanEdit && State.SelectedElements.Count > 1)"
-                 CanDistribute="@(_selection.CanEdit && State.SelectedElements.Count >= 3)"
+        <Toolbar OnMore="OnOpenPalette"
+                 CanUndo='_commandService.CanExecute("edit.undo")'
+                 CanRedo='_commandService.CanExecute("edit.redo")'
+                 SelectionLocked='@(!_commandService.CanExecute("edit.cut"))'
+                 HasSelection='_commandService.CanExecute("edit.copy")'
+                 HasClipboard='_commandService.CanExecute("edit.paste")'
+                 MultiSelected='_commandService.CanExecute("arrange.align.left")'
+                 CanDistribute='_commandService.CanExecute("arrange.distribute.h")'
                  GridVisible="State.GridVisible"
                  SnapEnabled="State.SnapToGrid"
                  RulersVisible="ShowRulers"
@@ -175,11 +176,11 @@
                  OnCopy='() => OnMenuCommand("edit.copy")'
                  OnPaste='() => OnMenuCommand("edit.paste")'
                  OnPageSetup='() => OnMenuCommand("report.pagesetup")'
-                 OnInsert="OnInsert"
+                 OnInsert="InsertAsync"
                  OnToggleGrid='_ => OnMenuCommand("view.grid")'
                  OnToggleSnap='_ => OnMenuCommand("view.snap")'
                  OnToggleRulers='_ => OnMenuCommand("view.rulers")'
-                 OnZoomChange="SetZoom"
+                 OnZoomChange="ZoomFromToolbarAsync"
                  OnAlignLeft='() => OnMenuCommand("arrange.align.left")'
                  OnAlignCenterH='() => OnMenuCommand("arrange.align.centerh")'
                  OnAlignRight='() => OnMenuCommand("arrange.align.right")'
@@ -198,7 +199,7 @@
 
             @if (!State.IsPreviewing)
             {
-                <ContextToolbar State="State" Commands="_commands" Run="OnMenuCommand" EditExpression="OpenExpressionEditor" EditComponent="EditSelectionAsync" />
+                <ContextToolbar State="State" Commands="_commands" Run="OnMenuCommand" EditExpression="OpenExpressionEditor" EditComponent='() => OnMenuCommand("edit.component")' />
             }
         }
         </div>
@@ -212,7 +213,7 @@
                        OnEditDataSource="OnEditDataSource"
                        Parameters="State.Parameters"
                        Relations="State.Relations"
-                       OnAdd="OnInsert"
+                       OnAdd="InsertAsync"
                        OnAddParameter="@(() => _parameterEditor.Create())"
                        OnEditParameter="@(p => _parameterEditor.Edit(p))"
                        OnRemoveParameter="@(p => _parameterEditor.Delete(p))"
@@ -221,7 +222,7 @@
                        OnRemoveVariable="OnRemoveVariable"
                        OnAddDataSource="OnAddDataSource" />
 
-            <CanvasRegion Mobile="_phone" RasterScale="_devicePixelRatio" RulerUnit="@_preferences.Unit" RulerUnitChanged="value => ApplyWorkspaceAsync(_preferences with { Unit = value })" @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
+            <CanvasRegion Mobile="_phone" RasterScale="_preview.PixelRatio" RulerUnit="@_preferences.Unit" RulerUnitChanged="value => ApplyWorkspaceAsync(_preferences with { Unit = value })" @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
                           EditExpression="OpenInlineExpression"
                           Selected="State.SelectedElement"
                           SelectionChanged="OnSelectionChanged"
@@ -235,16 +236,16 @@
                           Relations="State.Relations"
                           Parameters="State.Parameters"
                           IsPreviewing="State.IsPreviewing"
-                          PreviewPages="_previewPages" Prepared="_previewPrepared" OnRefresh="OnPreview"
-                          ShowParameters="State.Parameters.Any(p => !p.Hidden)" OnParameters="() => PreviewAsync(true)" OnSource="RevealSource"
-                          PreviewCurrentPage="_previewCurrentPage"
+                          PreviewPages="_preview.Pages" Prepared="_preview.Document" OnRefresh='() => OnMenuCommand("view.preview")'
+                          ShowParameters="State.Parameters.Any(p => !p.Hidden)" OnParameters="OnPreviewParameters" OnSource="RevealSource"
+                          PreviewCurrentPage="_preview.CurrentPage"
                           OnExitPreview="ClosePreview"
-                          OnPreviewPageChanged="i => _previewCurrentPage = i"
-                          Exporters="_exporterDescriptors"
+                          OnPreviewPageChanged="i => _preview.CurrentPage = i"
+                          Exporters="_output.Exporters"
                           OnExport="OnExport"
-                          IsExporting="@(_exportingFormat is not null)"
+                          IsExporting="_output.IsBusy"
                           OnPrint="OnPrint"
-                          PreviewZoom="_previewZoom"
+                          PreviewZoom="_preview.Zoom"
                           PreviewZoomChanged="OnPreviewZoomChanged" />
 
             <RightPanel @ref="_rightPanel" Report="State.Report" PaletteOpen="State.CommandPaletteOpen"
@@ -272,7 +273,7 @@
         @if (_problemsOpen)
         {
             <ProblemsPanel @key="State.History" State="State" Issues="_issues" Analyze="AnalyzeAsync" Reveal="RevealIssueAsync"
-                           Fix="FixIssueAsync" Close="ToggleProblemsAsync" Output="@(_outputError is null ? _previewDiagnostics : _previewDiagnostics.Append(_outputError))" />
+                           Fix="FixIssueAsync" Close='() => OnMenuCommand("view.problems")' Output="@(_output.ExportError is null ? _preview.Diagnostics : _preview.Diagnostics.Append(_output.ExportError))" />
         }
         @if (_phone && !ShowCode && !State.IsPreviewing)
         {
@@ -314,7 +315,7 @@
                 </div>
             </DesignerModal>
         }
-        <StatusBar OnProblems="ToggleProblemsAsync" SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
+        <StatusBar OnProblems='() => OnMenuCommand("view.problems")' SelectedX="@(State.SelectedElement?.X.ToMm() ?? 0)"
                    SelectedY="@(State.SelectedElement?.Y.ToMm() ?? 0)"
                    SelectedW="@(State.SelectedElement?.Width.ToMm() ?? 0)"
                    SelectedH="@(State.SelectedElement?.Height.ToMm() ?? 0)"
@@ -347,14 +348,17 @@
                          OnApplied="OnPageSetupApplied"
                          OnClosed="() => _pageSetupOpen = false" />
 
-        <PrintDialog Visible="_printDialogOpen"
-                     PreviewPages="_previewPages"
-                     CurrentPage="_previewCurrentPage"
-                     TotalPages="@(_previewPrepared?.PageCount ?? 0)"
-                     DocumentPaper="@State.Report.PageSetup.Paper.Name"
-                     DocumentOrientation="State.Report.PageSetup.Orientation"
-                     OnPrint="OnPrintConfirmed"
-                     OnClosed="() => _printDialogOpen = false" />
+        @if (_output.PendingPrint is { } job)
+        {
+            <PrintDialog @key="job" Visible="true"
+                         PreviewPages="_preview.Pages"
+                         CurrentPage="_preview.CurrentPage"
+                         TotalPages="job.Document.PageCount"
+                         DocumentPaper="@State.Report.PageSetup.Paper.Name"
+                         DocumentOrientation="State.Report.PageSetup.Orientation"
+                         OnPrint="request => _output.ConfirmPrintAsync(job, request)"
+                         OnClosed="() => _output.ClosePrint(job)" />
+        }
 
         @if (_componentEdit is { } session)
         {
@@ -395,12 +399,15 @@
 
         <ParameterEditorDialog @ref="_parameterEditor" @key="State.ActiveTab" Document="State.ActiveTab" Parameters="State.Parameters"
                                DataSources="State.DataSources" Theme="@State.Theme" Functions="ActiveFunctions" />
-        <ParameterPromptDialog Visible="_paramPromptOpen"
-                               Parameters="State.Parameters.ToList()"
-                               InitialValues="_paramValues"
-                               ResolveOptions="ResolveParameterOptionsAsync"
-                               OnConfirmed="OnParameterPromptConfirmed"
-                               OnCancelled="OnParameterPromptCancelled" />
+        @if (_preview.PromptToken is { } promptToken)
+        {
+            <ParameterPromptDialog @key="promptToken" Visible="true"
+                                   Parameters="State.Parameters.ToList()"
+                                   InitialValues="_paramValues"
+                                   ResolveOptions="(parameter, values) => ResolveParameterOptionsAsync(parameter, values, promptToken)"
+                                   OnConfirmed="result => OnParameterPromptConfirmed(result, promptToken)"
+                                   OnCancelled="() => _preview.CancelPrompt(promptToken)" />
+        }
 
         <GroupBindingDialog Visible="_groupEditorOpen"
                             Band="_groupEditing"

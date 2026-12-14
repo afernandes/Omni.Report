@@ -1198,6 +1198,8 @@
   "Return to layout to edit the report.": "Return to layout to edit the report.",
   "Select at least two components.": "Select at least two components.",
   "Select at least three components.": "Select at least three components.",
+  "Finish the current export or print operation first.": "Finish the current export or print operation first.",
+  "The band has no components.": "The band has no components.",
   "Nothing to undo.": "Nothing to undo.",
   "Nothing to redo.": "Nothing to redo.",
   "The clipboard is empty.": "The clipboard is empty.",

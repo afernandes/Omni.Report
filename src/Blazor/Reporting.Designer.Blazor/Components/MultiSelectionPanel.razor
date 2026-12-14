@@ -30,17 +30,17 @@
         <div class="p-editor">
             <span class="align-row" aria-label="@T("Align position")">
                 <button type="button" title="@T("Align left edges")" aria-label="@T("Align left")"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignLeft))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignLeft))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
                 <button type="button" title="@T("Center horizontally")" aria-label="@T("Center horizontally")"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignHCenter))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignHCenter))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
                 <button type="button" title="@T("Align right edges")" aria-label="@T("Align right")"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignRight))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignRight))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
                 <button type="button" title="@T("Align top edges")" aria-label="@T("Align top")" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">@T("T")</button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">@T("T")</button>
                 <button type="button" title="@T("Center vertically")" aria-label="@T("Center vertically")" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">@T("M")</button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">@T("M")</button>
                 <button type="button" title="@T("Align bottom edges")" aria-label="@T("Align bottom")" style="font-size:11px;font-weight:600;"
-                        @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">@T("B")</button>
+                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">@T("B")</button>
             </span>
         </div>
     </div>
@@ -51,9 +51,9 @@
             <div class="p-editor">
                 <span class="align-row" aria-label="@T("Distribute")">
                     <button type="button" title="@T("Distribute horizontal spacing")" aria-label="@T("Distribute horizontally")" style="font-size:12px;"
-                            @onclick="@(() => ApplyArrange(Arrange.Op.DistributeH))">↔</button>
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeH))">↔</button>
                     <button type="button" title="@T("Distribute vertical spacing")" aria-label="@T("Distribute vertically")" style="font-size:12px;"
-                            @onclick="@(() => ApplyArrange(Arrange.Op.DistributeV))">↕</button>
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeV))">↕</button>
                 </span>
             </div>
         </div>

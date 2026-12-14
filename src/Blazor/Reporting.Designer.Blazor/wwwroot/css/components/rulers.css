@@ -1,0 +1,80 @@
+/* ---------- Canvas ---------- */
+/* Top-left corner cell — clicking it cycles the ruler unit (cm / mm / pol). */
+.standard-canvas > .corner {
+  grid-column: 1; grid-row: 1;
+  border: none;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--ruler-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 8px var(--font-mono, ui-monospace, monospace);
+  color: var(--ruler-text);
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+.standard-canvas > .corner:hover { color: var(--text-primary); }
+/* Horizontal ruler canvas — top-right cell. The JS engine sizes its backing store to the
+   rendered box (DPR-aware) and draws ticks/labels. */
+.ruler-h-canvas {
+  grid-column: 2; grid-row: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--ruler-bg);
+  border-bottom: 1px solid var(--border);
+}
+/* Vertical ruler canvas — bottom-left cell. */
+.canvas-ruler-v {
+  grid-column: 1; grid-row: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: var(--ruler-bg);
+  border-right: 1px solid var(--border);
+}
+/* Guides dragged out from the rulers. The hit zone is wider than the 1px visible line
+   (drawn via ::before) so they're easy to grab; they live inside #designerPage so they
+   scale and scroll with the page. */
+.omni-guide { position: absolute; z-index: 26; }
+.omni-guide.v { top: 0; bottom: 0; width: 9px; margin-left: -4px; cursor: ew-resize; }
+.omni-guide.h { left: 0; right: 0; height: 9px; margin-top: -4px; cursor: ns-resize; }
+.omni-guide::before { content: ""; position: absolute; background: var(--guide-color, #0EA5E9); }
+.omni-guide.v::before { left: 4px; top: 0; bottom: 0; width: 1px; }
+.omni-guide.h::before { top: 4px; left: 0; right: 0; height: 1px; }
+.omni-guide:hover::before { background: var(--accent, #C2410C); }
+/* Floating coordinate readout shown while dragging a guide. */
+.omni-guide-tip {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  pointer-events: none;
+  background: var(--bg-elevated, #1f2937);
+  color: #fff;
+  font: 10px/1.4 var(--font-mono, ui-monospace, monospace);
+  padding: 2px 6px;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.canvas-scroll {
+  grid-column: 2; grid-row: 2;
+  overflow: auto;
+  background: var(--bg-canvas);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+.canvas-stage {
+  position: relative;
+  /* Extra padding-left reserves room for the band-strip gutter (band names sit
+     OUTSIDE the page, in this gutter). 56px = strip width (38) + small breathing
+     room (18) so labels don't kiss the canvas edge. */
+  padding: var(--sp-6) var(--sp-6) var(--sp-10) 56px;
+  /* Keep the zoom margins reserved by sizeZoomBox so the page stays scrollable. */
+  margin: 0;
+}

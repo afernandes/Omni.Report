@@ -1,5 +1,26 @@
 # OmniReport — Roadmap
 
+## R0 · Estado arquitetural em `2228283` (PR #335)
+
+**R0, C1, C2, R1, R2A, R2B, R2C, R2D e R2E concluídos. Próxima proposta — R3, capacidades dos elementos.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+
+| Ordem proposta | Entrega | Estado |
+|---|---|---|
+| C1 e C2 | Preservar o gradiente ao copiar regras e distinguir cultura invariável de cultura ausente | Corrigidos e validados em testes |
+| R1 | Modularizar interações e estilos do Designer com validação em navegador | Implementado e validado no Edge |
+| R2A | [Sessão de prévia por instância](docs/refatoracao-r2a.md) | Implementada e validada |
+| R2B | [Gerenciamento de documentos e abas](docs/refatoracao-r2b.md) | Implementado e validado |
+| R2C | [Execução e disponibilidade dos comandos](docs/refatoracao-r2c.md) | Implementado e validado |
+| R2D | [Seleção, alinhamento, distribuição e dimensionamento](docs/refatoracao-r2d.md) | Implementado e validado |
+| R2E | [Exportação e impressão](docs/refatoracao-r2e.md) | Implementado e validado |
+| R3 e R4 | Capacidades de elementos e organização por funcionalidade | Propostas |
+| R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
+| R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
+
+**Leitura dos estados do P3** — pendente indica trabalho em aberto, parcial indica entregas com lacunas, implementado indica presença no código, validado exige evidência com o escopo indicado e revalidar indica hipótese ou constatação antiga ainda sem confirmação atual. Os símbolos de confiança da revisão histórica não indicam conclusão. As demais prioridades históricas não foram integralmente reavaliadas na R0.
+
+## Revisão histórica de produto
+
 **Baseline:** `main` @ `e7600bf` (PR #270) · **Versão publicada:** 0.1.1 · **Revisão:** 3ª — 14/10/2026
 (a 2ª tinha baseline `f83ea38` + PR #215)
 
@@ -119,19 +140,19 @@ Os problemas que restam são de cinco tipos:
 
 ### P3 — Débito técnico, organização do código e DX
 
-| # | Item | Tipo | Esforço | Conf. | Origem |
-|---|---|---|---|---|---|
-| 26 | Arquivos-deus: `ReportDesigner.razor.cs` (1.686), `designer.js` (1.611), `ReportPaginator.cs` (1.335), `ElementViewModel.cs` (1.173) | Arquitetura | G | ✅ | R2 #17 |
-| 27 | `RdlImporter` (1.385) e `RdlWriter` (1.053) monolíticos | Arquitetura | M | ✅ | R2 #19 |
-| 28 | Organização por tipo, não por feature (Designer, `Core/Elements`, raiz do `Layout`) | Organização | M | ✅ | novo |
-| 29 | Solution plana: 39 projetos numa única pasta `/src/` | Organização | P | ✅ | novo |
-| 30 | Arquivos gerados versionados: `out-novos/` (135 arquivos) e `Designer.Blazor/Docs/index-reference.html` | Higiene | P | ✅ | novo |
-| 31 | Projetos sem teste direto: `Maps`, `Printing`, `Rendering`, `Printing.Android` | Teste | M | ✅ | novo |
-| 32 | CI coleta cobertura sem limite e não verifica `dotnet format` | Processo | P | ✅ | novo |
-| 33 | `Culture(CultureInfo.InvariantCulture)` lança `ArgumentException` | Bug de API | P | ✅ | R2 #21c |
-| 34 | Paleta de gráficos com cores vizinhas quase iguais (laranja-700 × âmbar-700) | Fidelidade | P | 🧪 | novo |
-| 35 | Espaçamento irregular de glifos no raster ("Qtd e") | Fidelidade | M | 🔍 | novo |
-| 36 | Sem ADRs: decisões relevantes vivem só em comentários e neste roadmap | DX | P | ✅ | novo |
+| # | Item | Estado na R0 | Plano |
+|---|---|---|---|
+| 26 | Designer, modelo de edição, paginador e renderização | Parcial | C1, R1–R3, R6 |
+| 27 | Importação e escrita RDL e formatos nativos | Parcial | R5 |
+| 28 | Organização por funcionalidade nos projetos | Parcial | R4, R7 |
+| 29 | Agrupamento da solução | Implementado e validado no arquivo da solução | Preservar |
+| 30 | Artefatos e fixtures de serialização | Pendente | R8 |
+| 31 | Testes dos contratos compartilhados e por plataforma | Parcial | R7, R8 |
+| 32 | Formatação e limites de cobertura no CI | Pendente | R8 |
+| 33 | Cultura invariável no Code First | Implementado e validado | C2 |
+| 34 | Distinção das cores dos gráficos | Revalidar | Comparação visual |
+| 35 | Espaçamento de glifos no raster | Revalidar | Comparação visual |
+| 36 | Registro de decisões arquiteturais | Parcial | C2, R9 |
 
 ### P4 — Features essenciais de produto
 
@@ -808,130 +829,49 @@ O Designer avalia o rascunho no paginador com os dados, parâmetros e cultura do
 
 ## P3 — Débito técnico, organização do código e DX
 
-### 26. Arquivos-deus ✅
+### 26. Concentração de responsabilidades
 
-| Arquivo | Linhas | Responsabilidades misturadas |
-|---|--:|---|
-| `Designer.Blazor/ReportDesigner.razor.cs` | 1.686 | despacho de ~60 comandos, preview, export, impressão, abrir/salvar, clipboard, teclado |
-| `Designer.Blazor/wwwroot/js/designer.js` | 1.611 | drag, resize, guias, régua, seleção por área, atalhos |
-| `Layout/ReportPaginator.cs` | 1.335 | já dividido em 11 parciais, e o principal ainda tem 1.335 |
-| `Designer.Blazor/ViewModels/ElementViewModel.cs` | 1.173 | estado de UI + mapeamento de ~18 tipos de elemento |
+Na R1, `designer.js` passou de 2.495 para 317 linhas e `components.css` de 1.340 para 11. O Designer passou a compor interações por instância e folhas de estilo por funcionalidade. A perda de gradiente em `Clone()` foi corrigida em C1. A R2A extraiu o ciclo de vida da prévia de `ReportDesigner`. A R2B isolou o gerenciamento de documentos, o controle de navegação e a reutilização de sub-relatórios. A R2C centralizou a execução e a disponibilidade dos comandos por instância do Designer. A R2D extraiu os cálculos geométricos e a aplicação das operações coletivas da seleção. A R2E isolou a coordenação de exportação e impressão por instância e vinculou cada confirmação à prévia original. O paginador continua sujeito à aprovação específica de R6.
 
-**Ação.** No Designer: extrair um **registro de comandos** (resolve os itens 16 e 17 junto), e serviços de
-preview/export/arquivo; dividir `designer.js` em módulos ES por interação. No `ElementViewModel`: continuar a
-divisão por faceta já iniciada (`ViewModels/Facets/`). Sem big-bang — a suíte do Designer (357 testes) cobre.
+### 27. RDL e formatos nativos
 
----
+`RdlImporter` e `RdlWriter` somam respectivamente 2.067 e 1.774 linhas C# em quatro arquivos cada. R5 separa tradução, leitura, escrita e diagnóstico, com paridade entre REPX e REPJSON e testes dos dois modos de RDL.
 
-### 27. `RdlImporter`/`RdlWriter` monolíticos ✅
+### 28. Organização por funcionalidade
 
-1.385 e 1.053 linhas, misturando parsing genérico com regras por tipo de elemento. Já existe
-`RdlImporter.Tablix.cs` e `RdlWriter.Tablix.cs` como modelo. **Ação:** continuar o split por tipo (Chart, Gauge,
-Map, CustomReportItem), espelhando o particionamento do registry de Repx/RepJson. Combina com o item 5.
+Manter as divisões já extraídas e mover gradualmente as demais responsabilidades no Designer, Core e Layout. Separar movimentação física de mudança de comportamento ou API.
 
----
+### 29. Agrupamento da solução
 
-### 28. Organização por tipo, não por feature ✅
+[OmniReport.slnx](OmniReport.slnx) já agrupa Blazor, DataSources, Expressions, Hosting, Output, Printing e Rendering. Encerrar a recomendação antiga de agrupar a solução.
 
-- **Designer:** `Components/` (84 arquivos), `ViewModels/` (65), `Services/` (17). Uma feature — "fonte de dados",
-  "parâmetros", "preview", "impressão" — fica espalhada pelas três pastas. A convenção do projeto é feature-first.
-  Proposta: `Canvas/`, `PropertyGrid/`, `DataSources/`, `Parameters/`, `Expressions/`, `Preview/`, `Printing/`,
-  `Shell/` (menus, toolbar, paleta, abas), cada uma com seus componentes, VMs e serviços.
-- **`Core/Elements/`:** 41 arquivos planos. Proposta: `Text/`, `Shapes/`, `Data/` (Tablix/Table), `Visuals/`
-  (Chart, Gauge, Map, KPI), `Codes/` (Barcode/QR), `Containers/`, `Actions/`.
-- **Raiz do `Layout`:** 22 arquivos, 11 deles parciais do `ReportPaginator`. Proposta: `Pagination/` para o
-  paginador e suas parciais, `Prepared/` para documento preparado e streaming, mantendo na raiz só os contratos
-  públicos (`IReportPaginator`, `PaginationRequest`, `RenderedReport`…).
+### 30. Artefatos e dados de teste
 
-Mover arquivos **sem** mudar namespace preserva a API pública (o Package Validation confirma).
+Dos 137 arquivos rastreados em `out-novos/`, dois são incluídos pelo [projeto de testes](tests/Reporting.Serialization.Tests/Reporting.Serialization.Tests.csproj#L15). Preservar `13-tabela-produtos.repx` e `13-tabela-produtos.repjson`, migrar para fixtures e testar em checkout limpo antes de qualquer limpeza. Revisar individualmente os demais arquivos e `src/Blazor/Reporting.Designer.Blazor/Docs/index-reference.html`.
 
----
+### 31. Testes de contrato
 
-### 29. Solution plana ✅
+Dos 44 projetos de produção, 38 são referenciados diretamente por testes e 43 são alcançáveis. Ainda é necessário verificar cobertura de comportamento. Priorizar Localization, Maps, Output, Printing, Rendering e a implementação Android real.
 
-`OmniReport.slnx` tem quatro pastas (`/samples/`, `/src/`, `/benchmarks/`, `/tests/`) e os 39 projetos de `src`
-numa só. **Ação:** pastas de solução por camada, espelhando o grafo de dependências:
+### 32. Qualidade no CI
 
-```
-/Core/        Core, Expressions, Expressions.Roslyn, Layout, CodeFirst, Serialization, Barcode, Maps
-/Data/        DataSources, DataSources.* (9)
-/Rendering/   Rendering, Rendering.Skia, Rendering.Gdi
-/Output/      Output (item 9), Output.* (10)
-/Printing/    Printing, Printing.*
-/UI/          Designer.Blazor, Designer.Blazor.DataConnect, Viewer.Blazor
-/Hosting/     Hosting.AspNetCore
-```
+O [CI](.github/workflows/ci.yml) coleta cobertura. Medir a linha de base antes de exigir limites, verificar formatação incremental e proteger a direção das dependências.
 
-Os testes espelham as mesmas pastas. Opcionalmente, refletir a mesma divisão no disco (`src/Core/…`) — mais caro
-(paths de CI, scripts, docs), avaliar depois do 1.0.
+### 33. Cultura invariável
 
----
+C2 preserva a cultura invariável no Code First, Designer, REPX e REPJSON. RDL informa a perda ou rejeita a escrita no modo estrito. Consulte o [ADR 0002](docs/adr/0002-cultura-invariavel.md).
 
-### 30. Arquivos gerados versionados ✅
+### 34. Paleta de gráficos
 
-- `out-novos/`: **135 arquivos** de saída (PNG, PDF, XLSX, CSV…) versionados desde o commit inicial, sem nenhuma
-  referência em código, docs ou scripts.
-- `src/Blazor/Reporting.Designer.Blazor/Docs/index-reference.html`: protótipo HTML que carrega Bootstrap do jsDelivr e
-  `lucide@latest` do unpkg — versão não fixada, dentro da pasta de um projeto empacotável.
+[ChartRenderer.cs](src/Reporting.Layout/Internal/ChartRenderer.cs#L30) conserva laranja e âmbar. Revalidar distinção perceptual no Dashboard e na legenda, inclusive com simulação de daltonismo, antes de alterar a paleta.
 
-**Ação.** Remover `out-novos/` e adicioná-lo ao `.gitignore`; mover o protótipo para `docs/` (ou removê-lo) e
-conferir que `Docs/` não entra no `.nupkg`.
+### 35. Espaçamento de glifos no raster
 
----
+A observação histórica de “Qtd e” no exemplo 01 continua sendo hipótese. Comparar a mesma fonte no raster, SVG e PDF antes de atribuir a causa ao medidor.
 
-### 31. Projetos sem teste direto ✅
+### 36. Decisões arquiteturais
 
-`Maps`, `Printing`, `Rendering` e `Printing.Android` não são referenciados por nenhum projeto de teste.
-`Rendering` (as abstrações de contexto, estilos e `ContinuousPageBounds`) é exercitado indiretamente; `Maps` teve
-0 % de cobertura na auditoria. **Ação:** testes diretos para `Maps` (resolução de shapes, registro) e para o
-contrato de `Printing` (seleção de páginas, cópias); `Printing.Android` depende de dispositivo — manter o build
-real no CI e documentar.
-
----
-
-### 32. Gates de qualidade ausentes no CI ✅
-
-O `ci.yml` coleta cobertura (`--collect:"XPlat Code Coverage"`) e publica o artefato, mas **não há limite**: a
-cobertura pode cair a zero sem quebrar nada. E não há `dotnet format --verify-no-changes`, embora o
-`.editorconfig` e o `EnforceCodeStyleInBuild` existam. **Ação:** limite de cobertura por pacote do núcleo
-(começando no valor atual, para travar regressão) e verificação de formato.
-
----
-
-### 33. `Culture(CultureInfo.InvariantCulture)` lança ✅
-
-`src/Reporting.CodeFirst/ReportBuilderRoot.cs:136` repassa `culture.Name` para `Language(string)`, que aplica
-`ThrowIfNullOrWhiteSpace` — e o nome da cultura invariante é `""`. Guardar `""` não resolve: o paginador trata
-string vazia como "nenhuma cultura". **Ação:** sentinela explícito reconhecido pelos dois lados, ou recusar com
-mensagem clara.
-
----
-
-### 34. Paleta de gráficos com cores vizinhas quase iguais 🧪
-
-`ChartRenderer.cs:28-36`: a paleta categórica põe `#C2410C` (laranja-700) e `#B45309` (âmbar-700) nas posições 1
-e 4. No sample "Dashboard", as fatias "Jan" e "Abr" da pizza são praticamente indistinguíveis, inclusive na
-legenda. **Ação:** paleta validada para distinção perceptual e para daltonismo; teste que garanta distância
-mínima entre cores consecutivas.
-
----
-
-### 35. Espaçamento irregular de glifos no raster 🔍
-
-No preview do sample 01, o cabeçalho "Qtde" aparece como "Qtd e". Hipótese: posicionamento por glifo com
-avanços do medidor de texto diferentes dos da fonte efetivamente usada. **Confirmar** com um golden de raster ou
-inspeção das posições no PDF antes de corrigir.
-
----
-
-### 36. Sem ADRs ✅
-
-Não existe `docs/adr/`. Decisões estruturais — RDL como projeção do modelo nativo, Package Validation em vez de
-PublicApiAnalyzers, FluentAssertions fixado na 6.x por licença, saída sempre estática, Roslyn opt-in — estão em
-comentários, PRs e neste roadmap. **Ação:** ADRs curtos para as decisões já tomadas e para as pendentes (itens 14
-e 15).
-
----
+Já existe o [ADR de confiança na execução de C#](docs/adr/0001-confianca-na-execucao-de-csharp.md). Registrar as decisões aprovadas sobre cultura, formatos, extensibilidade e fronteiras de execução.
 
 ## P4 — Features essenciais de produto
 
@@ -1097,6 +1037,8 @@ que está embutido no relatório.
 
 ## Sequenciamento sugerido
 
+Sequência histórica. Para refatorações prevalece o [plano R0](docs/auditoria-arquitetural-r0.md).
+
 **Sprint 1 — Saída correta (P0).** Itens 6, 7, 8 (P, impacto imediato e visível), depois 1 (o maior ganho
 mensurável: ~95 % do tamanho de todo PDF), 5 (teste de reflexão primeiro — previne a próxima perda), 2, 3 e 4.
 Ao fim, nada que o modelo aceita é descartado em silêncio na saída.
@@ -1108,8 +1050,7 @@ major. Junto, 12 e 13. **Antes da sprint**, tomar as decisões 14 e 15 (custam u
 **Sprint 3 — Designer utilizável por quem não é desenvolvedor (P2).** Começar pelo registro de comandos (o recorte
 do Designer no item 26), que resolve 16 e 17 de uma vez; depois 18, 22 e 23 (todos P); depois 19, 20 e 21.
 
-**Sprint 4 — Organização (P3).** Itens 29, 30, 32 e 36 (P, mecânicos), depois 28 e 27 aproveitando o mesmo
-movimento de arquivos, e 31. O restante do item 26 (`designer.js`, `ElementViewModel`) em paralelo, por faceta.
+**Sprint 4 — Organização (P3).** Substituída pelo plano R0. O item 29 já está implementado e o item 30 depende da migração das fixtures.
 
 **Sprint 5+ — Produto (P4).** 37 (senha, depois PDF/A — já com o item 1 resolvido), 39 e 40, 41, depois 42, 43,
 44 e 45 (todos pequenos, bons para preencher folga).

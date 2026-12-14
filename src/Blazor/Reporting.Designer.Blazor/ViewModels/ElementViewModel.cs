@@ -1046,16 +1046,7 @@ public sealed partial class ElementViewModel : Notifying
         }
         c._backgroundImage = _backgroundImage; // immutable record — safe to share on clone
         foreach (var rule in ConditionalFormats)
-        {
-            c.ConditionalFormats.Add(new ConditionalFormatRule
-            {
-                Condition = rule.Condition,
-                ForeColor = rule.ForeColor,
-                BackgroundColor = rule.BackgroundColor,
-                Bold = rule.Bold,
-                Italic = rule.Italic,
-            });
-        }
+            c.ConditionalFormats.Add(rule.Clone());
         c.ChartKind = ChartKind;
         c.ChartTitle = ChartTitle;
         c.ShowLegend = ShowLegend;

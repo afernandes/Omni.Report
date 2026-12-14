@@ -53,7 +53,7 @@ public partial class ReportDesigner
         }
         else if (id == "issues")
         {
-            await ToggleProblemsAsync();
+            await OnMenuCommand("view.problems");
         }
         else
         {
@@ -61,10 +61,11 @@ public partial class ReportDesigner
         }
     }
 
-    private void MobileZoomChanged(ChangeEventArgs args)
+    private async Task MobileZoomChanged(ChangeEventArgs args)
     {
         var value = args.Value?.ToString();
-        if (value is "width" or "page" or "selection") FitCanvas(value);
+        if (value is "width" or "page" or "selection") await OnMenuCommand("view.fit" + value);
+        else if (value == "100") await OnMenuCommand("view.zoom100");
         else if (int.TryParse(value, out var percent)) SetZoom(percent / 100d);
     }
 

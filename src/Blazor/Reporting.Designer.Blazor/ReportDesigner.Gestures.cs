@@ -126,18 +126,11 @@ public partial class ReportDesigner
             && (x < 0 || y < 0 || x >= area.Width.ToMm() || y >= area.Height.ToMm());
 
     // A zoom change re-rasterizes the preview at the new density: a 96-DPI image enlarged to 200% blurs.
-    private void OnPreviewZoomChanged(int zoom)
-    {
-        _previewZoom = zoom;
-        if (_previewPages is Services.PreviewPageCache pages)
-        {
-            pages.SetScale(_devicePixelRatio * zoom / 100.0);
-        }
-    }
+    private void OnPreviewZoomChanged(int zoom) => _preview.SetZoom(zoom);
 
     /// <summary>Called from <c>omniDesigner</c> when the user wheel-scrolls with Ctrl
     /// held inside the canvas. Routes to the active surface — design canvas adjusts
-    /// <c>State.Zoom</c> (0.25–4.0); preview mode adjusts <c>_previewZoom</c> (25–400%).
+    /// <c>State.Zoom</c> (0.25–4.0); preview mode adjusts <c>_preview.Zoom</c> (25–400%).
     /// Both ranges intentionally mirror their corresponding toolbar buttons.</summary>
     [JSInvokable]
     public Task OnZoomDelta(double delta)

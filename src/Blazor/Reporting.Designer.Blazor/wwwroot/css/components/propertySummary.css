@@ -1,0 +1,64 @@
+.property-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+}
+.property-summary > span { flex: none; }
+.right-panel .prop-row .p-label:has(.property-star) {
+  padding-inline-start: calc(3px + var(--member-indent, 0px));
+  gap: 2px;
+}
+.prop-row.style-command .p-editor {
+  grid-column: 1 / -1;
+}
+.prop-row.style-command .icon-btn {
+  width: auto;
+  height: auto;
+  min-height: 26px;
+  text-align: start;
+}
+@container properties (max-width: 259px) {
+  .property-summary > span { display: none; }
+  .right-panel omni-property-list .prop-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 3px;
+  }
+  .right-panel omni-property-list .prop-row > .p-label {
+    min-height: 24px;
+    border-right: none;
+  }
+  .right-panel omni-property-list .prop-row > .p-editor {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    min-height: 24px;
+    padding-inline: 8px;
+  }
+  .right-panel omni-property-list .prop-row > .property-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .right-panel omni-property-list .prop-row:has(.property-context) > .property-actions {
+    grid-row: 2;
+  }
+}
+
+.property-reset {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.property-reset:is(:hover, :focus-visible) { color: var(--accent); }
+.right-panel .prop-row .editor-toggle { flex-wrap: wrap; height: auto; }
+.right-panel .prop-row .editor-toggle button { min-height: 17px; padding-inline: 3px; }

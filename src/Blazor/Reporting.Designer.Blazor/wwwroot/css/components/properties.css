@@ -1,0 +1,213 @@
+/* ---------- Property Grid ---------- */
+.prop-section {
+  border-bottom: 1px solid var(--border);
+}
+.prop-section-head {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracked);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: var(--bg-panel-strong);
+  cursor: pointer;
+  gap: 6px;
+}
+.prop-section-head:hover { color: var(--text-primary); }
+.prop-section-head .chev { color: var(--text-tertiary); }
+.prop-section-head .count {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-secondary);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.prop-row {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  align-items: stretch;
+  min-height: var(--h-row);
+  border-bottom: 1px solid var(--border-soft);
+  font-size: var(--fs-sm);
+}
+.prop-row:last-child { border-bottom: 0; }
+.prop-row:hover { background: var(--bg-surface); }
+.prop-row .p-label {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  border-right: 1px solid var(--border-soft);
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-row .p-editor {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.prop-row .p-editor > span:not(.color-swatch):not(.p-unit):not(.p-stepper):not(.editor-toggle):not(.align-row) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.prop-row.is-bound .p-editor {
+  font-family: var(--font-mono);
+  color: var(--data-bound);
+}
+.prop-row .p-editor input {
+  flex: 1;
+  font-size: var(--fs-sm);
+  min-width: 0;
+}
+.prop-row .p-unit {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  margin-left: 2px;
+}
+.prop-row .p-stepper {
+  display: inline-flex;
+  flex-direction: column;
+  margin-right: -4px;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+.prop-row:hover .p-stepper { opacity: 1; }
+.prop-row .p-stepper button {
+  width: 14px; height: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-tertiary);
+}
+.prop-row .p-stepper button:hover { color: var(--text-primary); }
+.prop-row.is-focused {
+  background: var(--selection-soft);
+}
+.prop-row.is-focused .p-editor {
+  box-shadow: inset 0 0 0 1px var(--selection);
+}
+
+/* Color swatch */
+.color-swatch {
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border-strong);
+  flex-shrink: 0;
+}
+
+/* Toggle / segmented buttons inside editors */
+.editor-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  height: 18px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.editor-toggle button {
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.editor-toggle button + button { border-left: 1px solid var(--border); }
+.editor-toggle button.is-on { background: var(--text-primary); color: var(--bg-canvas); }
+.editor-toggle button.is-mixed {
+  /* Used in MultiSelectionPanel when selected elements have mixed values for the
+     toggle — shows a diagonal half-fill to convey "indeterminate". Visual Studio
+     uses a similar pattern in the multi-select Property Grid. */
+  background: repeating-linear-gradient(45deg,
+    var(--text-primary) 0 3px,
+    transparent 3px 6px);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .editor-toggle button.is-on { background: var(--text-primary); color: var(--text-inverted); }
+
+/* Align row (6 icons, single line) */
+.align-row {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--r-2);
+  height: 18px;
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+.align-row button {
+  width: 18px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+.align-row button + button { border-left: 1px solid var(--border); }
+.align-row button:hover { color: var(--text-primary); }
+.align-row button.is-on { background: var(--text-primary); color: var(--bg-canvas); }
+[data-theme="dark"] .align-row button.is-on { background: var(--text-primary); color: var(--text-inverted); }
+
+/* Outline tree */
+.outline-row {
+  display: grid;
+  grid-template-columns: 14px 16px 1fr auto;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+}
+.outline-row .chev { color: var(--text-tertiary); }
+.outline-row .type-i { color: var(--text-tertiary); }
+.outline-row:hover { background: var(--bg-surface); }
+.outline-row.is-selected {
+  background: var(--selection-soft);
+  color: var(--text-primary);
+  box-shadow: inset 2px 0 0 var(--selection);
+}
+.outline-row.is-band { font-weight: 500; }
+.outline-row.is-band .type-i { color: var(--accent); }
+.outline-row.depth-1 { padding-left: 20px; }
+.outline-row.depth-2 { padding-left: 36px; }
+
+/* SubDetail's DataMember picker row — sits under the SD band row, indented like
+   a child node. The select takes the bulk of the width so the relation/source name
+   is fully visible (no truncation). */
+.outline-row.is-datamember {
+  background: rgba(139, 92, 246, 0.06);
+  border-left: 2px solid rgba(139, 92, 246, 0.45);
+  padding-left: 18px;
+  cursor: default;
+}
+.outline-row.is-datamember .type-i { color: #8b5cf6; }
+.outline-row.is-datamember .outline-datamember {
+  grid-column: 4;
+  min-width: 0;
+  width: 100%;
+  padding: 2px 6px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 3px;
+  background: var(--bg-surface, white);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.outline-row.is-datamember .outline-datamember:focus {
+  outline: 2px solid #8b5cf6;
+  outline-offset: -1px;
+}

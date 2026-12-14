@@ -53,16 +53,10 @@ public partial class ReportDesigner
         ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
 
     private readonly Services.DesignerMenuCoordinator _menus = new();
-    private IReadOnlyList<byte[]> _previewPages = [];
-    private int _previewCurrentPage;
-    private Reporting.Layout.PreparedReport? _previewPrepared;
-    private int _previewZoom = 100;
-    // window.devicePixelRatio, read when a preview is prepared (the window may have moved to another screen since).
-    private double _devicePixelRatio = 1;
+    private Features.Preview.PreviewSession _preview = default!;
     private bool _replaceColorsOpen;
     private bool _pageSetupOpen;
     private bool _expressionEditorOpen;
-    private bool _printDialogOpen;
     private bool _aboutOpen;
     private ElementReference _rootRef;
 
@@ -70,8 +64,6 @@ public partial class ReportDesigner
     /// <summary>Runtime parameter values supplied by the user via <see cref="ParameterPromptDialog"/>.
     /// Cached for the duration of the session so subsequent previews/exports don't re-ask.</summary>
     private Dictionary<string, string?> _paramValues => State.ActiveTab.ParameterValues;
-    private bool _paramPromptOpen;
-    private TaskCompletionSource<IReadOnlyDictionary<string, string?>?>? _paramPromptTcs;
     private DotNetObjectReference<ReportDesigner>? _selfRef;
 
     // Context menu state — populated by OnContextMenuRequest JS interop.
@@ -88,28 +80,22 @@ public partial class ReportDesigner
     private bool _groupEditorOpen;
     private BandViewModel? _groupEditing;
 
-    /// <summary>RDL band properties dialog state — opened from the band's right-click menu
-    /// or via "report.bandprops" in the command palette.</summary>
+    /// <summary>Band properties dialog opened from the band context menu.</summary>
     private bool _bandPropsOpen;
     private BandViewModel? _bandPropsEditing;
 
     protected override void OnInitialized()
     {
         State = InitialState ?? new DesignerState();
+        _preview = new(State);
         _selection = new(State);
+        var files = new Features.Documents.DocumentFiles(State,
+            Services.GetService<Features.Documents.IReportStorage>(), DownloadDocumentAsync);
+        _documents = new(State, files, FlushCodeAsync, SuspendCodeAsync);
+        _documents.ActiveDocumentChanged += OnActiveDocumentChanged;
         State.Changed += OnDesignerChanged;
-        _visibleTab = State.ActiveTab;
-        _visibleReport = State.Report;
 
-        // Resolve the exporter registry from DI — when the host registered exporters,
-        // we'll get one descriptor per format. When nothing's registered, descriptors
-        // is empty and the preview toolbar simply hides the export buttons. Optional
-        // service: if no registry was registered we degrade silently to "no exports".
-        if (Services.GetService(typeof(Reporting.Designer.Blazor.Services.IExporterRegistry))
-            is Reporting.Designer.Blazor.Services.IExporterRegistry registry)
-        {
-            _exporterDescriptors = registry.Descriptors;
-        }
+        _output = CreateOutputSession();
         _resources = new(Services.GetServices<Features.Formatting.IReportResourceProvider>(), () => _preferences, ApplyWorkspaceAsync)
         {
             FontOptions = Services.GetService<Microsoft.Extensions.Options.IOptions<Features.Formatting.DesignerFontOptions>>()?.Value ?? new(),
@@ -120,9 +106,7 @@ public partial class ReportDesigner
             UsedFonts = () => State.Report.AllElements().Select(e => e.FontFamily)
                 .Append(State.Report.PageSetup.Watermark?.Text?.Font.Family ?? string.Empty)
         };
-        _storage = Services.GetService<Features.Documents.IReportStorage>();
-        _commandService = new DesignerCommandService(State,
-            Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build(_exporterDescriptors, key => T(key), _storage is not null), Services.GetServices<IDesignerAction>(), key => T(key), RunCommandAsync);
+        _commandService = CreateCommandService();
         _commands = _commandService.Commands;
     }
 
@@ -161,16 +145,13 @@ public partial class ReportDesigner
 
     public async ValueTask DisposeAsync()
     {
-        _childRequest?.Cancel();
-        _documents.Cancel();
+        _documents.ActiveDocumentChanged -= OnActiveDocumentChanged;
         _documents.Dispose();
         _analysis?.Cancel();
         State.Changed -= OnDesignerChanged;
-        _previewCancellation?.Cancel();
-        _previewPages = [];
-        _previewPrepared?.Dispose();
-        _previewPrepared = null;
-        _paramPromptTcs?.TrySetResult(null);
+        try { _output.Dispose(); }
+        finally { _preview.Dispose(); }
+        State.IsPreviewing = false;
         try { await Js.InvokeVoidAsync("omniDesigner.unregister", _rootRef); }
         catch (JSException) { }
         catch (JSDisconnectedException) { }
@@ -279,37 +260,25 @@ public partial class ReportDesigner
             State.SelectedElement = element;
         }
         var count = State.SelectedElements.Count;
-        ContextMenu.ContextMenuItem Action(string id, string? title = null)
-        {
-            var command = _commands.First(c => c.Id == id);
-            return new()
-            {
-                Label = title ?? command.Title,
-                Shortcut = command.Shortcut,
-                IsDisabled = command.DisabledReason?.Invoke() is not null,
-                IsDanger = id == "edit.delete",
-                OnClick = EventCallback.Factory.Create(this, () => OnMenuCommand(id))
-            };
-        }
         _ctxItems = new[]
         {
-            Action("edit.component"),
-            Action("edit.cut", count > 1 ? T("Cut ({0})", count) : null),
-            Action("edit.copy", count > 1 ? T("Copy ({0})", count) : null),
-            Action("edit.duplicate"),
+            CommandItem("edit.component"),
+            CommandItem("edit.cut", count > 1 ? T("Cut ({0})", count) : null),
+            CommandItem("edit.copy", count > 1 ? T("Copy ({0})", count) : null),
+            CommandItem("edit.duplicate"),
             ContextMenu.ContextMenuItem.Separator(),
-            Action("arrange.order.front"), Action("arrange.order.forward"),
-            Action("arrange.order.backward"), Action("arrange.order.back"),
+            CommandItem("arrange.order.front"), CommandItem("arrange.order.forward"),
+            CommandItem("arrange.order.backward"), CommandItem("arrange.order.back"),
             ContextMenu.ContextMenuItem.Separator(),
-            Action("arrange.band.horizontal"), Action("arrange.band.vertical"),
+            CommandItem("arrange.band.horizontal"), CommandItem("arrange.band.vertical"),
             ContextMenu.ContextMenuItem.Separator(),
-            Action("arrange.align.left"), Action("arrange.align.centerh"), Action("arrange.align.right"),
-            Action("arrange.size.width"), Action("arrange.size.height"), Action("arrange.size.both"),
+            CommandItem("arrange.align.left"), CommandItem("arrange.align.centerh"), CommandItem("arrange.align.right"),
+            CommandItem("arrange.size.width"), CommandItem("arrange.size.height"), CommandItem("arrange.size.both"),
             ContextMenu.ContextMenuItem.Separator(),
-            Action("edit.lock", element.IsLocked ? T("Unlock") : T("Lock")),
-            Action("edit.visibility", element.IsVisible ? T("Hide") : T("Show")),
+            CommandItem("edit.lock", element.IsLocked ? T("Unlock") : T("Lock")),
+            CommandItem("edit.visibility", element.IsVisible ? T("Hide") : T("Show")),
             ContextMenu.ContextMenuItem.Separator(),
-            Action("edit.delete")
+            CommandItem("edit.delete")
         };
         ShowContextMenu(clientX, clientY);
     }
@@ -321,11 +290,11 @@ public partial class ReportDesigner
         var isGroup = band.Kind is DesignerBandKind.GroupHeader or DesignerBandKind.GroupFooter;
         var items = new List<ContextMenu.ContextMenuItem>
         {
-            new() { Label = T("Insert label here"),    OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.Label)) },
-            new() { Label = T("Insert text box here"),  OnClick = EventCallback.Factory.Create(this, () => OnInsert(DesignerElementKind.TextBox)) },
-            new() { Label = T("Paste here"), Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
+            CommandItem("insert.label", T("Insert label here")),
+            CommandItem("insert.textbox", T("Insert text box here")),
+            CommandItem("edit.paste", T("Paste here")),
             ContextMenu.ContextMenuItem.Separator(),
-            new() { Label = T("Select all in band"), Shortcut = "Ctrl+A", IsDisabled = band.Elements.Count == 0, OnClick = EventCallback.Factory.Create(this, () => State.SelectMany(band.Elements)) },
+            CommandItem("edit.selectall"),
         };
         if (isGroup)
         {
@@ -340,7 +309,7 @@ public partial class ReportDesigner
         // Group shows Filter/Sort + Variables + PageBreak; others show PageBreak only.
         items.Add(ContextMenu.ContextMenuItem.Separator());
         items.Add(new() { Label = T("Band properties…"), OnClick = EventCallback.Factory.Create(this, () => OpenBandProperties(band)) });
-        items.Add(new() { Label = T("Page setup…"), OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) });
+        items.Add(CommandItem("report.pagesetup"));
         _ctxItems = items.ToArray();
         ShowContextMenu(clientX, clientY);
     }
@@ -364,15 +333,28 @@ public partial class ReportDesigner
     {
         _ctxItems = new[]
         {
-            new ContextMenu.ContextMenuItem { Label = T("Paste"), Shortcut = "Ctrl+V", IsDisabled = State.Clipboard.Count == 0, OnClick = EventCallback.Factory.Create(this, OnPaste) },
+            CommandItem("edit.paste"),
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = State.GridVisible ? T("Hide grid") : T("Show grid"), OnClick = EventCallback.Factory.Create(this, () => State.GridVisible = !State.GridVisible) },
-            new ContextMenu.ContextMenuItem { Label = State.SnapToGrid  ? T("Disable snapping") : T("Enable snapping"), OnClick = EventCallback.Factory.Create(this, () => State.SnapToGrid = !State.SnapToGrid) },
+            CommandItem("view.grid", State.GridVisible ? T("Hide grid") : T("Show grid")),
+            CommandItem("view.snap", State.SnapToGrid ? T("Disable snapping") : T("Enable snapping")),
             ContextMenu.ContextMenuItem.Separator(),
-            new ContextMenu.ContextMenuItem { Label = T("Page setup…"), OnClick = EventCallback.Factory.Create(this, OnOpenPageSetup) },
-            new ContextMenu.ContextMenuItem { Label = T("Preview"), Shortcut = "F5",  OnClick = EventCallback.Factory.Create(this, async () => await OnPreview()) },
+            CommandItem("report.pagesetup"),
+            CommandItem("view.preview"),
         };
         ShowContextMenu(clientX, clientY);
+    }
+
+    private ContextMenu.ContextMenuItem CommandItem(string id, string? title = null)
+    {
+        var command = _commands.First(c => c.Id == id);
+        return new()
+        {
+            Label = title ?? command.Title,
+            Shortcut = command.Shortcut,
+            IsDisabled = command.DisabledReason?.Invoke() is not null,
+            IsDanger = id == "edit.delete",
+            OnClick = EventCallback.Factory.Create(this, () => OnMenuCommand(id))
+        };
     }
 
     private void ShowContextMenu(double clientX, double clientY)
@@ -511,29 +493,6 @@ public partial class ReportDesigner
     }
 
     private Features.Commands.SelectionCommands _selection = default!;
-
-    private void OnDeleteSelected() => _selection.Delete();
-    private void OnCut() => _selection.Delete(cut: true);
-    private void OnCopy() => _selection.Copy();
-    private void OnPaste() => _selection.Paste();
-    private void DuplicateSelected() => _selection.Paste(duplicate: true);
-    private void CenterInBandH() => _selection.Center(horizontal: true);
-    private void CenterInBandV() => _selection.Center(horizontal: false);
-
-    private async Task OnUndo()
-    {
-        if (await FlushCodeAsync())
-        {
-            State.History.Undo();
-        }
-    }
-    private async Task OnRedo()
-    {
-        if (await FlushCodeAsync())
-        {
-            State.History.Redo();
-        }
-    }
 
     private void OnOpenPageSetup() => _pageSetupOpen = true;
     private void OnPageSetupApplied(Reporting.Paper.PageSetup ps)
@@ -710,175 +669,6 @@ public partial class ReportDesigner
         _expressionEditorOpen = false;
     }
 
-    private void Align(AlignOp op)
-    {
-        if (!_selection.CanEdit) return;
-        var sel = State.SelectedElements.ToList();
-        if (sel.Count < 2)
-        {
-            return;
-        }
-        // Build the moves/resizes as commands (each captures the element's CURRENT position as "old"
-        // before anything is applied), then push ONE composite so the whole operation is a single
-        // undoable Ctrl+Z — matching every other designer mutation. Without this, align/distribute/
-        // same-size silently bypassed history and could not be undone.
-        var commands = new List<IDesignerCommand>();
-        void Move(ElementViewModel e, Unit x, Unit y)
-        {
-            if (BandDesignArea.For(State.Report, e) is { } area)
-            {
-                x = area.FitX(x, e.Width);
-                y = area.FitY(y, e.Height);
-            }
-            if (e.X != x || e.Y != y)
-            {
-                commands.Add(new MoveElementCommand(e, x, y));
-            }
-        }
-        void Resize(ElementViewModel e, Unit w, Unit h)
-        {
-            if (BandDesignArea.For(State.Report, e) is { } area)
-            {
-                w = area.FitWidth(e.X, w);
-                h = area.FitHeight(e.Y, h);
-            }
-            if (e.Width != w || e.Height != h)
-            {
-                commands.Add(new ResizeElementCommand(e, w, h));
-            }
-        }
-
-        switch (op)
-        {
-            case AlignOp.Left:
-                {
-                    var x = sel.Min(e => e.X);
-                    foreach (var e in sel)
-                    {
-                        Move(e, x, e.Y);
-                    }
-                    break;
-                }
-            case AlignOp.Right:
-                {
-                    var right = sel.Max(e => e.X + e.Width);
-                    foreach (var e in sel)
-                    {
-                        Move(e, right - e.Width, e.Y);
-                    }
-                    break;
-                }
-            case AlignOp.CenterH:
-                {
-                    var centerMm = sel.Average(e => (e.X + e.Width / 2).ToMm());
-                    foreach (var e in sel)
-                    {
-                        Move(e, Unit.FromMm(centerMm) - e.Width / 2, e.Y);
-                    }
-                    break;
-                }
-            case AlignOp.Top:
-                {
-                    var y = sel.Min(e => e.Y);
-                    foreach (var e in sel)
-                    {
-                        Move(e, e.X, y);
-                    }
-                    break;
-                }
-            case AlignOp.Bottom:
-                {
-                    var bottom = sel.Max(e => e.Y + e.Height);
-                    foreach (var e in sel)
-                    {
-                        Move(e, e.X, bottom - e.Height);
-                    }
-                    break;
-                }
-            case AlignOp.MiddleV:
-                {
-                    var middleMm = sel.Average(e => (e.Y + e.Height / 2).ToMm());
-                    foreach (var e in sel)
-                    {
-                        Move(e, e.X, Unit.FromMm(middleMm) - e.Height / 2);
-                    }
-                    break;
-                }
-            case AlignOp.DistributeH when sel.Count >= 3:
-                {
-                    var ordered = sel.OrderBy(e => e.X.ToMm()).ToList();
-                    var first = ordered.First();
-                    var last = ordered.Last();
-                    var totalSpan = last.X + last.Width - first.X;
-                    var totalWidth = ordered.Sum(e => e.Width.ToMm());
-                    var gap = (totalSpan.ToMm() - totalWidth) / (ordered.Count - 1);
-                    var cursor = first.X;
-                    foreach (var e in ordered)
-                    {
-                        Move(e, cursor, e.Y);
-                        cursor += e.Width + Unit.FromMm(gap);
-                    }
-                    break;
-                }
-            case AlignOp.DistributeV when sel.Count >= 3:
-                {
-                    var ordered = sel.OrderBy(e => e.Y.ToMm()).ToList();
-                    var first = ordered.First();
-                    var last = ordered.Last();
-                    var totalSpan = last.Y + last.Height - first.Y;
-                    var totalHeight = ordered.Sum(e => e.Height.ToMm());
-                    var gap = (totalSpan.ToMm() - totalHeight) / (ordered.Count - 1);
-                    var cursor = first.Y;
-                    foreach (var e in ordered)
-                    {
-                        Move(e, e.X, cursor);
-                        cursor += e.Height + Unit.FromMm(gap);
-                    }
-                    break;
-                }
-            // Same-size operations use the FIRST element of the selection as the
-            // reference (matches Visual Studio + DevExpress). User can pick which one
-            // by toggling its selection last (Shift+click reorders SelectedElements).
-            case AlignOp.SameWidth:
-                {
-                    var w = sel[0].Width;
-                    foreach (var e in sel)
-                    {
-                        Resize(e, w, e.Height);
-                    }
-                    break;
-                }
-            case AlignOp.SameHeight:
-                {
-                    var h = sel[0].Height;
-                    foreach (var e in sel)
-                    {
-                        Resize(e, e.Width, h);
-                    }
-                    break;
-                }
-            case AlignOp.SameBoth:
-                {
-                    var w = sel[0].Width;
-                    var h = sel[0].Height;
-                    foreach (var e in sel)
-                    {
-                        Resize(e, w, h);
-                    }
-                    break;
-                }
-        }
-
-        if (commands.Count > 0)
-        {
-            State.History.Push(new CompositeCommand($"Align {op}", commands));
-        }
-    }
-
-    private void ChangeZOrder(int direction) => _selection.Order(direction);
-    private void BringToFront() => _selection.Order(1, true);
-    private void SendToBack() => _selection.Order(-1, true);
-
     private async Task OnToggleTheme()
     {
         State.ToggleTheme();
@@ -905,19 +695,6 @@ public partial class ReportDesigner
         _rightPanel is not null && !ShowCode && !State.IsPreviewing
             ? _rightPanel.GetPropertyCommandsAsync()
             : Task.FromResult<IReadOnlyList<Services.DesignerCommand>>([]);
-
-    // ─── Tab management ─────────────────────────────────────────────────────────
-    private async Task<bool> LeaveDocumentAsync()
-    {
-        if (!await FlushCodeAsync()) return false;
-        if (_codeEditor is { } editor && editor.Tab == State.ActiveTab) await editor.SuspendAsync();
-        return true;
-    }
-
-    private async Task OnActivateTab(DocumentTab tab)
-    {
-        if (tab != State.ActiveTab && await LeaveDocumentAsync()) State.ActiveTab = tab;
-    }
 
     // RDL export is a DEFINITION serialization (the native model projected to RDL), not a render export — so it
     // goes straight through the RDL serializer, not the IExporterRegistry (which renders to PDF/XLSX/…).
@@ -951,15 +728,6 @@ public partial class ReportDesigner
     // Menus, palette and shortcuts dialog render this one list (see DesignerCommandCatalog).
     private IReadOnlyList<Reporting.Designer.Blazor.Services.DesignerCommand> _commands = [];
 
-    private void SelectAllInActiveBand()
-    {
-        var band = State.ActiveBand ?? State.Report.FindBand(DesignerBandKind.Detail);
-        if (band is not null && band.Elements.Count > 0)
-        {
-            State.SelectMany(band.Elements);
-        }
-    }
-
     // Design-time check of every element's expression template (brace balance, unknown fields and parameters) -
     // the same rules as the status bar's error count, listed per element so the author can find each one.
     private void ValidateExpressions()
@@ -970,51 +738,23 @@ public partial class ReportDesigner
             : new(T("Validation"), T("Invalid expressions ({0}):", problems.Count), problems);
     }
 
-    private IReadOnlyList<string> _previewDiagnostics = [];
-    private CancellationTokenSource? _previewCancellation;
-    private long _previewGeneration;
-    private ReportDefinitionViewModel? _visibleReport;
-    private DocumentTab? _visibleTab;
     private void OnDesignerChanged()
     {
         _layoutDiagnostics = null;
         if (_problemsOpen) _ = AnalyzeAsync(true);
-        if (!ReferenceEquals(_visibleTab, State.ActiveTab) || !ReferenceEquals(_visibleReport, State.Report))
-        {
-            foreach (var (key, child) in _childTabs)
-            {
-                if (!State.Tabs.Contains(child.Tab) || child.Tab.Report != child.Report)
-                {
-                    _childTabs.Remove(key);
-                }
-            }
-            if (_componentEdit is not null)
-            {
-                _componentEdit = null;
-                _expressionEditorOpen = false;
-                _expressionDraft = null;
-                _bindingPath = null;
-            }
-            _issues = [];
-            _outputError = null;
-            CancelCreation();
-            _visibleTab = State.ActiveTab;
-            _visibleReport = State.Report;
-            _measureIndex = null;
-            _previewGeneration++;
-            _previewCancellation?.Cancel();
-            _paramPromptTcs?.TrySetResult(null);
-            _paramPromptOpen = false;
-            _printDialogOpen = false;
-            _previewDiagnostics = [];
-            _previewPages = [];
-            _previewPrepared?.Dispose();
-            _previewPrepared = null;
-            _previewCurrentPage = 0;
-            _expressionEditorOpen = false;
-            _dsEditorOpen = false;
-        }
         StateHasChanged();
     }
 
+    private void OnActiveDocumentChanged()
+    {
+        _componentEdit = null;
+        _expressionDraft = null;
+        _bindingPath = null;
+        _issues = [];
+        _output.Reset();
+        _measureIndex = null;
+        _preview.Reset();
+        _expressionEditorOpen = false;
+        _dsEditorOpen = false;
+    }
 }

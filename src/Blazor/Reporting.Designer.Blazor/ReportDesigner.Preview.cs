@@ -1,101 +1,93 @@
-using Reporting.Serialization;
-using Reporting.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Reporting.Designer.Blazor.Features.Commands;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
-using Reporting;
-using Reporting.Bands;
-using Reporting.Common;
-using Reporting.Elements;
-using Reporting.Geometry;
-using Reporting.Paper;
-using Reporting.Styling;
-using Reporting.Designer.Blazor;
-using Reporting.Designer.Blazor.Components;
-using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
-using Reporting.Output;
-using Reporting.Printing;
+using Reporting.Layout;
+
 namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
 {
     // ─── Preview ────────────────────────────────────────────────────────────────
-    // Preview button, F5 and the Preview command. Ignored while an export runs: preparing again would replace the
-    // document the export is reading.
+    // Preview button, F5 and the Preview command. Blocked while exporting or printing because preparing again would replace the
+    // document in use.
     private async Task OnPreview()
     {
-        if (_exportingFormat is null && await FlushCodeAsync())
-        {
-            _drawer = null;
+        if (!_output.IsBusy)
             await PreviewAsync();
-        }
     }
 
-    /// <summary>Paginates the current report for preview. If any report parameter has no cached value and the
-    /// user hasn't explicitly skipped prompting, opens the <see cref="ParameterPromptDialog"/>
-    /// first; otherwise paginates immediately with the cached values. Returns <see langword="true"/> only when THIS
-    /// request prepared the current report — a cancelled prompt, a failure or a tab switch leave whatever preview
-    /// existed before, which an export must not mistake for the current document.</summary>
-    private async Task<bool> PreviewAsync(bool prompt = false)
+    private async Task OnPreviewParameters()
     {
-        var requestedTab = State.ActiveTab;
+        if (!_output.IsBusy)
+            await PreviewAsync(prompt: true);
+    }
+
+    // Print and export must only consume the document published by this request.
+    private async Task<PreparedReport?> PreviewAsync(bool prompt = false)
+    {
         try
         {
-            if (Reporting.Parameters.ParameterDependencies.Check(State.Parameters.Select(p => p.ToReportParameter()), T) is { } error)
-            {
-                _alert = new("Preview failed", error);
-                return false;
-            }
-            foreach (var source in State.DataSources)
-            {
-                foreach (var binding in source.SqlParameters)
-                {
-                    if (!string.IsNullOrWhiteSpace(binding.ReportParameter)
-                        && !State.Parameters.Any(p => p.Name == binding.ReportParameter))
-                    {
-                        _alert = new("Preview failed", T("SQL binding {0} in {1} references missing parameter {2}.",
-                            binding.SqlName, source.Name, binding.ReportParameter));
-                        return false;
-                    }
-                }
-            }
-
-            IReadOnlyDictionary<string, string?>? prompted = null;
-            if (State.Parameters.Count > 0 && (prompt || NeedsParameterPrompt()))
-            {
-                var values = await PromptForParametersAsync();
-                if (values is null || !ReferenceEquals(requestedTab, State.ActiveTab))
-                {
-                    return false; // user cancelled
-                }
-                _layoutDiagnostics = null;
-                prompted = values;
-            }
-
-            if (await PaginateAndRenderAsync(prompted) && ReferenceEquals(requestedTab, State.ActiveTab))
-            {
-                State.IsPreviewing = true;
-                if (_problemsOpen) await AnalyzeAsync();
-                return true;
-            }
-            return false;
+            var document = await _preview.GenerateAsync(token => PreparePreviewAsync(prompt, token));
+            if (document is null || !ReferenceEquals(document, _preview.Document)) return null;
+            State.IsPreviewing = true;
+            if (_problemsOpen) await AnalyzeAsync();
+            return ReferenceEquals(document, _preview.Document) ? document : null;
         }
         catch (Exception ex)
         {
-            // A broken expression, data source or host service must reach the author, not just the server's stderr.
-            // PaginateAndRenderAsync turns the Designer's own cancellation into `false`; a cancellation that still
-            // arrives here came from elsewhere — a data source's timeout — and is a failure like any other.
+            // Provider timeouts on the current request are failures, not Designer cancellations.
             var failure = Reporting.Expressions.Scripting.ReportScriptExecutionException.Find(ex);
             _alert = new("Preview failed", ex is Reporting.Expressions.LayoutExpressionValidationException layout
                 ? layout.Diagnostic.Format(key => T(key))
                 : failure is null ? ex.Message : $"{T(failure.Message)} {failure.Diagnostic}".TrimEnd());
             Reporting.Designer.Blazor.Services.DesignerLog.PreviewFailed(Logger, ex);
-            return false;
+            return null;
         }
+    }
+
+    private async Task<(PreparedReport Document, double PixelRatio)?> PreparePreviewAsync(
+        bool prompt, CancellationToken token)
+    {
+        if (!await FlushCodeAsync()) return null;
+        token.ThrowIfCancellationRequested();
+        _drawer = null;
+        if (Reporting.Parameters.ParameterDependencies.Check(State.Parameters.Select(p => p.ToReportParameter()), T) is { } error)
+        {
+            _alert = new("Preview failed", error);
+            return null;
+        }
+        foreach (var source in State.DataSources)
+        {
+            foreach (var binding in source.SqlParameters)
+            {
+                if (!string.IsNullOrWhiteSpace(binding.ReportParameter)
+                    && !State.Parameters.Any(p => p.Name == binding.ReportParameter))
+                {
+                    _alert = new("Preview failed", T("SQL binding {0} in {1} references missing parameter {2}.",
+                        binding.SqlName, source.Name, binding.ReportParameter));
+                    return null;
+                }
+            }
+        }
+
+        IReadOnlyDictionary<string, string?>? prompted = null;
+        if (State.Parameters.Count > 0 && (prompt || NeedsParameterPrompt()))
+        {
+            var response = _preview.PromptAsync();
+            StateHasChanged();
+            prompted = await response;
+            if (prompted is null) return null;
+            token.ThrowIfCancellationRequested();
+            _layoutDiagnostics = null;
+        }
+
+        var ratio = _preview.PixelRatio;
+        try { ratio = await Js.InvokeAsync<double>("omniDesigner.devicePixelRatio", token); }
+        catch (JSException) { }
+        catch (InvalidOperationException) { /* Prerendering: retain the last known density. */ }
+        token.ThrowIfCancellationRequested();
+
+        var document = await PrepareDefinitionAsync(State.BuildDefinition(), prompted, token);
+        return (document, ratio);
     }
 
     private bool NeedsParameterPrompt()
@@ -116,17 +108,10 @@ public partial class ReportDesigner
         return false;
     }
 
-    private Task<IReadOnlyDictionary<string, string?>?> PromptForParametersAsync()
+    private void OnParameterPromptConfirmed(
+        (IReadOnlyDictionary<string, string?> Values, bool Remember) result, CancellationToken token)
     {
-        _paramPromptTcs = new TaskCompletionSource<IReadOnlyDictionary<string, string?>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _paramPromptOpen = true;
-        StateHasChanged();
-        return _paramPromptTcs.Task;
-    }
-
-    private void OnParameterPromptConfirmed((IReadOnlyDictionary<string, string?> Values, bool Remember) result)
-    {
-        _paramPromptOpen = false;
+        if (_preview.PromptToken != token) return;
         _layoutDiagnostics = null;
         _paramValues.Clear();
         if (result.Remember)
@@ -136,21 +121,16 @@ public partial class ReportDesigner
                 _paramValues[kv.Key] = kv.Value;
             }
         }
-        _paramPromptTcs?.TrySetResult(result.Values);
-    }
-
-    private void OnParameterPromptCancelled()
-    {
-        _paramPromptOpen = false;
-        _paramPromptTcs?.TrySetResult(null);
+        _preview.CompletePrompt(result.Values);
     }
 
     /// <summary>Resolves a parameter's available-values domain for the preview prompt — query-driven and
     /// SSRS-style cascading (the values entered so far filter a dependent parameter). Returns the static list
     /// when the parameter isn't query-driven; an empty list when nothing is configured.</summary>
     private async Task<IReadOnlyList<Reporting.Parameters.ParameterValue>> ResolveParameterOptionsAsync(
-        DesignerParameter parameter, IReadOnlyDictionary<string, string?> enteredValues)
+        DesignerParameter parameter, IReadOnlyDictionary<string, string?> enteredValues, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var available = parameter.ToReportParameter().AvailableValues;
         if (available is null)
         {
@@ -158,50 +138,7 @@ public partial class ReportDesigner
         }
         var registry = BuildRuntimeRegistry(enteredValues);
         var context = CoerceParameterValues(enteredValues);
-        return await Reporting.DataSources.ParameterValueResolver.ResolveAsync(available, registry, context);
-    }
-
-    /// <summary>Builds the report definition, materializes runtime data sources (DB-backed
-    /// via <see cref="IDesignerDataConnect"/> when available), runs the paginator, and
-    /// prepares the shared document for on-demand rendering.</summary>
-    private async Task<bool> PaginateAndRenderAsync(IReadOnlyDictionary<string, string?>? prompted = null)
-    {
-        var previewTab = State.ActiveTab;
-        var reportName = State.Report.Name;
-        var generation = ++_previewGeneration;
-        _previewCancellation?.Cancel();
-        using var cancellation = new CancellationTokenSource();
-        _previewCancellation = cancellation;
-        try
-        {
-            // Registered before this await so disposal or a newer preview cancels it while the lookup is pending.
-            try { _devicePixelRatio = await Js.InvokeAsync<double>("omniDesigner.devicePixelRatio", cancellation.Token); }
-            catch (JSException) { }
-            catch (InvalidOperationException) { /* pre-render: keep the last known ratio */ }
-            cancellation.Token.ThrowIfCancellationRequested();
-
-            var definition = State.BuildDefinition();
-            var rendered = await PrepareDefinitionAsync(definition, prompted, cancellation.Token);
-
-            if (!ReferenceEquals(previewTab, State.ActiveTab) || generation != _previewGeneration) { rendered.Dispose(); return false; }
-            _previewPrepared?.Dispose();
-            _previewPrepared = rendered;
-            _previewReportName = reportName;
-            _previewDiagnostics = rendered.Diagnostics.Select(d => d.Message).Distinct().ToArray();
-            var pages = new Services.PreviewPageCache(rendered);
-            pages.SetScale(_devicePixelRatio * _previewZoom / 100.0);
-            _previewPages = pages;
-            _previewCurrentPage = 0;
-            return true;
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return false; }
-        finally
-        {
-            if (ReferenceEquals(_previewCancellation, cancellation))
-            {
-                _previewCancellation = null;
-            }
-        }
+        return await Reporting.DataSources.ParameterValueResolver.ResolveAsync(available, registry, context, token);
     }
 
     private async Task<Reporting.Layout.PreparedReport> PrepareDefinitionAsync(ReportDefinition report,
@@ -303,7 +240,7 @@ public partial class ReportDesigner
     private void RevealSource(string id)
     {
         var item = State.Report.AllElements().FirstOrDefault(e => e.Id == id);
-        if (item is null || _exportingFormat is not null) return;
+        if (item is null || _output.IsBusy) return;
         ClosePreview();
         State.ActiveTab.CodeView = false;
         State.SelectedElement = item;
@@ -314,18 +251,8 @@ public partial class ReportDesigner
 
     private void ClosePreview()
     {
-        if (_exportingFormat is not null) return;
-        if (!State.IsPreviewing && _previewPrepared is null && _previewCancellation is null) return;
-        _previewGeneration++;
-        _previewCancellation?.Cancel();
-        _previewPages = [];
-        _previewPrepared?.Dispose();
-        _previewPrepared = null;
-        _previewReportName = null;
-        _previewCurrentPage = 0;
+        if (_output.IsBusy) return;
+        _preview.Reset();
         State.IsPreviewing = false;
     }
-
-    // Name of the report _previewPrepared was paginated from — the export's file name, whatever tab is active then.
-    private string? _previewReportName;
 }

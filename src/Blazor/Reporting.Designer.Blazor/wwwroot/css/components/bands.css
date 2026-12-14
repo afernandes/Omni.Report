@@ -1,0 +1,132 @@
+/* Page + bands as SVG */
+.page-shell {
+  position: relative;
+  width: var(--page-w);
+  /* Don't clip the band-strip gutter — it's intentionally positioned to the
+     LEFT of this shell so band labels live off the paper. */
+  overflow: visible;
+}
+.page {
+  background: var(--paper);
+  width: var(--page-w);
+  position: relative;
+  box-shadow: var(--page-shadow);
+  border-radius: 2px;
+  /* Let the band-strip's negative-left positioning overflow the paper. */
+  overflow: visible;
+}
+/* The dark theme darkens the chrome, never the sheet: the page is what gets printed (WYSIWYG), and report elements
+   carry their own colours — black text on a darkened sheet was unreadable. Inside the sheet the light-theme tokens
+   that elements and the grid use are restored, so placeholders, dividers and the dot grid read on white paper. */
+[data-theme="dark"] .page {
+  color-scheme: light;
+  --grid-dot:         #D8D4C7;
+}
+[data-theme="dark"] .page .band-content {
+  --text-primary:     #1A1A1A;
+  --text-secondary:   #5A5750;
+  --text-tertiary:    #8E8A7E;
+  --border:           #E5E2D9;
+  --border-soft:      #EFEDE5;
+  --border-strong:    #C7C2B3;
+  --border-divider:   #DBD7CB;
+  --bg-surface:       #FFFFFF;
+  --data-bound:       #0F766E;
+  --data-bound-soft:  #D6F0EC;
+}
+
+/* Band */
+.band {
+  position: relative;
+  border-bottom: 1px dashed var(--border-strong);
+  background: transparent;
+}
+.band:last-child { border-bottom: 0; }
+.band .band-strip {
+  position: absolute;
+  top: 0; bottom: 0;
+  left: calc(-1 * var(--band-strip-w));
+  width: var(--band-strip-w);
+  background: var(--band-strip);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+}
+.band .band-strip::after {
+  content: "";
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 2px;
+  background: var(--text-tertiary);
+  opacity: 0.45;
+}
+.band.t-rh .band-strip::after, .band.t-rf .band-strip::after { background: var(--accent); opacity: 1; }
+.band.t-gh .band-strip::after, .band.t-gf .band-strip::after { background: var(--data-bound); opacity: 1; }
+.band.t-d  .band-strip::after { background: var(--text-primary); opacity: 0.6; }
+.band:hover .band-strip { background: var(--band-strip-hover); }
+
+/* Active band ("focused" band) — gets a tinted strip and an accent left rail so the user
+   knows where paste/insert/click-toolbox will land. Click on the strip toggles this. */
+.band .band-strip { cursor: pointer; }
+.band-strip.is-active,
+.band.is-active > .band-strip {
+  background: var(--accent-soft, rgba(194, 65, 12, 0.10));
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.band-strip.is-active .band-label,
+.band.is-active > .band-strip .band-label {
+  color: var(--accent);
+}
+.band.is-active {
+  /* very subtle dashed outline on the active band itself so the user can locate it at
+     a glance even when the strip is offscreen due to horizontal scroll */
+  outline: 1px dashed var(--accent);
+  outline-offset: -1px;
+}
+.band-strip .band-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  line-height: 1;
+  font-family: var(--font-mono);
+}
+.band-strip .band-meta {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--text-tertiary);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.band.t-rh .band-strip .band-label { color: var(--accent); }
+.band.t-rf .band-strip .band-label { color: var(--accent); }
+.band.t-ph .band-strip .band-label { color: var(--text-secondary); }
+.band.t-pf .band-strip .band-label { color: var(--text-secondary); }
+.band.t-gh .band-strip .band-label,
+.band.t-gf .band-strip .band-label { color: var(--data-bound); }
+.band.t-d  .band-strip .band-label { color: var(--text-primary); }
+
+.band .band-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-tertiary);
+}
+.band .band-resize {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: -2px;
+  height: 4px;
+  cursor: ns-resize;
+}
+.band .band-resize:hover { background: var(--selection-soft); }
+
+.band-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}

@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Selection;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Geometry;
 
@@ -146,20 +147,6 @@ internal sealed class SelectionCommands(DesignerState state)
         if (commands.Count != 0) state.History.Push(new CompositeCommand("Change order", commands));
     }
 
-    public void Center(bool horizontal)
-    {
-        if (!CanEdit) return;
-        var moves = new List<IDesignerCommand>();
-        foreach (var item in state.SelectedElements)
-        {
-            if (Owner(item) is not { } band) return;
-            var area = BandDesignArea.For(state.Report, item);
-            var width = item.ParentElement?.Width ?? area?.Width ?? state.Report.PageSetup.ContentWidth;
-            var height = item.ParentElement?.Height ?? area?.Height ?? band.Height;
-            var x = horizontal ? Unit.FromMm(Math.Max(0, (width.ToMm() - item.Width.ToMm()) / 2)) : item.X;
-            var y = horizontal ? item.Y : Unit.FromMm(Math.Max(0, (height.ToMm() - item.Height.ToMm()) / 2));
-            if (item.X != x || item.Y != y) moves.Add(new MoveElementCommand(item, x, y));
-        }
-        if (moves.Count > 0) state.History.Push(new CompositeCommand("Center selection", moves));
-    }
+    // Resolve the active report and history for each gesture, including after a tab switch.
+    public SelectionLayout Layout => new(state.SelectedElements, state.Report, state.History);
 }

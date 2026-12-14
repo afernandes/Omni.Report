@@ -25,6 +25,35 @@ public class ConditionalFormatGradientTests
     });
 
     [Fact]
+    public void Clone_NestedConditionalGradient_PreservesIndependentRuleAndExpression()
+    {
+        var container = new ElementViewModel(DesignerElementKind.Rectangle, "box");
+        var child = TextBoxVm();
+        child.SetPropertyExpression("Visible", "Fields.Total > 0");
+        var end = Color.Semantic("Primary", Blue);
+        child.ConditionalFormats.Add(new ConditionalFormatRule
+        {
+            Condition = "Fields.Total > 100",
+            BackgroundColor = Red,
+            BackgroundGradientEndColor = end,
+            BackgroundGradient = BackgroundGradientType.Angled,
+            BackgroundGradientAngle = 37
+        });
+        container.AttachChild(child);
+
+        var copy = Assert.Single(container.Clone().Children);
+        var rule = Assert.Single(copy.ConditionalFormats);
+        Assert.Equal(end, rule.BackgroundGradientEndColor);
+        Assert.Equal(BackgroundGradientType.Angled, rule.BackgroundGradient);
+        Assert.Equal("Fields.Total > 100", rule.Condition);
+        Assert.Equal("Fields.Total > 0", copy.GetPropertyExpression("Visible"));
+        rule.BackgroundGradientAngle = 90;
+        copy.SetPropertyExpression("Visible", null);
+        Assert.Equal(37, child.ConditionalFormats[0].BackgroundGradientAngle);
+        Assert.Equal("Fields.Total > 0", child.GetPropertyExpression("Visible"));
+    }
+
+    [Fact]
     public void A_conditional_format_gradient_survives_to_element_and_back()
     {
         var vm = TextBoxVm();

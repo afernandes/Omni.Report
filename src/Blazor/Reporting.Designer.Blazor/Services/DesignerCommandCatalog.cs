@@ -19,6 +19,11 @@ internal static class DesignerCommandCatalog
         ("Ctrl+K", "Command palette"),
     ];
 
+    internal static bool IsOutputCommand(string id) =>
+        id == "file.print" || (id.StartsWith("file.export.", StringComparison.Ordinal) && id != "file.export.rdl");
+
+    internal static string InsertId(DesignerElementKind kind) => "insert." + kind.ToString().ToLowerInvariant();
+
     /// <summary>Builds the list for this host: the fixed commands plus one export per registered exporter.</summary>
     internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null, bool hasStorage = false)
     {
@@ -35,6 +40,8 @@ internal static class DesignerCommandCatalog
         if (hasStorage) commands.Insert(2, new("file.library", translate("Open from library"), "File", "folder-open"));
         for (int i = 0; i < exporters.Count; i++)
         {
+            // The definition serializer owns this id even if the host also registers a render exporter.
+            if (exporters[i].Format == "rdl") continue;
             commands.Add(new("file.export." + exporters[i].Format, string.Format(System.Globalization.CultureInfo.CurrentCulture, translate("Export {0}"), exporters[i].Label), "File",
                 exporters[i].IconName, StartsGroup: i == 0));
         }
@@ -79,7 +86,7 @@ internal static class DesignerCommandCatalog
             for (int i = 0; i < group.Items.Count; i++)
             {
                 var item = group.Items[i];
-                commands.Add(new("insert." + item.Kind.ToString().ToLowerInvariant(), translate(item.Label), "Insert", item.Icon,
+                commands.Add(new(InsertId(item.Kind), translate(item.Label), "Insert", item.Icon,
                     StartsGroup: i == 0 && !firstGroup));
             }
             firstGroup = false;

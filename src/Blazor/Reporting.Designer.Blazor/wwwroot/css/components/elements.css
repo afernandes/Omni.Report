@@ -1,0 +1,185 @@
+/* Elements on canvas */
+.el {
+  position: absolute;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  user-select: none;
+}
+/* Clip content only. Resize handles and the expression badge extend outside the element. */
+.el-content {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.el.txt-right  .el-content { justify-content: flex-end; }
+.el.txt-center .el-content { justify-content: center; }
+
+/* Container-rectangle children overlay (PR1: nested elements visible + selectable, not yet draggable).
+   Fills the parent .el and clips like .el-content, but is click-transparent so empty rectangle area still
+   selects the rectangle; each child re-enables pointer events so it can be individually selected. */
+.el-children {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.el-child {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.el.bold { font-weight: 600; }
+.el.italic { font-style: italic; }
+
+.el.is-data {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--data-bound);
+}
+/* Left-edge binding stripe — subtle, always on data-bound elements */
+.el.is-data::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 1px;
+  bottom: 1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--data-bound);
+  opacity: 0.7;
+  pointer-events: none;
+}
+/* fx badge — explicit; only appears on selected/hover bound elements */
+.el .fx-badge {
+  position: absolute;
+  top: -7px;
+  left: -6px;
+  height: 12px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--data-bound);
+  color: white;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0;
+  line-height: 1;
+  box-shadow: 0 1px 2px rgba(20, 18, 14, 0.22);
+  z-index: 2;
+}
+.el.is-data:hover .fx-badge,
+.el.is-data.is-selected .fx-badge { display: inline-flex; }
+.el:hover { border-color: var(--border-strong); }
+
+.el.is-selected {
+  border-color: var(--selection);
+  background: var(--selection-soft);
+  z-index: 4;
+}
+.el.is-selected .fx-badge { background: var(--selection); }
+
+/* Resize handles */
+.handles {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  display: none;
+}
+.el.is-selected .handles { display: block; }
+.handle {
+  position: absolute;
+  width: 7px; height: 7px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--selection);
+  border-radius: 1px;
+  /* `.handles` container has pointer-events:none so the dashed overlay doesn't
+     swallow clicks on the element body. The handles themselves MUST opt back in
+     or the resize gesture never reaches their pointerdown listener. */
+  pointer-events: auto;
+  z-index: 10;
+}
+.handle.nw { top: 0; left: 0; cursor: nwse-resize; }
+.handle.n  { top: 0; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.handle.ne { top: 0; right: 0; cursor: nesw-resize; }
+.handle.e  { top: 50%; right: 0; transform: translateY(-50%); cursor: ew-resize; }
+.handle.se { bottom: 0; right: 0; cursor: nwse-resize; }
+.handle.s  { bottom: 0; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+.handle.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.handle.w  { top: 50%; left: 0; transform: translateY(-50%); cursor: ew-resize; }
+
+/* Page margins guide — dashed box marking the boundary between the printable
+   content area and the page margins. Positioned absolutely from the .page's
+   padding-box; the inline style on each instance sets the actual offsets to match
+   PageSetup.Margins. z-index lifts it above the bands so the dashed lines are
+   visible on every side (otherwise opaque element content would obscure them);
+   pointer-events:none keeps clicks falling through to the bands underneath. */
+.page-margins {
+  position: absolute;
+  /* Fallback values when inline style is missing (e.g. snapshot tests). */
+  top: calc(15 * var(--mm));
+  bottom: calc(15 * var(--mm));
+  left: calc(15 * var(--mm));
+  right: calc(15 * var(--mm));
+  border: 1px dashed var(--border-strong, var(--border));
+  pointer-events: none;
+  opacity: 0.7;
+  z-index: 4;
+}
+
+/* Smart guides */
+.smart-guide {
+  position: absolute;
+  background: var(--smart-guide);
+  pointer-events: none;
+  z-index: 5;
+}
+.smart-guide.h { height: 1px; left: 0; right: 0; }
+.smart-guide.v { width: 1px; top: 0; bottom: 0; }
+.smart-guide .dim {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--smart-guide);
+  padding: 1px 4px;
+  background: var(--bg-surface);
+  border-radius: 2px;
+  border: 1px solid var(--smart-guide);
+  white-space: nowrap;
+}
+
+/* Drag ghost */
+.drag-ghost {
+  position: absolute;
+  border: 1px dashed var(--selection);
+  background: var(--selection-soft);
+  pointer-events: none;
+  z-index: 6;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--selection-strong);
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  opacity: 0.9;
+}
+
+/* Marquee selection */
+.marquee {
+  position: absolute;
+  border: 1px dashed var(--selection);
+  background: var(--selection-soft);
+  pointer-events: none;
+  z-index: 3;
+}

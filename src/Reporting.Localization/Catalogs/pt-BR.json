@@ -1198,6 +1198,8 @@
   "Return to layout to edit the report.": "Volte ao layout para editar o relatório.",
   "Select at least two components.": "Selecione pelo menos dois componentes.",
   "Select at least three components.": "Selecione pelo menos três componentes.",
+  "Finish the current export or print operation first.": "Conclua a exportação ou impressão em andamento.",
+  "The band has no components.": "A banda não tem componentes.",
   "Nothing to undo.": "Nada para desfazer.",
   "Nothing to redo.": "Nada para refazer.",
   "The clipboard is empty.": "A área de transferência está vazia.",
