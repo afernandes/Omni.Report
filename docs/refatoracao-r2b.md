@@ -8,11 +8,11 @@ Cada instância do Designer cria um [DesignerDocumentManager](../src/Blazor/Repo
 
 | Unidade | Responsabilidade |
 |---|---|
-| [DocumentTab](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DocumentTab.cs) | Manter o modelo, os catálogos, o histórico e os parâmetros do documento. Construir sua definição mesmo com outra aba ativa. |
+| [DocumentTab](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/DocumentTab.cs) | Manter o modelo, os catálogos, o histórico e os parâmetros do documento. Construir sua definição mesmo com outra aba ativa. |
 | [DocumentFiles](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/DocumentFiles.cs) | Interpretar REPX, REPJSON e RDL, normalizar nomes e encaminhar gravações à biblioteca do host ou ao navegador. |
 | [DocumentNavigation](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/DocumentNavigation.cs) | Interromper navegações superadas, sincronizar o editor de código e ativar uma aba somente se o pedido continuar válido. |
 | [SubreportTabs](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/SubreportTabs.cs) | Reutilizar o filho pelo identificador do catálogo ou pelo elemento proprietário de uma definição embutida. |
-| [ReportDesigner.Documents](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Documents.cs) | Integrar eventos Blazor, leitura de arquivo local, download, mensagens traduzidas e registro de falhas. |
+| [ReportDesigner.Documents](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/ReportDesigner.Documents.cs) | Integrar eventos Blazor, leitura de arquivo local, download, mensagens traduzidas e registro de falhas. |
 
 ## Garantias e decisões
 
@@ -29,7 +29,7 @@ O descarte cancela as leituras antes de liberar o código que aguarda o diálogo
 
 ## Validação
 
-Executar `dotnet test tests/Blazor/Reporting.Designer.Blazor.Tests -c Release`. Os [testes do gerenciador](../tests/Blazor/Reporting.Designer.Blazor.Tests/DesignerDocumentManagerTests.cs) controlam os pontos de espera e simulam falhas, operações atrasadas e recusas do editor. Os testes de integração existentes cobrem a biblioteca em memória, os componentes externos, a prévia e os sub-relatórios.
+Executar `dotnet test tests/Blazor/Reporting.Designer.Blazor.Tests -c Release`. Os [testes do gerenciador](../tests/Blazor/Reporting.Designer.Blazor.Tests/Features/Documents/DesignerDocumentManagerTests.cs) controlam os pontos de espera e simulam falhas, operações atrasadas e recusas do editor. Os testes de integração existentes cobrem a biblioteca em memória, os componentes externos, a prévia e os sub-relatórios.
 
 No Edge com Playwright e o exemplo Blazor Server, abrir o exemplo 01, salvar como REPJSON e REPX, reabrir os dois arquivos em abas distintas e executar a prévia. Mudar de aba e conferir o retorno ao layout. Criar um relatório em branco pelo assistente. Cancelar o descarte e depois confirmar. A execução passou de três para quatro abas e retornou a três sem erros no console. O armazenamento de um host externo não foi exercitado no navegador.
 
