@@ -341,7 +341,7 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | 9 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | 967 | 911 |
 | 10 | [RepxWriter.cs](../src/Reporting.Serialization/Internal/RepxWriter.cs) | 873 | 822 |
 | 11 | [RepJsonWriter.cs](../src/Reporting.Serialization/Internal/RepJsonWriter.cs) | 872 | 846 |
-| 12 | [PropertyGrid.razor](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) | 805 | 762 |
+| 12 | [PropertyGrid.razor](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGrid.razor) | 805 | 762 |
 | 13 | [BandRenderer.cs](../src/Reporting.Layout/Internal/BandRenderer.cs) | 781 | 719 |
 | 14 | [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | 746 | 701 |
 | 15 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | 706 | 648 |
@@ -407,7 +407,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [BorderStyle.cs](../src/Reporting.Core/Styling/BorderStyle.cs) | BorderSide:9, Border:23 |
 | [EnumerableDataSource.cs](../src/DataSources/Reporting.DataSources/Enumerable/EnumerableDataSource.cs) | EnumerableDataSource:10, EnumerableRecord:47 |
 | [TypeAccessor.cs](../src/DataSources/Reporting.DataSources/Enumerable/TypeAccessor.cs) | TypeAccessor:12, Accessor:56, TypeAccessorCache:60 |
-| [PropertyGridDescriptors.cs](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |
+| [PropertyGridDescriptors.cs](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |
 | [BandViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/BandViewModel.cs) | SortDescriptorRule:25, GroupVariableRule:42, BandViewModel:58 |
 | [Commands.cs](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs) | CommandHistory:16, AddElementCommand:80, RemoveElementCommand:97, MoveElementCommand:114, ResizeElementCommand:134, ChangePropertyCommand:154, CompositeCommand:184 |
 | [DataSourceCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/) | DesignerField:13, DesignerSqlParameter:55, DesignerCalculatedField:84, DesignerDataSource:108, RepxKeys:295, DesignerRelation:435, DesignerParameter:464, DesignerVariable:678 |
@@ -444,17 +444,17 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [GroupBindingDialog.razor:62](../src/Blazor/Reporting.Designer.Blazor/Components/GroupBindingDialog.razor#L62) | 62 | — | não | não |
 | [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/LeftPanel.razor#L53) | 53 | — | não | não |
 | [MonacoEditor.razor:7](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Monaco/MonacoEditor.razor#L7) | 7 | — | não | não |
-| [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
+| [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Selection/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
 | [OutlineTree.razor:150](../src/Blazor/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
 | [PageSetupDialog.razor:81](../src/Blazor/Reporting.Designer.Blazor/Components/PageSetupDialog.razor#L81) | 81 | — | não | não |
 | [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterPromptDialog.razor#L106) | 106 | — | não | sim |
 | [ParametersList.razor:91](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParametersList.razor) | 91 | — | não | não |
 | [PreviewMode.razor:92](../src/Blazor/Reporting.Designer.Blazor/Features/Preview/PreviewMode.razor#L92) | 92 | — | não | não |
 | [PrintDialog.razor:231](../src/Blazor/Reporting.Designer.Blazor/Features/Output/Printing/PrintDialog.razor#L231) | 231 | — | não | sim |
-| [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624) | 624 | — | não | não |
-| [PropertyGridDictEditor.razor:35](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
-| [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
-| [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
+| [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGrid.razor#L624) | 624 | — | não | não |
+| [PropertyGridDictEditor.razor:35](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
+| [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
+| [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
 | [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/RightPanel.razor#L44) | 44 | — | não | não |
 | [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/SchemaExplorerTree.razor) | 76 | — | não | sim |
 | [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/StatusBar.razor#L48) | 48 | — | não | não |
@@ -1474,7 +1474,7 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 | Toolbox e drag-and-drop até banda | Funcional | [BandCanvas.razor:51](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L51); [designer.js:509](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L509) | C/T/B | Label criado com evento real; outros tipos possuem dispatch, sem gesto individual para cada tipo. |
 | Seleção, multiseleção, mover/redimensionar | Parcial | [BandCanvas.razor:76](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L76); [designer.js:11](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L11) | C/T; seleção B | Top-level implementado; filhos de containers são posicionados somente para leitura e selecionáveis. Arraste/resize aninhado ausente. |
 | Régua, zoom, grid, snap e smart guides | Funcional | [designer.js:174](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L174); [ReportDesigner.razor:1593](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1593) | C/T | Eventos/estado/cálculo reais; alinhamento pixel a pixel e todos os limites de zoom não aferidos no navegador. |
-| Property grid / metadados / coleções | Parcial | [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624); [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | C/T; abrir seleção B | Propriedades escrevem view models; histórico não cobre todas as mudanças (F23). Falta corpus UI de todos os tipos/metadados. |
+| Property grid / metadados / coleções | Parcial | [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGrid.razor#L624); [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridMetaSection.razor#L232) | C/T; abrir seleção B | Propriedades escrevem view models; histórico não cobre todas as mudanças (F23). Falta corpus UI de todos os tipos/metadados. |
 | Undo/redo, clipboard, alinhamento | Parcial | [Commands.cs:16](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs#L16); [ReportDesigner.razor:1404](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1404) | C/T/B/R | Inserção desfeita/refeita por Ctrl+Z/Y; setas e parte das propriedades bypassam comandos; undo de remoção perde índice (F23). |
 | Paleta, menus, toolbar e atalhos | Parcial | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/CommandPalette.razor#L49); [ReportDesigner.razor:1555](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | C/T; Ctrl+Z/Y B | Dispatch real; report.validate chama preview e help.shortcuts abre a paleta. Não são validadores/ajuda independentes; todos os atalhos não exercitados. |
 | Editor Monaco / autocomplete / aplicar | Parcial | [ExpressionEditorDialog.razor:536](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionEditorDialog.razor#L536); [MonacoEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Monaco/MonacoEditor.razor#L80) | C/T/B | Editor monta, abre/fecha e aplica; erro de worker CDN e async void; 20 ciclos com zero modelos remanescentes. Offline não verificado. |

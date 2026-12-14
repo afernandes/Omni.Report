@@ -120,7 +120,7 @@ O plano técnico já entregou múltiplas medidas, cabeçalhos e mesclas em tabel
 
 ### Direção da P2 — matriz na banda de dados
 
-O Designer do Omni.Report seguirá o modelo de execução por bandas do FastReport. O autor seleciona a banda de dados, insere o Tablix disponível na caixa de ferramentas como **Table** e ativa **Matrix** nas propriedades quando precisa cruzar dados. Essas duas apresentações já usam o mesmo `TablixElement`. A banda determina quantas vezes o componente aparece. A fonte da matriz fornece os registros para calcular as células de cada ocorrência. [Comando da caixa de ferramentas](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerElementKind.cs) · [Modo Matrix no painel de propriedades](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor)
+O Designer do Omni.Report seguirá o modelo de execução por bandas do FastReport. O autor seleciona a banda de dados, insere o Tablix disponível na caixa de ferramentas como **Table** e ativa **Matrix** nas propriedades quando precisa cruzar dados. Essas duas apresentações já usam o mesmo `TablixElement`. A banda determina quantas vezes o componente aparece. A fonte da matriz fornece os registros para calcular as células de cada ocorrência. [Comando da caixa de ferramentas](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerElementKind.cs) · [Modo Matrix no painel de propriedades](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGrid.razor)
 
 #### O que foi reproduzido
 
