@@ -25,7 +25,7 @@ Cada instância do Designer cria um [DesignerDocumentManager](../src/Blazor/Repo
 
 ## Integração com a prévia
 
-O descarte cancela as leituras antes de liberar o código que aguarda o diálogo de parâmetros. Essa ordem impede que a continuação descarte a fonte de cancelamento antes do uso. O [teste de regressão](../tests/Blazor/Reporting.Designer.Blazor.Tests/PreviewSessionTests.cs) observa o estado da espera no momento exato do cancelamento.
+O descarte cancela as leituras antes de liberar o código que aguarda o diálogo de parâmetros. Essa ordem impede que a continuação descarte a fonte de cancelamento antes do uso. O [teste de regressão](../tests/Blazor/Reporting.Designer.Blazor.Tests/Features/Preview/PreviewSessionTests.cs) observa o estado da espera no momento exato do cancelamento.
 
 ## Validação
 
