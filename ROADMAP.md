@@ -2,7 +2,7 @@
 
 ## R0 · Estado arquitetural em `2228283` (PR #335)
 
-**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos, documentos e área de trabalho organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos, documentos, área de trabalho e canvas organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -24,7 +24,7 @@
 | R4C | [Catálogo de comandos, paleta e atalhos do Designer](docs/refatoracao-r4c.md) | Integrado à main pelo [PR #343](https://github.com/afernandes/Omni.Report/pull/343) |
 | R4D | [Documentos e abas do Designer](docs/refatoracao-r4d.md) | Integrado à main pelo [PR #343](https://github.com/afernandes/Omni.Report/pull/343) |
 | R4E | [Área de trabalho, painéis laterais e barra de status](docs/refatoracao-r4e.md) | Implementado e validado localmente |
-| R4F | Reunir desenho de bandas e gestos do canvas, preservando a integração com JavaScript | Proposta |
+| R4F | [Desenho de bandas e gestos do canvas](docs/refatoracao-r4f.md) | Implementado e validado localmente |
 | R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 

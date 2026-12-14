@@ -148,7 +148,7 @@ Os 30 arquivos acima de 500 linhas servem como fila de inspeção. O tamanho de 
 | [Expressions/Reporting.Expressions/ReportExpressionContext.cs](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs) | 575 | [EvaluateLookup](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L505) | 38 |
 | [Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | 560 | [RunExportAsync](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs#L452) | 51 |
 | [Reporting.Barcode/QrEncoder.cs](../src/Reporting.Barcode/QrEncoder.cs) | 556 | [Penalty](../src/Reporting.Barcode/QrEncoder.cs#L382) | 46 |
-| [Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor.cs](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor.cs) | 547 | [ElementInner](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor.cs#L434) | 86 |
+| [Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs) | 547 | [ElementInner](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs#L422) | 86 |
 | [Blazor/Reporting.Designer.Blazor/wwwroot/css/overlays.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/overlays.css) | 540 | — | — |
 | [Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor) | 534 | — | — |
 | [Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs) | 526 | [EndPage](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs#L132) | 49 |
@@ -188,7 +188,7 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [WriteDataSet](../src/Reporting.Serialization/Internal/RdlWriter.cs#L409) | RdlWriter.cs:409 | 121 | 23 |
 | [Plan](../src/Blazor/Reporting.Designer.Blazor/Features/Formatting/Colors/ColorReplacement.cs#L21) | ColorReplacement.cs:21 | 109 | 23 |
 | [StyleElement](../src/Reporting.Serialization/Internal/RdlWriter.cs#L1026) | RdlWriter.cs:1026 | 92 | 23 |
-| [ElementInner](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor.cs#L434) | BandCanvas.razor.cs:434 | 86 | 22 |
+| [ElementInner](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs#L422) | BandCanvas.razor.cs:434 | 86 | 22 |
 | [Enumerate](../src/Expressions/Reporting.Expressions/Validation/LayoutExpressionTarget.cs#L19) | LayoutExpressionTarget.cs:19 | 62 | 22 |
 | [Penalty](../src/Reporting.Barcode/QrEncoder.cs#L382) | QrEncoder.cs:382 | 46 | 22 |
 | [AnalyzeAsync](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Diagnostics.cs#L26) | ReportDesigner.Diagnostics.cs:26 | 79 | 21 |

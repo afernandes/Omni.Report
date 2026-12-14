@@ -85,11 +85,8 @@ public partial class BandCanvas
     /// <summary>Pixels per mm — chosen so that A4 (210mm) prints at the canonical 720px.</summary>
     private const double PxPerMm = 720.0 / 210.0; // ≈ 3.4286
 
-    private readonly Dictionary<ElementViewModel, ElementReference> _elementRefs = new();
-    private readonly Dictionary<BandViewModel, ElementReference> _bandResizeRefs = new();
-    private readonly HashSet<string> _attachedElements = new();
-    private readonly HashSet<string> _lockedElementSnapshot = new();
-    private readonly HashSet<DesignerBandKind> _attachedBandResizers = new();
+    private readonly Dictionary<ElementViewModel, ElementReference> _pendingElements = new();
+    private readonly Dictionary<BandViewModel, ElementReference> _pendingBandHandles = new();
     private ElementReference _pageRef;
     private bool _pageMarqueeAttached;
 
@@ -155,10 +152,13 @@ public partial class BandCanvas
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // NOTE: InteropRef is intentionally unused — the .NET ref the JS module needs is
-        // registered once globally by ReportDesigner via `omniDesigner.register(_selfRef)`.
-        // Earlier this guard short-circuited the whole method when no per-canvas ref was
-        // passed; that left every `.el` without pointer handlers, breaking drag/resize.
+        // A keyed handle is captured only when its DOM node is created. Drain the
+        // queue before awaiting interop so a later render can capture new nodes.
+        var handles = _pendingBandHandles.ToArray();
+        _pendingBandHandles.Clear();
+        // Lock changes replace the keyed element so the new listener gets its current options.
+        var elements = _pendingElements.ToArray();
+        _pendingElements.Clear();
 
         // Page-level marquee for multi-selection — wire once.
         if (firstRender && !_pageMarqueeAttached)
@@ -169,37 +169,25 @@ public partial class BandCanvas
             catch (InvalidOperationException) { }
         }
 
-        // Attach pointer handlers to new elements (idempotent — we track ids).
-        foreach (var (el, eref) in _elementRefs)
+        foreach (var (band, handle) in handles)
         {
-            // Lock state can change at runtime → re-attach when it flips.
-            var lockKey = el.Id + (el.IsLocked ? ":locked" : ":free");
-            if (_attachedElements.Add(lockKey))
+            try
             {
-                // Remove previous attachment marker for the other lock state.
-                _attachedElements.Remove(el.Id + (el.IsLocked ? ":free" : ":locked"));
-                try
-                {
-                    await Js.InvokeVoidAsync("omniDesigner.attachElement", eref,
-                        new { snap = true, snapMm = 1, locked = el.IsLocked });
-                }
-                catch (JSException) { /* test runtime - JS unavailable */ }
-                catch (InvalidOperationException) { /* pre-rendering */ }
+                await Js.InvokeVoidAsync("omniDesigner.attachBandResize", handle, band.Kind.ToString());
             }
+            catch (JSException) { }
+            catch (InvalidOperationException) { }
         }
 
-        // Wire band resize handles once per band.
-        foreach (var (band, href) in _bandResizeRefs)
+        foreach (var (element, reference) in elements)
         {
-            if (_attachedBandResizers.Add(band.Kind))
+            try
             {
-                try
-                {
-                    await Js.InvokeVoidAsync("omniDesigner.attachBandResize", href, band.Kind.ToString());
-                }
-                catch (JSException) { }
-                catch (InvalidOperationException) { }
+                await Js.InvokeVoidAsync("omniDesigner.attachElement", reference,
+                    new { snap = true, snapMm = 1, locked = element.IsLocked });
             }
+            catch (JSException) { }
+            catch (InvalidOperationException) { }
         }
 
         // Focus inline editor if it just opened.
