@@ -2,7 +2,7 @@
 
 ## R0 · Estado arquitetural em `2228283` (PR #335)
 
-**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos, documentos, área de trabalho, canvas e editores de expressões e scripts organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos, documentos, área de trabalho, canvas, editores de expressões e scripts e painel de dados organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -26,7 +26,7 @@
 | R4E | [Área de trabalho, painéis laterais e barra de status](docs/refatoracao-r4e.md) | Integrado à main pelo [PR #344](https://github.com/afernandes/Omni.Report/pull/344) |
 | R4F | [Desenho de bandas e gestos do canvas](docs/refatoracao-r4f.md) | Integrado à main pelo [PR #344](https://github.com/afernandes/Omni.Report/pull/344) |
 | R4G | [Expressões, scripts e Monaco](docs/refatoracao-r4g.md) | Implementado e validado localmente |
-| R4H | Reunir fontes de dados, parâmetros e variáveis do Designer | Proposta |
+| R4H | [Fontes de dados, parâmetros e variáveis do Designer](docs/refatoracao-r4h.md) | Implementado e validado localmente |
 | R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 

@@ -143,14 +143,14 @@ Os 30 arquivos acima de 500 linhas servem como fila de inspeção. O tamanho de 
 | [Reporting.Layout/Internal/ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | 686 | [RenderCartesian](../src/Reporting.Layout/Internal/ChartRenderer.cs#L208) | 180 |
 | [Reporting.Layout/Internal/TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | 685 | [RenderMatrixTile](../src/Reporting.Layout/Internal/TablixRenderer.cs#L249) | 185 |
 | [Blazor/Reporting.Designer.Blazor/wwwroot/js/monaco-host.js](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/monaco-host.js) | 645 | — | — |
-| [Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor.cs](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor.cs) | 584 | [OnParametersSet](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor.cs#L77) | 49 |
+| [Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor.cs) | 584 | [OnParametersSet](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor.cs#L77) | 49 |
 | [Rendering/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs](../src/Rendering/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs) | 576 | [DrawText](../src/Rendering/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs#L74) | 83 |
 | [Expressions/Reporting.Expressions/ReportExpressionContext.cs](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs) | 575 | [EvaluateLookup](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L505) | 38 |
 | [Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | 560 | [RunExportAsync](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs#L452) | 51 |
 | [Reporting.Barcode/QrEncoder.cs](../src/Reporting.Barcode/QrEncoder.cs) | 556 | [Penalty](../src/Reporting.Barcode/QrEncoder.cs#L382) | 46 |
 | [Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs) | 547 | [ElementInner](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor.cs#L422) | 86 |
 | [Blazor/Reporting.Designer.Blazor/wwwroot/css/overlays.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/overlays.css) | 540 | — | — |
-| [Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor) | 534 | — | — |
+| [Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | 534 | — | — |
 | [Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs) | 526 | [EndPage](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs#L132) | 49 |
 | [Reporting.Layout/Internal/KpiRenderer.cs](../src/Reporting.Layout/Internal/KpiRenderer.cs) | 520 | [RenderSparkline](../src/Reporting.Layout/Internal/KpiRenderer.cs#L212) | 86 |
 | [Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs) | 512 | [PreviewAsync](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L119) | 60 |
@@ -170,7 +170,7 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [RenderElement](../src/Reporting.Layout/Internal/BandRenderer.cs#L327) | BandRenderer.cs:327 | 290 | 52 |
 | [Analyze](../src/Reporting.Layout/Analysis/ReportAnalyzer.cs#L12) | ReportAnalyzer.cs:12 | 150 | 41 |
 | [Bind](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs#L113) | ExpressionEvaluator.cs:113 | 148 | 40 |
-| [Find](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ParameterUsage.cs#L9) | ParameterUsage.cs:9 | 137 | 34 |
+| [Find](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterUsage.cs#L9) | ParameterUsage.cs:9 | 137 | 34 |
 | [OnKeyDown](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/ReportDesigner.Keyboard.cs#L27) | ReportDesigner.Keyboard.cs:27 | 100 | 34 |
 | [RenderMatrixTile](../src/Reporting.Layout/Internal/TablixRenderer.cs#L249) | TablixRenderer.cs:249 | 185 | 31 |
 | [WriteElement](../src/Reporting.Serialization/Internal/RepxWriter.cs#L388) | RepxWriter.cs:388 | 108 | 30 |
@@ -194,7 +194,7 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [AnalyzeAsync](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Diagnostics.cs#L26) | ReportDesigner.Diagnostics.cs:26 | 79 | 21 |
 | [RenderFlatCore](../src/Reporting.Layout/Internal/TablixRenderer.cs#L104) | TablixRenderer.cs:104 | 143 | 20 |
 | [ReadElement](../src/Reporting.Serialization/Internal/RepJsonReader.cs#L301) | RepJsonReader.cs:301 | 106 | 20 |
-| [Apply](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterEditorDialog.razor.cs#L133) | ParameterEditorDialog.razor.cs:133 | 92 | 20 |
+| [Apply](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterEditorDialog.razor.cs#L133) | ParameterEditorDialog.razor.cs:133 | 92 | 20 |
 | [Read](../src/Reporting.Serialization/Internal/RdlDataSetFilters.cs#L12) | RdlDataSetFilters.cs:12 | 69 | 20 |
 | [WriteTablixContent](../src/Reporting.Serialization/Internal/RepxWriter.cs#L747) | RepxWriter.cs:747 | 56 | 20 |
 | [Collect](../src/Reporting.Layout/Internal/MapRenderer.cs#L316) | MapRenderer.cs:316 | 33 | 20 |

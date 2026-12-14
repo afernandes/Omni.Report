@@ -36,7 +36,7 @@ flowchart LR
 
 ## 3. Inglês na interface padrão
 
-O Viewer já usa chaves em inglês e aceita um `IStringLocalizer` fornecido pelo host. No Designer, textos em português chegam tanto do markup quanto de modelos de apresentação e mensagens de operação. Por exemplo, a seleção de provedor, as ações de edição e o diálogo de impressão ainda misturam idiomas. [Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) · [Editor de fontes](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor)
+O Viewer já usa chaves em inglês e aceita um `IStringLocalizer` fornecido pelo host. No Designer, textos em português chegam tanto do markup quanto de modelos de apresentação e mensagens de operação. Por exemplo, a seleção de provedor, as ações de edição e o diálogo de impressão ainda misturam idiomas. [Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) · [Editor de fontes](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor)
 
 **Entrega.** Revisar menus, comandos, propriedades, diálogos, estados vazios, erros próprios do produto, mensagens JavaScript, dicas e nomes acessíveis no Designer, no Viewer e nas mensagens apresentadas pela integração de dados do Designer. O complemento aprovado usa o Omni Localization, com inglês como referência e fallback e um catálogo pt-BR selecionado pela cultura de interface. [Plano complementar](plano-localizacao-interface.md) A formatação de datas e números continuará seguindo a cultura aplicável. Textos definidos pelo autor, campos de dados, valores de parâmetros, identificadores serializados e traduções fornecidas pela aplicação conservarão seu significado.
 

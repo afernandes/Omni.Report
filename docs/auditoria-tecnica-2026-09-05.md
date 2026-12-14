@@ -337,7 +337,7 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | 5 | [ReportPaginator.cs](../src/Reporting.Layout/ReportPaginator.cs) | 1200 | 1118 |
 | 6 | [components.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/components.css) | 1186 | 1141 |
 | 7 | [RdlWriter.cs](../src/Reporting.Serialization/Internal/RdlWriter.cs) | 1053 | 990 |
-| 8 | [DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor) | 1025 | 970 |
+| 8 | [DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | 1025 | 970 |
 | 9 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | 967 | 911 |
 | 10 | [RepxWriter.cs](../src/Reporting.Serialization/Internal/RepxWriter.cs) | 873 | 822 |
 | 11 | [RepJsonWriter.cs](../src/Reporting.Serialization/Internal/RepJsonWriter.cs) | 872 | 846 |
@@ -410,10 +410,10 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PropertyGridDescriptors.cs](../src/Blazor/Reporting.Designer.Blazor/Services/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |
 | [BandViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/BandViewModel.cs) | SortDescriptorRule:25, GroupVariableRule:42, BandViewModel:58 |
 | [Commands.cs](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs) | CommandHistory:16, AddElementCommand:80, RemoveElementCommand:97, MoveElementCommand:114, ResizeElementCommand:134, ChangePropertyCommand:154, CompositeCommand:184 |
-| [DataSourceCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs) | DesignerField:13, DesignerSqlParameter:55, DesignerCalculatedField:84, DesignerDataSource:108, RepxKeys:295, DesignerRelation:435, DesignerParameter:464, DesignerVariable:678 |
+| [DataSourceCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/) | DesignerField:13, DesignerSqlParameter:55, DesignerCalculatedField:84, DesignerDataSource:108, RepxKeys:295, DesignerRelation:435, DesignerParameter:464, DesignerVariable:678 |
 | [ElementViewModel.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs) | ConditionalFormatRule:15, DrillthroughParameterRule:117, ChartSeriesRule:139, TablixColumnView:193, ElementViewModel:200 |
-| [IDesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/IDesignerDataConnect.cs) | TestConnectionResult:19, DiscoveredField:22, SchemaDiscoveryResult:25, DataPreviewResult:31, DatabaseColumn:38, DatabaseTable:41, SchemaExplorerResult:51, StoredProcedureParameter:57, StoredProcedureSignatureResult:65 |
-| [ISecretResolver.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ISecretResolver.cs) | EnvironmentSecretResolver:33, NullSecretResolver:45, SecretTemplate:54 |
+| [IDesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Connections/IDesignerDataConnect.cs) | TestConnectionResult:19, DiscoveredField:22, SchemaDiscoveryResult:25, DataPreviewResult:31, DatabaseColumn:38, DatabaseTable:41, SchemaExplorerResult:51, StoredProcedureParameter:57, StoredProcedureSignatureResult:65 |
+| [ISecretResolver.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Connections/Secrets/ISecretResolver.cs) | EnvironmentSecretResolver:33, NullSecretResolver:45, SecretTemplate:54 |
 | [ToolboxCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ToolboxCatalog.cs) | ToolboxElementAttribute:10, ToolboxCatalog:53, Item:58, Group:62 |
 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | ChartRenderer:24, SeriesData:129, ChartData:139 |
 | [MapRenderer.cs](../src/Reporting.Layout/Internal/MapRenderer.cs) | MapRenderer:26, GeoShape:306 |
@@ -435,8 +435,8 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/CanvasRegion.razor#L48) | 48 | — | não | não |
 | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/CommandPalette.razor#L49) | 49 | — | não | não |
 | [ContextMenu.razor:39](../src/Blazor/Reporting.Designer.Blazor/Components/ContextMenu.razor#L39) | 39 | — | não | não |
-| [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | 537 | — | não | sim |
-| [DataSourcesTree.razor:81](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourcesTree.razor#L81) | 81 | — | não | não |
+| [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | 537 | — | não | sim |
+| [DataSourcesTree.razor:81](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DataSourcesTree.razor#L81) | 81 | — | não | não |
 | [DesignerModal.razor:31](../src/Blazor/Reporting.Designer.Blazor/Components/DesignerModal.razor#L31) | 31 | — | não | não |
 | [DropdownMenu.razor:20](../src/Blazor/Reporting.Designer.Blazor/Components/DropdownMenu.razor#L20) | 20 | — | não | não |
 | [ElementToolbox.razor:72](../src/Blazor/Reporting.Designer.Blazor/Components/ElementToolbox.razor#L72) | 72 | — | não | não |
@@ -447,8 +447,8 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
 | [OutlineTree.razor:150](../src/Blazor/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
 | [PageSetupDialog.razor:81](../src/Blazor/Reporting.Designer.Blazor/Components/PageSetupDialog.razor#L81) | 81 | — | não | não |
-| [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106) | 106 | — | não | sim |
-| [ParametersList.razor:91](../src/Blazor/Reporting.Designer.Blazor/Components/ParametersList.razor#L91) | 91 | — | não | não |
+| [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterPromptDialog.razor#L106) | 106 | — | não | sim |
+| [ParametersList.razor:91](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParametersList.razor) | 91 | — | não | não |
 | [PreviewMode.razor:92](../src/Blazor/Reporting.Designer.Blazor/Features/Preview/PreviewMode.razor#L92) | 92 | — | não | não |
 | [PrintDialog.razor:231](../src/Blazor/Reporting.Designer.Blazor/Features/Output/Printing/PrintDialog.razor#L231) | 231 | — | não | sim |
 | [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624) | 624 | — | não | não |
@@ -456,12 +456,12 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
 | [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
 | [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/RightPanel.razor#L44) | 44 | — | não | não |
-| [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/SchemaExplorerTree.razor#L76) | 76 | — | não | sim |
+| [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/SchemaExplorerTree.razor) | 76 | — | não | sim |
 | [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/StatusBar.razor#L48) | 48 | — | não | não |
 | [TabBar.razor:28](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/TabBar.razor#L28) | 28 | — | não | não |
 | [Toolbar.razor:176](../src/Blazor/Reporting.Designer.Blazor/Components/Toolbar.razor#L176) | 176 | — | não | não |
 | [TopBar.razor:200](../src/Blazor/Reporting.Designer.Blazor/Components/TopBar.razor#L200) | 200 | — | não | não |
-| [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/VariablesList.razor#L49) | 49 | — | não | não |
+| [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Variables/VariablesList.razor) | 49 | — | não | não |
 | [Icon.razor:16](../src/Blazor/Reporting.Designer.Blazor/Icons/Icon.razor#L16) | 16 | — | não | não |
 | [ReportDesigner.razor:229](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L229) | 229 | — | não | sim |
 
@@ -1479,12 +1479,12 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 | Paleta, menus, toolbar e atalhos | Parcial | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/CommandPalette.razor#L49); [ReportDesigner.razor:1555](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | C/T; Ctrl+Z/Y B | Dispatch real; report.validate chama preview e help.shortcuts abre a paleta. Não são validadores/ajuda independentes; todos os atalhos não exercitados. |
 | Editor Monaco / autocomplete / aplicar | Parcial | [ExpressionEditorDialog.razor:536](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionEditorDialog.razor#L536); [MonacoEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Monaco/MonacoEditor.razor#L80) | C/T/B | Editor monta, abre/fecha e aplica; erro de worker CDN e async void; 20 ciclos com zero modelos remanescentes. Offline não verificado. |
 | Botão Testar do editor: contexto de dados | Mockado | [ExpressionEditorDialog.razor:527](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionEditorDialog.razor#L527) | C | A avaliação NCalc é real, mas Number=42m, Money=1234.56m, Date=Now e Bool=true. Não consulta a linha real; o próprio botão informa dados de amostra. |
-| Parâmetros, defaults e prompt | Parcial | [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L106); [ReportDesigner.razor:1129](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1129) | C/T/B/R | Prompt e execução reais; F12 altera default monetário localizado. Tipos/culturas e datas precisam de round-trip pelo input HTML. |
-| Parâmetros dependentes / valores de consulta | Funcional | [ParameterPromptDialog.razor:43](../src/Blazor/Reporting.Designer.Blazor/Components/ParameterPromptDialog.razor#L43) | C/T | Caminho existe; combinação de cinco requests, cancelamento e UI dependente não exercitada nesta auditoria. |
-| Editor de variáveis / execução de Variables | Parcial | [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Components/VariablesList.razor#L49); [ReportExpressionContext.cs:45](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L45) | C/T/R | Editor/persistência existem; F18: variável declarada não alimenta o contexto de paginação. |
-| Catálogo de dados inicial | Mockado | [DesignerState.cs:27](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L27); [DataSourceCatalog.cs:29](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L29) | C/B | Metadados e exemplos padrão são amostras; não equivalem a uma fonte de produção. Registros para preview dependem da integração do host. |
-| Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
-| Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L13); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
+| Parâmetros, defaults e prompt | Parcial | [ParameterPromptDialog.razor:106](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterPromptDialog.razor#L106); [ReportDesigner.razor:1129](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1129) | C/T/B/R | Prompt e execução reais; F12 altera default monetário localizado. Tipos/culturas e datas precisam de round-trip pelo input HTML. |
+| Parâmetros dependentes / valores de consulta | Funcional | [ParameterPromptDialog.razor:43](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Parameters/ParameterPromptDialog.razor#L43) | C/T | Caminho existe; combinação de cinco requests, cancelamento e UI dependente não exercitada nesta auditoria. |
+| Editor de variáveis / execução de Variables | Parcial | [VariablesList.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Variables/VariablesList.razor); [ReportExpressionContext.cs:45](../src/Expressions/Reporting.Expressions/ReportExpressionContext.cs#L45) | C/T/R | Editor/persistência existem; F18: variável declarada não alimenta o contexto de paginação. |
+| Catálogo de dados inicial | Mockado | [DesignerState.cs:27](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L27); [DataSourceCatalog.cs:29](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DesignerField.cs) | C/B | Metadados e exemplos padrão são amostras; não equivalem a uma fonte de produção. Registros para preview dependem da integração do host. |
+| Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
+| Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DesignerDataSource.cs); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
 | Bandas, grupos e propriedades | Parcial | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208); [ReportPaginator.cs:77](../src/Reporting.Layout/ReportPaginator.cs#L77) | C/T/R | F04/F24: totais aninhados, filtros/subdetails e KeepTogether não sustentam todos os contratos persistidos. |
 | Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
 | Imagens | Parcial | [BandRenderer.cs:743](../src/Reporting.Layout/Internal/BandRenderer.cs#L743) | C/T; inline R | Inline/arquivo local têm caminho real; propriedade menciona URL, mas LoadFile usa File.Exists/ReadAllBytes. Fetch HTTP desse caminho ausente. |

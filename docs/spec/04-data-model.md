@@ -223,7 +223,7 @@ public sealed record ParameterValue(string Value, string? Label = null);
 
 O dicionário plano `DataSourceDefinition.Parameters` (`EquatableDictionary<string,string>`) carrega, no formato persistido (`.repx`/`.repjson`), os metadados de conexão e de consulta SQL — **sem alterar o schema Core**. As chaves reservadas usam prefixo `_` (metadados) e o prefixo `param:` (parâmetros SQL). Isso evita colisão com nomes de parâmetro SQL fornecidos pelo usuário, que usam prefixos `@`/`$`/`:`.
 
-Convenção definida em dois lugares espelhados — o catálogo do designer (`DataSourceCatalog.cs:295-302`, classe `RepxKeys`) e o leitor/escritor RDL:
+O Designer define as chaves em [DesignerDataSource.RepxKeys](../../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DesignerDataSource.RepxKeys.cs). O leitor e o escritor RDL seguem a mesma convenção.
 
 | Chave | Constante | Tipo do valor | Semântica |
 |---|---|---|---|
@@ -234,7 +234,7 @@ Convenção definida em dois lugares espelhados — o catálogo do designer (`Da
 | `_timeout` | `RepxKeys.Timeout` | `int` (invariant) | Command timeout em segundos. |
 | `param:{sqlName}` | `RepxKeys.SqlParamPrefix` | `"{reportParameter}|{literal}"` | Um parâmetro SQL. Valor codificado: lado esquerdo = nome de um `ReportParameter` a vincular; lado direito = literal. Qualquer lado pode ser vazio. Split por `'|'` em 2 partes; parte vazia ⇒ `null`. |
 
-`DataSourceCatalog.ToDefinition()` (`DataSourceCatalog.cs:308-343`) escreve essas chaves; `FromDefinition()` (`:348-389`) as recupera no round-trip. Exemplo de dicionário persistido:
+Em [DesignerDataSource](../../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DesignerDataSource.cs), `ToDefinition()` grava as chaves e `FromDefinition()` as recupera ao reabrir o relatório. O exemplo abaixo mostra o dicionário persistido.
 
 ```text
 _kind        = "SqlServer"

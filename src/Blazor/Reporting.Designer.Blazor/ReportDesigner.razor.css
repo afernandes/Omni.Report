@@ -475,7 +475,7 @@
     box-shadow: inset 0 0 0 1px rgba(192, 57, 43, 0.35);
 }
 
-/* ── Data Source editor dialog (Components/DataSourceEditorDialog.razor) ─── */
+/* ── Data Source editor dialog (Features/Data/Sources/Editor/DataSourceEditorDialog.razor) ─── */
 ::deep .ds-fields-head {
     display: flex; align-items: center; gap: 12px;
     margin: 14px 0 6px 0;
