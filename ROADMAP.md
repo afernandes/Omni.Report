@@ -2,7 +2,7 @@
 
 ## R0 · Estado arquitetural em `2228283` (PR #335)
 
-**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída e prévia organizadas por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos e documentos organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -20,8 +20,10 @@
 | R3D e R3E | Expandir por família e revisar a extensibilidade | Propostas |
 | R4 | Organização por funcionalidade, um conjunto por PR | Em andamento |
 | R4A | [Impressão e exportação do Designer](docs/refatoracao-r4a.md) | Integrado à main pelo [PR #341](https://github.com/afernandes/Omni.Report/pull/341) |
-| R4B | [Sessão, navegação e cache da prévia do Designer](docs/refatoracao-r4b.md) | Implementado e validado localmente |
-| R4C | Reunir catálogo de comandos, paleta e atalhos do Designer | Proposta |
+| R4B | [Sessão, navegação e cache da prévia do Designer](docs/refatoracao-r4b.md) | Integrado à main pelo [PR #342](https://github.com/afernandes/Omni.Report/pull/342) |
+| R4C | [Catálogo de comandos, paleta e atalhos do Designer](docs/refatoracao-r4c.md) | Implementado e validado localmente |
+| R4D | [Documentos e abas do Designer](docs/refatoracao-r4d.md) | Implementado e validado localmente |
+| R4E | Reunir integração da área de trabalho, painéis laterais e barra de status | Proposta |
 | R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 
@@ -695,7 +697,7 @@ editor de expressões com Monaco, preview e exportação nos 9 formatos.
 A paleta lista **13** comandos fixos ("13 resultados"); existem ~40 comandos tratados no despacho
 (`ReportDesigner.razor.cs`, ~60 `case`). Ficam de fora alinhamento, distribuição, camadas, exportações, zoom,
 grade, snap, tema, configuração de página. Além disso, o campo de busca usa o atributo `autofocus`
-(`Components/CommandPalette.razor:9`), que o Blazor não aplica a elementos inseridos dinamicamente: ao abrir com
+(`Features/Commands/CommandPalette.razor:9`), que o Blazor não aplica a elementos inseridos dinamicamente: ao abrir com
 Ctrl+K, o texto digitado **não vai para a busca**.
 
 **Ação.** Gerar a lista a partir de um registro único de comandos (o mesmo que alimenta menus e atalhos);

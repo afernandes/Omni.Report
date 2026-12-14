@@ -4,7 +4,7 @@
 
 ## Resultado
 
-- **C1** — a regra condicional usa as próprias conversões para produzir uma cópia independente. O histórico de colagem preserva gradiente, ângulo, cor final e estilo de fonte. [Teste de colagem](../tests/Blazor/Reporting.Designer.Blazor.Tests/SelectionCommandTests.cs) e [teste de filho com cor semântica e expressão](../tests/Blazor/Reporting.Designer.Blazor.Tests/ConditionalFormatGradientTests.cs).
+- **C1** — a regra condicional usa as próprias conversões para produzir uma cópia independente. O histórico de colagem preserva gradiente, ângulo, cor final e estilo de fonte. [Teste de colagem](../tests/Blazor/Reporting.Designer.Blazor.Tests/Features/Commands/SelectionCommandTests.cs) e [teste de filho com cor semântica e expressão](../tests/Blazor/Reporting.Designer.Blazor.Tests/ConditionalFormatGradientTests.cs).
 - **C2** — a leitura da cultura passou para a definição do relatório. A cultura invariável sobrevive à edição e à serialização. Uma chave ausente continua usando o padrão do motor. [Testes de cultura](../tests/Blazor/Reporting.Designer.Blazor.Tests/ReportCultureTests.cs).
 - **R1** — a aplicação continua referenciando [designer.js](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js) e [components.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/components.css). O primeiro passou de 2.495 para 317 linhas e o segundo de 1.340 para 11. Os 15 módulos JS e as sete folhas CSS novas têm, respectivamente, até 310 e 334 linhas. A contagem de arquivos de produção acima de 500 linhas caiu de 30 para 28 e a de arquivos com pelo menos mil linhas caiu de oito para seis.
 
