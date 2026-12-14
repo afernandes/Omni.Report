@@ -1,6 +1,4 @@
-using Reporting.Common;
 using Reporting.Elements;
-using Reporting.Geometry;
 
 namespace Reporting.Designer.Blazor.ViewModels;
 
@@ -11,8 +9,8 @@ internal sealed class LabelFacet : ElementFacet
     internal override bool Owns(ReportElement element) => element is LabelElement;
 
     internal override ReportElement Build(ElementViewModel vm) =>
-        new LabelElement { Text = vm.Text, Bounds = vm.Bounds };
+        new LabelElement { Text = vm.Content.Text, Bounds = vm.Bounds };
 
     internal override void Read(ElementViewModel vm, ReportElement element) =>
-        vm.Text = ((LabelElement)element).Text;
+        vm.Content.Text = ((LabelElement)element).Text;
 }

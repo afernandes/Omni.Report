@@ -27,6 +27,6 @@ Execute `dotnet test tests/Blazor/Reporting.Designer.Blazor.Tests -c Release`. O
 
 No Edge com o exemplo 01, use Ctrl+P, confirme os parâmetros e cancele a impressão. Exporte em PDF pela barra da prévia. Reabra a impressão, escolha baixar em PDF e confirme. Compare o tamanho das páginas, o texto extraído e os pixels renderizados. As datas dos arquivos podem variar. Reabra e cancele o diálogo para verificar a liberação da sessão. Esse procedimento não valida uma impressora física.
 
-## Próxima proposta
+## Continuação
 
-A R3 começa pelas famílias de texto e linha em `ElementViewModel`. O critério de aceite inclui paridade entre Designer e Code First, expressões, clonagem, histórico, serialização e saída.
+A [R3A](refatoracao-r3a.md) separou o estado comum e os contratos de edição dos elementos. A R3B e a R3C tratarão das famílias de texto e linha.

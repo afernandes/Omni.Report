@@ -876,17 +876,7 @@ internal sealed class BandRenderer
     private static DrawLinePrimitive EmitLine(LineElement line, Rectangle bounds)
     {
         var pen = new PenStyle(line.Pen.Color, line.Pen.Thickness, line.Pen.Style);
-        var (from, to) = line.Direction switch
-        {
-            LineDirection.Horizontal =>
-                (new Point(bounds.X, bounds.Y + bounds.Height / 2), new Point(bounds.Right, bounds.Y + bounds.Height / 2)),
-            LineDirection.Vertical =>
-                (new Point(bounds.X + bounds.Width / 2, bounds.Y), new Point(bounds.X + bounds.Width / 2, bounds.Bottom)),
-            LineDirection.BottomLeftToTopRight =>
-                (new Point(bounds.X, bounds.Bottom), new Point(bounds.Right, bounds.Y)),
-            _ =>
-                (new Point(bounds.X, bounds.Y), new Point(bounds.Right, bounds.Bottom)),
-        };
+        var (from, to) = LineGeometry.Endpoints(bounds, line.Direction);
         return new DrawLinePrimitive
         {
             Bounds = bounds,

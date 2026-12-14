@@ -1,3 +1,5 @@
+using Reporting.Designer.Blazor.Features.Elements.Text;
+using Reporting.Designer.Blazor.Features.Elements;
 using Reporting.Components;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
@@ -18,10 +20,21 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// </summary>
 public sealed partial class ElementViewModel : Notifying
 {
+    internal ElementCommonState Common { get; } = new();
+    internal ElementBindings Bindings { get; } = new();
+    private readonly ElementNavigation _navigation = new();
+    internal ElementTextContent Content { get; } = new();
+    private readonly ElementAppearance _appearance = new();
+
     public ElementViewModel(DesignerElementKind kind, string id)
     {
         Kind = kind;
         Id = id;
+        Common.Changed += RaiseChanged;
+        Bindings.Changed += RaiseChanged;
+        _navigation.Changed += RaiseChanged;
+        Content.Changed += RaiseChanged;
+        _appearance.Changed += RaiseChanged;
     }
 
     public string Id { get; }
@@ -54,20 +67,6 @@ public sealed partial class ElementViewModel : Notifying
     /// <see cref="ToElement"/> re-emits it with the current bounds, so the element round-trips
     /// losslessly through the designer and can still be moved/resized.</summary>
     private ReportElement? _sourceElement;
-
-    /// <summary>TextBox <c>&lt;TextRuns&gt;</c> (mixed-style runs) preserved across a load→edit→save in the
-    /// designer. The TextBox is a first-class editor (not opaque), so without this mirror an imported report
-    /// with multi-run text would silently lose its runs on any edit. There's no run editor yet — this only
-    /// guarantees the runs round-trip; authoring them is a follow-up.</summary>
-    private Reporting.Common.EquatableArray<TextRun> _textRuns = Reporting.Common.EquatableArray<TextRun>.Empty;
-
-    /// <summary>Backing access to <see cref="_textRuns"/> for <see cref="TextBoxFacet"/>. Deliberately not a
-    /// bindable editor property — it exists so the facet owns the whole TextBox mapping.</summary>
-    internal Reporting.Common.EquatableArray<TextRun> TextRuns
-    {
-        get => _textRuns;
-        set => _textRuns = value;
-    }
 
     /// <summary>Children of a container <see cref="DesignerElementKind.Rectangle"/>, materialised as real
     /// child view models (recursively) so the Designer can show, select and edit them — not merely round-trip
@@ -116,10 +115,6 @@ public sealed partial class ElementViewModel : Notifying
         }
         Children.Clear();
     }
-    // Style.BackgroundImage: complex record with no dedicated editor yet — preserved verbatim across edit→save
-    // so editing an unrelated property (via ToElement) never silently drops an element's background image.
-    private Reporting.Styling.BackgroundImage? _backgroundImage;
-
     /// <summary>True for kinds rendered as an opaque placeholder — their full domain element is
     /// preserved in <see cref="_sourceElement"/> and re-emitted verbatim by <see cref="ToElement"/>.
     /// Tablix/Gauge/DataBar/Sparkline/Indicator/Map have dedicated PropertyGrid editors;
@@ -130,195 +125,111 @@ public sealed partial class ElementViewModel : Notifying
         or DesignerElementKind.Sparkline or DesignerElementKind.Indicator or DesignerElementKind.Map
         or DesignerElementKind.Subreport or DesignerElementKind.External;
 
-    private string? _name;
-    public string? Name { get => _name; set => Set(ref _name, value); }
+    public string? Name { get => Common.Name; set => Common.Name = value; }
 
-    private string _text = string.Empty;
-    public string Text { get => _text; set => Set(ref _text, value); }
+    public string Text { get => Content.Text; set => Content.Text = value; }
 
-    private string _expression = string.Empty;
-    public string Expression { get => _expression; set => Set(ref _expression, value); }
+    public string Expression { get => Content.Expression; set => Content.Expression = value; }
 
-    private Unit _x = Unit.Zero;
-    public Unit X { get => _x; set => Set(ref _x, value); }
+    public Unit X { get => Common.X; set => Common.X = value; }
+    public Unit Y { get => Common.Y; set => Common.Y = value; }
+    public Unit Width { get => Common.Width; set => Common.Width = value; }
+    public Unit Height { get => Common.Height; set => Common.Height = value; }
 
-    private Unit _y = Unit.Zero;
-    public Unit Y { get => _y; set => Set(ref _y, value); }
+    public bool IsBold { get => _appearance.Typography.IsBold; set => _appearance.Typography.IsBold = value; }
+    public bool IsItalic { get => _appearance.Typography.IsItalic; set => _appearance.Typography.IsItalic = value; }
+    public bool IsUnderline { get => _appearance.Typography.IsUnderline; set => _appearance.Typography.IsUnderline = value; }
+    public bool IsStrikethrough { get => _appearance.Typography.IsStrikethrough; set => _appearance.Typography.IsStrikethrough = value; }
+    public string FontFamily { get => _appearance.Typography.FontFamily; set => _appearance.Typography.FontFamily = value; }
+    public double FontSize { get => _appearance.Typography.FontSize; set => _appearance.Typography.FontSize = value; }
 
-    private Unit _width = Unit.FromMm(40);
-    public Unit Width { get => _width; set => Set(ref _width, value); }
-
-    private Unit _height = Unit.FromMm(6);
-    public Unit Height { get => _height; set => Set(ref _height, value); }
-
-    // ── "inherit" tracking ──────────────────────────────────────────────────────────────────────────────
-    // A null Style.Font / Style.ForeColor in the model means "inherit from the named style or theme". The
-    // editors need a CONCRETE value to display, so LoadFrom materialises a placeholder (Arial 10 / Black).
-    // These flags remember that the author never set one, so ToElement writes null back instead of freezing
-    // the placeholder as a literal — which would silently opt the element out of named-style inheritance
-    // (#181-183/#188-189) just by opening and saving it. Editing the matching editor clears the flag.
-    private bool _foreColorInherited;
-    internal bool HasBackgroundImage => _backgroundImage is not null;
-    internal bool IsFontInherited => _fontInherited;
-    private bool _fontInherited;
-
-    private bool _isBold;
-    public bool IsBold { get => _isBold; set { if (Set(ref _isBold, value)) { _fontInherited = false; } } }
-
-    private bool _isItalic;
-    public bool IsItalic { get => _isItalic; set { if (Set(ref _isItalic, value)) { _fontInherited = false; } } }
-
-    private bool _isUnderline;
-    public bool IsUnderline { get => _isUnderline; set { if (Set(ref _isUnderline, value)) { _fontInherited = false; } } }
-
-    private bool _isStrikethrough;
-    public bool IsStrikethrough { get => _isStrikethrough; set { if (Set(ref _isStrikethrough, value)) { _fontInherited = false; } } }
-
-    private string _fontFamily = "Arial";
-    public string FontFamily { get => _fontFamily; set { if (Set(ref _fontFamily, value)) { _fontInherited = false; } } }
-
-    private double _fontSize = 10;
-    public double FontSize { get => _fontSize; set { if (Set(ref _fontSize, value)) { _fontInherited = false; } } }
-
-    private Color _foreColor = Color.Black;
-    internal bool IsForeColorInherited => _foreColorInherited;
-    public Color ForeColor
-    {
-        get => _foreColor;
-        set
-        {
-            _foreColorInherited = false;
-            Set(ref _foreColor, value);
-        }
-    }
+    internal bool HasBackgroundImage => _appearance.HasBackgroundImage;
+    internal bool IsFontInherited => _appearance.Typography.IsFontInherited;
+    internal bool IsForeColorInherited => _appearance.IsForeColorInherited;
+    public Color ForeColor { get => _appearance.ForeColor; set => _appearance.ForeColor = value; }
 
     private Color? _fillColor;
     public Color? FillColor { get => _fillColor; set => Set(ref _fillColor, value); }
 
-    private Color? _backgroundColor;
     /// <summary>Background colour of the text/data element (<see cref="Style.BackgroundColor"/>) — the gradient start.</summary>
-    public Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
-
-    private Color? _backgroundGradientEndColor;
+    public Color? BackgroundColor { get => _appearance.BackgroundColor; set => _appearance.BackgroundColor = value; }
     /// <summary>Gradient end colour (<see cref="Style.BackgroundGradientEndColor"/>); blends from <see cref="BackgroundColor"/>.</summary>
-    public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
-
-    private int _backgroundGradientAngle;
-    public int BackgroundGradientAngle { get => _backgroundGradientAngle; set => Set(ref _backgroundGradientAngle, value); }
-
-    private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
+    public Color? BackgroundGradientEndColor { get => _appearance.BackgroundGradientEndColor; set => _appearance.BackgroundGradientEndColor = value; }
+    public int BackgroundGradientAngle { get => _appearance.BackgroundGradientAngle; set => _appearance.BackgroundGradientAngle = value; }
     /// <summary>Background gradient direction (<see cref="Style.BackgroundGradient"/>); None = solid fill.</summary>
-    public BackgroundGradientType BackgroundGradient { get => _backgroundGradient; set => Set(ref _backgroundGradient, value); }
-
-    private string? _basedOn;
+    public BackgroundGradientType BackgroundGradient { get => _appearance.BackgroundGradient; set => _appearance.BackgroundGradient = value; }
     /// <summary>Named style this element inherits as a base (<see cref="Style.BasedOn"/>). Preserved across edits
     /// even without a dedicated editor, so editing other properties doesn't drop it.</summary>
-    public string? BasedOn { get => _basedOn; set => Set(ref _basedOn, value); }
+    public string? BasedOn { get => _appearance.BasedOn; set => _appearance.BasedOn = value; }
+    public HorizontalAlignment HorizontalAlignment { get => _appearance.Typography.HorizontalAlignment; set => _appearance.Typography.HorizontalAlignment = value; }
+    public VerticalAlignment VerticalAlignment { get => _appearance.Typography.VerticalAlignment; set => _appearance.Typography.VerticalAlignment = value; }
+    public bool WordWrap { get => _appearance.Typography.WordWrap; set => _appearance.Typography.WordWrap = value; }
+    public Thickness? Padding { get => _appearance.Padding; set => _appearance.Padding = value; }
 
-    private HorizontalAlignment _horizontalAlignment = HorizontalAlignment.Left;
-    public HorizontalAlignment HorizontalAlignment { get => _horizontalAlignment; set => Set(ref _horizontalAlignment, value); }
-
-    private VerticalAlignment _verticalAlignment = VerticalAlignment.Top;
-    public VerticalAlignment VerticalAlignment { get => _verticalAlignment; set => Set(ref _verticalAlignment, value); }
-
-    private bool _wordWrap = true;
-    public bool WordWrap { get => _wordWrap; set => Set(ref _wordWrap, value); }
-
-    private Thickness? _padding;
-    public Thickness? Padding { get => _padding; set => Set(ref _padding, value); }
-
-    private bool _isSelected;
-    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
-
-    private bool _isVisible = true;
-    public bool IsVisible { get => _isVisible; set => Set(ref _isVisible, value); }
+    public bool IsSelected { get => Common.IsSelected; set => Common.IsSelected = value; }
+    public bool IsVisible { get => Common.IsVisible; set => Common.IsVisible = value; }
 
     private double _cornerRadiusMm;
     /// <summary>Rounded-corner radius in millimetres for a <see cref="DesignerElementKind.Rectangle"/>.</summary>
     public double CornerRadiusMm { get => _cornerRadiusMm; set => Set(ref _cornerRadiusMm, value); }
 
-    private bool _canGrow;
-    public bool CanGrow { get => _canGrow; set => Set(ref _canGrow, value); }
+    public bool CanGrow { get => Content.CanGrow; set => Content.CanGrow = value; }
 
-    private bool _canShrink;
-    public bool CanShrink { get => _canShrink; set => Set(ref _canShrink, value); }
+    public bool CanShrink { get => Content.CanShrink; set => Content.CanShrink = value; }
 
     private bool _keepTogether = true;
     public bool KeepTogether { get => _keepTogether; set => Set(ref _keepTogether, value); }
 
-    private bool _isLocked;
     /// <summary>When true, drag/resize gestures are ignored by the JS interop. Useful to
     /// freeze decorative chrome (logos, watermarks, footer notes) so the data layout below
     /// can be edited without bumping them.</summary>
-    public bool IsLocked { get => _isLocked; set => Set(ref _isLocked, value); }
+    public bool IsLocked { get => Common.IsLocked; set => Common.IsLocked = value; }
 
-    private string? _format;
     /// <summary>Default format string for the rendered value (e.g. <c>"C"</c>, <c>"N2"</c>,
     /// <c>"dd/MM/yyyy"</c>). Persisted into <see cref="Style.Format"/>.</summary>
-    public string? Format { get => _format; set => Set(ref _format, value); }
-
-    private Border? _border;
+    public string? Format { get => _appearance.Typography.Format; set => _appearance.Typography.Format = value; }
     /// <summary>Box border (uniform; per-side borders go through <see cref="Border"/>).</summary>
-    public Border? Border { get => _border; set => Set(ref _border, value); }
+    public Border? Border { get => _appearance.Border; set => _appearance.Border = value; }
 
     private byte[]? _inlineImageData;
     /// <summary>Inline image bytes when <see cref="Kind"/> is <see cref="DesignerElementKind.Image"/>.
     /// Persisted in <see cref="ImageElement.InlineData"/>.</summary>
     public byte[]? InlineImageData { get => _inlineImageData; set => Set(ref _inlineImageData, value); }
 
-    // ── RDL Phase 1 extensions ──────────────────────────────────────────────────
-
-    private string? _bookmark;
     /// <summary>RDL <c>&lt;Bookmark&gt;</c>: navigation anchor used by other elements'
     /// <see cref="Action"/> with <see cref="ActionKind.BookmarkLink"/>. Round-trips through
     /// .repx. Empty / whitespace strings are treated as "no bookmark" by the renderer.</summary>
-    public string? Bookmark { get => _bookmark; set => Set(ref _bookmark, value); }
-
-    private string? _documentMapLabel;
+    public string? Bookmark { get => _navigation.Bookmark; set => _navigation.Bookmark = value; }
     /// <summary>RDL <c>&lt;Label&gt;</c> (DocumentMap label). When non-null, the element
     /// contributes an entry to the document map / outline panel shown by interactive viewers.</summary>
-    public string? DocumentMapLabel { get => _documentMapLabel; set => Set(ref _documentMapLabel, value); }
-
-    private string? _toggleItemId;
+    public string? DocumentMapLabel { get => _navigation.DocumentMapLabel; set => _navigation.DocumentMapLabel = value; }
     /// <summary>RDL <c>&lt;ToggleItem&gt;</c>: bookmark of the element that toggles THIS
     /// element's visibility (drill-down). When set, the linked element renders an expand
     /// chevron in interactive viewers.</summary>
-    public string? ToggleItemId { get => _toggleItemId; set => Set(ref _toggleItemId, value); }
-
-    private bool _initiallyHidden;
+    public string? ToggleItemId { get => _navigation.ToggleItemId; set => _navigation.ToggleItemId = value; }
     /// <summary>RDL <c>&lt;Hidden&gt;</c>: when paired with <see cref="ToggleItemId"/>, the
     /// element starts collapsed; the user expands it via the toggle chevron.</summary>
-    public bool InitiallyHidden { get => _initiallyHidden; set => Set(ref _initiallyHidden, value); }
-
-    private ActionKind _actionKind = ActionKind.Hyperlink;
+    public bool InitiallyHidden { get => _navigation.InitiallyHidden; set => _navigation.InitiallyHidden = value; }
     /// <summary>Discriminator selecting which action variant is active. Combined with
     /// <see cref="HasAction"/> to decide whether to emit an action child at serialize time.</summary>
-    public ActionKind ActionKind { get => _actionKind; set => Set(ref _actionKind, value); }
-
-    private bool _hasAction;
+    public ActionKind ActionKind { get => _navigation.ActionKind; set => _navigation.ActionKind = value; }
     /// <summary>Master toggle: when false, the element has no action regardless of the
     /// other action-related fields. Drives the PropertyGrid checkbox / icon.</summary>
-    public bool HasAction { get => _hasAction; set => Set(ref _hasAction, value); }
-
-    private string? _hyperlink;
+    public bool HasAction { get => _navigation.HasAction; set => _navigation.HasAction = value; }
     /// <summary>URL or expression-producing-URL when <see cref="ActionKind"/> is
     /// <see cref="ActionKind.Hyperlink"/>.</summary>
-    public string? Hyperlink { get => _hyperlink; set => Set(ref _hyperlink, value); }
-
-    private string? _bookmarkLinkId;
+    public string? Hyperlink { get => _navigation.Hyperlink; set => _navigation.Hyperlink = value; }
     /// <summary>Target bookmark id when <see cref="ActionKind"/> is
     /// <see cref="ActionKind.BookmarkLink"/>.</summary>
-    public string? BookmarkLinkId { get => _bookmarkLinkId; set => Set(ref _bookmarkLinkId, value); }
-
-    private string? _drillthroughReportName;
+    public string? BookmarkLinkId { get => _navigation.BookmarkLinkId; set => _navigation.BookmarkLinkId = value; }
     /// <summary>Target report name when <see cref="ActionKind"/> is
     /// <see cref="ActionKind.DrillthroughReport"/>. Resolution is host-mediated — the
     /// viewer raises an event with this name; the host opens the matching .repx.</summary>
-    public string? DrillthroughReportName { get => _drillthroughReportName; set => Set(ref _drillthroughReportName, value); }
+    public string? DrillthroughReportName { get => _navigation.DrillthroughReportName; set => _navigation.DrillthroughReportName = value; }
 
     /// <summary>Drillthrough parameters — order-preserved. Mutated through the
     /// PropertyGrid Action editor; round-trips through .repx.</summary>
-    public ObservableCollection<DrillthroughParameterRule> DrillthroughParameters { get; } = new();
+    public ObservableCollection<DrillthroughParameterRule> DrillthroughParameters => _navigation.DrillthroughParameters;
 
     private BarcodeSymbology _symbology = BarcodeSymbology.Code128;
     /// <summary>Barcode symbology (Code128, EAN-13, ITF, …). Applies when
@@ -340,10 +251,12 @@ public sealed partial class ElementViewModel : Notifying
 
     // ── Line (DesignerElementKind.Line) ─────────────────────────────────────────
 
-    private LineDirection _lineDir = LineElement.DefaultDirection;
+    private ElementLine? _line;
+    internal ElementLine Line => _line ??= new ElementLine(RaiseChanged);
+
     /// <summary>Line orientation (horizontal / vertical / diagonal). Applies when
     /// <see cref="Kind"/> is <see cref="DesignerElementKind.Line"/>.</summary>
-    public LineDirection LineDir { get => _lineDir; set => Set(ref _lineDir, value); }
+    public LineDirection LineDir { get => Line.Direction; set => Line.Direction = value; }
 
     // ── Image (DesignerElementKind.Image) ───────────────────────────────────────
 
@@ -840,36 +753,18 @@ public sealed partial class ElementViewModel : Notifying
 
     /// <summary>Conditional formatting rules. Each rule's condition expression is evaluated
     /// at render time; matching rules layer their style overrides onto the element.</summary>
-    public ObservableCollection<ConditionalFormatRule> ConditionalFormats { get; } = new();
+    public ObservableCollection<ConditionalFormatRule> ConditionalFormats => _appearance.ConditionalFormats;
 
-    /// <summary>Per-property expression bindings (SSRS-style <c>fx</c>): property path → expression,
-    /// mirroring <see cref="ReportElement.PropertyExpressions"/>. Tracked here so a load → edit → save
-    /// cycle through the designer preserves them (without this the VM would silently drop them), and so
-    /// the metadata PropertyGrid can offer an <c>fx</c> toggle per property.</summary>
-    private readonly Dictionary<string, string> _propertyExpressions = new(StringComparer.Ordinal);
-
-    /// <summary>Read-only view of the per-property expression bindings keyed by property path.</summary>
-    public IReadOnlyDictionary<string, string> PropertyExpressions => _propertyExpressions;
+    /// <summary>Expression bindings keyed by property path.</summary>
+    public IReadOnlyDictionary<string, string> PropertyExpressions => Bindings.Values;
 
     /// <summary>The expression bound to <paramref name="path"/>, or null when the property uses its
     /// static value.</summary>
-    public string? GetPropertyExpression(string path)
-        => _propertyExpressions.TryGetValue(path, out var v) ? v : null;
+    public string? GetPropertyExpression(string path) => Bindings.Get(path);
 
     /// <summary>Binds <paramref name="path"/> to <paramref name="expression"/>, or clears the binding
     /// (reverting to the static value) when the expression is null/blank.</summary>
-    public void SetPropertyExpression(string path, string? expression)
-    {
-        if (string.IsNullOrWhiteSpace(expression))
-        {
-            _propertyExpressions.Remove(path);
-        }
-        else
-        {
-            _propertyExpressions[path] = expression;
-        }
-        RaiseChanged();
-    }
+    public void SetPropertyExpression(string path, string? expression) => Bindings.SetExpression(path, expression);
 
     /// <summary>Reads a metadata descriptor's current value off the materialized element. The generic
     /// editor uses this so it never needs a hand-written getter per property.</summary>
@@ -885,42 +780,13 @@ public sealed partial class ElementViewModel : Notifying
         RaiseChanged();
     }
 
-    public Rectangle Bounds
-    {
-        get => new(X, Y, Width, Height);
-        set
-        {
-            X = value.X; Y = value.Y; Width = value.Width; Height = value.Height;
-        }
-    }
+    public Rectangle Bounds { get => Common.Bounds; set => Common.Bounds = value; }
 
     /// <summary>Convert back to the immutable <see cref="ReportElement"/> for serialization
     /// and rendering.</summary>
     public ReportElement ToElement()
     {
-        var fontStyle = FontStyle.Regular;
-        if (IsBold) fontStyle |= FontStyle.Bold;
-        if (IsItalic) fontStyle |= FontStyle.Italic;
-        if (IsUnderline) fontStyle |= FontStyle.Underline;
-        if (IsStrikethrough) fontStyle |= FontStyle.Strikeout;
-        var style = new Style(
-            // null = "inherit from the named style / theme". Only write a literal when the author actually set
-            // one; otherwise round-tripping through the Designer would freeze the display placeholder and
-            // silently detach the element from its named style.
-            Font: _fontInherited ? null : new Font(FontFamily, FontSize, fontStyle),
-            ForeColor: _foreColorInherited ? null : ForeColor,
-            BackgroundColor: BackgroundColor,
-            Border: Border,
-            Padding: Padding,
-            HorizontalAlignment: HorizontalAlignment,
-            VerticalAlignment: VerticalAlignment,
-            WordWrap: WordWrap,
-            Format: Format,
-            BackgroundImage: _backgroundImage,
-            BackgroundGradientEndColor: BackgroundGradientEndColor,
-            BackgroundGradientAngle: BackgroundGradientAngle,
-            BackgroundGradient: BackgroundGradient,
-            BasedOn: BasedOn);
+        var style = _appearance.ToStyle();
 
         // Each element family builds itself — see ElementFacet. Advanced elements without a dedicated editor
         // have no facet: they re-emit the original domain element (preserving all its config) with the
@@ -929,32 +795,6 @@ public sealed partial class ElementViewModel : Notifying
             ElementFacetRegistry.ForKind(Kind) is { } facet ? facet.Build(this)
             : IsOpaqueAdvanced(Kind) ? (_sourceElement ?? CreateDefaultAdvanced(Kind)) with { Bounds = Bounds }
             : throw new InvalidOperationException($"Unknown kind: {Kind}");
-
-        var conditionalFormats = ConditionalFormats.Count == 0
-            ? Reporting.Common.EquatableArray<ConditionalFormat>.Empty
-            : new Reporting.Common.EquatableArray<ConditionalFormat>(
-                ConditionalFormats.Select(c => c.ToConditionalFormat()));
-
-        // Build the RDL <Action> if the user has enabled one. The discriminator selects
-        // which sub-fields populate the record — other fields are intentionally null so
-        // the serializer emits a compact shape.
-        ElementAction? action = null;
-        if (HasAction)
-        {
-            action = ActionKind switch
-            {
-                ActionKind.Hyperlink when !string.IsNullOrWhiteSpace(Hyperlink) =>
-                    new ElementAction(ActionKind.Hyperlink, Hyperlink: Hyperlink),
-                ActionKind.BookmarkLink when !string.IsNullOrWhiteSpace(BookmarkLinkId) =>
-                    new ElementAction(ActionKind.BookmarkLink, BookmarkId: BookmarkLinkId),
-                ActionKind.DrillthroughReport when !string.IsNullOrWhiteSpace(DrillthroughReportName) =>
-                    new ElementAction(ActionKind.DrillthroughReport,
-                        DrillthroughReportName: DrillthroughReportName,
-                        DrillthroughParameters: new Reporting.Common.EquatableArray<DrillthroughParameter>(
-                            DrillthroughParameters.Select(p => p.ToCoreParameter()))),
-                _ => null,
-            };
-        }
 
         // Opaque-advanced elements have NO appearance editor, so the flat Style fields are just defaults
         // (Arial/10/Black). Keep the source element's real Style — which may carry null = inherit — instead
@@ -967,15 +807,13 @@ public sealed partial class ElementViewModel : Notifying
             Name = Name,
             Style = effectiveStyle,
             Visible = IsVisible,
-            ConditionalFormats = conditionalFormats,
-            PropertyExpressions = _propertyExpressions.Count == 0
-                ? Reporting.Common.EquatableDictionary<string, string>.Empty
-                : new Reporting.Common.EquatableDictionary<string, string>(_propertyExpressions),
+            ConditionalFormats = _appearance.BuildFormats(),
+            PropertyExpressions = Bindings.Snapshot(),
             Bookmark = string.IsNullOrWhiteSpace(Bookmark) ? null : Bookmark,
             DocumentMapLabel = string.IsNullOrWhiteSpace(DocumentMapLabel) ? null : DocumentMapLabel,
             ToggleItemId = string.IsNullOrWhiteSpace(ToggleItemId) ? null : ToggleItemId,
             InitiallyHidden = InitiallyHidden,
-            Action = action,
+            Action = _navigation.ToAction(),
         };
     }
 
@@ -997,56 +835,25 @@ public sealed partial class ElementViewModel : Notifying
     {
         var c = new ElementViewModel(Kind, Guid.NewGuid().ToString("n"))
         {
-            Name = Name,
-            Text = Text,
-            Expression = Expression,
-            X = X,
-            Y = Y,
-            Width = Width,
-            Height = Height,
-            IsBold = IsBold,
-            IsItalic = IsItalic,
-            IsUnderline = IsUnderline,
-            IsStrikethrough = IsStrikethrough,
-            FontFamily = FontFamily,
-            FontSize = FontSize,
-            ForeColor = ForeColor,
             FillColor = FillColor,
-            BackgroundColor = BackgroundColor,
-            BackgroundGradientEndColor = BackgroundGradientEndColor,
-            BackgroundGradientAngle = BackgroundGradientAngle,
-            BackgroundGradient = BackgroundGradient,
-            BasedOn = BasedOn,
-            HorizontalAlignment = HorizontalAlignment,
-            VerticalAlignment = VerticalAlignment,
-            WordWrap = WordWrap,
-            Padding = Padding,
-            Border = Border,
-            Format = Format,
-            IsVisible = IsVisible,
-            CanGrow = CanGrow,
-            CanShrink = CanShrink,
             KeepTogether = KeepTogether,
-            IsLocked = IsLocked,
             CornerRadiusMm = CornerRadiusMm,
             InlineImageData = InlineImageData is null ? null : (byte[])InlineImageData.Clone(),
             Symbology = Symbology,
             QrEcc = QrEcc,
             BarcodeShowText = BarcodeShowText,
-            LineDir = LineDir,
             ImageSizing = ImageSizing,
             ImagePath = ImagePath,
             ImageExpression = ImageExpression,
         };
-        c._foreColorInherited = _foreColorInherited;
-        c._textRuns = _textRuns; // EquatableArray is immutable → safe to share on clone
+        Common.CopyTo(c.Common);
+        _appearance.CopyTo(c._appearance);
+        Content.CopyTo(c.Content);
+        if (_line is not null) _line.CopyTo(c.Line);
         foreach (var child in Children) // deep-clone container children (fresh ids) so paste duplicates the whole subtree
         {
             c.AttachChild(child.Clone());
         }
-        c._backgroundImage = _backgroundImage; // immutable record — safe to share on clone
-        foreach (var rule in ConditionalFormats)
-            c.ConditionalFormats.Add(rule.Clone());
         c.ChartKind = ChartKind;
         c.ChartTitle = ChartTitle;
         c.ShowLegend = ShowLegend;
@@ -1064,30 +871,13 @@ public sealed partial class ElementViewModel : Notifying
             });
         }
 
-        // Deep-clone the RDL Phase 1 extensions so the clipboard / copy-paste flow doesn't
-        // accidentally share mutable parameter rules between source and clone.
-        c.Bookmark = Bookmark;
-        c.DocumentMapLabel = DocumentMapLabel;
-        c.ToggleItemId = ToggleItemId;
-        c.InitiallyHidden = InitiallyHidden;
-        c.HasAction = HasAction;
-        c.ActionKind = ActionKind;
-        c.Hyperlink = Hyperlink;
-        c.BookmarkLinkId = BookmarkLinkId;
-        c.DrillthroughReportName = DrillthroughReportName;
-        foreach (var p in DrillthroughParameters)
-        {
-            c.DrillthroughParameters.Add(new DrillthroughParameterRule { Name = p.Name, Value = p.Value, Omit = p.Omit });
-        }
+        _navigation.CopyTo(c._navigation);
         // Carry the preserved domain element for opaque-advanced kinds (Tablix/Gauge/.../Subreport/
         // Code). It's an immutable record and Mutate<T> replaces the reference rather than editing
         // in place, so sharing it between the original and the clone is safe — and without this a
         // copy/paste would reset the pasted element to its empty default.
         c._sourceElement = _sourceElement;
-        foreach (var kv in _propertyExpressions)
-        {
-            c._propertyExpressions[kv.Key] = kv.Value;
-        }
+        c.Bindings.Restore(PropertyExpressions);
         return c;
     }
 
@@ -1134,83 +924,20 @@ public sealed partial class ElementViewModel : Notifying
         ChartSeries.Clear();
         DrillthroughParameters.Clear();
         DetachAllChildren();
-        _propertyExpressions.Clear();
+        Bindings.Clear();
 
-        var fontStyle = element.Style.Font?.Style ?? FontStyle.Regular;
         Name = element.Name;
-        X = element.Bounds.X;
-        Y = element.Bounds.Y;
-        Width = element.Bounds.Width;
-        Height = element.Bounds.Height;
-        // Materialise a display placeholder for the editors, but REMEMBER that the model said "inherit" so
-        // ToElement can write null back (see the _foreColorInherited/_fontInherited fields). Assigning through
-        // the properties clears the flags, so they are set AFTER every assignment below.
-        ForeColor = element.Style.ForeColor ?? Color.Black;
-        BackgroundColor = element.Style.BackgroundColor;
-        BackgroundGradientEndColor = element.Style.BackgroundGradientEndColor;
-        BackgroundGradientAngle = element.Style.BackgroundGradientAngle;
-        BackgroundGradient = element.Style.BackgroundGradient;
-        BasedOn = element.Style.BasedOn;
-        _backgroundImage = element.Style.BackgroundImage; // preserved (no editor yet) so edits don't drop it
-        Padding = element.Style.Padding;
-        FontFamily = element.Style.Font?.Family ?? "Arial";
-        FontSize = element.Style.Font?.Size ?? 10;
-        IsBold = (fontStyle & FontStyle.Bold) != 0;
-        IsItalic = (fontStyle & FontStyle.Italic) != 0;
-        IsUnderline = (fontStyle & FontStyle.Underline) != 0;
-        IsStrikethrough = (fontStyle & FontStyle.Strikeout) != 0;
-        HorizontalAlignment = element.Style.HorizontalAlignment;
-        VerticalAlignment = element.Style.VerticalAlignment;
-        WordWrap = element.Style.WordWrap;
-        Format = element.Style.Format;
-        Border = element.Style.Border;
+        Bounds = element.Bounds;
+        _appearance.LoadFrom(element.Style);
         IsVisible = element.Visible;
-        // Set LAST: the assignments above go through the property setters, which clear these flags.
-        _foreColorInherited = element.Style.ForeColor is null;
-        _fontInherited = element.Style.Font is null;
-
         // The facet that owns this element's TYPE pulls its own fields in. No facet (an opaque/advanced
         // element, or one whose kind fell through to the TextBox catch-all) means only the shared fields
         // below are read — exactly what the previous per-type switch did when no case matched.
         ElementFacetRegistry.ForElement(element)?.Read(this, element);
-        foreach (var cf in element.ConditionalFormats)
-        {
-            ConditionalFormats.Add(ConditionalFormatRule.From(cf));
-        }
-        foreach (var kv in element.PropertyExpressions)
-        {
-            _propertyExpressions[kv.Key] = kv.Value;
-        }
+        _appearance.LoadFormats(element.ConditionalFormats);
+        Bindings.Restore(element.PropertyExpressions);
 
-        // RDL Phase 1 extensions: pull every additive field back into the VM so the
-        // PropertyGrid can edit them. HasAction is derived from the presence of an
-        // Action child — matches the "checkbox enables the section" UX.
-        Bookmark = element.Bookmark;
-        DocumentMapLabel = element.DocumentMapLabel;
-        ToggleItemId = element.ToggleItemId;
-        InitiallyHidden = element.InitiallyHidden;
-        if (element.Action is { } act)
-        {
-            HasAction = true;
-            ActionKind = act.Kind;
-            Hyperlink = act.Hyperlink;
-            BookmarkLinkId = act.BookmarkId;
-            DrillthroughReportName = act.DrillthroughReportName;
-            foreach (var p in act.DrillthroughParameters)
-            {
-                DrillthroughParameters.Add(DrillthroughParameterRule.From(p));
-            }
-        }
-        else
-        {
-            // No action on the element → clear the editor fields too, so a re-hydration (ApplyMetaSet)
-            // can't leave a stale URL/bookmark that would resurface if the action toggle is re-enabled.
-            HasAction = false;
-            ActionKind = ActionKind.Hyperlink;
-            Hyperlink = null;
-            BookmarkLinkId = null;
-            DrillthroughReportName = null;
-        }
+        _navigation.LoadFrom(element);
         // Preserve the full domain element for advanced kinds without a dedicated editor, so
         // re-saving doesn't degrade them (they'd otherwise fall back to a TextBox).
         _sourceElement = IsOpaqueAdvanced(Kind) ? element : null;

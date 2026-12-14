@@ -72,14 +72,14 @@ public partial class ReportDesigner
         {
             foreach (var candidate in State.SelectedElements)
             {
-                if (PropertyBindingPaths.FindConflict(candidate.PropertyExpressions.Keys, path) is { } other)
+                if (candidate.Bindings.FindConflict(path) is { } other)
                 {
                     return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, other);
                 }
             }
         }
         if (_bindingBand is null && path is not null && (_componentEdit?.Draft ?? State.SelectedElement) is { } element &&
-            PropertyBindingPaths.FindConflict(element.PropertyExpressions.Keys, path) is { } conflict)
+            element.Bindings.FindConflict(path) is { } conflict)
         {
             return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, conflict);
         }

@@ -147,8 +147,20 @@
     pointer-events: none; /* clicks pass through to .el */
 }
 
+/* Include the selection border in the SVG viewport. A zero-height or zero-width
+   rule still needs a drawable viewport, without changing its report bounds. */
+::deep .el-content:has(> .line-preview) {
+    inset: -1px;
+    width: auto;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+}
+
 ::deep .el.txt-right  .el-content { justify-content: flex-end; }
 ::deep .el.txt-center .el-content { justify-content: center; }
+
+::deep .el-content > svg.line-preview { overflow: visible; }
 
 ::deep .el-content > * {
     overflow: hidden;

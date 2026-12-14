@@ -1,6 +1,4 @@
-using Reporting.Common;
 using Reporting.Elements;
-using Reporting.Geometry;
 
 namespace Reporting.Designer.Blazor.ViewModels;
 
@@ -12,19 +10,19 @@ internal sealed class TextBoxFacet : ElementFacet
 
     internal override ReportElement Build(ElementViewModel vm) => new TextBoxElement
     {
-        Expression = vm.Expression,
+        Expression = vm.Content.Expression,
         Bounds = vm.Bounds,
-        CanGrow = vm.CanGrow,
-        CanShrink = vm.CanShrink,
-        TextRuns = vm.TextRuns,
+        CanGrow = vm.Content.CanGrow,
+        CanShrink = vm.Content.CanShrink,
+        TextRuns = vm.Content.TextRuns,
     };
 
     internal override void Read(ElementViewModel vm, ReportElement element)
     {
         var tb = (TextBoxElement)element;
-        vm.Expression = tb.Expression;
-        vm.CanGrow = tb.CanGrow;
-        vm.CanShrink = tb.CanShrink;
-        vm.TextRuns = tb.TextRuns; // preserve mixed-style runs across edit→save (no editor yet)
+        vm.Content.Expression = tb.Expression;
+        vm.Content.CanGrow = tb.CanGrow;
+        vm.Content.CanShrink = tb.CanShrink;
+        vm.Content.TextRuns = tb.TextRuns; // preserve mixed-style runs across edit→save (no editor yet)
     }
 }

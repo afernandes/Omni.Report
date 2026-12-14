@@ -1,0 +1,8 @@
+@namespace Reporting.Designer.Blazor.Components
+@if (Pen.IsVisible)
+{
+    <svg class="line-preview" width="100%" height="100%" aria-hidden="true">
+        <line x1="@Percent(From.X)" y1="@Percent(From.Y)" x2="@Percent(To.X)" y2="@Percent(To.Y)"
+              stroke="@Stroke" stroke-width="@Width" stroke-dasharray="@DashArray" />
+    </svg>
+}
