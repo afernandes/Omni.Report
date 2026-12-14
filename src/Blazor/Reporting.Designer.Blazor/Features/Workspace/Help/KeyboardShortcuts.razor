@@ -1,0 +1,15 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+
+<table class="shortcuts-table">
+    <tbody>
+        @foreach (var command in Commands.Where(c => c.Shortcut is not null))
+        {
+            <tr><td><kbd>@command.Shortcut</kbd></td><td>@command.Title</td></tr>
+        }
+        @foreach (var key in Reporting.Designer.Blazor.Services.DesignerCommandCatalog.CanvasKeys)
+        {
+            <tr><td><kbd>@T(key.Keys)</kbd></td><td>@T(key.Description)</td></tr>
+        }
+    </tbody>
+</table>

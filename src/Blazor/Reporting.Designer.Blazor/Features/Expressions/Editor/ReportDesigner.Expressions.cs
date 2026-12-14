@@ -307,4 +307,14 @@ public partial class ReportDesigner
             _ => field.Name
         };
     }
+
+    // Design-time check of every element's expression template (brace balance, unknown fields and parameters) -
+    // the same rules as the status bar's error count, listed per element so the author can find each one.
+    private void ValidateExpressions()
+    {
+        var problems = ExpressionProblems().ToList();
+        _alert = problems.Count == 0
+            ? new(T("Validation"), T("No errors found in element expressions."), IsError: false)
+            : new(T("Validation"), T("Invalid expressions ({0}):", problems.Count), problems);
+    }
 }

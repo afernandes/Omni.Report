@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Reporting.Designer.Blazor.Features.Commands;
@@ -90,8 +91,8 @@ public partial class ReportDesigner
     {
         bindings.BindAsync("edit.component", EditSelectionAsync);
         bindings.BindAsync("edit.expression", () => OpenExpressionEditor());
-        bindings.Bind("edit.visibility", () => ToggleSelectedProperty(false));
-        bindings.Bind("edit.lock", () => ToggleSelectedProperty(true));
+        bindings.Bind("edit.visibility", _selection.ToggleVisibility);
+        bindings.Bind("edit.lock", _selection.ToggleLock);
         bindings.BindAsync("report.parameters", async () =>
         {
             if (_compact) _drawer = "left";
@@ -128,4 +129,32 @@ public partial class ReportDesigner
         State.CommandPaletteOpen = false;
         _focusRootPending = true;
     }
+
+    private readonly Services.DesignerMenuCoordinator _menus = new();
+    private Features.Commands.SelectionCommands _selection = default!;
+
+    private bool _shortcutsOpen;
+
+    // Menus, palette and shortcuts dialog render this one list (see DesignerCommandCatalog).
+    private IReadOnlyList<Reporting.Designer.Blazor.Services.DesignerCommand> _commands = [];
+
+    private RightPanel? _rightPanel;
+    private bool _propertiesOnly;
+
+    private void OnOpenPalette()
+    {
+        _propertiesOnly = false;
+        State.CommandPaletteOpen = true;
+    }
+
+    private void OnSearchProperties()
+    {
+        _propertiesOnly = true;
+        State.CommandPaletteOpen = true;
+    }
+
+    private Task<IReadOnlyList<Services.DesignerCommand>> LoadPropertyCommandsAsync() =>
+        _rightPanel is not null && !ShowCode && !State.IsPreviewing
+            ? _rightPanel.GetPropertyCommandsAsync()
+            : Task.FromResult<IReadOnlyList<Services.DesignerCommand>>([]);
 }

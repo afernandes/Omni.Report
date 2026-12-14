@@ -661,9 +661,6 @@
 .designer-alert p { margin: 0; flex: 1 1 100%; }
 .designer-alert.is-ok { background: var(--success-soft); color: var(--success); border-bottom-color: var(--success); }
 .designer-alert ul { margin: 0; padding-left: 20px; flex: 1 1 100%; }
-.shortcuts-table { border-collapse: collapse; font-size: 13px; min-width: 360px; }
-.shortcuts-table td { padding: 4px 12px 4px 0; vertical-align: top; }
-.shortcuts-table kbd { white-space: nowrap; }
 
 .designer-shell { grid-template-rows: var(--h-topbar) var(--h-tabbar) auto auto minmax(0, 1fr) var(--h-statusbar); }
 .designer-shell > [hidden] { display: none; }

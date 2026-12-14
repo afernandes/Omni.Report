@@ -18,6 +18,27 @@ internal sealed class SelectionCommands(DesignerState state)
 
     public bool CanEdit => state.SelectedElements.Count > 0 && !state.SelectedElements.Any(IsProtected);
 
+    public void ToggleVisibility() => ToggleProperty(locked: false);
+    public void ToggleLock() => ToggleProperty(locked: true);
+
+    private void ToggleProperty(bool locked)
+    {
+        if (!locked && !CanEdit) return;
+        var commands = new List<IDesignerCommand>();
+        foreach (var element in state.SelectedElements.ToArray())
+        {
+            var before = element.ToElement();
+            var beforeLocked = element.IsLocked;
+            if (locked) { element.IsLocked = !element.IsLocked; }
+            else { element.IsVisible = !element.IsVisible; }
+            commands.Add(new ElementSnapshotCommand(element, before, element.ToElement(), beforeLocked, element.IsLocked));
+        }
+        if (commands.Count > 0)
+        {
+            state.History.RecordExecuted(new CompositeCommand(locked ? "Lock selection" : "Change visibility", commands));
+        }
+    }
+
     private BandViewModel? Owner(ElementViewModel item)
     {
         while (item.ParentElement is { } parent) item = parent;

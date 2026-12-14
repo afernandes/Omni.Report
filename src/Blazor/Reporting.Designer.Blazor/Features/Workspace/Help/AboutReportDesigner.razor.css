@@ -1,0 +1,47 @@
+.about {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 320px;
+    font-size: 13px;
+}
+
+.heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: linear-gradient(135deg,#C2410C,#A16207);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.product {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.muted {
+    color: var(--text-tertiary);
+}
+
+.versions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+}
+
+.description {
+    color: var(--text-secondary);
+    margin: 0;
+    line-height: 1.5;
+}
