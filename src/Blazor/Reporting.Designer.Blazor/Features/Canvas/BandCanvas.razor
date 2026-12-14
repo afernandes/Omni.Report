@@ -29,7 +29,7 @@
             var area = BandDesignArea.For(Report.PageSetup, band);
             var labels = band.Kind == DesignerBandKind.Detail ? Report.PageSetup.Labels : null;
             var bandHeight = labels?.Height ?? band.Height;
-            <div class="band @band.ToneClass @(band == ActiveBand ? "is-active" : null)"
+            <div @key="band" class="band @band.ToneClass @(band == ActiveBand ? "is-active" : null)"
                  data-band-kind="@band.Kind"
                  style="@($"height:{PxStr((bandHeight + (labels?.RowSpacing ?? Unit.Zero)).ToMm())}px;")">
                 @* Band label gutter — sits FULLY OUTSIDE the white paper, in the canvas
@@ -60,7 +60,7 @@
                 <div class="band-resize" hidden="@(labels is not null)"
                      data-band-kind="@band.Kind"
                      title="@T("Drag to resize ({0})", FormatMm(band.Height.ToMm()))"
-                     @ref="_bandResizeRefs[band]"></div>
+                     @ref="_pendingBandHandles[band]"></div>
                 <div class="band-content" style="@BandContentStyle(band, area)"
                      data-band-kind="@band.Kind"
                      @onclick="@(e => OnBandClicked(band, e))"
@@ -69,12 +69,12 @@
                     {
                         var outside = area is not null && !area.Contains(el.Bounds);
                         var exprError = GetExpressionError(el);
-                        <div class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(el.IsBold ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
+                        <div @key="(el, el.IsLocked)" class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(el.IsBold ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
                              data-element-id="@el.Id"
                              data-ink-start="@el.BackgroundColor?.Resolve(Palette).ToHex()" data-ink-end="@el.BackgroundGradientEndColor?.Resolve(Palette).ToHex()"
                              data-ink-direction="@el.BackgroundGradient" data-ink-angle="@el.BackgroundGradientAngle"
                              data-band-kind="@band.Kind"
-                             @ref="_elementRefs[el]"
+                             @ref="_pendingElements[el]"
                              @onclick:stopPropagation="true"
                              @onclick="@(e => OnElementClicked(el, e))"
                              @ondblclick:stopPropagation="true"

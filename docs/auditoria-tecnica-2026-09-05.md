@@ -430,9 +430,9 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 
 | Componente | @code linha | <style> linha | .razor.cs existe | .razor.css existe |
 | --- | --- | --- | --- | --- |
-| [BandCanvas.razor:189](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L189) | 189 | — | não | não |
+| [BandCanvas.razor:189](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L189) | 189 | — | não | não |
 | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208) | 208 | 186 | não | não |
-| [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/CanvasRegion.razor#L48) | 48 | — | não | não |
+| [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/CanvasRegion.razor#L48) | 48 | — | não | não |
 | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/CommandPalette.razor#L49) | 49 | — | não | não |
 | [ContextMenu.razor:39](../src/Blazor/Reporting.Designer.Blazor/Components/ContextMenu.razor#L39) | 39 | — | não | não |
 | [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | 537 | — | não | sim |
@@ -442,7 +442,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [ElementToolbox.razor:72](../src/Blazor/Reporting.Designer.Blazor/Components/ElementToolbox.razor#L72) | 72 | — | não | não |
 | [ExpressionEditorDialog.razor:126](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L126) | 126 | — | não | não |
 | [GroupBindingDialog.razor:62](../src/Blazor/Reporting.Designer.Blazor/Components/GroupBindingDialog.razor#L62) | 62 | — | não | não |
-| [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Components/LeftPanel.razor#L53) | 53 | — | não | não |
+| [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/LeftPanel.razor#L53) | 53 | — | não | não |
 | [MonacoEditor.razor:7](../src/Blazor/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L7) | 7 | — | não | não |
 | [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
 | [OutlineTree.razor:150](../src/Blazor/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
@@ -455,9 +455,9 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PropertyGridDictEditor.razor:35](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
 | [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
 | [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
-| [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Components/RightPanel.razor#L44) | 44 | — | não | não |
+| [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/RightPanel.razor#L44) | 44 | — | não | não |
 | [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/SchemaExplorerTree.razor#L76) | 76 | — | não | sim |
-| [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/StatusBar.razor#L48) | 48 | — | não | não |
+| [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/StatusBar.razor#L48) | 48 | — | não | não |
 | [TabBar.razor:28](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/TabBar.razor#L28) | 28 | — | não | não |
 | [Toolbar.razor:176](../src/Blazor/Reporting.Designer.Blazor/Components/Toolbar.razor#L176) | 176 | — | não | não |
 | [TopBar.razor:200](../src/Blazor/Reporting.Designer.Blazor/Components/TopBar.razor#L200) | 200 | — | não | não |
@@ -1471,8 +1471,8 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 | --- | --- | --- | --- | --- |
 | Novo/abrir/salvar definição REPX/RepJSON/RDL | Funcional | [ReportDesigner.razor:984](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L984) | C/T; abrir amostras B | Leitura/escrita real por serializers; round-trip R em três formatos. Persistência externa, permissões e versionamento são do host; UX de salvar arquivo personalizado não repetida em B. |
 | Abas e documento modificado | Parcial | [DesignerState.cs:42](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DesignerState.cs#L42); [DocumentTab.cs:21](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/DocumentTab.cs#L21) | C/R | F09/F22: catálogo/banda ativa e assinatura de dirty atravessam substituição/troca. |
-| Toolbox e drag-and-drop até banda | Funcional | [BandCanvas.razor:51](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L51); [designer.js:509](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L509) | C/T/B | Label criado com evento real; outros tipos possuem dispatch, sem gesto individual para cada tipo. |
-| Seleção, multiseleção, mover/redimensionar | Parcial | [BandCanvas.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L76); [designer.js:11](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L11) | C/T; seleção B | Top-level implementado; filhos de containers são posicionados somente para leitura e selecionáveis. Arraste/resize aninhado ausente. |
+| Toolbox e drag-and-drop até banda | Funcional | [BandCanvas.razor:51](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L51); [designer.js:509](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L509) | C/T/B | Label criado com evento real; outros tipos possuem dispatch, sem gesto individual para cada tipo. |
+| Seleção, multiseleção, mover/redimensionar | Parcial | [BandCanvas.razor:76](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L76); [designer.js:11](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L11) | C/T; seleção B | Top-level implementado; filhos de containers são posicionados somente para leitura e selecionáveis. Arraste/resize aninhado ausente. |
 | Régua, zoom, grid, snap e smart guides | Funcional | [designer.js:174](../src/Blazor/Reporting.Designer.Blazor/wwwroot/js/designer.js#L174); [ReportDesigner.razor:1593](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1593) | C/T | Eventos/estado/cálculo reais; alinhamento pixel a pixel e todos os limites de zoom não aferidos no navegador. |
 | Property grid / metadados / coleções | Parcial | [PropertyGrid.razor:624](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor#L624); [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | C/T; abrir seleção B | Propriedades escrevem view models; histórico não cobre todas as mudanças (F23). Falta corpus UI de todos os tipos/metadados. |
 | Undo/redo, clipboard, alinhamento | Parcial | [Commands.cs:16](https://github.com/afernandes/Omni.Report/blob/9ceddf8916cd510b98aa0054921770fe5d82424c/src/Blazor/Reporting.Designer.Blazor/ViewModels/Commands.cs#L16); [ReportDesigner.razor:1404](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1404) | C/T/B/R | Inserção desfeita/refeita por Ctrl+Z/Y; setas e parte das propriedades bypassam comandos; undo de remoção perde índice (F23). |
@@ -1486,7 +1486,7 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 | Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
 | Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Blazor/Reporting.Designer.Blazor/ViewModels/DataSourceCatalog.cs#L13); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
 | Bandas, grupos e propriedades | Parcial | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208); [ReportPaginator.cs:77](../src/Reporting.Layout/ReportPaginator.cs#L77) | C/T/R | F04/F24: totais aninhados, filtros/subdetails e KeepTogether não sustentam todos os contratos persistidos. |
-| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
+| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
 | Imagens | Parcial | [BandRenderer.cs:743](../src/Reporting.Layout/Internal/BandRenderer.cs#L743) | C/T; inline R | Inline/arquivo local têm caminho real; propriedade menciona URL, mas LoadFile usa File.Exists/ReadAllBytes. Fetch HTTP desse caminho ausente. |
 | Desenho de gráficos/KPIs/mapa/QR no canvas | Mockado | [DesignViz.cs:17](../src/Blazor/Reporting.Designer.Blazor/Components/DesignViz.cs#L17) | C/B (superfície) | Séries fixas e pseudo-QR são representação de autoria. Não devem ser usados como resultado/QR de produção; preview aciona renderers reais. |
 | Gráficos e KPIs na execução | Funcional | [ChartRenderer.cs:7](../src/Reporting.Layout/Internal/ChartRenderer.cs#L7); [KpiRenderer.cs:7](../src/Reporting.Layout/Internal/KpiRenderer.cs#L7) | C/T | Renderer gera primitivas a partir dos dados; todas as combinações de série/eixo/cultura não reproduzidas em B. Impressão depende de F15. |
