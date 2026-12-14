@@ -4,10 +4,10 @@ A [R2B](refatoracao-r2b.md) isolou o gerenciamento de documentos. A R2C retirou 
 
 ## Responsabilidades
 
-- [DesignerCommandCatalog](../src/Blazor/Reporting.Designer.Blazor/Services/DesignerCommandCatalog.cs) descreve títulos, atalhos, menus e identificadores. A lista varia com os exportadores e a biblioteca do host.
+- [DesignerCommandCatalog](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/DesignerCommandCatalog.cs) descreve títulos, atalhos, menus e identificadores. A lista varia com os exportadores e a biblioteca do host.
 - [DesignerCommandBindings](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/DesignerCommandBindings.cs) associa identificadores a ações síncronas e assíncronas. A seleção e o histórico são consultados no momento da execução para acompanhar a aba ativa.
 - [DesignerCommandService](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/DesignerCommandService.cs) verifica os vínculos ao montar o catálogo. Uma ação interna sem implementação falha com o identificador correspondente. O serviço consulta a disponibilidade ao apresentar o comando e novamente antes de executá-lo.
-- [ReportDesigner.Commands](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Commands.cs) conecta as ações aos serviços de documentos, à prévia e aos controles da interface. A paleta continua responsável pelo foco e pela navegação até uma propriedade.
+- [ReportDesigner.Commands](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/ReportDesigner.Commands.cs) conecta as ações aos serviços de documentos, à prévia e aos controles da interface. A paleta continua responsável pelo foco e pela navegação até uma propriedade.
 
 ## Como acrescentar um comando
 
@@ -17,7 +17,7 @@ Ações com alvo próprio, como editar uma propriedade específica ou agrupar um
 
 ## Verificação
 
-Execute `dotnet test tests/Blazor/Reporting.Designer.Blazor.Tests -c Release`. Os [testes de roteamento](../tests/Blazor/Reporting.Designer.Blazor.Tests/DesignerCommandRoutingTests.cs) cobrem vínculo ausente, início de exportação após a exibição do comando, colagem com histórico, posição por expressão e persistência da grade.
+Execute `dotnet test tests/Blazor/Reporting.Designer.Blazor.Tests -c Release`. Os [testes de roteamento](../tests/Blazor/Reporting.Designer.Blazor.Tests/Features/Commands/DesignerCommandRoutingTests.cs) cobrem vínculo ausente, início de exportação após a exibição do comando, colagem com histórico, posição por expressão e persistência da grade.
 
 No Edge com o exemplo 01, duplique um elemento pelo menu de contexto. Desfaça pelo teclado, refaça pela barra, desfaça pela paleta, refaça por Editar e desfaça pela barra. A quantidade de elementos deve alternar entre 18 e 19.
 

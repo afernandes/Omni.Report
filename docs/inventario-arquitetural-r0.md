@@ -165,13 +165,13 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [TryEvaluateScalarFunction](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs#L440) | ExpressionEvaluator.cs:440 | 243 | 125 |
 | [GetPath](../src/Blazor/Reporting.Designer.Blazor/Icons/IconCatalog.cs#L13) | IconCatalog.cs:13 | 102 | 97 |
 | [WriteElement](../src/Reporting.Serialization/Internal/RepJsonWriter.cs#L377) | RepJsonWriter.cs:377 | 362 | 76 |
-| [RunCommandAsync](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Commands.cs#L29) | ReportDesigner.Commands.cs:29 | 131 | 73 |
+| [RunCommandAsync](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/ReportDesigner.Commands.cs#L29) | ReportDesigner.Commands.cs:29 | 131 | 73 |
 | [ExecutePassAsync](../src/Reporting.Layout/ReportPaginator.cs#L631) | ReportPaginator.cs:631 | 346 | 53 |
 | [RenderElement](../src/Reporting.Layout/Internal/BandRenderer.cs#L327) | BandRenderer.cs:327 | 290 | 52 |
 | [Analyze](../src/Reporting.Layout/Analysis/ReportAnalyzer.cs#L12) | ReportAnalyzer.cs:12 | 150 | 41 |
 | [Bind](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs#L113) | ExpressionEvaluator.cs:113 | 148 | 40 |
 | [Find](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ParameterUsage.cs#L9) | ParameterUsage.cs:9 | 137 | 34 |
-| [OnKeyDown](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Keyboard.cs#L27) | ReportDesigner.Keyboard.cs:27 | 100 | 34 |
+| [OnKeyDown](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/ReportDesigner.Keyboard.cs#L27) | ReportDesigner.Keyboard.cs:27 | 100 | 34 |
 | [RenderMatrixTile](../src/Reporting.Layout/Internal/TablixRenderer.cs#L249) | TablixRenderer.cs:249 | 185 | 31 |
 | [WriteElement](../src/Reporting.Serialization/Internal/RepxWriter.cs#L388) | RepxWriter.cs:388 | 108 | 30 |
 | [Validate](../src/Expressions/Reporting.Expressions/Validation/LayoutExpressionValidator.cs#L43) | LayoutExpressionValidator.cs:43 | 88 | 30 |
@@ -220,4 +220,4 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [Build](../src/Reporting.CodeFirst/TablixBuilder.cs#L195) | TablixBuilder.cs:195 | 81 | 7 |
 | [Clone](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs#L996) | ElementViewModel.cs:996 | 106 | 6 |
 | [LoadFrom](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ElementViewModel.cs#L1140) | ElementViewModel.cs:1140 | 87 | 5 |
-| [Build](../src/Blazor/Reporting.Designer.Blazor/Services/DesignerCommandCatalog.cs#L23) | DesignerCommandCatalog.cs:23 | 97 | 4 |
+| [Build](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/DesignerCommandCatalog.cs#L23) | DesignerCommandCatalog.cs:23 | 97 | 4 |
