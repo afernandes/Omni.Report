@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Features.Selection;
 using Microsoft.AspNetCore.Components;
 using Reporting.Designer.Blazor.Features.Formatting;
 using Reporting.Designer.Blazor.ViewModels;
@@ -65,28 +66,10 @@ public partial class MultiSelectionPanel
     // ── Helpers ─────────────────────────────────────────────────────────────────
     private void LockSelection() => SelectionEdit.Apply(Selection, History, "Lock selection", item => item.IsLocked = true);
 
-    private void ApplyArrange(Arrange.Op op)
-    {
-        if (Selection.Count < 2 || Selection.Any(e => Features.Commands.SelectionCommands.IsProtected(e)
-            || SelectionEdit.IsBound(e, "Bounds")))
-        {
-            return;
-        }
-        var positions = Arrange.Compute(op, Selection.Select(e => e.Bounds).ToList());
-        var changes = new List<IDesignerCommand>();
-        for (var i = 0; i < Selection.Count; i++)
-        {
-            var item = Selection[i];
-            var area = BandDesignArea.For(Report, item);
-            var x = area?.FitX(positions[i].X, item.Width) ?? positions[i].X;
-            var y = area?.FitY(positions[i].Y, item.Height) ?? positions[i].Y;
-            if (x != item.X || y != item.Y) changes.Add(new MoveElementCommand(item, x, y));
-        }
-        if (changes.Count == 0) return;
-        var action = new CompositeCommand("Arrange selection", changes);
-        if (History is null) action.Execute();
-        else History.Push(action);
-    }
+    private bool CanArrange => SelectionLayout.CanChange(Selection);
+
+    private void ApplyArrange(Arrange.Op op) =>
+        new SelectionLayout(Selection, Report, History).Align(op, "Arrange selection", useGroupBounds: true);
 
     private string KindsBreakdown()
     {

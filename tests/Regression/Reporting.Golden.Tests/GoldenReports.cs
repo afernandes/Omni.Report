@@ -23,13 +23,7 @@ internal sealed record Venda(string Produto, string Regiao, int Quantidade, deci
 /// which compare against what the culture renders rather than against a literal; here it would only
 /// be noise on top of the layout signal.</para>
 ///
-/// <para>The pin is <c>en-US</c> rather than <see cref="CultureInfo.InvariantCulture"/>, which would
-/// be the natural choice: <c>ReportBuilderRoot.Culture(CultureInfo.InvariantCulture)</c> throws,
-/// because it forwards the invariant culture's empty <c>Name</c> into <c>Language(string)</c> and
-/// that guard rejects empty. Storing the empty name would not help either — the paginator maps a
-/// blank <c>Metadata["Language"]</c> back to "no culture given" and falls through to the ambient
-/// culture, i.e. silently the opposite of what the caller asked for. Real invariant support needs a
-/// sentinel understood on both sides; tracked in the roadmap.</para>
+/// <para>Keep the en-US formatting used when recording the reference pages.</para>
 /// </remarks>
 internal static class GoldenReports
 {

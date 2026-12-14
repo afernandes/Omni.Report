@@ -23,6 +23,9 @@ public partial class ContextToolbar
     private bool _expanded;
 
 
+    private bool IsDisabled(string id) =>
+        Commands.FirstOrDefault(command => command.Id == id)?.DisabledReason?.Invoke() is not null;
+
     private IEnumerable<DesignerCommand> AdditionalCommands()
     {
         foreach (var id in Providers.SelectMany(provider => provider.GetCommands(State)).Distinct())

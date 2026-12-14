@@ -43,8 +43,7 @@ public partial class TopBar
 
     // The RDL export serializes the definition and does not touch the preview, so it stays available.
     private static bool IsOutputCommand(Reporting.Designer.Blazor.Services.DesignerCommand command)
-        => command.Id == "file.print"
-           || (command.Id.StartsWith("file.export.", StringComparison.Ordinal) && command.Id != "file.export.rdl");
+        => Reporting.Designer.Blazor.Services.DesignerCommandCatalog.IsOutputCommand(command.Id);
 
     private Task OnToggleThemeClicked() => OnToggleTheme.InvokeAsync();
     private Task OnOpenPaletteClicked() => OnOpenPalette.InvokeAsync();

@@ -182,7 +182,10 @@ internal static partial class RdlWriter
         WriteDataSets(report, def, warnings);
         WriteVariables(report, def, warnings);
 
-        AddIfPresent(report, def, "Language", "Language");
+        if (def.Metadata.TryGetValue("Language", out var language) && language == string.Empty)
+            warnings.Add("RDL cannot represent the invariant culture. The target report will use its default language.");
+        else
+            AddIfPresent(report, def, "Language", "Language");
         AddIfPresent(report, def, "Description", "Description");
         AddIfPresent(report, def, "Author", "Author");
 

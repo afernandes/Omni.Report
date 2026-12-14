@@ -40,6 +40,8 @@ public sealed class ConditionalFormatRule : Notifying
     private bool _italic;
     public bool Italic { get => _italic; set => Set(ref _italic, value); }
 
+    internal ConditionalFormatRule Clone() => From(ToConditionalFormat());
+
     internal ConditionalFormat ToConditionalFormat()
     {
         var fontStyle = FontStyle.Regular;

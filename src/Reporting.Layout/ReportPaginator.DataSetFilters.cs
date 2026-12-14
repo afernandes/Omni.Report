@@ -13,7 +13,7 @@ public sealed partial class ReportPaginator
         Dictionary<string, List<Row>> sources)
     {
         var def = request.Definition;
-        var culture = def.Metadata.TryGetValue("Language", out var lang) ? TryGetCulture(lang) : null;
+        var culture = def.ResolveCulture();
         Dictionary<string, List<Row>>? prepared = null;
         foreach (var source in def.DataSources)
         {

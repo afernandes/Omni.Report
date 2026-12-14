@@ -221,10 +221,15 @@ public sealed class DesignerState : Notifying
     {
         var report = new ReportDefinitionViewModel(name);
         var tab = new DocumentTab(name + ".repx", report);
+        OpenTab(tab);
+        return tab;
+    }
+
+    internal void OpenTab(DocumentTab tab)
+    {
         Tabs.Add(tab);
         SubscribeTab(tab);
         ActiveTab = tab;
-        return tab;
     }
 
     /// <summary>Closes a tab. The active tab can't be closed if it's the last one.</summary>
@@ -281,44 +286,25 @@ public sealed class DesignerState : Notifying
     {
         ReplaceActiveReport(ReportDefinitionViewModel.FromDefinition(definition));
 
-        // Restore designer-side catalogs from the loaded definition. We replace wholesale —
-        // the just-opened file is the source of truth for this report.
-        DataSources.Clear();
-        if (definition.DataSources.Count > 0)
-        {
-            foreach (var ds in definition.DataSources)
-            {
-                DataSources.Add(DesignerDataSource.FromDefinition(ds));
-            }
-        }
-        else
-        {
-            // Backwards-compat: legacy .repx files have no data sources persisted. Seed the
-            // sample so the canvas still binds something.
-            DataSources.Add(DesignerDataSource.SampleVendas);
-        }
+        ActiveTab.RestoreCatalogs(definition, ResolvePreviewDataSources?.Invoke(definition));
+    }
 
-        Relations.Clear();
-        foreach (var r in ReportDefinitionViewModel.ExtractRelations(definition))
+    // Prepare the entire tab before publishing it. A failing host resolver or invalid
+    // catalog must leave the previous tab, selection and preview untouched.
+    internal DocumentTab PrepareTab(ReportDefinition definition)
+    {
+        var model = ReportDefinitionViewModel.FromDefinition(definition);
+        var tab = new DocumentTab(model.Name + ".repx", model);
+        try
         {
-            Relations.Add(r);
+            tab.RestoreCatalogs(definition, ResolvePreviewDataSources?.Invoke(definition));
+            return tab;
         }
-
-        // Report parameters round-trip too — prompt, type, default, required and multi-value.
-        Parameters.Clear();
-        foreach (var p in definition.Parameters)
+        catch
         {
-            Parameters.Add(DesignerParameter.From(p));
+            tab.Dispose();
+            throw;
         }
-
-        // Report-level variables (RDL <Variables>) round-trip into the editor.
-        Variables.Clear();
-        foreach (var v in definition.Variables)
-        {
-            Variables.Add(DesignerVariable.From(v));
-        }
-        PreviewDataRegistry = ResolvePreviewDataSources?.Invoke(definition);
-        ActiveTab.IsDirty = false;
     }
 
     /// <summary>Serializes the active tab to a .repx byte array — embeds the current data
@@ -348,7 +334,7 @@ public sealed class DesignerState : Notifying
 
     /// <summary>Builds the immutable <see cref="ReportDefinition"/> with the designer's
     /// current data sources and master-detail relations attached.</summary>
-    public ReportDefinition BuildDefinition() => Report.Build(DataSources, Relations, Parameters, Variables);
+    public ReportDefinition BuildDefinition() => ActiveTab.BuildDefinition();
 
     private void SubscribeTab(DocumentTab tab)
     {

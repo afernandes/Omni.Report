@@ -1,24 +1,5 @@
-using Reporting.Serialization;
-using Reporting.Components;
-using Microsoft.Extensions.DependencyInjection;
-using Reporting.Designer.Blazor.Features.Commands;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
-using Microsoft.JSInterop;
-using Reporting;
-using Reporting.Bands;
-using Reporting.Common;
-using Reporting.Elements;
-using Reporting.Geometry;
-using Reporting.Paper;
-using Reporting.Styling;
-using Reporting.Designer.Blazor;
-using Reporting.Designer.Blazor.Components;
-using Reporting.Designer.Blazor.Icons;
-using Reporting.Designer.Blazor.ViewModels;
-using Reporting.Output;
-using Reporting.Printing;
+
 namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
@@ -41,13 +22,9 @@ public partial class ReportDesigner
                 case "s": await OnMenuCommand(e.ShiftKey ? "file.saveas" : "file.save"); return;
                 case "k": OnOpenPalette(); return;
                 case "p": await OnMenuCommand("file.print"); return;
-                case "l" when e.ShiftKey: await OnToggleTheme(); return;
-                case "/": _shortcutsOpen = true; return;
-                case "o":
-                    try { await Js.InvokeVoidAsync("omniDesigner.openFile", _rootRef); }
-                    catch (JSException) { }
-                    catch (InvalidOperationException) { }
-                    return;
+                case "l" when e.ShiftKey: await OnMenuCommand("view.theme"); return;
+                case "/": await OnMenuCommand("help.shortcuts"); return;
+                case "o": await OnMenuCommand("file.open"); return;
             }
         }
 
@@ -60,7 +37,7 @@ public partial class ReportDesigner
         if (e.Key == "Escape")
         {
             if (_drawer is not null) { _drawer = null; _focusRootPending = true; return; }
-            if (State.IsPreviewing) { ClosePreview(); return; }
+            if (State.IsPreviewing || _preview.IsPreparing) { ClosePreview(); return; }
             State.SelectedElement = null;
             return;
         }
@@ -83,45 +60,14 @@ public partial class ReportDesigner
             return;
         }
 
-        // Arrow keys move EVERY selected element by the same step. Shift = 10mm coarse,
-        // bare = 1mm fine. Matches Visual Studio / DevExpress / Telerik.
-        if (!State.IsPreviewing && State.SelectedElements.Count > 0
-            && (e.Key == "ArrowLeft" || e.Key == "ArrowRight" || e.Key == "ArrowUp" || e.Key == "ArrowDown"))
+        if (State.IsPreviewing) return;
+        var step = e.ShiftKey ? 10.0 : 1.0;
+        switch (e.Key)
         {
-            if (!_selection.CanEdit || State.SelectedElements.Any(item => Features.Formatting.SelectionEdit.IsBound(item, "Bounds"))) return;
-            var stepMm = e.ShiftKey ? 10.0 : 1.0;
-            var moves = new List<IDesignerCommand>();
-            // Confine to band — same rule as JS drag (Telerik-style). Without this clamp
-            // the user could nudge an element outside its band and lose track of it.
-            var pageWidthMm = State.Report.PageSetup.ContentWidth.ToMm();
-            foreach (var el in State.SelectedElements)
-            {
-                var band = State.Report.Bands.FirstOrDefault(b => b.Elements.Contains(el));
-                if (band is null)
-                {
-                    continue;
-                }
-                var area = BandDesignArea.For(State.Report, el);
-                var bandHMm = (area?.Height ?? band.Height).ToMm();
-                var elWMm = el.Width.ToMm();
-                var elHMm = el.Height.ToMm();
-                var maxX = Math.Max(0, (area?.Width.ToMm() ?? pageWidthMm) - elWMm);
-                var maxY = Math.Max(0, bandHMm - elHMm);
-                var x = el.X.ToMm();
-                var y = el.Y.ToMm();
-                switch (e.Key)
-                {
-                    case "ArrowLeft": x = Math.Clamp(x - stepMm, 0, maxX); break;
-                    case "ArrowRight": x = Math.Clamp(x + stepMm, 0, maxX); break;
-                    case "ArrowUp": y = Math.Clamp(y - stepMm, 0, maxY); break;
-                    case "ArrowDown": y = Math.Clamp(y + stepMm, 0, maxY); break;
-                }
-                moves.Add(new MoveElementCommand(el, Unit.FromMm(x), Unit.FromMm(y)));
-            }
-            if (moves.Count > 0)
-            {
-                State.History.Push(new CompositeCommand("Move selection", moves));
-            }
+            case "ArrowLeft": _selection.Layout.Nudge(horizontal: true, -step); break;
+            case "ArrowRight": _selection.Layout.Nudge(horizontal: true, step); break;
+            case "ArrowUp": _selection.Layout.Nudge(horizontal: false, -step); break;
+            case "ArrowDown": _selection.Layout.Nudge(horizontal: false, step); break;
         }
     }
 }

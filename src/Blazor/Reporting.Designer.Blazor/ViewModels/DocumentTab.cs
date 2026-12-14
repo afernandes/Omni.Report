@@ -34,6 +34,7 @@ public sealed class DocumentTab : Notifying, IDisposable
             ArgumentNullException.ThrowIfNull(value);
             if (ReferenceEquals(_report, value)) return;
             _report.Changed -= OnReportChanged;
+            StorageName = null;
             _report = value;
             _report.Changed += OnReportChanged;
             IsDirty = true;
@@ -51,6 +52,33 @@ public sealed class DocumentTab : Notifying, IDisposable
     public bool IsDirty { get => _isDirty; internal set => Set(ref _isDirty, value); }
     public string Icon => FileName.Contains("Cupom", StringComparison.OrdinalIgnoreCase) ? "receipt"
         : FileName.Contains("DRE", StringComparison.OrdinalIgnoreCase) ? "bar-chart-3" : "file-text";
+
+    internal ReportDefinition BuildDefinition() => Report.Build(DataSources, Relations, Parameters, Variables);
+
+    internal void RestoreCatalogs(ReportDefinition definition, Reporting.DataSources.DataSourceRegistry? preview)
+    {
+        DataSources.Clear();
+        foreach (var source in definition.DataSources)
+            DataSources.Add(DesignerDataSource.FromDefinition(source));
+        if (DataSources.Count == 0)
+            DataSources.Add(DesignerDataSource.SampleVendas);
+
+        Relations.Clear();
+        foreach (var relation in ReportDefinitionViewModel.ExtractRelations(definition))
+            Relations.Add(relation);
+
+        Parameters.Clear();
+        foreach (var parameter in definition.Parameters)
+            Parameters.Add(DesignerParameter.From(parameter));
+
+        Variables.Clear();
+        foreach (var variable in definition.Variables)
+            Variables.Add(DesignerVariable.From(variable));
+
+        PreviewDataRegistry = preview;
+        IsDirty = false;
+    }
+
     private readonly HashSet<Notifying> _catalogItems = new(ReferenceEqualityComparer.Instance);
     private void OnReportChanged() { IsDirty = true; RaiseChanged(); }
     private void InvalidateParameterValues(NotifyCollectionChangedEventArgs change)

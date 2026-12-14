@@ -156,6 +156,24 @@ public sealed class ExportConsistencyTests : BunitContext
         Disabled("Export RDL").Should().BeFalse("the RDL export serializes the definition and does not touch the preview");
     }
 
+    [Fact]
+    public async Task Print_RegisteredService_ReceivesCurrentReportOnce()
+    {
+        var printer = new RecordingDesignerPrinter();
+        Services.AddSingleton<IDesignerPrintService>(printer);
+        var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, _state));
+        await RunCommand(designer, "view.preview");
+        await designer.InvokeAsync(() => _state.Report.Name = "New report");
+        await RunCommand(designer, "file.print");
+        var dialog = designer.FindComponent<PrintDialog>();
+        var confirm = dialog.Instance.OnPrint;
+        await designer.InvokeAsync(() => confirm.InvokeAsync(PrintRequest.Default));
+        await designer.InvokeAsync(() => confirm.InvokeAsync(PrintRequest.Default));
+
+        Assert.Equal("New report", Assert.Single(printer.Jobs).Name);
+        Assert.Empty(designer.FindComponents<PrintDialog>());
+    }
+
     // The palette runs the same dispatcher as the menus. A command still running can re-render the palette and
     // retire the handler id read for the item, so the item is looked up again.
     private Task RunCommand(IRenderedComponent<ReportDesigner> designer, string id) => designer.InvokeAsync(async () =>

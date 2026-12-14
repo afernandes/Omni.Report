@@ -1,4 +1,3 @@
-using System.Globalization;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
 using Reporting.Expressions;
@@ -246,12 +245,7 @@ public partial class ReportDesigner
             }
             if (requiresLayout)
                 throw new InvalidOperationException(T("This expression requires the report data and pagination context."));
-            CultureInfo? culture = null;
-            if (definition.Metadata.TryGetValue("Language", out var language))
-            {
-                try { culture = CultureInfo.GetCultureInfo(language, predefinedOnly: true); }
-                catch (CultureNotFoundException) { }
-            }
+            var culture = definition.ResolveCulture();
             var context = new ReportExpressionContext(evaluator, culture) { ReportName = definition.Name };
             foreach (var (name, value) in parameters) context.ParametersStore.Set(name, value);
             var fields = State.DataSources.FirstOrDefault(s => s.Name == source)?.Fields;

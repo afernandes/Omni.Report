@@ -153,12 +153,11 @@ public sealed class ReportBuilderRoot
         return Metadata("Language", cultureName);
     }
 
-    /// <summary>Sets the report culture from a <see cref="System.Globalization.CultureInfo"/> — sugar over
-    /// <see cref="Language(string)"/> storing its name.</summary>
+    /// <summary>Stores the culture name, including the empty name of the invariant culture.</summary>
     public ReportBuilderRoot Culture(System.Globalization.CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
-        return Language(culture.Name);
+        return Metadata("Language", culture.Name);
     }
 
     /// <summary>Defines the report-header band — content rendered once at the very start of the report,
