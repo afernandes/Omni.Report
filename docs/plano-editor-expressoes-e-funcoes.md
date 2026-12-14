@@ -8,7 +8,7 @@ As entregas 1A, 1B e 2 abrangem a validação, o teste no contexto da banda e o 
 
 ## 1A · Validação e catálogo
 
-Antes da entrega, o diálogo contava chaves nos textos interpolados, o comando de validação do relatório usava outro validador e o catálogo do Monaco era declarado no Designer. Com isso, `Total {Fields.Total + }` podia passar pela verificação, enquanto sugestões como `Length('Omni')` falhavam ao executar. [Diálogo](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor.cs) · [Validador](../src/Blazor/Reporting.Designer.Blazor/ViewModels/ExpressionValidator.cs)
+Antes da entrega, o diálogo contava chaves nos textos interpolados, o comando de validação do relatório usava outro validador e o catálogo do Monaco era declarado no Designer. Com isso, `Total {Fields.Total + }` podia passar pela verificação, enquanto sugestões como `Length('Omni')` falhavam ao executar. [Diálogo](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionEditorDialog.razor.cs) · [Validador](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionValidator.cs)
 
 ```mermaid
 flowchart LR
@@ -80,7 +80,7 @@ O autor deve conseguir escrever um método no relatório, descobrir em qual bloc
 | --- | --- |
 | O resolvedor concatena o texto dos blocos. O compilador acrescenta uma classe auxiliar e entrega os erros em uma mensagem única. [Criação do resolvedor](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCode.cs) · [Compilador e invocação](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | Para navegar até o erro, é preciso preservar a identidade do bloco e sua posição no texto original. |
 | O avaliador escolhe o primeiro método com o nome solicitado. Um nome ausente retorna `null`, argumentos excedentes são ignorados e certas conversões inválidas acabam no valor padrão do tipo. O retorno para método ausente já tem teste de compatibilidade. [Testes do contrato existente](../tests/Expressions/Reporting.Expressions.Roslyn.Tests/RoslynCodeTests.cs) | Uma chamada incorreta pode aparecer como campo vazio ou valor zero. A mudança de semântica precisa ser explícita para consumidores atuais. |
-| O painel de propriedades mostra um campo de texto e todas as linguagens do modelo, inclusive Visual Basic. O teste e a prévia recebem o registro de funções do host. [Painel](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) · [Teste da expressão](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Expressions.cs) | O Designer precisa conhecer as capacidades do host e usar a mesma autorização no teste e na prévia. |
+| O painel de propriedades mostra um campo de texto e todas as linguagens do modelo, inclusive Visual Basic. O teste e a prévia recebem o registro de funções do host. [Painel](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGrid.razor) · [Teste da expressão](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ReportDesigner.Expressions.cs) | O Designer precisa conhecer as capacidades do host e usar a mesma autorização no teste e na prévia. |
 
 ```mermaid
 flowchart TD
