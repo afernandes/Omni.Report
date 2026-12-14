@@ -1,8 +1,8 @@
 # OmniReport — Roadmap
 
-## R0 · Estado arquitetural em `2228283` (PR #335)
+## Arquitetura · R0 a R4K
 
-**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. R4 em andamento, com saída, prévia, comandos, documentos, área de trabalho, canvas, editores de expressões e scripts e painel de dados organizados por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+**R4 concluída localmente no Designer.** R4A a R4H estão na main. R4I, R4J e R4K aguardam integração. O [inventário atualizado](docs/inventario-arquitetural-r4k.md) compara os 82 projetos com a [linha de base da R0](docs/inventario-arquitetural-r0.md). Os arquivos de produção acima de 500 linhas passaram de 30 para 27 e os membros para revisão de 59 para 54. A [revisão do Designer](docs/refatoracao-r4k.md) lista os oito arquivos extensos restantes e as prioridades. Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md) e a [auditoria e plano de aceite](docs/auditoria-arquitetural-r0.md).
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -18,15 +18,18 @@
 | R3B | [Conteúdo, tipografia e dimensionamento de texto](docs/refatoracao-r3b.md) | Implementado e validado |
 | R3C | [Geometria e traçado de linhas](docs/refatoracao-r3c.md) | Implementado e validado |
 | R3D e R3E | Expandir por família e revisar a extensibilidade | Propostas |
-| R4 | Organização por funcionalidade, um conjunto por PR | Em andamento |
+| R4 | Organização do Designer por funcionalidade | Concluída localmente |
 | R4A | [Impressão e exportação do Designer](docs/refatoracao-r4a.md) | Integrado à main pelo [PR #341](https://github.com/afernandes/Omni.Report/pull/341) |
 | R4B | [Sessão, navegação e cache da prévia do Designer](docs/refatoracao-r4b.md) | Integrado à main pelo [PR #342](https://github.com/afernandes/Omni.Report/pull/342) |
 | R4C | [Catálogo de comandos, paleta e atalhos do Designer](docs/refatoracao-r4c.md) | Integrado à main pelo [PR #343](https://github.com/afernandes/Omni.Report/pull/343) |
 | R4D | [Documentos e abas do Designer](docs/refatoracao-r4d.md) | Integrado à main pelo [PR #343](https://github.com/afernandes/Omni.Report/pull/343) |
 | R4E | [Área de trabalho, painéis laterais e barra de status](docs/refatoracao-r4e.md) | Integrado à main pelo [PR #344](https://github.com/afernandes/Omni.Report/pull/344) |
 | R4F | [Desenho de bandas e gestos do canvas](docs/refatoracao-r4f.md) | Integrado à main pelo [PR #344](https://github.com/afernandes/Omni.Report/pull/344) |
-| R4G | [Expressões, scripts e Monaco](docs/refatoracao-r4g.md) | Implementado e validado localmente |
-| R4H | [Fontes de dados, parâmetros e variáveis do Designer](docs/refatoracao-r4h.md) | Implementado e validado localmente |
+| R4G | [Expressões, scripts e Monaco](docs/refatoracao-r4g.md) | Integrado à main pelo [PR #345](https://github.com/afernandes/Omni.Report/pull/345) |
+| R4H | [Fontes de dados, parâmetros e variáveis do Designer](docs/refatoracao-r4h.md) | Integrado à main pelo [PR #345](https://github.com/afernandes/Omni.Report/pull/345) |
+| R4I | [PropertyGrid, editores de propriedades e seleção múltipla](docs/refatoracao-r4i.md) | Implementado e validado localmente |
+| R4J | [Caixa de ferramentas, estrutura, menus contextuais e criação de componentes](docs/refatoracao-r4j.md) | Implementado e validado localmente |
+| R4K | [Página, bandas, agrupamentos, marca-d’água e revisão final](docs/refatoracao-r4k.md) | Implementado e validado localmente |
 | R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 

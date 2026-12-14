@@ -1,5 +1,7 @@
 # R0 · Inventário arquitetural do Omni.Report
 
+> A R0 registra o diagnóstico original. Consulte o [inventário da R4K](inventario-arquitetural-r4k.md) e a [revisão final do Designer](refatoracao-r4k.md) para o estado após a reorganização.
+
 [Auditoria e plano](auditoria-arquitetural-r0.md) · [Roadmap](../ROADMAP.md) · [Revisão 2228283](https://github.com/afernandes/Omni.Report/tree/222828320b2fd91a8fd79db42c539cddc84f9abf)
 
 ## Como interpretar

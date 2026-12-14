@@ -1,3 +1,4 @@
+using Microsoft.JSInterop;
 using Microsoft.Extensions.DependencyInjection;
 using Reporting.Designer.Blazor.Features.Output;
 using Reporting.Designer.Blazor.Services;
@@ -37,4 +38,25 @@ public partial class ReportDesigner
     }
 
     private Task OnPrint() => _output.RequestPrintAsync(refresh: false);
+
+    // RDL export is a DEFINITION serialization (the native model projected to RDL), not a render export — so it
+    // goes straight through the RDL serializer, not the IExporterRegistry (which renders to PDF/XLSX/…).
+    private async Task OnExportRdl()
+    {
+        byte[] bytes;
+        try
+        {
+            bytes = State.SaveRdl(StrictRdlMigration, out var warnings);
+            if (warnings.Count > 0) _alert = new("RDL export warnings", string.Join(" | ", warnings));
+        }
+        catch (Reporting.Serialization.RdlMigrationException ex)
+        {
+            _alert = new("RDL export failed", ex.Message);
+            return;
+        }
+        var fileName = (State.Report.Name ?? "report") + ".rdl";
+        try { await Js.InvokeVoidAsync("omniViewer.download", fileName, "application/xml", bytes); }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
+    }
 }

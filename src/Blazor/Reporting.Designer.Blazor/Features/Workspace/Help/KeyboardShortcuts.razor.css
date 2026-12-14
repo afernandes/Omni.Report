@@ -1,0 +1,3 @@
+.shortcuts-table { border-collapse: collapse; font-size: 13px; min-width: 360px; }
+.shortcuts-table td { padding: 4px 12px 4px 0; vertical-align: top; }
+.shortcuts-table kbd { white-space: nowrap; }

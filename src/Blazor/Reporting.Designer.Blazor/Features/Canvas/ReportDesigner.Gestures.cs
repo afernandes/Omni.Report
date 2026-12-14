@@ -1,5 +1,6 @@
 using Microsoft.JSInterop;
 using Reporting.Designer.Blazor.Features.Commands;
+using Reporting.Designer.Blazor.Features.Creation;
 using Reporting.Designer.Blazor.Features.Formatting;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Geometry;
@@ -80,10 +81,7 @@ public partial class ReportDesigner
             Name = payload.FieldName.Replace('.', '_'),
             Expression = "{Fields." + payload.FieldName + "}",
         };
-        FitElementInBand(band, element);
-        State.History.Push(new AddElementCommand(band, element));
-        State.SelectedElement = element;
-        State.ActiveBand = band;
+        InsertElement(band, element, activateBand: true);
         return Task.CompletedTask;
     }
 
@@ -194,11 +192,8 @@ public partial class ReportDesigner
         if (DropOutsideCell(band, payload.XMm, payload.YMm)) return Task.CompletedTask;
         var x = Unit.FromMm(payload.XMm);
         var y = Unit.FromMm(payload.YMm);
-        var element = component is null ? NewElement(kind, x, y) : NewComponent(component, x, y);
-        FitElementInBand(band, element);
-        State.History.Push(new AddElementCommand(band, element));
-        State.SelectedElement = element;
-        State.ActiveBand = band;
+        var element = component is null ? NewElement(kind, x, y) : DesignerElementFactory.Create(component, x, y);
+        InsertElement(band, element, activateBand: true);
         return Task.CompletedTask;
     }
 }

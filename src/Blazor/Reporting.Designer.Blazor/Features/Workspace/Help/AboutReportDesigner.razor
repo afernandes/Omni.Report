@@ -1,0 +1,19 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+
+<div class="about">
+    <div class="heading">
+        <span class="logo">@T("R")</span>
+        <div>
+            <div class="product">@T("OmniReport")</div>
+            <div class="muted">@T("Report designer")</div>
+        </div>
+    </div>
+    <div class="versions">
+        <span class="muted">@T("Version")</span><span>@AppVersion</span>
+        <span class="muted">@T("Runtime")</span><span>@RuntimeLabel</span>
+    </div>
+    <p class="description">
+        @T("A banded reporting engine for .NET with code-first and visual design. Export reports to PDF, XLSX, HTML, SVG, CSV, JSON and Markdown.")
+    </p>
+</div>

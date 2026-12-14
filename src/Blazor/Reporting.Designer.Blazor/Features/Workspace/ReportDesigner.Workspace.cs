@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Features.Formatting;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -184,5 +185,18 @@ public partial class ReportDesigner
         {
             _maximized = !_maximized;
         }
+    }
+
+    private readonly string _fontRules = string.Concat(
+        Reporting.Fonts.ReportFonts.Current?.Faces.Select(Reporting.Fonts.ReportFontCss.Rule) ?? []);
+
+    private LeftPanel? _leftPanel;
+
+    private async Task OnToggleTheme()
+    {
+        State.ToggleTheme();
+        try { await Js.InvokeVoidAsync("omniDesigner.setTheme", State.Theme, _rootRef); }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
     }
 }
