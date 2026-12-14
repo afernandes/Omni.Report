@@ -22,7 +22,7 @@ A suíte `Reporting.Designer.Blazor.Tests` passou em Release com 642 testes, sem
 
 - [PreviewSessionTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/PreviewSessionTests.cs) controla a ordem de conclusão sem atrasos artificiais. Cobre dois Designers, diálogos concorrentes, resposta ou erro antigo, descarte, substituição e tempo esgotado.
 - [PreviewDocumentIsolationTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/PreviewDocumentIsolationTests.cs) aciona a guia de prévia no bUnit com uma fonte bloqueada e verifica interrupção por Esc, troca de aba e substituição na mesma aba.
-- [PreviewHiDpiTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/PreviewHiDpiTests.cs) cobre a espera da densidade de tela. [ExportConsistencyTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/ExportConsistencyTests.cs) protege a identidade do documento de saída.
+- [PreviewHiDpiTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/PreviewHiDpiTests.cs) cobre a espera da densidade de tela. [ExportConsistencyTests](../tests/Blazor/Reporting.Designer.Blazor.Tests/Features/Output/ExportConsistencyTests.cs) protege a identidade do documento de saída.
 
 No Edge com Playwright, abrir o exemplo 01 em duas abas do navegador no mesmo contexto. Deixar a segunda aguardando parâmetros. Na primeira, cancelar, executar, reabrir os parâmetros, cancelar a atualização e conferir a prévia SVG. Voltar ao layout e abrir a prévia novamente com os valores lembrados. Confirmar o diálogo da segunda aba e trocar a primeira para o exemplo 02. A segunda deve manter o SVG do exemplo 01. O fluxo passou sem erros de console. A interrupção durante uma leitura bloqueada foi verificada nos testes controlados.
 
