@@ -183,7 +183,7 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [RenderCartesian](../src/Reporting.Layout/Internal/ChartRenderer.cs#L208) | ChartRenderer.cs:208 | 180 | 26 |
 | [Build](../src/Reporting.Core/Authoring/ReportBlueprint.cs#L25) | ReportBlueprint.cs:25 | 109 | 25 |
 | [WriteTables](../src/Output/Reporting.Output.Markdown/MarkdownExporter.cs#L89) | MarkdownExporter.cs:89 | 154 | 24 |
-| [TestEditedExpressionAsync](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.Expressions.cs#L165) | ReportDesigner.Expressions.cs:165 | 134 | 24 |
+| [TestEditedExpressionAsync](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ReportDesigner.Expressions.cs#L165) | ReportDesigner.Expressions.cs:165 | 134 | 24 |
 | [TryFlatTablixBands](../src/Reporting.Serialization/RdlImporter.Tablix.cs#L207) | RdlImporter.Tablix.cs:207 | 138 | 23 |
 | [WriteDataSet](../src/Reporting.Serialization/Internal/RdlWriter.cs#L409) | RdlWriter.cs:409 | 121 | 23 |
 | [Plan](../src/Blazor/Reporting.Designer.Blazor/Features/Formatting/Colors/ColorReplacement.cs#L21) | ColorReplacement.cs:21 | 109 | 23 |
@@ -214,7 +214,7 @@ União dos métodos e construtores de produção acima de 80 linhas ou com pelo 
 | [WriteFlatTablix](../src/Reporting.Serialization/Internal/RdlWriter.Tablix.cs#L228) | RdlWriter.Tablix.cs:228 | 86 | 13 |
 | [RenderTemplateSlice](../src/Reporting.Layout/Internal/TablixRenderer.FlatTemplate.cs#L13) | TablixRenderer.FlatTemplate.cs:13 | 86 | 11 |
 | [BuildIterationRows](../src/Reporting.Layout/ReportPaginator.cs#L234) | ReportPaginator.cs:234 | 101 | 9 |
-| [RenderCategory](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor.cs#L204) | ExpressionEditorDialog.razor.cs:204 | 88 | 9 |
+| [RenderCategory](../src/Blazor/Reporting.Designer.Blazor/Features/Expressions/Editor/ExpressionEditorDialog.razor.cs#L204) | ExpressionEditorDialog.razor.cs:204 | 88 | 9 |
 | [MeasureWholeGroup](../src/Reporting.Layout/ReportPaginator.KeepTogether.cs#L23) | ReportPaginator.KeepTogether.cs:23 | 84 | 9 |
 | [RenderSparkline](../src/Reporting.Layout/Internal/KpiRenderer.cs#L212) | KpiRenderer.cs:212 | 86 | 8 |
 | [Build](../src/Reporting.CodeFirst/TablixBuilder.cs#L195) | TablixBuilder.cs:195 | 81 | 7 |
