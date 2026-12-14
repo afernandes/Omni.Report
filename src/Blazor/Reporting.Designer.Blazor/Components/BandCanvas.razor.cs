@@ -448,9 +448,13 @@ public partial class BandCanvas
                 break;
 
             case DesignerElementKind.Line:
-                builder.OpenElement(0, "span");
-                builder.AddAttribute(1, "style", "display:block;width:100%;border-top:1px solid currentColor;");
-                builder.CloseElement();
+                builder.OpenComponent<LinePreview>(0);
+                builder.AddAttribute(1, nameof(LinePreview.Direction), e.Line.Direction);
+                builder.AddAttribute(2, nameof(LinePreview.Pen), e.Line.Pen);
+                builder.AddAttribute(3, nameof(LinePreview.Palette), Palette);
+                builder.AddAttribute(4, nameof(LinePreview.PixelsPerMillimeter), PxPerMm);
+                builder.AddAttribute(5, nameof(LinePreview.Bounds), e.Bounds);
+                builder.CloseComponent();
                 break;
 
             case DesignerElementKind.Rectangle:

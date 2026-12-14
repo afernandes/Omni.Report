@@ -20,5 +20,6 @@ public sealed record LineElement : ReportElement
 
     /// <summary>Stroke used to draw the line — style, thickness and colour. Defaults to a hairline black solid.</summary>
     [DrawingProperty]
+    [PropertyGrid(Category = "Line", Order = 2, Label = "Stroke")]
     public BorderSide Pen { get; init; } = new(BorderLineStyle.Solid, Unit.FromPoint(0.5), Color.Black);
 }

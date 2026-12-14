@@ -2,7 +2,7 @@
 
 ## R0 · Estado arquitetural em `2228283` (PR #335)
 
-**R0, C1, C2, R1, R2A, R2B, R2C, R2D e R2E concluídos. Próxima proposta — R3, capacidades dos elementos.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
+**R0, C1, C2, R1, R2A, R2B, R2C, R2D, R2E, R3A, R3B e R3C concluídos. Próxima proposta — R4, organização por funcionalidade.** Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md). A [auditoria com evidências e plano de aceite](docs/auditoria-arquitetural-r0.md) e o [inventário por projeto](docs/inventario-arquitetural-r0.md) atualizam o P3. A revisão inicial incluiu os 82 projetos, 289 referências diretas e nenhuma dependência circular declarada. Na R0 havia 30 arquivos de produção acima de 500 linhas e 59 métodos ou construtores para triagem. O critério de prioridade é o risco do comportamento e a concentração de responsabilidades.
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -13,7 +13,12 @@
 | R2C | [Execução e disponibilidade dos comandos](docs/refatoracao-r2c.md) | Implementado e validado |
 | R2D | [Seleção, alinhamento, distribuição e dimensionamento](docs/refatoracao-r2d.md) | Implementado e validado |
 | R2E | [Exportação e impressão](docs/refatoracao-r2e.md) | Implementado e validado |
-| R3 e R4 | Capacidades de elementos e organização por funcionalidade | Propostas |
+| R3A | [Estado comum e contratos de edição](docs/refatoracao-r3a.md) | Implementado e validado |
+| Correção antes da R3B | Preservar a fonte herdada ao copiar e colar um elemento e ao desfazer e refazer | Implementado e validado |
+| R3B | [Conteúdo, tipografia e dimensionamento de texto](docs/refatoracao-r3b.md) | Implementado e validado |
+| R3C | [Geometria e traçado de linhas](docs/refatoracao-r3c.md) | Implementado e validado |
+| R3D e R3E | Expandir por família e revisar a extensibilidade | Propostas |
+| R4 | Organização por funcionalidade | Proposta |
 | R5 e R6 | Separar formatos e, sob aprovação própria, paginação e renderização | Propostas |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 

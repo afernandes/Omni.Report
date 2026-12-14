@@ -1,14 +1,12 @@
 using Reporting.Designer.Blazor.Features.Commands;
 using Reporting.Designer.Blazor.ViewModels;
-using Reporting.Metadata;
 
 namespace Reporting.Designer.Blazor.Features.Formatting;
 
 internal static class SelectionEdit
 {
     public static bool IsBound(ElementViewModel item, string path) =>
-        item.GetPropertyExpression(path) is not null ||
-        PropertyBindingPaths.FindConflict(item.PropertyExpressions.Keys, path) is not null;
+        item.Bindings.IsBound(path);
 
     public static bool Apply(IReadOnlyList<ElementViewModel> items, CommandHistory? history,
         string description, Action<ElementViewModel> update, params string[] paths)

@@ -17,7 +17,7 @@ internal sealed class BarcodeFacet : ElementFacet
         ? new BarcodeElement
         {
             Bounds = vm.Bounds,
-            Expression = vm.Expression,
+            Expression = vm.Content.Expression,
             Symbology = BarcodeSymbology.QrCode,
             QrEcc = vm.QrEcc,
             ShowText = false, // QR has no human-readable text strip
@@ -25,7 +25,7 @@ internal sealed class BarcodeFacet : ElementFacet
         : new BarcodeElement
         {
             Bounds = vm.Bounds,
-            Expression = vm.Expression,
+            Expression = vm.Content.Expression,
             // Honour the picked 1D symbology; if the user accidentally set QrCode on a Barcode-kind element
             // via direct property binding, force back to Code128 — the QrCode kind is the canonical place for QR.
             Symbology = vm.Symbology == BarcodeSymbology.QrCode ? BarcodeSymbology.Code128 : vm.Symbology,
@@ -35,7 +35,7 @@ internal sealed class BarcodeFacet : ElementFacet
     internal override void Read(ElementViewModel vm, ReportElement element)
     {
         var bc = (BarcodeElement)element;
-        vm.Expression = bc.Expression;
+        vm.Content.Expression = bc.Expression;
         vm.Symbology = bc.Symbology;
         vm.QrEcc = bc.QrEcc;
         vm.BarcodeShowText = bc.ShowText;
