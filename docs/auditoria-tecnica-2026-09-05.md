@@ -432,7 +432,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | --- | --- | --- | --- | --- |
 | [BandCanvas.razor:189](../src/Blazor/Reporting.Designer.Blazor/Components/BandCanvas.razor#L189) | 189 | — | não | não |
 | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Components/BandPropertiesDialog.razor#L208) | 208 | 186 | não | não |
-| [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/CanvasRegion.razor#L48) | 48 | — | não | não |
+| [CanvasRegion.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/CanvasRegion.razor#L48) | 48 | — | não | não |
 | [CommandPalette.razor:49](../src/Blazor/Reporting.Designer.Blazor/Features/Commands/CommandPalette.razor#L49) | 49 | — | não | não |
 | [ContextMenu.razor:39](../src/Blazor/Reporting.Designer.Blazor/Components/ContextMenu.razor#L39) | 39 | — | não | não |
 | [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Components/DataSourceEditorDialog.razor#L537) | 537 | — | não | sim |
@@ -442,7 +442,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [ElementToolbox.razor:72](../src/Blazor/Reporting.Designer.Blazor/Components/ElementToolbox.razor#L72) | 72 | — | não | não |
 | [ExpressionEditorDialog.razor:126](../src/Blazor/Reporting.Designer.Blazor/Components/ExpressionEditorDialog.razor#L126) | 126 | — | não | não |
 | [GroupBindingDialog.razor:62](../src/Blazor/Reporting.Designer.Blazor/Components/GroupBindingDialog.razor#L62) | 62 | — | não | não |
-| [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Components/LeftPanel.razor#L53) | 53 | — | não | não |
+| [LeftPanel.razor:53](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/LeftPanel.razor#L53) | 53 | — | não | não |
 | [MonacoEditor.razor:7](../src/Blazor/Reporting.Designer.Blazor/Components/MonacoEditor.razor#L7) | 7 | — | não | não |
 | [MultiSelectionPanel.razor:182](../src/Blazor/Reporting.Designer.Blazor/Components/MultiSelectionPanel.razor#L182) | 182 | — | não | não |
 | [OutlineTree.razor:150](../src/Blazor/Reporting.Designer.Blazor/Components/OutlineTree.razor#L150) | 150 | — | não | não |
@@ -455,9 +455,9 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PropertyGridDictEditor.razor:35](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridDictEditor.razor#L35) | 35 | — | não | não |
 | [PropertyGridListEditor.razor:80](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridListEditor.razor#L80) | 80 | — | não | não |
 | [PropertyGridMetaSection.razor:232](../src/Blazor/Reporting.Designer.Blazor/Components/PropertyGridMetaSection.razor#L232) | 232 | — | não | não |
-| [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Components/RightPanel.razor#L44) | 44 | — | não | não |
+| [RightPanel.razor:44](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/RightPanel.razor#L44) | 44 | — | não | não |
 | [SchemaExplorerTree.razor:76](../src/Blazor/Reporting.Designer.Blazor/Components/SchemaExplorerTree.razor#L76) | 76 | — | não | sim |
-| [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Components/StatusBar.razor#L48) | 48 | — | não | não |
+| [StatusBar.razor:48](../src/Blazor/Reporting.Designer.Blazor/Features/Workspace/StatusBar.razor#L48) | 48 | — | não | não |
 | [TabBar.razor:28](../src/Blazor/Reporting.Designer.Blazor/Features/Documents/TabBar.razor#L28) | 28 | — | não | não |
 | [Toolbar.razor:176](../src/Blazor/Reporting.Designer.Blazor/Components/Toolbar.razor#L176) | 176 | — | não | não |
 | [TopBar.razor:200](../src/Blazor/Reporting.Designer.Blazor/Components/TopBar.razor#L200) | 200 | — | não | não |
