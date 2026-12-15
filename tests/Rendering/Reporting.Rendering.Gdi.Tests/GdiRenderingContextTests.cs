@@ -118,7 +118,7 @@ public class GdiRenderingContextTests
     }
 
     [Fact]
-    public void Draw_image_renders_supplied_png_bytes()
+    public void DrawImage_EnlargedSolidImage_PreservesColorAtTheEdges()
     {
         // Create a tiny green PNG in memory.
         using var src = new GdiBitmap(20, 20);
@@ -131,9 +131,17 @@ public class GdiRenderingContextTests
 
         using var ctx = new GdiRenderingContext(dpi: 96);
         ctx.BeginPage(PageSetup.A4Portrait);
-        ctx.DrawImage(imageMs.ToArray(), new Rectangle(10.Mm(), 10.Mm(), 20.Mm(), 20.Mm()));
+        ctx.DrawImage(imageMs.ToArray(), new Rectangle(Unit.Zero, Unit.Zero, Unit.FromInch(1), Unit.FromInch(1)));
         ctx.EndPage();
-        HasNonWhitePixel(ctx.Pages[0]).Should().BeTrue();
+
+        var bitmap = Assert.Single(ctx.Pages);
+        foreach (int x in new[] { 0, 48, 95 })
+        {
+            foreach (int y in new[] { 0, 48, 95 })
+            {
+                bitmap.GetPixel(x, y).ToArgb().Should().Be(GdiColor.LimeGreen.ToArgb());
+            }
+        }
     }
 
     [Fact]

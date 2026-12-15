@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Reporting.Printing.WindowsSpooler.Tests" />
     <PackageReference Include="System.Drawing.Common" />
   </ItemGroup>
 

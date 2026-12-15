@@ -1,6 +1,5 @@
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
-using Reporting.Paper;
 using Reporting.Rendering;
 
 namespace Reporting.Layout;
@@ -30,11 +29,7 @@ public static class RenderedReportPlayer
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("render");
         // Resolve continuous paper before page framing so owned raster surfaces have
         // enough space for all content. Borrowed canvases retain their caller-defined size.
-        var pageSetup = page.PageSetup.IsContinuous
-            ? ResolveContinuousHeight(page)
-            : page.PageSetup;
-
-        context.BeginPage(pageSetup);
+        context.BeginPage(page.ResolvePageSetup());
         try
         {
             DrawWithClips(page.Primitives, context.PushClip, context.PopClip, primitive => Dispatch(primitive, context));
@@ -44,28 +39,6 @@ public static class RenderedReportPlayer
             context.EndPage();
         }
         operation.Complete();
-    }
-
-    /// <summary>Returns a new <see cref="PhysicalPageSetup"/> with <c>Paper.Height</c> replaced by the
-    /// bottom of the lowest primitive plus the configured bottom margin (minimum 1 mil so the
-    /// surface is never zero-height).</summary>
-    private static PhysicalPageSetup ResolveContinuousHeight(RenderedPage page)
-    {
-        Unit maxBottom = Unit.Zero;
-        foreach (var p in page.Primitives)
-        {
-            if (p.Bounds.Bottom > maxBottom)
-            {
-                maxBottom = p.Bounds.Bottom;
-            }
-        }
-        var effectiveHeight = maxBottom + page.PageSetup.Margins.Bottom;
-        if (effectiveHeight <= Unit.Zero)
-        {
-            effectiveHeight = Unit.FromMm(1);
-        }
-        var paper = page.PageSetup.Paper with { Height = effectiveHeight };
-        return page.PageSetup with { Paper = paper };
     }
 
     /// <summary>Draws ordered primitives, keeping shared clip scopes open between consecutive draws.

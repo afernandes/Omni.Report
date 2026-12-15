@@ -349,19 +349,24 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         var ink = dest;
         if (p.Clip) ink.Intersect(bounds.ToRectF(_dpi));
         Track(ink);
-        if (p.Clip)
+        // Mirror edge texels so bicubic interpolation never samples transparent pixels outside the image.
+        using var attributes = new ImageAttributes();
+        attributes.SetWrapMode(WrapMode.TileFlipXY);
+        PointF[] corners = [new(dest.Left, dest.Top), new(dest.Right, dest.Top), new(dest.Left, dest.Bottom)];
+        var graphics = _graphics!;
+        var saved = graphics.Save();
+        try
         {
-            var saved = _graphics!.Save();
-            try
+            graphics.PixelOffsetMode = PixelOffsetMode.Half;
+            if (p.Clip)
             {
-                _graphics.SetClip(bounds.ToRectF(_dpi), CombineMode.Intersect);
-                _graphics.DrawImage(image, dest, src, System.Drawing.GraphicsUnit.Pixel);
+                graphics.SetClip(bounds.ToRectF(_dpi), CombineMode.Intersect);
             }
-            finally { _graphics.Restore(saved); }
+            graphics.DrawImage(image, corners, src, GraphicsUnit.Pixel, attributes);
         }
-        else
+        finally
         {
-            _graphics!.DrawImage(image, dest, src, System.Drawing.GraphicsUnit.Pixel);
+            graphics.Restore(saved);
         }
     }
 

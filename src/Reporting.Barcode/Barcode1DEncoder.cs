@@ -37,14 +37,14 @@ public static class Barcode1DEncoder
         return symbology switch
         {
             BarcodeSymbology.Code128 => FromWidths(EncodeCode128B(value, out _), barHeight, quietZoneModules, string.Empty),
-            BarcodeSymbology.Code39  => FromWidths(EncodeCode39(value), barHeight, quietZoneModules, string.Empty),
+            BarcodeSymbology.Code39 => FromWidths(EncodeCode39(value), barHeight, quietZoneModules, string.Empty),
             BarcodeSymbology.Codabar => FromWidths(EncodeCodabar(value), barHeight, quietZoneModules, string.Empty),
-            BarcodeSymbology.Itf     => FromWidths(EncodeItf(value), barHeight, quietZoneModules, string.Empty),
-            BarcodeSymbology.Ean13   => FromBits(EncodeEan13(value, out var c13), barHeight, quietZoneModules, c13),
-            BarcodeSymbology.Ean8    => FromBits(EncodeEan8(value, out var c8), barHeight, quietZoneModules, c8),
-            BarcodeSymbology.UpcA    => FromBits(EncodeUpcA(value, out var cUp), barHeight, quietZoneModules, cUp),
-            BarcodeSymbology.Isbn    => FromBits(EncodeIsbnAsEan13(value, out var cIs), barHeight, quietZoneModules, cIs),
-            BarcodeSymbology.Issn    => FromBits(EncodeIssnAsEan13(value, out var cSs), barHeight, quietZoneModules, cSs),
+            BarcodeSymbology.Itf => FromWidths(EncodeItf(value), barHeight, quietZoneModules, string.Empty),
+            BarcodeSymbology.Ean13 => FromBits(EncodeEan13(value, out var c13), barHeight, quietZoneModules, c13),
+            BarcodeSymbology.Ean8 => FromBits(EncodeEan8(value, out var c8), barHeight, quietZoneModules, c8),
+            BarcodeSymbology.UpcA => FromBits(EncodeUpcA(value, out var cUp), barHeight, quietZoneModules, cUp),
+            BarcodeSymbology.Isbn => FromBits(EncodeIsbnAsEan13(value, out var cIs), barHeight, quietZoneModules, cIs),
+            BarcodeSymbology.Issn => FromBits(EncodeIssnAsEan13(value, out var cSs), barHeight, quietZoneModules, cSs),
             _ => throw new ArgumentOutOfRangeException(nameof(symbology), symbology, "Unsupported symbology."),
         };
     }
@@ -92,7 +92,7 @@ public static class Barcode1DEncoder
             var p = Code128Patterns[code];
             for (int i = 0; i < p.Length; i++) modules.Add(p[i] - '0');
         }
-        if (modules.Count > 0) modules[^1] += 2; // termination bar
+        // The stop pattern already includes its final two-module bar.
         return modules;
     }
 
@@ -100,15 +100,50 @@ public static class Barcode1DEncoder
 
     private static readonly Dictionary<char, string> Code39Map = new()
     {
-        ['0']="nnnwwnwnn",['1']="wnnwnnnnw",['2']="nnwwnnnnw",['3']="wnwwnnnnn",['4']="nnnwwnnnw",
-        ['5']="wnnwwnnnn",['6']="nnwwwnnnn",['7']="nnnwnnwnw",['8']="wnnwnnwnn",['9']="nnwwnnwnn",
-        ['A']="wnnnnwnnw",['B']="nnwnnwnnw",['C']="wnwnnwnnn",['D']="nnnnwwnnw",['E']="wnnnwwnnn",
-        ['F']="nnwnwwnnn",['G']="nnnnnwwnw",['H']="wnnnnwwnn",['I']="nnwnnwwnn",['J']="nnnnwwwnn",
-        ['K']="wnnnnnnww",['L']="nnwnnnnww",['M']="wnwnnnnwn",['N']="nnnnwnnww",['O']="wnnnwnnwn",
-        ['P']="nnwnwnnwn",['Q']="nnnnnnwww",['R']="wnnnnnwwn",['S']="nnwnnnwwn",['T']="nnnnwnwwn",
-        ['U']="wwnnnnnnw",['V']="nwwnnnnnw",['W']="wwwnnnnnn",['X']="nwnnwnnnw",['Y']="wwnnwnnnn",
-        ['Z']="nwwnwnnnn",['-']="nwnnnnwnw",['.']="wwnnnnwnn",[' ']="nwwnnnwnn",['$']="nwnwnwnnn",
-        ['/']="nwnwnnnwn",['+']="nwnnnwnwn",['%']="nnnwnwnwn",['*']="nwnnwnwnn", // *=start/stop
+        ['0'] = "nnnwwnwnn",
+        ['1'] = "wnnwnnnnw",
+        ['2'] = "nnwwnnnnw",
+        ['3'] = "wnwwnnnnn",
+        ['4'] = "nnnwwnnnw",
+        ['5'] = "wnnwwnnnn",
+        ['6'] = "nnwwwnnnn",
+        ['7'] = "nnnwnnwnw",
+        ['8'] = "wnnwnnwnn",
+        ['9'] = "nnwwnnwnn",
+        ['A'] = "wnnnnwnnw",
+        ['B'] = "nnwnnwnnw",
+        ['C'] = "wnwnnwnnn",
+        ['D'] = "nnnnwwnnw",
+        ['E'] = "wnnnwwnnn",
+        ['F'] = "nnwnwwnnn",
+        ['G'] = "nnnnnwwnw",
+        ['H'] = "wnnnnwwnn",
+        ['I'] = "nnwnnwwnn",
+        ['J'] = "nnnnwwwnn",
+        ['K'] = "wnnnnnnww",
+        ['L'] = "nnwnnnnww",
+        ['M'] = "wnwnnnnwn",
+        ['N'] = "nnnnwnnww",
+        ['O'] = "wnnnwnnwn",
+        ['P'] = "nnwnwnnwn",
+        ['Q'] = "nnnnnnwww",
+        ['R'] = "wnnnnnwwn",
+        ['S'] = "nnwnnnwwn",
+        ['T'] = "nnnnwnwwn",
+        ['U'] = "wwnnnnnnw",
+        ['V'] = "nwwnnnnnw",
+        ['W'] = "wwwnnnnnn",
+        ['X'] = "nwnnwnnnw",
+        ['Y'] = "wwnnwnnnn",
+        ['Z'] = "nwwnwnnnn",
+        ['-'] = "nwnnnnwnw",
+        ['.'] = "wwnnnnwnn",
+        [' '] = "nwwnnnwnn",
+        ['$'] = "nwnwnwnnn",
+        ['/'] = "nwnwnnnwn",
+        ['+'] = "nwnnnwnwn",
+        ['%'] = "nnnwnwnwn",
+        ['*'] = "nwnnwnwnn", // *=start/stop
     };
 
     private static IReadOnlyList<int> EncodeCode39(string value)
@@ -141,13 +176,26 @@ public static class Barcode1DEncoder
 
         static (string sp, string br) Map(char ch) => ch switch
         {
-            '0' => ("001", "0001"), '1' => ("001", "0010"), '2' => ("010", "0001"),
-            '3' => ("100", "1000"), '4' => ("001", "0100"), '5' => ("001", "1000"),
-            '6' => ("100", "0001"), '7' => ("100", "0010"), '8' => ("100", "0100"),
-            '9' => ("010", "1000"), '-' => ("010", "0010"), '$' => ("010", "0100"),
-            '.' => ("000", "0001"), '/' => ("000", "0010"), ':' => ("000", "0100"),
-            '+' => ("000", "1000"), 'A' => ("011", "0100"), 'B' => ("110", "0001"),
-            'C' => ("011", "0001"), 'D' => ("011", "0010"),
+            '0' => ("001", "0001"),
+            '1' => ("001", "0010"),
+            '2' => ("010", "0001"),
+            '3' => ("100", "1000"),
+            '4' => ("001", "0100"),
+            '5' => ("001", "1000"),
+            '6' => ("100", "0001"),
+            '7' => ("100", "0010"),
+            '8' => ("100", "0100"),
+            '9' => ("010", "1000"),
+            '-' => ("010", "0010"),
+            '$' => ("010", "0100"),
+            '.' => ("000", "0001"),
+            '/' => ("000", "0010"),
+            ':' => ("000", "0100"),
+            '+' => ("000", "1000"),
+            'A' => ("011", "0100"),
+            'B' => ("110", "0001"),
+            'C' => ("011", "0001"),
+            'D' => ("011", "0010"),
             _ => throw new ArgumentException($"Codabar does not support character '{ch}'."),
         };
         const int narrow = 1, wide = 3;
@@ -176,8 +224,16 @@ public static class Barcode1DEncoder
         const int narrow = 1, wide = 3;
         static string Pat(char d) => d switch
         {
-            '0' => "nnwwn", '1' => "wnnnw", '2' => "nwnnw", '3' => "wwnnn", '4' => "nnwnw",
-            '5' => "wnwnn", '6' => "nwwnn", '7' => "nnnww", '8' => "wnnwn", '9' => "nwnwn",
+            '0' => "nnwwn",
+            '1' => "wnnnw",
+            '2' => "nwnnw",
+            '3' => "wwnnn",
+            '4' => "nnwnw",
+            '5' => "wnwnn",
+            '6' => "nwwnn",
+            '7' => "nnnww",
+            '8' => "wnnwn",
+            '9' => "nwnwn",
             _ => throw new ArgumentException("ITF requires numeric input."),
         };
         var widths = new List<int>(digits.Length * 10 + 16);

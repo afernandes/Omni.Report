@@ -1,0 +1,4 @@
+pillow==13.0.0
+playwright==1.66.0
+pypdfium2==5.15.2
+zxing-cpp==3.2.2

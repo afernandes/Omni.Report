@@ -87,6 +87,8 @@ jobs:
           dotnet sln Remaining.slnx remove tests/Expressions/Reporting.Expressions.Lua.Tests/Reporting.Expressions.Lua.Tests.csproj
 
       - name: Test + coverage
+        env:
+          OMNIREPORT_FIDELITY_DIR: ${{ runner.temp }}/fidelity
         run: >
           dotnet test Remaining.slnx -c Release --no-build
           --collect:"XPlat Code Coverage"
@@ -98,6 +100,26 @@ jobs:
 
       - name: Verify production coverage
         run: python -B tools/quality/measure_coverage.py TestResults
+
+      - name: Set up Python for rendering checks
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Compare SVG, PDF, Skia and GDI output
+        shell: pwsh
+        run: |
+          python -m pip install --only-binary=:all: -r tools/quality/fidelity-requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/quality/fidelity.py "$env:RUNNER_TEMP/fidelity"
+
+      - name: Upload rendering evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rendering-fidelity
+          path: ${{ runner.temp }}/fidelity
+          if-no-files-found: ignore
 
       - name: Upload coverage summary
         if: always()

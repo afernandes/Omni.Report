@@ -10,7 +10,7 @@ Base da revisão de 15/12/2026 — [main após a R10F](https://github.com/aferna
 | P0.1B | Revisar a distribuição | Validada localmente. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
 | P0.1C | Preparar a versão 0.2.0 | [Pacotes locais e verificação](docs/distribuicao-0.2.0.md), [notas](CHANGELOG.md) e templates na mesma versão. |
 | P0.1D | Publicar a versão | **Aguarda aprovação separada.** Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
-| P0.2 | Fidelidade visual e impressão | Próxima entrega técnica. Comparar SVG, Skia, PDF e GDI com referências de texto, glifos, gráficos, bordas, imagens, recortes, gradientes, códigos, marca-d’água e Tablix. Medir dimensões de etiquetas e papel contínuo. Separar resultados de arquivo, fila virtual e equipamento físico. |
+| P0.2 | [Fidelidade visual e impressão](docs/fidelidade-visual-p0-2.md) | Comparação local dos quatro destinos e testes de impressão virtual. Verificação adicionada ao CI do Windows. Homologação física por equipamento em aberto. |
 
 ## Fila de produto
 
