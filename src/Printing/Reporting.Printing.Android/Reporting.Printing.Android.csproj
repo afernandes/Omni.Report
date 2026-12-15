@@ -40,8 +40,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
-    <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
     <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />
     <ProjectReference Include="..\Reporting.Printing\Reporting.Printing.csproj" />
     <ProjectReference Include="..\..\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />

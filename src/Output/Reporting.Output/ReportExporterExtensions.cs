@@ -57,7 +57,7 @@ public static class ReportExporterExtensions
         return exporter.ExportAsync(slice, output, cancellationToken);
     }
 
-    /// <summary>Exports a <see cref="PreparedReport"/> — all of it, or only <paramref name="pages"/>. Only the pages
+    /// <summary>Exports a <see cref="IPreparedPageSource"/> — all of it, or only <paramref name="pages"/>. Only the pages
     /// exported are read back from the prepared storage, so exporting pages 3–7 of a long report does not load the
     /// rest into memory.</summary>
     /// <param name="exporter">The exporter to run.</param>
@@ -66,14 +66,11 @@ public static class ReportExporterExtensions
     /// <param name="pages">Pages to export, 1-based and inclusive; <see langword="null"/> exports every page.</param>
     /// <param name="cancellationToken">Observed while the pages are read and by the exporter.</param>
     /// <exception cref="ArgumentOutOfRangeException">The range ends after the last page.</exception>
-    public static async Task ExportAsync(this IReportExporter exporter, PreparedReport report, Stream output,
+    public static async Task ExportAsync(this IReportExporter exporter, IPreparedPageSource report, Stream output,
         PageRange? pages = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(exporter);
         ArgumentNullException.ThrowIfNull(report);
-        // A disposed PreparedReport reports zero pages; reading StorageBytes throws ObjectDisposedException instead,
-        // so misuse fails rather than exporting an empty document.
-        _ = report.StorageBytes;
         ArgumentNullException.ThrowIfNull(output);
         pages?.EnsureWithin(report.PageCount);
         using var selected = report.OpenPages(pages is { } range ? Enumerable.Range(range.From - 1, range.Count) : null,

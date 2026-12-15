@@ -234,3 +234,8 @@ jobs:
           }
       - name: Compile Android driver (not the portable stub)
         run: dotnet build src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true
+      - name: Pack and verify the Android implementation
+        run: |
+          dotnet pack src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true --no-build -o ./android-packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/quality/architecture.py --android-packages ./android-packages

@@ -18,7 +18,14 @@ dotnet run --project samples/Reporting.Samples.Minimal -- direct pdf stock-count
 
 A execução sem argumentos gera `dispatch-note.pdf` no diretório atual. Com apenas `direct`, gera `stock-count.pdf`. Os dois arquivos contêm texto selecionável e podem ser abertos ou impressos depois por um leitor de PDF.
 
-O `ReportViewer` do Omni.Report recebe páginas do motor (`RenderedReport` ou `PreparedReport`). Para apresentar o mesmo desenho nele durante a execução, use um `RecordingRenderingContext`, como no [exemplo com Viewer](../Reporting.Samples.CanvasViewer/PackingSlipReport.cs). Hoje o motor oferece armazenamento temporário para páginas preparadas. Uma API pública para salvar essas páginas em arquivo e reabri-las em outra execução ainda está pendente.
+### Publicar somente o PDF
+
+Para remover a impressão nativa e o GDI também no Windows, publique o alvo portátil com a opção `MinimalPdfOnly`. Nos demais sistemas esse já é o comportamento padrão.
+
+```console
+dotnet publish samples/Reporting.Samples.Minimal -c Release -p:MinimalPdfOnly=true -o artifacts/minimal-pdf
+dotnet artifacts/minimal-pdf/Reporting.Samples.Minimal.dll pdf dispatch-note.pdf
+```
 
 ## Imprimir pelo Windows
 
@@ -65,4 +72,13 @@ canvas.DrawRectangle(box, rule, fill: null);
 | Exportação de PDF | `Reporting.Rendering.Skia` | Arquivo PDF vetorial |
 | Impressão nativa | `Reporting.Rendering.Gdi`, incluído no build para Windows | Fila do Windows por meio de `PrintDocument` |
 
-O [projeto](Reporting.Samples.Minimal.csproj) usa o SDK de console. Os renderizadores trazem apenas `Reporting.Canvas` e `Reporting.Drawing` como dependências internas. O desenho direto usa `PhysicalPageSetup` e dispensa `Reporting.Core` e `Reporting.Layout`. A impressão usa `PrintDocument` e o PDF usa `SkiaPdfRenderingContext`. O exportador de documentos e o WindowsSpooler oficiais ainda dependem do motor de paginação. Em outros sistemas, o projeto oferece a exportação de PDF com a referência de Skia. Para exibir o relatório dentro da aplicação, consulte o [exemplo CanvasViewer](../Reporting.Samples.CanvasViewer/README.md).
+O [projeto](Reporting.Samples.Minimal.csproj) usa o SDK de console. Para criar uma biblioteca com as rotinas de desenho, basta referenciar `AndersonN.Omni.Report.Canvas`. No executável, Skia e GDI já trazem Canvas e Drawing por dependência transitiva.
+
+| Publicação | Bibliotecas do Omni.Report além do executável |
+|---|---|
+| Apenas PDF | Drawing, Canvas e Rendering.Skia |
+| PDF e impressão no Windows | As três anteriores e Rendering.Gdi |
+
+Os renderizadores também precisam de bibliotecas de terceiros e dos binários nativos da plataforma. O PDF usa `SkiaPdfRenderingContext` e a impressão usa `PrintDocument`. Como o desenho é enviado diretamente ao destino, cada execução chama o código do relatório.
+
+Para guardar o resultado e reabri-lo em outra execução, consulte o [guia do .repdoc](../../docs/plano-documento-canvas.md). Os [adaptadores oficiais](../../docs/refatoracao-r10d.md) também funcionam sem Core e Layout, mas acrescentam Document e os contratos de saída. Para visualização na aplicação, consulte o [CanvasViewer](../Reporting.Samples.CanvasViewer/README.md).

@@ -3,10 +3,26 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
-from architecture import check_drawing_packages, check_graph
+from architecture import check_android_package, check_drawing_packages, check_graph
 
 
 class ArchitectureTests(unittest.TestCase):
+    def test_android_package_rejects_portable_stub(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with ZipFile(Path(folder) / "AndersonN.Omni.Report.Printing.Android.1.0.0.nupkg", "w") as package:
+                package.writestr("lib/net10.0/Reporting.Printing.Android.dll", b"")
+            with self.assertRaisesRegex(ValueError, "Android implementation"):
+                check_android_package(Path(folder))
+
+    def test_check_graph_adapters_reject_indirect_pagination(self):
+        for name in ("Output.Pdf", "Printing.WindowsSpooler", "Printing.EscPos", "Printing.Android"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "document boundary"):
+                check_graph({
+                    f"src/Reporting.{name}.csproj": {"src/Reporting.Output.Custom.csproj"},
+                    "src/Reporting.Output.Custom.csproj": {"src/Reporting.Layout.csproj"},
+                    "src/Reporting.Layout.csproj": set(),
+                })
+
     def test_check_graph_cycle_reports_path(self):
         with self.assertRaisesRegex(ValueError, "Dependency cycle: .*A.*B"):
             check_graph({"A": {"B"}, "B": {"C"}, "C": {"A"}})

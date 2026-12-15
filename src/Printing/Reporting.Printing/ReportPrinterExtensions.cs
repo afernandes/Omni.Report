@@ -7,7 +7,7 @@ public static class ReportPrinterExtensions
 {
     /// <summary>Prints the whole document or a selection of zero-based indexes. Driver options apply
     /// to that selection. Existing drivers receive a materialized document with its diagnostics.</summary>
-    public static async Task<PrintResult> PrintPreparedAsync(this IReportPrinter printer, PreparedReport report,
+    public static async Task<PrintResult> PrintPreparedAsync(this IReportPrinter printer, IPreparedPageSource report,
         PrintOptions options, IEnumerable<int>? indexes = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(printer);

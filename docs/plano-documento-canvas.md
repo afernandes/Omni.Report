@@ -38,7 +38,7 @@ using var pdf = new SkiaPdfRenderingContext(output);
 RenderedReportPlayer.Play(report, pdf);
 ```
 
-Para imprimir uma página em um contexto GDI, chame `RenderedReportPlayer.PlayPage(report.Pages[index], context)` no evento de impressão da página. Para exibir no Viewer, atribua o documento carregado ao parâmetro `Report`. Os adaptadores oficiais de impressão, os exportadores de alto nível e o Viewer ainda trazem o motor de relatórios.
+Para imprimir uma página em um contexto GDI, chame `RenderedReportPlayer.PlayPage(report.Pages[index], context)` no evento de impressão da página. Para exibir no Viewer, atribua o documento carregado ao parâmetro `Report`. Os [adaptadores de impressão e exportação](refatoracao-r10d.md) podem ser instalados sem o motor de bandas. O Viewer continua dependendo dele.
 
 ## Contrato e limites
 
@@ -49,23 +49,6 @@ Para imprimir uma página em um contexto GDI, chame `RenderedReportPlayer.PlayPa
 - Formato ou versão desconhecidos, conteúdo truncado, contagem inconsistente e operações desconhecidas geram `InvalidDataException`. A versão 1 rejeita fórmulas explícitas de planilha. Grave o valor já calculado. A aplicação é responsável por autorizar links e ações de detalhamento.
 - O arquivo contém os dados impressos e pode incluir valores originais e metadados de navegação. Não há criptografia ou assinatura embutida.
 
-## Próximas integrações
+## Exemplos existentes
 
-A R10D trata da independência dos adaptadores. A R10E trata dos exemplos de segunda via. O quadro abaixo descreve o fluxo planejado para os exemplos.
-
-| Exemplo | Fluxo proposto |
-|---|---|
-| `Minimal` | Continuar demonstrando o desenho direto com PDF e impressão. O guia indicará quando usar persistência e apontará para o exemplo correspondente. |
-| `CanvasDocument` | Console com comandos separados para desenhar e salvar, abrir e exportar para PDF, ou abrir e imprimir no Windows. Os comandos de leitura funcionarão em outro processo e receberão apenas o caminho do documento e o destino. |
-| `CanvasViewer` | Permitir baixar as páginas exibidas e abrir um arquivo local, inclusive um criado pelo console. Depois da abertura, navegação, impressão e exportação usarão o documento carregado. Se o arquivo for inválido, manter o documento anterior e mostrar o motivo. |
-
-O exemplo de persistência ficará separado para que o Minimal continue sem a dependência de Document. O console mínimo continuará demonstrando as dependências necessárias para desenho e saída direta.
-
-## Critérios de aceite dos exemplos
-
-- Gravar um documento de várias páginas com texto, imagem, linhas, formas, curvas e recortes aninhados. Fechar o gravador, reabrir o arquivo e comparar a configuração e as operações de cada página. O contador de execuções do desenho deve permanecer em um.
-- Abrir no navegador um arquivo gerado pelo console. Navegar entre páginas, selecionar texto e baixar o PDF a partir do documento carregado. Verificar também a mensagem de erro ao tentar abrir um arquivo inválido.
-- Exportar em um segundo processo e verificar no PDF quantidade e dimensões das páginas, texto selecionável, imagens e desenho vetorial. Comparar o resultado visual com a exportação do documento original no mesmo ambiente.
-- Imprimir o arquivo reaberto pela fila virtual do Windows e conferir o conteúdo e o papel de cada página. Registrar separadamente o que foi validado por testes e pela fila real.
-- Ler a amostra fixa da versão 1, rejeitar versões desconhecidas e gravações incompletas, testar os limites de tamanho e verificar que uma falha ao salvar preserva o arquivo anterior.
-- Manter código, mensagens de exemplo e testes em inglês, e os guias de uso em português.
+O [Minimal](../samples/Reporting.Samples.Minimal/README.md) desenha diretamente no PDF ou na impressora. O [CanvasViewer](../samples/Reporting.Samples.CanvasViewer/README.md) mostra como gravar o desenho em memória e apresentá-lo no Viewer. Os exemplos de gravação e leitura acima demonstram a persistência em arquivo.

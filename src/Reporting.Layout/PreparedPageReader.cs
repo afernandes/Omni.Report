@@ -4,7 +4,7 @@ namespace Reporting.Layout;
 
 /// <summary>A read-only page selection backed by prepared storage. Each access reads one page.
 /// Dispose the reader to release its claim on the temporary file.</summary>
-public sealed class PreparedPageReader : IReadOnlyList<RenderedPage>, IDisposable
+public sealed class PreparedPageReader : IRenderedPageReader
 {
     private PreparedReport? _owner;
     private readonly int[]? _indexes;

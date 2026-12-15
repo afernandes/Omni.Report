@@ -2,6 +2,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Reporting.CodeFirst;
 using Reporting.Layout;
+using Reporting.Paper;
 using Reporting.Output.Csv;
 using Reporting.Output.Json;
 using Xunit;
@@ -18,6 +19,37 @@ public sealed class PreparedPageExportTests
             .Detail(d => d.Height(180).Text("{Fields.Id}").At(0, 0).Size(30, 5)).Build();
         return new ReportPaginator().PrepareAsync(new() { Definition = report.Definition, DataSources = report.DataSources },
             new() { TemporaryDirectory = directory });
+    }
+
+    [Fact]
+    public async Task ExportAsync_StoredDocumentWithoutPaginator_ExportsSelectionAndReleasesReader()
+    {
+        var pages = Enumerable.Range(1, 4).Select(number => new RenderedPage(number, PhysicalPageSetup.A4Portrait, new()));
+        var report = new RenderedReport("Stored", new(pages));
+        var source = new StoredPageSource(report);
+        var exporter = new JsonExporter();
+        var range = new PageRange(2, 3);
+        using var expected = new MemoryStream();
+        using var actual = new MemoryStream();
+
+        await exporter.ExportAsync(report, expected, range);
+        await exporter.ExportAsync(source, actual, range);
+
+        actual.ToArray().Should().Equal(expected.ToArray());
+        source.LastReader!.Reads.Should().Equal(0, 1);
+        source.LastReader.IsDisposed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ExportAsync_DisposedSourceWithRange_RejectsBeforeWriting()
+    {
+        var prepared = await PrepareAsync();
+        prepared.Dispose();
+        using var stream = new MemoryStream();
+        var action = () => new JsonExporter().ExportAsync(prepared, stream, new PageRange(1, 1));
+
+        await action.Should().ThrowAsync<ObjectDisposedException>();
+        stream.Length.Should().Be(0);
     }
 
     [Theory]

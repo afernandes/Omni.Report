@@ -3,14 +3,19 @@ using Reporting.Layout;
 
 namespace Reporting.Output.Tests;
 
-internal sealed class ObservedPages(IReadOnlyList<RenderedPage> pages) : IReadOnlyList<RenderedPage>
+internal sealed class ObservedPages(IReadOnlyList<RenderedPage> pages) : IRenderedPageReader
 {
+    public bool IsDisposed { get; private set; }
+
+    public void Dispose() => IsDisposed = true;
+
     public List<int> Reads { get; } = [];
     public int Count => pages.Count;
     public RenderedPage this[int index]
     {
         get
         {
+            ObjectDisposedException.ThrowIf(IsDisposed, this);
             Reads.Add(index);
             return pages[index];
         }
