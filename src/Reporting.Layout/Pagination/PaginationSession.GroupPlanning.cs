@@ -1,9 +1,9 @@
 using Reporting.Data;
 using Reporting.Expressions;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     private IReadOnlyList<IterationRow> ApplyGroupFiltersAndSorts(IReadOnlyList<IterationRow> rows,
         ReportDefinition definition, ReportExpressionContext context, int depth = 0)

@@ -5,9 +5,9 @@ using Reporting.Expressions;
 using NCalc.Extensions;
 using Reporting.Layout.Internal;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     // Only functions known to depend on their arguments and culture can run without row history.
     private static readonly HashSet<string> SequentialFunctions = new(StringComparer.OrdinalIgnoreCase)

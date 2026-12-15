@@ -14,6 +14,12 @@ if (args is ["--prepared-json", var mode, var count] &&
     return;
 }
 
+if (args is ["--pagination-baseline", "single" or "double"] or ["--pagination-baseline", "single" or "double", "--steady"])
+{
+    await Reporting.Benchmarks.PaginationMeasurement.RunAsync(args[1], steady: args.Length == 3);
+    return;
+}
+
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);
 
 /// <summary>Marker for <see cref="BenchmarkSwitcher.FromAssembly"/>.</summary>

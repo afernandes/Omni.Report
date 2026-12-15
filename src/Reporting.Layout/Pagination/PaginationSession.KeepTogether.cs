@@ -6,9 +6,9 @@ using Reporting.Layout.Internal;
 using Reporting.Paper;
 using Reporting.Rendering;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     private bool _measuringGroup;
     private Unit? _measurementLimit;
@@ -79,7 +79,7 @@ public sealed partial class ReportPaginator
             MapTileResolver = request.MapTileResolver,
             SubreportDepth = request.SubreportDepth
         };
-        var run = new ReportPaginator(_compiler, _functions)
+        var run = new PaginationSession(_compiler, _functions)
         {
             _budget = _budget,
             _cancellationToken = _cancellationToken,

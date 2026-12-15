@@ -1,8 +1,8 @@
 using Reporting.Geometry;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     private static void ValidatePageSetup(ReportDefinition definition)
     {

@@ -4,9 +4,9 @@ using Reporting.Data;
 using Reporting.Elements;
 using Reporting.Layout.Internal;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     private ReportDefinition? ResolveSubreport(string id, PaginationRequest request)
     {
