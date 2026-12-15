@@ -13,6 +13,7 @@ namespace Reporting.Layout.Pagination;
 /// <summary>Owns one pagination run, including its counting pass and final delivery.</summary>
 internal sealed partial class PaginationSession
 {
+    private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
     private readonly ExpressionCompiler _compiler;
     private readonly ExpressionEvaluator _evaluator;
     private readonly TemplateRenderer _templates;
@@ -26,9 +27,10 @@ internal sealed partial class PaginationSession
     private readonly ExpressionFunctionRegistry? _functions;
 
     internal PaginationSession(ExpressionCompiler compiler, ExpressionFunctionRegistry? functions,
-        Action<RenderedPage>? sink = null, ExpressionTest? test = null)
+        Reporting.Maps.MapShapeCatalog mapShapes, Action<RenderedPage>? sink = null, ExpressionTest? test = null)
     {
         _compiler = compiler;
+        _mapShapes = mapShapes;
         _functions = functions;
         _pageSink = sink;
         _expressionTest = test;

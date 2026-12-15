@@ -1,0 +1,30 @@
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace Reporting.Viewer.Blazor.Tests;
+
+public partial class ReportViewerTests
+{
+    [Theory]
+    [InlineData(ReportViewerPageFormat.Svg)]
+    [InlineData(ReportViewerPageFormat.Png)]
+    public void Render_HostOutputAdapters_UsesSelectedPreviewAndPdfFactory(ReportViewerPageFormat format)
+    {
+        var output = new TrackingBrowserOutput();
+        Services.AddSingleton<IPagePreviewRenderer>(output);
+        Services.AddSingleton<IPdfExporterFactory>(output);
+        ReportExportEventArgs? download = null;
+        var report = BuildSampleReport();
+        var cut = Render<ReportViewer>(parameters => parameters
+            .Add(viewer => viewer.Report, report)
+            .Add(viewer => viewer.Options, new ReportViewerOptions { PageFormat = format })
+            .Add(viewer => viewer.OnExported, args => { download = args; }));
+        Assert.Equal(format == ReportViewerPageFormat.Svg, output.SvgCount > 0);
+        Assert.Equal(format == ReportViewerPageFormat.Png, output.PngCount > 0);
+        cut.Find("button[title='Export PDF']").Click();
+        cut.WaitForState(() => download is not null, TimeSpan.FromSeconds(10));
+        Assert.Equal(1, output.PdfCount);
+        Assert.NotEmpty(download!.Bytes);
+    }
+}

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Reporting.Bands;
 using Reporting.Common;
 using Reporting.Elements;
@@ -19,9 +18,12 @@ namespace Reporting.Layout.Internal;
 internal sealed class BandRenderer
 {
     private readonly ExpressionEvaluator _evaluator;
+    private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
+    private readonly ImageDataResolver _images;
     private readonly CancellationToken _cancellationToken;
     private readonly TemplateRenderer _templates;
-    private readonly ITextMeasurer _measurer;
+    private readonly TextElementRenderer _text;
+    private readonly ElementNavigation _navigation;
     private readonly IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> _dataSources;
     private readonly string? _primarySource;
     private readonly ExpressionTest? _expressionTest;
@@ -52,18 +54,22 @@ internal sealed class BandRenderer
         Func<MapTileRequest, byte[]?>? mapTileResolver = null,
         IReadOnlyDictionary<string, Style>? namedStyles = null,
         CancellationToken cancellationToken = default,
-        MasterMatrixScope? masterMatrices = null, ExpressionTest? expressionTest = null)
+        MasterMatrixScope? masterMatrices = null, ExpressionTest? expressionTest = null,
+        Reporting.Maps.MapShapeCatalog? mapShapes = null)
     {
         _evaluator = evaluator;
+        _images = new ImageDataResolver(evaluator);
         _cancellationToken = cancellationToken;
         _templates = templates;
-        _measurer = measurer;
+        _text = new TextElementRenderer(evaluator, templates, measurer);
+        _navigation = new ElementNavigation(_text, templates);
         _dataSources = dataSources ?? new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>();
         _primarySource = primarySource;
         _masterMatrices = masterMatrices;
         _expressionTest = expressionTest;
         _renderSubreport = renderSubreport;
         _mapTileResolver = mapTileResolver;
+        _mapShapes = mapShapes ?? Reporting.Maps.MapShapeRegistry.Snapshot();
         _namedStyles = namedStyles;
     }
 
@@ -141,12 +147,6 @@ internal sealed class BandRenderer
     internal static bool CanPaginateTablix(ReportElement element)
         => element is TablixElement t && !t.KeepTogether;
 
-    /// <summary>True when the Tablix is a crosstab/matrix (a grouped row axis AND a grouped column axis), as
-    /// opposed to a flat table — selects the slice renderer.</summary>
-    internal static bool IsMatrix(TablixElement t)
-        => t.RowGroups.Any(g => !string.IsNullOrWhiteSpace(g.GroupExpression))
-           && t.ColumnGroups.Any(g => !string.IsNullOrWhiteSpace(g.GroupExpression));
-
     /// <summary>Renders one TILE of a Tablix at <paramref name="origin"/>, fitting within <paramref name="maxHeight"/>
     /// (vertically) and the column window from <paramref name="startCol"/>, beginning at row
     /// <paramref name="startRow"/>. Routes to the matrix or flat renderer. Returns the tile primitives, its height,
@@ -157,7 +157,7 @@ internal sealed class BandRenderer
     {
         // A matrix that opts into horizontal tiling (MinColumnWidth set) uses the page's available width as its
         // budget so the columns tile across pages; any other Tablix renders at its declared width (unchanged).
-        var widthBudget = IsMatrix(tablix) && tablix.MinColumnWidth > Unit.Zero
+        var widthBudget = tablix.IsMatrix() && tablix.MinColumnWidth > Unit.Zero
             ? maxWidth - tablix.Bounds.X
             : tablix.Bounds.Width;
         var bounds = new Rectangle(
@@ -170,7 +170,7 @@ internal sealed class BandRenderer
         int nextRow = -1, nextCol = -1;
         Unit height;
         List<LayoutPrimitive> prims;
-        if (IsMatrix(template))
+        if (template.IsMatrix())
         {
             var plan = GetMatrixPlan(tablix, template, rows, ctx, matrixPlans);
             if (plan is null)
@@ -198,7 +198,7 @@ internal sealed class BandRenderer
         // Same Style.Border the whole-table path draws in RenderElement, around each page slice / column tile, so a
         // bordered table keeps its outline once it starts paginating.
         var tileBounds = new Rectangle(bounds.X, bounds.Y, DrawnWidth(prims, bounds.X, widthBudget), height);
-        EmitBorder(prims, ResolveEffectiveStyle(tablix, ctx).Border, tileBounds, tablix.Id);
+        ShapeRenderer.EmitBorder(prims, ResolveEffectiveStyle(tablix, ctx).Border, tileBounds, tablix.Id);
         return (prims, height, nextRow, nextCol);
     }
 
@@ -236,19 +236,9 @@ internal sealed class BandRenderer
         if (element is TextBoxElement tb && (tb.CanGrow || tb.CanShrink))
         {
             var effectiveStyle = ResolveEffectiveStyle(element, ctx);
-            var style = BuildTextStyle(effectiveStyle);
-            var text = ResolveTextBoxText(tb, ctx, effectiveStyle.Format);
-            var size = _measurer.Measure(text, style, element.Bounds.Width);
-            var h = element.Bounds.Height;
-            if (tb.CanGrow && size.Height > h)
-            {
-                h = size.Height;
-            }
-            else if (tb.CanShrink && size.Height < h)
-            {
-                h = size.Height;
-            }
-            return element.Bounds.Y + h;
+            var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
+            var text = _text.ResolveTextBoxText(tb, ctx, effectiveStyle.Format);
+            return element.Bounds.Y + _text.MeasureHeight(text, element.Bounds, style, tb.CanGrow, tb.CanShrink);
         }
         // A paginating Tablix (matrix OR flat) grows to its grid height; measure that true extent (not the
         // declared bounds) so the band's split decision fires and the table paginates by row. A table that fits
@@ -258,7 +248,7 @@ internal sealed class BandRenderer
         {
             var tablix = (TablixElement)element;
             Unit gridHeight;
-            if (IsMatrix(tablix))
+            if (tablix.IsMatrix())
             {
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var plan = GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans);
@@ -348,7 +338,7 @@ internal sealed class BandRenderer
 
         var effectiveStyle = ResolveEffectiveStyle(element, ctx);
         ObserveExpression(rawElement, ctx, effectiveStyle.Format);
-        var style = BuildTextStyle(effectiveStyle);
+        var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
 
         // Style.BackgroundColor paints as a background fill behind the element (previously dropped everywhere
         // except Tablix cells). Emitted before the content so text/image draws on top; its bounds are
@@ -374,7 +364,7 @@ internal sealed class BandRenderer
         int bgImageIndex = -1;
         if (effectiveStyle.BackgroundImage is { } bgImage)
         {
-            var bgBytes = ResolveBackgroundBytes(bgImage, ctx);
+            var bgBytes = _images.ResolveBackgroundBytes(bgImage, ctx);
             if (bgBytes.Count > 0)
             {
                 bgImageIndex = primitives.Count;
@@ -399,15 +389,15 @@ internal sealed class BandRenderer
         switch (element)
         {
             case LabelElement lbl:
-                primitives.Add(EmitText(lbl.Text, elementBounds, style, lbl.Id));
+                primitives.Add(_text.EmitText(lbl.Text, elementBounds, style, lbl.Id));
                 RecordReportItem(lbl, lbl.Text, ctx);
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, growsTo: null);
                 break;
 
             case TextBoxElement tb:
-                var resolved = ResolveTextBoxValue(tb, ctx, effectiveStyle.Format);
+                var resolved = _text.ResolveTextBoxValue(tb, ctx, effectiveStyle.Format);
                 var text = resolved.Text;
-                var rendered = EmitText(text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink) with { SemanticValue = resolved.Value is string or char or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid ? resolved.Value : null };
+                var rendered = _text.EmitText(text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink) with { SemanticValue = resolved.Value is string or char or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid ? resolved.Value : null };
                 primitives.Add(rendered);
                 // Grow/shrink the background fill to the textbox's final height so it never clips.
                 if (bgIndex >= 0 && rendered.Bounds.Height != elementBounds.Height)
@@ -425,14 +415,14 @@ internal sealed class BandRenderer
                 break;
 
             case LineElement line:
-                primitives.Add(EmitLine(line, elementBounds));
+                primitives.Add(ShapeRenderer.EmitLine(line, elementBounds));
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, null);
                 break;
 
             case RectangleElement rect:
                 // A uniform border strokes the rectangle itself, which keeps its rounded corners; per-side borders
                 // become one line per visible side (square corners — a rounded outline cannot vary by side).
-                bool uniformBorder = IsUniform(effectiveStyle.Border);
+                bool uniformBorder = ShapeRenderer.IsUniform(effectiveStyle.Border);
                 primitives.Add(new DrawRectanglePrimitive
                 {
                     Bounds = elementBounds,
@@ -443,7 +433,7 @@ internal sealed class BandRenderer
                 });
                 if (!uniformBorder)
                 {
-                    EmitBorder(primitives, effectiveStyle.Border, elementBounds, rect.Id);
+                    ShapeRenderer.EmitBorder(primitives, effectiveStyle.Border, elementBounds, rect.Id);
                 }
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, null);
                 // The rect owns ONLY its fill for link/bookmark purposes — children below get their own.
@@ -474,14 +464,14 @@ internal sealed class BandRenderer
                 {
                     Bounds = elementBounds,
                     SourceElementId = ellipse.Id,
-                    Pen = EllipsePen(effectiveStyle.Border),
+                    Pen = ShapeRenderer.EllipsePen(effectiveStyle.Border),
                     Fill = ellipse.FillColor is { } cf ? new BrushStyle(cf) : null,
                 });
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, null);
                 break;
 
             case ImageElement image:
-                var bytes = ResolveImageBytes(image, ctx);
+                var bytes = _images.ResolveImageBytes(image, ctx);
                 if (bytes.Count > 0)
                 {
                     primitives.Add(new DrawImagePrimitive
@@ -496,7 +486,7 @@ internal sealed class BandRenderer
                 break;
 
             case BarcodeElement barcode:
-                var bcValue = ResolveText(barcode.Expression, ctx);
+                var bcValue = _text.ResolveText(barcode.Expression, ctx);
                 foreach (var p in BarcodeRenderer.Render(barcode, elementBounds, bcValue,
                                                          style.ForeColor, style, out _))
                 {
@@ -547,7 +537,7 @@ internal sealed class BandRenderer
 
             case TablixElement tablix:
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
-                var matrix = IsMatrix(template) ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
+                var matrix = template.IsMatrix() ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
                 var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
                                                         _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix);
                 foreach (var p in tablixPrims)
@@ -560,7 +550,7 @@ internal sealed class BandRenderer
                 break;
 
             case MapElement mapEl:
-                foreach (var p in MapRenderer.Render(mapEl, elementBounds, ResolveRows(mapEl.DataSetName), _evaluator, ctx, _mapTileResolver))
+                foreach (var p in MapRenderer.Render(mapEl, elementBounds, ResolveRows(mapEl.DataSetName), _evaluator, ctx, _mapTileResolver, _mapShapes))
                 {
                     primitives.Add(p with { IsVisual = true });
                 }
@@ -580,58 +570,11 @@ internal sealed class BandRenderer
         // above, and a line is itself a stroke.
         if (element is not (RectangleElement or EllipseElement or LineElement))
         {
-            EmitBorder(primitives, effectiveStyle.Border, borderBounds, element.Id);
+            ShapeRenderer.EmitBorder(primitives, effectiveStyle.Border, borderBounds, element.Id);
         }
 
-        // Propagate the element's Action/Bookmark onto every primitive it just emitted, so
-        // interactivity-aware exporters (HTML) can wrap them in clickable links / anchors.
-        var linkTarget = ResolveLink(element, ctx);
-        // A document-map label is literal text (it may carry {expr} placeholders) — render
-        // it through the template engine only when it has any, never as a bare expression.
-        var docMapLabel = string.IsNullOrWhiteSpace(element.DocumentMapLabel) ? null
-            : TemplateRenderer.HasPlaceholders(element.DocumentMapLabel) ? _templates.Render(element.DocumentMapLabel, ctx)
-            : element.DocumentMapLabel;
-        // Bookmark wins as the anchor; a document-map entry without an explicit bookmark still
-        // needs one to link to, so synthesise "dm-<id>".
-        var bookmarkId = !string.IsNullOrWhiteSpace(element.Bookmark) ? "bm-" + element.Bookmark
-            : docMapLabel is not null ? "dm-" + element.Id
-            : null;
-        if (linkTarget is not null || bookmarkId is not null || docMapLabel is not null)
-        {
-            // Scope to THIS element's own primitives — a container rect's children (appended after
-            // linkTo during recursion) keep their own link/bookmark and never inherit the parent's.
-            int linkEnd = linkTo < 0 ? primitives.Count : linkTo;
-            for (int li = linkFrom; li < linkEnd; li++)
-            {
-                primitives[li] = primitives[li] with
-                {
-                    LinkTarget = linkTarget ?? primitives[li].LinkTarget,
-                    BookmarkId = bookmarkId ?? primitives[li].BookmarkId,
-                    DocMapLabel = docMapLabel ?? primitives[li].DocMapLabel,
-                };
-            }
-        }
-
+        _navigation.Apply(element, ctx, primitives, linkFrom, linkTo);
         return actualHeight;
-    }
-
-    /// <summary>Resolves the element's <c>Action</c> to a navigation target string: a hyperlink URL
-    /// (its expression is evaluated in <paramref name="ctx"/>), <c>"#bm-&lt;id&gt;"</c> for a bookmark
-    /// link, or a <c>?drillthrough=</c> query the host resolves. Null when there's no action.</summary>
-    private string? ResolveLink(ReportElement element, IReportExpressionContext ctx)
-    {
-        if (element.Action is not { } a)
-        {
-            return null;
-        }
-        return a.Kind switch
-        {
-            ActionKind.Hyperlink when !string.IsNullOrWhiteSpace(a.Hyperlink) => ResolveText(a.Hyperlink, ctx),
-            ActionKind.BookmarkLink when !string.IsNullOrWhiteSpace(a.BookmarkId) => "#bm-" + a.BookmarkId,
-            ActionKind.DrillthroughReport when !string.IsNullOrWhiteSpace(a.DrillthroughReportName)
-                => "?drillthrough=" + Uri.EscapeDataString(a.DrillthroughReportName!),
-            _ => null,
-        };
     }
 
     /// <summary>Estimates the height of a band without producing primitives — used for KeepTogether
@@ -651,7 +594,7 @@ internal sealed class BandRenderer
         foreach (var rawElement in band.Elements)
         {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (rawElement is TablixElement tablix && IsMatrix(tablix))
+            if (rawElement is TablixElement tablix && tablix.IsMatrix())
             {
                 matrixPlans ??= new MatrixPlans(ReferenceEqualityComparer.Instance);
             }
@@ -689,87 +632,6 @@ internal sealed class BandRenderer
             result = PropertyPathBinder.Apply(result, path, raw, ctx.Culture);
         }
         return result;
-    }
-
-    private readonly ConcurrentDictionary<string, bool> _knownLiteral = new(StringComparer.Ordinal);
-
-    private string ResolveText(string expression, IReportExpressionContext ctx, string? elementFormat = null)
-    {
-        // SSRS-style Format property: when the element carries a Format and the expression is a single
-        // bare value — "{Fields.preco}" or a lone expression — with no inline ":format", evaluate it to a
-        // typed value and apply that Format. This is why "{Fields.preco}" + Format "Moeda" now formats as
-        // currency without needing the inline "{Fields.preco:C}". An inline format always wins.
-        if (!string.IsNullOrEmpty(elementFormat))
-        {
-            var single = TemplateRenderer.TryGetSingleExpression(expression, out var inner) ? inner
-                : !TemplateRenderer.HasPlaceholders(expression) && !_knownLiteral.ContainsKey(expression) ? expression
-                : null;
-            if (single is not null)
-            {
-                try
-                {
-                    var v = _evaluator.Evaluate(single, ctx);
-                    return ValueFormatter.Format(v, elementFormat, ctx.Culture);
-                }
-                catch (ExpressionParseException)
-                {
-                    _knownLiteral[expression] = true;
-                    return expression;
-                }
-            }
-        }
-        if (TemplateRenderer.HasPlaceholders(expression))
-        {
-            return _templates.Render(expression, ctx);
-        }
-        // Strings without any "{}" placeholder fall back to a literal label if they don't parse
-        // as NCalc — this lets users write `.Text("Relatório de Vendas")` without quoting.
-        if (_knownLiteral.TryGetValue(expression, out _))
-        {
-            return expression;
-        }
-        try
-        {
-            var value = _evaluator.Evaluate(expression, ctx);
-            return value is null ? string.Empty : Convert.ToString(value, ctx.Culture) ?? string.Empty;
-        }
-        catch (ExpressionParseException)
-        {
-            _knownLiteral[expression] = true;
-            return expression;
-        }
-    }
-
-    /// <summary>Resolves a TextBox's display text. Multi-run (RDL F1.8): resolve each run's value and
-    /// concatenate, drawn with the TextBox's Style (per-run style/action round-trips in the model but the
-    /// mixed-font drawing path is a follow-up — single-style for now). Format's single-expression shortcut
-    /// doesn't apply to a concatenation, so runs resolve without it. Empty runs → the legacy single
-    /// <see cref="TextBoxElement.Expression"/> path. Used by both render and <see cref="Measure"/> so the two
-    /// never diverge (a divergence would crash on / mis-measure a multi-run textbox).</summary>
-    private string ResolveTextBoxText(TextBoxElement tb, IReportExpressionContext ctx, string? elementFormat)
-        => tb.TextRuns.Count > 0
-            ? string.Concat(tb.TextRuns.Select(r => ResolveText(r.Value, ctx)))
-            : ResolveText(tb.Expression, ctx, elementFormat);
-
-    private (string Text, object? Value) ResolveTextBoxValue(TextBoxElement box, IReportExpressionContext ctx, string? format)
-    {
-        if (box.TextRuns.Count > 0) return (ResolveTextBoxText(box, ctx, format), null);
-        var expression = box.Expression;
-        if (TemplateRenderer.TryGetSingleValue(expression, out var single, out var inlineFormat))
-        {
-            var value = _evaluator.Evaluate(single, ctx);
-            return (ValueFormatter.Format(value, inlineFormat ?? format, ctx.Culture), value);
-        }
-        if (!TemplateRenderer.HasPlaceholders(expression))
-        {
-            try
-            {
-                var value = _evaluator.Evaluate(expression, ctx);
-                return (ValueFormatter.Format(value, format, ctx.Culture), value);
-            }
-            catch (ExpressionParseException) { return (expression, expression); }
-        }
-        return (ResolveTextBoxText(box, ctx, format), null);
     }
 
     // Publishes a named element's rendered text so ReportItems!Name.Value resolves in later-rendered bands
@@ -847,112 +709,10 @@ internal sealed class BandRenderer
         return _dataSources.Keys.FirstOrDefault();
     }
 
-    private DrawTextPrimitive EmitText(string text, Rectangle bounds, TextStyle style, string? id, bool canGrow = false, bool canShrink = false)
-    {
-        Rectangle actualBounds = bounds;
-        if (canGrow || canShrink)
-        {
-            var size = _measurer.Measure(text, style, bounds.Width);
-            var newHeight = bounds.Height;
-            if (canGrow && size.Height > bounds.Height)
-            {
-                newHeight = size.Height;
-            }
-            else if (canShrink && size.Height < bounds.Height)
-            {
-                newHeight = size.Height;
-            }
-            actualBounds = new Rectangle(bounds.X, bounds.Y, bounds.Width, newHeight);
-        }
-        return new DrawTextPrimitive
-        {
-            Bounds = actualBounds,
-            Text = text,
-            Style = style,
-            SourceElementId = id,
-        };
-    }
-
-    private static DrawLinePrimitive EmitLine(LineElement line, Rectangle bounds)
-    {
-        var pen = new PenStyle(line.Pen.Color, line.Pen.Thickness, line.Pen.Style);
-        var (from, to) = LineGeometry.Endpoints(bounds, line.Direction);
-        return new DrawLinePrimitive
-        {
-            Bounds = bounds,
-            From = from,
-            To = to,
-            Pen = pen,
-            SourceElementId = line.Id,
-        };
-    }
-
-    private static bool IsUniform(Border? border)
-        => border is not null && border.Top.IsVisible
-           && border.Left == border.Top && border.Right == border.Top && border.Bottom == border.Top;
-
-    // An ellipse has no sides; the first visible one stands for the outline, so a border set only on the bottom
-    // still draws instead of being ignored because the top happened to be empty.
-    private static PenStyle? EllipsePen(Border? border)
-        => border is null ? null
-            : PenStyle.FromBorderSide(border.Top) ?? PenStyle.FromBorderSide(border.Right)
-              ?? PenStyle.FromBorderSide(border.Bottom) ?? PenStyle.FromBorderSide(border.Left);
-
-    /// <summary>Emits <paramref name="border"/> around <paramref name="bounds"/>: a single stroked rectangle when the
-    /// four sides are identical, otherwise one line per visible side (top, right, bottom, left).</summary>
-    internal static void EmitBorder(List<LayoutPrimitive> primitives, Border? border, Rectangle bounds, string elementId)
-    {
-        if (border is null)
-        {
-            return;
-        }
-        if (IsUniform(border))
-        {
-            primitives.Add(new DrawRectanglePrimitive
-            {
-                Bounds = bounds,
-                SourceElementId = elementId,
-                Pen = PenStyle.FromBorderSide(border.Top),
-            });
-            return;
-        }
-        Point topLeft = new(bounds.X, bounds.Y), topRight = new(bounds.Right, bounds.Y);
-        Point bottomLeft = new(bounds.X, bounds.Bottom), bottomRight = new(bounds.Right, bounds.Bottom);
-        AddSide(border.Top, topLeft, topRight);
-        AddSide(border.Right, topRight, bottomRight);
-        AddSide(border.Bottom, bottomLeft, bottomRight);
-        AddSide(border.Left, topLeft, bottomLeft);
-
-        void AddSide(BorderSide side, Point from, Point to)
-        {
-            if (PenStyle.FromBorderSide(side) is not { } pen)
-            {
-                return;
-            }
-            primitives.Add(new DrawLinePrimitive
-            {
-                Bounds = new Rectangle(from.X, from.Y, to.X - from.X, to.Y - from.Y),
-                From = from,
-                To = to,
-                Pen = pen,
-                SourceElementId = elementId,
-            });
-        }
-    }
-
     // The effective Core style after applying any matching conditional formats. Carries Format (the
     // value-format spec), which the drawing-only TextStyle drops — so the textbox value can honour it.
     private Style ResolveEffectiveStyle(ReportElement element, IReportExpressionContext ctx)
         => StyleResolver.Resolve(element, _evaluator, ctx, _namedStyles);
-
-    private static TextStyle BuildTextStyle(Style style)
-        => new(
-            style.Font ?? Font.Default,
-            style.ForeColor ?? Color.Black,
-            style.HorizontalAlignment,
-            style.VerticalAlignment,
-            style.WordWrap,
-            style.Padding ?? Thickness.Zero);
 
     private static Unit MaxHeight(Unit current, Rectangle bounds, Point origin, Rectangle? growsTo)
     {
@@ -969,45 +729,5 @@ internal sealed class BandRenderer
         var right = a.Right < b.Right ? a.Right : b.Right;
         var bottom = a.Bottom < b.Bottom ? a.Bottom : b.Bottom;
         return new Rectangle(x, y, right > x ? right - x : Unit.Zero, bottom > y ? bottom - y : Unit.Zero);
-    }
-
-    // A Style.BackgroundImage (phase B = External) resolves like an Image element: a per-row expression
-    // (yielding bytes or a path) takes precedence, otherwise a static file/URL path.
-    private EquatableArray<byte> ResolveBackgroundBytes(Reporting.Styling.BackgroundImage bg, IReportExpressionContext ctx)
-        => bg.IsExpression ? ResolveExpression(bg.Expression, ctx) : LoadFile(bg.Path);
-
-    private EquatableArray<byte> ResolveImageBytes(ImageElement image, IReportExpressionContext ctx)
-    {
-        return image.Source switch
-        {
-            ImageSourceKind.Inline => image.InlineData,
-            ImageSourceKind.Path => LoadFile(image.Path),
-            ImageSourceKind.Expression => ResolveExpression(image.Expression, ctx),
-            _ => EquatableArray<byte>.Empty,
-        };
-    }
-
-    private static EquatableArray<byte> LoadFile(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-        {
-            return EquatableArray<byte>.Empty;
-        }
-        return new EquatableArray<byte>(File.ReadAllBytes(path));
-    }
-
-    private EquatableArray<byte> ResolveExpression(string? expr, IReportExpressionContext ctx)
-    {
-        if (string.IsNullOrWhiteSpace(expr))
-        {
-            return EquatableArray<byte>.Empty;
-        }
-        var value = _evaluator.Evaluate(expr, ctx);
-        return value switch
-        {
-            byte[] bytes => new EquatableArray<byte>(bytes),
-            string path when File.Exists(path) => new EquatableArray<byte>(File.ReadAllBytes(path)),
-            _ => EquatableArray<byte>.Empty,
-        };
     }
 }

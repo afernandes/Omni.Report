@@ -19,7 +19,7 @@ namespace Reporting.Layout.Internal;
 /// </summary>
 /// <remarks>
 /// Shapes come from <see cref="MapElement.ShapesGeoJson"/> (inline) or <see cref="MapElement.ShapeSet"/>
-/// (a name resolved via <see cref="MapShapeRegistry"/>). Tile basemaps (OpenStreetMap/Bing) are a
+/// (a name resolved via <see cref="MapShapeCatalog"/>). Tile basemaps (OpenStreetMap/Bing) are a
 /// separate future online layer; this renderer is fully offline and vector, so it works in every
 /// exporter (PDF/SVG/PNG/…).
 /// </remarks>
@@ -41,7 +41,7 @@ internal static partial class MapRenderer
         IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
         ExpressionEvaluator ev,
         IReportExpressionContext baseCtx,
-        Func<MapTileRequest, byte[]?>? tileResolver = null)
+        Func<MapTileRequest, byte[]?>? tileResolver, MapShapeCatalog catalog)
     {
         var list = new List<LayoutPrimitive>();
         double x0 = bounds.X.ToMm(), y0 = bounds.Y.ToMm(), w = bounds.Width.ToMm(), h = bounds.Height.ToMm();
@@ -62,7 +62,7 @@ internal static partial class MapRenderer
         // ── Gather geometry ──────────────────────────────────────────────────────
         var geoJson = !string.IsNullOrWhiteSpace(map.ShapesGeoJson)
             ? map.ShapesGeoJson
-            : MapShapeRegistry.Resolve(map.ShapeSet);
+            : catalog.Resolve(map.ShapeSet);
         var shapes = string.IsNullOrWhiteSpace(geoJson) ? new List<GeoShape>() : ParseGeoJson(geoJson!);
 
         var points = CollectPoints(map, rows, ev, baseCtx);

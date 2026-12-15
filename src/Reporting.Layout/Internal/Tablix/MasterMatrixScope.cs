@@ -29,8 +29,8 @@ internal sealed class MasterMatrixScope
     {
         foreach (var element in elements)
         {
-            if (element is TablixElement matrix && BandRenderer.IsMatrix(matrix)) yield return matrix;
-            if (element is RectangleElement container)
+            if (element is TablixElement matrix && matrix.IsMatrix()) yield return matrix;
+            if (element is IElementContainer container)
             {
                 foreach (var child in DetailMatrices(container.Children)) yield return child;
             }

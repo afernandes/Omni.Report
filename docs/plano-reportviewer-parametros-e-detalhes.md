@@ -52,7 +52,7 @@ flowchart TD
 ## Contratos existentes a aproveitar
 
 - O núcleo já descreve tipo, obrigatoriedade, múltiplos valores e listas dependentes em `ReportParameter` e `ParameterAvailableValues`. O provedor de opções já aceita o conjunto de parâmetros e cancelamento. [Modelo](../src/Reporting.Core/Parameters/ReportParameter.cs) · [Resolução de opções](../src/DataSources/Reporting.DataSources/ParameterValueResolver.cs)
-- `ElementAction.ToDrillthrough` já contém o nome do relatório e os mapeamentos de parâmetros. O Code First e o Designer já permitem declarar a ação no elemento. O trabalho no layout é transportar o destino resolvido no escopo da célula até a página preparada. [Ação](../src/Reporting.Core/Elements/ElementAction.cs) · [Renderização da matriz](../src/Reporting.Layout/Internal/TablixRenderer.cs)
+- `ElementAction.ToDrillthrough` já contém o nome do relatório e os mapeamentos de parâmetros. O Code First e o Designer já permitem declarar a ação no elemento. O trabalho no layout é transportar o destino resolvido no escopo da célula até a página preparada. [Ação](../src/Reporting.Core/Elements/Actions/ElementAction.cs) · [Renderização da matriz](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs)
 - O Viewer já recebe um documento preparado emprestado e exporta as páginas desse documento. As novas execuções precisam ter propriedade e descarte definidos, inclusive em cancelamento, retorno e troca de relatório. [Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) · [Documento preparado](../src/Reporting.Layout/PreparedReport.cs)
 
 ## Validação de ponta a ponta

@@ -5,6 +5,9 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// when none is registered the dialog falls back to JSON-sample mode.</summary>
 public interface IDesignerDataConnect
 {
+    /// <summary>Available database providers, excluding in-memory data.</summary>
+    IReadOnlyList<DesignerProviderInfo> Providers => DesignerProviderInfo.Defaults;
+
     Task<TestConnectionResult> TestConnectionAsync(
         DataConnectionKind kind,
         string connectionString,

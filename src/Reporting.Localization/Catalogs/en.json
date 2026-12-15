@@ -868,6 +868,7 @@
   "Type": "Type",
   "U": "U",
   "URL": "URL",
+  "Stored procedures are unavailable for this provider.": "Stored procedures are unavailable for this provider.",
   "Unavailable for in-memory data.": "Unavailable for in-memory data.",
   "Unbalanced braces: {0} opening, {1} closing.": "Unbalanced braces: {0} opening, {1} closing.",
   "Undo": "Undo",

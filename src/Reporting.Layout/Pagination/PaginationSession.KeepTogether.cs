@@ -79,7 +79,7 @@ internal sealed partial class PaginationSession
             MapTileResolver = request.MapTileResolver,
             SubreportDepth = request.SubreportDepth
         };
-        var run = new PaginationSession(_compiler, _functions)
+        var run = new PaginationSession(_compiler, _functions, _mapShapes)
         {
             _budget = _budget,
             _cancellationToken = _cancellationToken,

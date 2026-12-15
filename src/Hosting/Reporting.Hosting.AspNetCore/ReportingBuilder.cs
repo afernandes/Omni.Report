@@ -27,7 +27,10 @@ public sealed class ReportingBuilder : IReportOutputBuilder
         // requests share only the (thread-safe) expression cache. Guarded by PaginatorConcurrencyTests.
         Services.AddSingleton(Functions);
         Services.AddSingleton<IReportPaginator>(sp => new ReportPaginator(
-            sp.GetService<Reporting.Expressions.ExpressionCompiler>(), Functions));
+            sp.GetService<Reporting.Expressions.ExpressionCompiler>(), Functions)
+        {
+            MapShapes = sp.GetService<Reporting.Maps.MapShapeCatalog>()
+        });
         Services.AddSingleton<RepxSerializer>();
         Services.AddSingleton<RepJsonSerializer>();
         Services.AddSingleton<IReportSerializer>(sp => sp.GetRequiredService<RepxSerializer>());
@@ -143,6 +146,14 @@ public sealed class ReportingBuilder : IReportOutputBuilder
     public ReportingBuilder AddDataSource(IReportDataSource dataSource)
     {
         DataSources.Register(dataSource);
+        return this;
+    }
+
+    /// <summary>Uses an isolated catalog instead of the global map registry.</summary>
+    public ReportingBuilder UseMapShapes(Reporting.Maps.MapShapeCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        Services.AddSingleton(catalog);
         return this;
     }
 }

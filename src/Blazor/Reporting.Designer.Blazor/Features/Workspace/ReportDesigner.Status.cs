@@ -27,10 +27,8 @@ public partial class ReportDesigner
     private string DataSourceKindLabel => State.DataSources.FirstOrDefault()?.Kind switch
     {
         DataConnectionKind.InMemory => T("in-memory"),
-        DataConnectionKind.Sqlite => "SQLite",
-        DataConnectionKind.PostgreSql => "PostgreSQL",
-        DataConnectionKind.SqlServer => "SQL Server",
-        DataConnectionKind.MySql => "MySQL",
+        DataConnectionKind kind => ((Services.GetService(typeof(IDesignerDataConnect)) as IDesignerDataConnect)?.Providers
+            ?? DesignerProviderInfo.Defaults).FirstOrDefault(provider => provider.Kind == kind)?.DisplayName ?? string.Empty,
         _ => string.Empty,
     };
 

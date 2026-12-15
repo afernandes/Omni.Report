@@ -4,7 +4,7 @@ using Reporting.Common;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Output;
-using Reporting.Output.Pdf;
+using Reporting.Viewer.Blazor;
 using Reporting.Paper;
 
 namespace Reporting.Designer.Blazor.Services;
@@ -13,7 +13,7 @@ namespace Reporting.Designer.Blazor.Services;
 /// Default <see cref="IDesignerPrintService"/> for browser hosts. The recipe:
 /// <list type="number">
 /// <item>Render the (optionally filtered/re-paginated) report to PDF via
-/// <see cref="SkiaPdfExporter"/>.</item>
+/// <see cref="IPdfExporterFactory"/>.</item>
 /// <item>For <see cref="PrintOutputMode.BrowserDialog"/>: ship the bytes to JS, where
 /// <c>omniDesignerPrint.printPdfBlob</c> opens the file in a hidden iframe and calls
 /// <c>iframe.contentWindow.print()</c>. The user gets their familiar OS print dialog
@@ -35,8 +35,13 @@ public sealed class BrowserPrintService : IDesignerPrintService
 {
     private readonly IJSRuntime _js;
 
-    public BrowserPrintService(IJSRuntime js)
+    private readonly IPdfExporterFactory _pdfFactory;
+
+    public BrowserPrintService(IJSRuntime js) : this(js, BrowserReportOutput.Default) { }
+
+    public BrowserPrintService(IJSRuntime js, IPdfExporterFactory pdfFactory)
     {
+        _pdfFactory = pdfFactory ?? throw new ArgumentNullException(nameof(pdfFactory));
         _js = js;
     }
 
@@ -78,7 +83,7 @@ public sealed class BrowserPrintService : IDesignerPrintService
         // we filter the page list here so the PDF only contains what should be printed.
         var filtered = ApplyRequestToReport(report, request);
 
-        var pdf = await new SkiaPdfExporter(new PdfExportOptions { Title = report.Name })
+        var pdf = await _pdfFactory.CreatePdf(report.Name)
             .ExportToBytesAsync(filtered, cancellationToken);
 
         switch (request.OutputMode)

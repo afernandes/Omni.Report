@@ -17,6 +17,7 @@ public sealed class ReportBuilderRoot
     private readonly ParameterListBuilder _parameters = new();
     private readonly DataSourceRegistry _dataSources = new();
     private Reporting.Expressions.ExpressionFunctionRegistry? _functions;
+    private Reporting.Maps.MapShapeCatalog? _mapShapes;
 
     /// <summary>Configures the application functions available to reports built by this host.</summary>
     public ReportBuilderRoot UseFunctions(Action<Reporting.Expressions.ExpressionFunctionRegistry> configure)
@@ -419,7 +420,7 @@ public sealed class ReportBuilderRoot
                 throw new InvalidOperationException(fieldError);
             }
         }
-        return new Report(definition, _dataSources) { Functions = _functions };
+        return new Report(definition, _dataSources) { Functions = _functions, MapShapes = _mapShapes };
     }
 
     private ReportBuilderRoot Configure(ref BandContent? slot, Action<BandContent> configure, bool isReportDetail = false)
@@ -428,6 +429,14 @@ public sealed class ReportBuilderRoot
         var content = new BandContent(isReportDetail);
         configure(content);
         slot = content;
+        return this;
+    }
+
+    /// <summary>Uses an isolated catalog instead of the global map registry.</summary>
+    public ReportBuilderRoot UseMapShapes(Reporting.Maps.MapShapeCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _mapShapes = catalog;
         return this;
     }
 }

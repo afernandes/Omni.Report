@@ -41,7 +41,13 @@
 | R6B | [Sessão interna de paginação](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
 | R6C | [Quebras de página e avanço de colunas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
 | R6D | [Emissão de bandas e comparação das saídas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
-| R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
+| R7A | [Famílias e capacidades de elementos](docs/refatoracao-r7.md) | Validada localmente |
+| R7B | [Renderizadores e regras de layout](docs/refatoracao-r7.md) | Validada localmente |
+| R7C | [Catálogos de mapas por aplicação e execução](docs/refatoracao-r7.md) | Validada localmente |
+| R7D | [Provedores extensíveis de dados no Designer](docs/refatoracao-r7.md) | Validada localmente |
+| R7E | [Adaptadores de saída e recortes externos](docs/refatoracao-r7.md) | Validada localmente |
+| R7F | [Inventário e validação integrada](docs/inventario-arquitetural-r7.md) | 2.964 testes aprovados, sem falhas ou ignorados |
+| R8 e R9 | Consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 
 **Leitura dos estados do P3** — pendente indica trabalho em aberto, parcial indica entregas com lacunas, implementado indica presença no código, validado exige evidência com o escopo indicado e revalidar indica hipótese ou constatação antiga ainda sem confirmação atual. Os símbolos de confiança da revisão histórica não indicam conclusão. As demais prioridades históricas não foram integralmente reavaliadas na R0.
 
@@ -170,10 +176,10 @@ Os problemas que restam são de cinco tipos:
 |---|---|---|---|
 | 26 | Designer, modelo de edição, paginador e renderização | R6 validada localmente | C1, R1–R3, R6 |
 | 27 | Importação e escrita RDL e formatos nativos | Integrado à main | R5 |
-| 28 | Organização por funcionalidade nos projetos | Parcial | R4, R7 |
+| 28 | Organização por funcionalidade nos projetos | Designer, Core e Layout reorganizados | R4, R7 |
 | 29 | Agrupamento da solução | Implementado e validado no arquivo da solução | Preservar |
 | 30 | Artefatos e fixtures de serialização | Pendente | R8 |
-| 31 | Testes dos contratos compartilhados e por plataforma | Parcial | R7, R8 |
+| 31 | Testes dos contratos compartilhados e por plataforma | Contratos da R7 validados. Consolidação do CI na R8 | R7, R8 |
 | 32 | Formatação e limites de cobertura no CI | Pendente | R8 |
 | 33 | Cultura invariável no Code First | Implementado e validado | C2 |
 | 34 | Distinção das cores dos gráficos | Revalidar | Comparação visual |
@@ -290,7 +296,7 @@ as fontes inteiras.
 
 ### 2. `RowSpan` aceito, persistido e ignorado pelo renderer ✅ — ✔ FEITO
 
-**O problema.** `TablixCell` declara `ColumnSpan` e `RowSpan` (`src/Reporting.Core/Elements/TablixCell.cs:7-11`).
+**O problema.** `TablixCell` declara `ColumnSpan` e `RowSpan` (`src/Reporting.Core/Elements/Tablix/TablixCell.cs:7-11`).
 Os dois são lidos e gravados pelos serializadores (`RepxWriter.cs:770`, `RepxReader.cs:531`,
 `RepJsonWriter.cs:609`, `RepJsonReader.cs:555`). Mas o `TablixRenderer` usa `ColumnSpan` e **nunca lê
 `RowSpan`** — zero ocorrências em `src/Reporting.Layout`. O importador RDL também não o preenche
@@ -346,7 +352,7 @@ positivos falhando antes da correção, e por sabotagem.
 
 ### 3. `Style.Border` não desenhada em Label/TextBox/Image ✅ — ✔ FEITO
 
-**O problema.** `ResolveBorderPen` (`src/Reporting.Layout/Internal/BandRenderer.cs:726`) só é chamado para
+**O problema.** `ResolveBorderPen` (`src/Reporting.Layout/Internal/Bands/BandRenderer.cs:726`) só é chamado para
 `RectangleElement` (linha 326) e `EllipseElement` (linha 358). A passagem genérica de elemento emite o fundo, mas
 nunca um retângulo com traço. Uma borda em Label, TextBox ou Image **não vira primitiva alguma**. A grade do
 Tablix tem cor fixa (`TablixRenderer.cs:24`, `#CBD5E1`) e ignora o estilo.
@@ -889,7 +895,7 @@ C2 preserva a cultura invariável no Code First, Designer, REPX e REPJSON. RDL i
 
 ### 34. Paleta de gráficos
 
-[ChartRenderer.cs](src/Reporting.Layout/Internal/ChartRenderer.cs#L30) conserva laranja e âmbar. Revalidar distinção perceptual no Dashboard e na legenda, inclusive com simulação de daltonismo, antes de alterar a paleta.
+[ChartRenderer.cs](src/Reporting.Layout/Internal/Charts/ChartRenderer.cs#L30) conserva laranja e âmbar. Revalidar distinção perceptual no Dashboard e na legenda, inclusive com simulação de daltonismo, antes de alterar a paleta.
 
 ### 35. Espaçamento de glifos no raster
 

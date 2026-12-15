@@ -868,6 +868,7 @@
   "Type": "Tipo",
   "U": "S",
   "URL": "URL",
+  "Stored procedures are unavailable for this provider.": "Procedimentos armazenados não estão disponíveis para este provedor.",
   "Unavailable for in-memory data.": "Indisponível para dados em memória.",
   "Unbalanced braces: {0} opening, {1} closing.": "Chaves desbalanceadas: {0} de abertura e {1} de fechamento.",
   "Undo": "Desfazer",

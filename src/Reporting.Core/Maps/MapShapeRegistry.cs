@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-
 namespace Reporting.Maps;
 
 /// <summary>
@@ -11,25 +9,28 @@ namespace Reporting.Maps;
 /// </summary>
 public static class MapShapeRegistry
 {
-    private static readonly ConcurrentDictionary<string, string> _shapes =
-        new(StringComparer.OrdinalIgnoreCase);
+    private static MapShapeCatalog _catalog = MapShapeCatalog.Empty;
 
-    /// <summary>Registers (or replaces) the GeoJSON for a shape-set <paramref name="name"/>.</summary>
+    /// <summary>Captures all registrations without observing subsequent changes.</summary>
+    public static MapShapeCatalog Snapshot() => Volatile.Read(ref _catalog);
+
+    /// <summary>Registers or replaces a process-wide shape set for future executions.</summary>
     public static void Register(string name, string geoJson)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentException.ThrowIfNullOrWhiteSpace(geoJson);
-        _shapes[name] = geoJson;
+        MapShapeCatalog current;
+        do
+        {
+            current = Snapshot();
+        }
+        while (Interlocked.CompareExchange(ref _catalog, current.With(name, geoJson), current) != current);
     }
 
-    /// <summary>Returns the GeoJSON registered for <paramref name="name"/>, or null when absent.</summary>
-    public static string? Resolve(string? name)
-        => !string.IsNullOrWhiteSpace(name) && _shapes.TryGetValue(name!, out var g) ? g : null;
+    /// <summary>Resolves a process-wide shape set.</summary>
+    public static string? Resolve(string? name) => Snapshot().Resolve(name);
 
-    /// <summary>True when a shape set is registered under <paramref name="name"/>.</summary>
-    public static bool Contains(string? name)
-        => !string.IsNullOrWhiteSpace(name) && _shapes.ContainsKey(name!);
+    /// <summary>Checks whether a shape set exists.</summary>
+    public static bool Contains(string? name) => Resolve(name) is not null;
 
-    /// <summary>The registered shape-set names (for discovery / designer UI).</summary>
-    public static IReadOnlyCollection<string> Names => _shapes.Keys.ToArray();
+    /// <summary>Names available for discovery.</summary>
+    public static IReadOnlyCollection<string> Names => Snapshot().Names;
 }

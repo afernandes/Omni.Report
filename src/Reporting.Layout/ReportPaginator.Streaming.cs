@@ -32,7 +32,7 @@ public sealed partial class ReportPaginator
         {
             try
             {
-                var run = CreateSession(page =>
+                var run = CreateSession(request, page =>
                     channel.Writer.WriteAsync(page, lifetime.Token).AsTask().GetAwaiter().GetResult());
                 await run.ExecuteAsync(request, lifetime.Token).ConfigureAwait(false);
                 channel.Writer.TryComplete();

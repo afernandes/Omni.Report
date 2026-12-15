@@ -74,7 +74,7 @@ flowchart LR
     C --> E["Ir à ocorrência seguinte ou voltar à busca"]
 ```
 
-Preservar o carregamento sob demanda e o limite atual de três imagens em cache. Para documentos longos, iniciar com um sumário recolhível e filtrável. Adicionar níveis somente quando houver metadados de parentesco. Miniaturas, rolagem contínua virtualizada, abertura de detalhes e retorno à posição anterior podem vir depois, conforme as tarefas reais dos usuários. [Cache do Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportPageImageCache.cs#L74) · [Índice de seções](../src/Reporting.Layout/Internal/ReportSectionIndex.cs).
+Preservar o carregamento sob demanda e o limite atual de três imagens em cache. Para documentos longos, iniciar com um sumário recolhível e filtrável. Adicionar níveis somente quando houver metadados de parentesco. Miniaturas, rolagem contínua virtualizada, abertura de detalhes e retorno à posição anterior podem vir depois, conforme as tarefas reais dos usuários. [Cache do Viewer](../src/Blazor/Reporting.Viewer.Blazor/ReportPageImageCache.cs#L74) · [Índice de seções](../src/Reporting.Layout/Internal/Pagination/ReportSectionIndex.cs).
 
 ### 4. Exportar ou imprimir as páginas necessárias
 

@@ -22,7 +22,7 @@ namespace Reporting.Rendering.Skia;
 /// Rounded clip envelopes can leave conservative whitespace. Limits are configured through <see cref="ContinuousPageOptions"/>.
 /// </para>
 /// </remarks>
-public sealed class SkiaPdfRenderingContext : IRenderingContext, ITextMeasurer
+public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMeasurer
 {
     /// <summary>PDFs measure coordinates in PostScript points (1pt = 1/72 inch).</summary>
     public const float PdfDpi = 72f;

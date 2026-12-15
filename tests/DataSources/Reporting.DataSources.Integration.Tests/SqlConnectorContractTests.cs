@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Reporting.Designer.Blazor.ViewModels;
 using Xunit;
 
 namespace Reporting.DataSources.Integration.Tests;
@@ -17,7 +18,7 @@ namespace Reporting.DataSources.Integration.Tests;
 /// as <see cref="DBNull"/> instead of <c>null</c>, decimals arriving as <c>double</c>, dates losing
 /// their time component, GUIDs arriving as strings, and cancellation being ignored.</para>
 /// </remarks>
-public abstract class SqlConnectorContractTests<TFixture> : IClassFixture<TFixture>
+public abstract partial class SqlConnectorContractTests<TFixture> : IClassFixture<TFixture>
     where TFixture : DbEngineFixture
 {
     private readonly TFixture _db;
@@ -168,6 +169,8 @@ public abstract class SqlConnectorContractTests<TFixture> : IClassFixture<TFixtu
 /// <summary>The contract, run against SQL Server.</summary>
 public sealed class SqlServerConnectorTests(SqlServerFixture db) : SqlConnectorContractTests<SqlServerFixture>(db)
 {
+    protected override DataConnectionKind ProviderKind => DataConnectionKind.SqlServer;
+
     /// <inheritdoc/>
     protected override string LargeQuery =>
         "SELECT TOP 500 v.id, v.produto FROM vendas v CROSS JOIN sys.all_objects";
@@ -176,6 +179,8 @@ public sealed class SqlServerConnectorTests(SqlServerFixture db) : SqlConnectorC
 /// <summary>The contract, run against PostgreSQL.</summary>
 public sealed class PostgreSqlConnectorTests(PostgreSqlFixture db) : SqlConnectorContractTests<PostgreSqlFixture>(db)
 {
+    protected override DataConnectionKind ProviderKind => DataConnectionKind.PostgreSql;
+
     /// <inheritdoc/>
     protected override string LargeQuery =>
         "SELECT v.id, v.produto FROM vendas v CROSS JOIN generate_series(1, 250) LIMIT 500";
@@ -184,6 +189,8 @@ public sealed class PostgreSqlConnectorTests(PostgreSqlFixture db) : SqlConnecto
 /// <summary>The contract, run against MySQL.</summary>
 public sealed class MySqlConnectorTests(MySqlFixture db) : SqlConnectorContractTests<MySqlFixture>(db)
 {
+    protected override DataConnectionKind ProviderKind => DataConnectionKind.MySql;
+
     /// <inheritdoc/>
     protected override string LargeQuery =>
         "SELECT v.id, v.produto FROM vendas v, information_schema.columns LIMIT 500";

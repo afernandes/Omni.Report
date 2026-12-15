@@ -8,6 +8,9 @@ namespace Reporting.CodeFirst;
 /// containing every data source registered via the fluent <c>DataSource</c> calls.</summary>
 public sealed class Report
 {
+    /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
+    public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
+
     /// <summary>Creates a report from an already-built <paramref name="definition"/> and its
     /// <paramref name="dataSources"/> registry. Normally produced by <see cref="ReportBuilderRoot.Build"/>;
     /// use this directly only when constructing the definition by hand.</summary>
@@ -38,6 +41,7 @@ public sealed class Report
         {
             Definition = Definition,
             Functions = Functions,
+            MapShapes = MapShapes,
             DataSources = DataSources,
             Parameters = parameters ?? new Dictionary<string, object?>(),
         };

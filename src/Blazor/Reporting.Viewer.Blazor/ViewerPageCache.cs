@@ -1,27 +1,30 @@
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
-using Reporting.Output.Svg;
-using Reporting.Rendering.Skia;
 
 namespace Reporting.Viewer.Blazor;
 
 internal sealed class ViewerPageCache
 {
+    private readonly IPagePreviewRenderer _renderer;
     private const long MaxRasterPixels = 16_000_000;
     private readonly Func<int, RenderedPage> _getPage;
     /// <summary>Creates a cache over an existing in-memory document.</summary>
-    public ViewerPageCache(RenderedReport report, float baseDpi, ReportViewerPageFormat format)
+    public ViewerPageCache(RenderedReport report, float baseDpi, ReportViewerPageFormat format,
+        IPagePreviewRenderer? renderer = null)
     {
         ArgumentNullException.ThrowIfNull(report);
+        _renderer = renderer ?? BrowserReportOutput.Default;
         _baseDpi = ValidateDpi(baseDpi);
         _format = format;
         Count = report.PageCount;
         _getPage = index => report.Pages[index];
     }
     /// <summary>Creates a cache over borrowed prepared storage. The owner disposes the document.</summary>
-    public ViewerPageCache(PreparedReport report, float baseDpi, ReportViewerPageFormat format)
+    public ViewerPageCache(PreparedReport report, float baseDpi, ReportViewerPageFormat format,
+        IPagePreviewRenderer? renderer = null)
     {
         ArgumentNullException.ThrowIfNull(report);
+        _renderer = renderer ?? BrowserReportOutput.Default;
         _baseDpi = ValidateDpi(baseDpi);
         _format = format;
         Count = report.PageCount;
@@ -85,18 +88,15 @@ internal sealed class ViewerPageCache
             if (_format == ReportViewerPageFormat.Svg)
             {
                 using var operation = Reporting.Diagnostics.ReportTelemetry.Start("render");
-                var fragment = new SvgExporter().RenderPage(page);
+                var fragment = _renderer.RenderSvg(page);
                 image = new ViewerPageImage(null, InlineSvg.ScopeIds(fragment.SvgMarkup, _svgIdPrefix),
-                    displayWidth, fragment.WidthPt / fragment.HeightPt, details);
+                    displayWidth, fragment.AspectRatio, details);
                 operation.Complete();
             }
             else
             {
-                using var renderer = new SkiaRenderingContext(FittingDpi(page, _baseDpi, Scale));
-                RenderedReportPlayer.PlayPage(page, renderer);
-                var surface = renderer.Pages[0];
-                image = new ViewerPageImage(surface.PngBytes, null, displayWidth,
-                    (double)surface.WidthPx / surface.HeightPx, details);
+                var surface = _renderer.RenderPng(page, FittingDpi(page, _baseDpi, Scale));
+                image = new ViewerPageImage(surface.Png, null, displayWidth, surface.AspectRatio, details);
             }
             if (_images.Count == 3) _images.Remove(_order.Dequeue());
             _images.Add(index, image);

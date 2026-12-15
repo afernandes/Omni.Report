@@ -108,4 +108,22 @@ public class MapCodeFirstTests
         var prims = (await report.PaginateAsync()).Pages.SelectMany(p => p.Primitives).ToList();
         prims.OfType<DrawPolygonPrimitive>().Should().NotBeEmpty("the named shape set resolves from the registry and renders");
     }
+
+    [Fact]
+    public async Task UseMapShapes_ExplicitCatalog_ResolvesWithoutGlobalRegistration()
+    {
+        var key = Guid.NewGuid().ToString("N");
+        var catalog = Reporting.Maps.MapShapeCatalog.Empty.With(key,
+            """{"type":"Polygon","coordinates":[[[-55,-35],[-34,-35],[-34,5],[-55,5],[-55,-35]]]}""");
+        var report = ReportBuilder.Create("Catalog")
+            .UseMapShapes(catalog)
+            .DataSource("Cities", Rows)
+            .ReportHeader(header => header.Height(80)
+                .Map("Fields.Lat", "Fields.Lon").ShapeSet(key).At(0, 0).Size(120, 70))
+            .Build();
+
+        var rendered = await report.PaginateAsync();
+        Assert.Single(rendered.Pages.SelectMany(page => page.Primitives).OfType<DrawPolygonPrimitive>());
+        Assert.False(Reporting.Maps.MapShapeRegistry.Contains(key));
+    }
 }

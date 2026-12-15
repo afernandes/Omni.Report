@@ -2,7 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Reporting.Layout;
-using Reporting.Output.Svg;
+using Reporting.Viewer.Blazor;
 using Reporting.Paper;
 using Reporting.Styling;
 using SkiaSharp;
@@ -15,6 +15,8 @@ public partial class WatermarkEditor : IDisposable
     [Parameter] public PageWatermark? Value { get; set; }
     [Parameter] public EventCallback<PageWatermark?> ValueChanged { get; set; }
     [Parameter] public EventCallback<bool> BusyChanged { get; set; }
+
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private bool _disposed;
     private string? _error;
@@ -29,7 +31,8 @@ public partial class WatermarkEditor : IDisposable
         if (Value is null) return;
         // A roll has no final height while editing. Show a square sample of the roll.
         var page = Setup.IsContinuous ? Setup with { Paper = Setup.Paper with { Height = Setup.PageWidth } } : Setup;
-        var svg = new SvgExporter().RenderPage(new RenderedPage(1, page, default)).SvgMarkup;
+        var renderer = Services.GetService(typeof(IPagePreviewRenderer)) as IPagePreviewRenderer ?? BrowserReportOutput.Default;
+        var svg = renderer.RenderSvg(new RenderedPage(1, page, default)).SvgMarkup;
         _preview = "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg));
     }
 

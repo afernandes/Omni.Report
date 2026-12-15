@@ -116,7 +116,7 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 {
                     yield return new("AREA001", IssueSeverity.Warning, "Layout", "Component exceeds the design area.", "Check position and width.", item.Id, "Bounds.X");
                 }
-                if (item is RectangleElement rectangle)
+                if (item is IElementContainer rectangle)
                 {
                     foreach (var issue in CheckElements(rectangle.Children, bounds.Width)) yield return issue;
                 }

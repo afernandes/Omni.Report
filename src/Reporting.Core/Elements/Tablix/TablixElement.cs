@@ -5,17 +5,6 @@ using Reporting.Metadata;
 
 namespace Reporting.Elements;
 
-// ─── Advanced RDL data regions ─────────────────────────────────────────────────────
-//
-// The richer RDL element kinds beyond the basic report items. Each is a sealed record with the
-// minimum fields the RDL spec needs plus the OmniReport common shape (Id / Bounds / Style inherited
-// from ReportElement), so a .repx/.rdl authored in SSRS or a third-party tool round-trips losslessly.
-//
-// Rendering is REAL (Reporting.Layout): Chart → ChartRenderer; Gauge/DataBar/Sparkline/Indicator →
-// KpiRenderer; Tablix → TablixRenderer; Map → MapRenderer. Code (custom helpers) executes via the
-// opt-in Roslyn resolver — RCE by design, disabled by default, trusted sources only. Adding fields
-// stays additive — the wire format and the .repx schema don't change.
-
 /// <summary>
 /// RDL <c>Tablix</c> — unified Table + Matrix + List data region. The shape is a
 /// nested grid of rows × columns where any axis can be statically defined OR group
@@ -28,6 +17,11 @@ namespace Reporting.Elements;
 /// </remarks>
 public sealed record TablixElement : ReportElement
 {
+    /// <summary>A matrix groups both axes. Static rows or columns alone form a flat grid.</summary>
+    public bool IsMatrix()
+        => RowGroups.Any(group => !string.IsNullOrWhiteSpace(group.GroupExpression))
+            && ColumnGroups.Any(group => !string.IsNullOrWhiteSpace(group.GroupExpression));
+
     /// <summary>Dataset name that drives the row iteration — matches the parent
     /// <c>DataSourceDefinition.Name</c>.</summary>
     public string? DataSetName { get; init; }
