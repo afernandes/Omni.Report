@@ -6,9 +6,9 @@ using Reporting.Layout.Primitives;
 using Reporting.Paper;
 using Reporting.Rendering;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     /// <summary>How deep nested subreports may go before we stop recursing — guards a report that
     /// references itself (directly or via a cycle in the resolver).</summary>
@@ -55,7 +55,7 @@ public sealed partial class ReportPaginator
         };
 
         // The child consumes the execution snapshot directly. No provider I/O or blocking async wait occurs here.
-        var childPaginator = new ReportPaginator(_compiler, _functions) { _budget = _budget };
+        var childPaginator = new PaginationSession(_compiler, _functions) { _budget = _budget };
         childPaginator.ValidateLayoutExpressions(childRequest, _cancellationToken);
         foreach (var resolved in _resolvedSubreports) childPaginator._resolvedSubreports[resolved.Key] = resolved.Value;
         var child = childPaginator.ExecutePrepared(childRequest, _preparedSources, _cancellationToken);

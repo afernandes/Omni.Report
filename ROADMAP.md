@@ -1,8 +1,8 @@
 # OmniReport — Roadmap
 
-## Arquitetura · R0 a R5G
+## Arquitetura · R0 a R6
 
-**R4 integrada à main.** O [PR #346](https://github.com/afernandes/Omni.Report/pull/346) concluiu a reorganização do Designer. A [R5A](docs/refatoracao-r5a.md) iniciou a separação dos serializadores pelo Tablix. A [R5C a R5G](docs/refatoracao-r5c-r5g.md) implementou os formatos nativos e isolou a leitura das matrizes RDL. O [inventário atualizado](docs/inventario-arquitetural-r4k.md) compara os 82 projetos com a [linha de base da R0](docs/inventario-arquitetural-r0.md). Os arquivos de produção acima de 500 linhas passaram de 30 para 27 e os membros para revisão de 59 para 54. A [revisão do Designer](docs/refatoracao-r4k.md) lista os oito arquivos extensos restantes e as prioridades. Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md) e a [auditoria e plano de aceite](docs/auditoria-arquitetural-r0.md).
+**R5 integrada à main pelo [PR #347](https://github.com/afernandes/Omni.Report/pull/347).** Consulte a [Wiki do formato nativo](https://github.com/afernandes/Omni.Report/wiki/Formato-nativo-e-CLI) para migrar arquivos e usar a CLI. O [PR #346](https://github.com/afernandes/Omni.Report/pull/346) concluiu a reorganização do Designer. A [R5A](docs/refatoracao-r5a.md) iniciou a separação dos serializadores pelo Tablix. A [R5C a R5G](docs/refatoracao-r5c-r5g.md) implementou os formatos nativos e isolou a leitura das matrizes RDL. O [inventário atualizado](docs/inventario-arquitetural-r4k.md) compara os 82 projetos com a [linha de base da R0](docs/inventario-arquitetural-r0.md). Os arquivos de produção acima de 500 linhas passaram de 30 para 27 e os membros para revisão de 59 para 54. A [revisão do Designer](docs/refatoracao-r4k.md) lista os oito arquivos extensos restantes e as prioridades. Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md) e a [auditoria e plano de aceite](docs/auditoria-arquitetural-r0.md).
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -30,14 +30,17 @@
 | R4I | [PropertyGrid, editores de propriedades e seleção múltipla](docs/refatoracao-r4i.md) | Integrado à main pelo [PR #346](https://github.com/afernandes/Omni.Report/pull/346) |
 | R4J | [Caixa de ferramentas, estrutura, menus contextuais e criação de componentes](docs/refatoracao-r4j.md) | Integrado à main pelo [PR #346](https://github.com/afernandes/Omni.Report/pull/346) |
 | R4K | [Página, bandas, agrupamentos, marca-d’água e revisão final](docs/refatoracao-r4k.md) | Integrado à main pelo [PR #346](https://github.com/afernandes/Omni.Report/pull/346) |
-| R5A | [Tablix em REPX e REPJSON e decisão de exportação RDL](docs/refatoracao-r5a.md) | Implementado e validado localmente |
-| R5B | [Contrato JSON de página única e especificação do pacote](docs/refatoracao-r5b.md) | Implementado e validado localmente |
-| R5C | Leitor e escritor JSON por família, diagnósticos, migrações e preservação de extensões | Implementado e validado localmente |
-| R5D | Pacote, manifesto, recursos e limites de leitura | Implementado e validado localmente |
-| R5E | Integração com Designer e Code First, conversão dos exemplos e validação de paridade | Implementado e validado localmente |
-| R5F | Projeto em diretório e ferramentas de linha de comando | Implementado e validado localmente |
-| R5G | Interoperabilidade RDL, incluindo leitura das hierarquias de matrizes e diagnósticos de importação | Implementado e validado localmente |
-| R6 | Paginação e renderização | Requer aprovação específica |
+| R5A | [Tablix em REPX e REPJSON e decisão de exportação RDL](docs/refatoracao-r5a.md) | Integrado à main pelo PR #347 |
+| R5B | [Contrato JSON de página única e especificação do pacote](docs/refatoracao-r5b.md) | Integrado à main pelo PR #347 |
+| R5C | Leitor e escritor JSON por família, diagnósticos, migrações e preservação de extensões | Integrado à main pelo PR #347 |
+| R5D | Pacote, manifesto, recursos e limites de leitura | Integrado à main pelo PR #347 |
+| R5E | Integração com Designer e Code First, conversão dos exemplos e validação de paridade | Integrado à main pelo PR #347 |
+| R5F | Projeto em diretório e ferramentas de linha de comando | Integrado à main pelo PR #347 |
+| R5G | Interoperabilidade RDL, incluindo leitura das hierarquias de matrizes e diagnósticos de importação | Integrado à main pelo PR #347 |
+| R6A | [Referência de paginação, isolamento e desempenho](docs/refatoracao-r6a.md) | Validada localmente antes da extração |
+| R6B | [Sessão interna de paginação](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
+| R6C | [Quebras de página e avanço de colunas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
+| R6D | [Emissão de bandas e comparação das saídas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
 | R7 a R9 | Rever fronteiras, consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
 
 **Leitura dos estados do P3** — pendente indica trabalho em aberto, parcial indica entregas com lacunas, implementado indica presença no código, validado exige evidência com o escopo indicado e revalidar indica hipótese ou constatação antiga ainda sem confirmação atual. Os símbolos de confiança da revisão histórica não indicam conclusão. As demais prioridades históricas não foram integralmente reavaliadas na R0.
@@ -165,8 +168,8 @@ Os problemas que restam são de cinco tipos:
 
 | # | Item | Estado na R0 | Plano |
 |---|---|---|---|
-| 26 | Designer, modelo de edição, paginador e renderização | Parcial | C1, R1–R3, R6 |
-| 27 | Importação e escrita RDL e formatos nativos | Implementado localmente | R5 |
+| 26 | Designer, modelo de edição, paginador e renderização | R6 validada localmente | C1, R1–R3, R6 |
+| 27 | Importação e escrita RDL e formatos nativos | Integrado à main | R5 |
 | 28 | Organização por funcionalidade nos projetos | Parcial | R4, R7 |
 | 29 | Agrupamento da solução | Implementado e validado no arquivo da solução | Preservar |
 | 30 | Artefatos e fixtures de serialização | Pendente | R8 |
@@ -854,7 +857,7 @@ O Designer avalia o rascunho no paginador com os dados, parâmetros e cultura do
 
 ### 26. Concentração de responsabilidades
 
-Na R1, `designer.js` passou de 2.495 para 317 linhas e `components.css` de 1.340 para 11. O Designer passou a compor interações por instância e folhas de estilo por funcionalidade. A perda de gradiente em `Clone()` foi corrigida em C1. A R2A extraiu o ciclo de vida da prévia de `ReportDesigner`. A R2B isolou o gerenciamento de documentos, o controle de navegação e a reutilização de sub-relatórios. A R2C centralizou a execução e a disponibilidade dos comandos por instância do Designer. A R2D extraiu os cálculos geométricos e a aplicação das operações coletivas da seleção. A R2E isolou a coordenação de exportação e impressão por instância e vinculou cada confirmação à prévia original. O paginador continua sujeito à aprovação específica de R6.
+Na R1, `designer.js` passou de 2.495 para 317 linhas e `components.css` de 1.340 para 11. O Designer passou a compor interações por instância e folhas de estilo por funcionalidade. A perda de gradiente em `Clone()` foi corrigida em C1. A R2A extraiu o ciclo de vida da prévia de `ReportDesigner`. A R2B isolou o gerenciamento de documentos, o controle de navegação e a reutilização de sub-relatórios. A R2C centralizou a execução e a disponibilidade dos comandos por instância do Designer. A R2D extraiu os cálculos geométricos e a aplicação das operações coletivas da seleção. A R2E isolou a coordenação de exportação e impressão por instância e vinculou cada confirmação à prévia original. A [R6A](docs/refatoracao-r6a.md) fixou as referências. A [R6B a R6D](docs/refatoracao-r6b-r6d.md) isolou a sessão, o avanço de páginas e colunas, as transições de grupos e a emissão de bandas.
 
 ### 27. RDL e formatos nativos
 

@@ -2,9 +2,9 @@ using Reporting.Common;
 using Reporting.Elements;
 using Reporting.Layout.Internal;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     // Shapes outside the supported flat-table and horizontal matrix layouts remain explicit.
     internal const string UnsupportedTablixRowsCode = "ORL025";

@@ -3,9 +3,9 @@ using Reporting.Expressions;
 using Reporting.Layout.Internal;
 using Row = System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, object?>>;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     // Prepare one shared view per source, before joins and both pagination passes.
     // Never change the input dictionary: a nested report can share it with its parent.

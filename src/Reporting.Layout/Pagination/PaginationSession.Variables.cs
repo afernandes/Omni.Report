@@ -2,9 +2,9 @@ using Reporting.Expressions;
 using Reporting.Layout.Internal;
 using Reporting.Parameters;
 
-namespace Reporting.Layout;
+namespace Reporting.Layout.Pagination;
 
-public sealed partial class ReportPaginator
+internal sealed partial class PaginationSession
 {
     private VariableEvaluationPlan? _variables;
     private Dictionary<string, object?>? _reportVariableValues;
