@@ -1,10 +1,10 @@
 # 5. Estilo, formatação e geometria
 
-Esta seção especifica os tipos primitivos que descrevem **aparência** (`Style` e seus componentes — `Font`, `Color`, `Border`, `Thickness`/`Padding`, alinhamentos, `BackgroundImage`), **formatação de valor** (`Style.Format` + `ValueFormatter`) e **geometria** (`Unit` e as primitivas `Point`/`Size`/`Rectangle`/`Thickness`). Todos vivem em `Reporting.Core` e são consumidos uniformemente por todos os renderers (band, Tablix, KPI, chart) via `StyleResolver`/`ValueFormatter`/`BuildTextStyle`.
+Esta seção especifica os tipos primitivos que descrevem **aparência** (`Style` e seus componentes — `Font`, `Color`, `Border`, `Thickness`/`Padding`, alinhamentos, `BackgroundImage`), **formatação de valor** (`Style.Format` + `ValueFormatter`) e **geometria** (`Unit` e as primitivas `Point`/`Size`/`Rectangle`/`Thickness`). A geometria e os valores gráficos vivem em `Reporting.Drawing`. A composição dos estilos dos relatórios fica em `Reporting.Core`. Os renderizadores consomem os valores via `StyleResolver`/`ValueFormatter`/`BuildTextStyle`.
 
 Namespaces:
-- `Reporting.Styling` — `src/Reporting.Core/Styling/*.cs`
-- `Reporting.Geometry` — `src/Reporting.Core/Geometry/*.cs`
+- `Reporting.Styling` — `src/Reporting.Drawing/Styling/*.cs` e `src/Reporting.Core/Styling/*.cs`
+- `Reporting.Geometry` — `src/Reporting.Drawing/Geometry/*.cs`
 
 Tipos de apoio do estágio de desenho (`Reporting.Rendering` — `TextStyle`/`PenStyle`/`BrushStyle`) também são documentados, pois são a forma "resolvida" (sem `null`, sem `Format`) que efetivamente chega ao device.
 
@@ -522,7 +522,7 @@ Round-trip nos três formatos, sempre só quando presente (não-null/não-vazio)
 
 ## 5.11. Tipos de desenho resolvidos — `TextStyle`, `PenStyle`, `BrushStyle`
 
-`Reporting.Rendering.Styles.cs` define a forma **resolvida** (sem `null`, sem `Format`) que efetivamente chega ao backend de desenho. A conversão acontece em `BandRenderer.BuildTextStyle` / `ResolveBorderPen` / construção de `BrushStyle`.
+`src/Rendering/Reporting.Canvas/TextStyle.cs` define a forma **resolvida** (sem `null`, sem `Format`) que efetivamente chega ao backend de desenho. A conversão acontece em `BandRenderer.BuildTextStyle` / `ResolveBorderPen` / construção de `BrushStyle`.
 
 ### 5.11.1. `TextStyle`
 

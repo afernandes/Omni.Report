@@ -39,7 +39,7 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
     private readonly Stack<GraphicsState> _clipStack = new();
     private GdiGraphics? _graphics;
     private bool _ownsGraphics;
-    private PageSetup? _currentPage;
+    private PhysicalPageSetup? _currentPage;
     private ContinuousPageBounds? _bounds;
     private readonly ContinuousPageOptions _continuousOptions = new();
     private Metafile? _recording;
@@ -72,7 +72,7 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
 
     public IReadOnlyList<GdiBitmap> Pages => _pages;
 
-    public void BeginPage(PageSetup pageSetup)
+    public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
         if (_currentPage is not null) EndPage();
@@ -97,10 +97,10 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         GdiWatermarkRenderer.Draw(_graphics, pageSetup, PageHeight(pageSetup), _dpi, WatermarkLayer.Background);
     }
 
-    private float PageHeight(PageSetup page)
+    private float PageHeight(PhysicalPageSetup page)
         => page.IsContinuous ? _graphics!.VisibleClipBounds.Height : page.PageHeight.Px(_dpi);
 
-    private void BeginContinuousPage(PageSetup setup)
+    private void BeginContinuousPage(PhysicalPageSetup setup)
     {
         _bounds = new ContinuousPageBounds(setup, _dpi, _continuousOptions);
         using var reference = new GdiBitmap(1, 1);

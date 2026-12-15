@@ -11,7 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
     <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
-    <ProjectReference Include="..\..\Rendering\Reporting.Rendering\Reporting.Rendering.csproj" />
+    <ProjectReference Include="..\..\Rendering\Reporting.Canvas\Reporting.Canvas.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Rendering.Gdi\Reporting.Rendering.Gdi.csproj" />
     <ProjectReference Include="..\Reporting.Printing\Reporting.Printing.csproj" />
   </ItemGroup>

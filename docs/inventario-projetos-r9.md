@@ -53,7 +53,7 @@ A contagem segue o diretório de cada projeto. As colunas de dependência contam
 | [Reporting.Printing](../src/Printing/Reporting.Printing/Reporting.Printing.csproj) | 9 | 176 | 176 | 2 | 6 |
 | [Reporting.Rendering.Gdi](../src/Rendering/Reporting.Rendering.Gdi/Reporting.Rendering.Gdi.csproj) | 6 | 806 | 806 | 2 | 2 |
 | [Reporting.Rendering.Skia](../src/Rendering/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj) | 14 | 1577 | 1577 | 2 | 2 |
-| [Reporting.Rendering](../src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj) | 22 | 786 | 798 | 1 | 1 |
+| [Reporting.Rendering](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj) | 22 | 786 | 798 | 1 | 1 |
 | [Reporting.Barcode](../src/Reporting.Barcode/Reporting.Barcode.csproj) | 8 | 1022 | 1022 | 0 | 0 |
 | [Reporting.CodeFirst](../src/Reporting.CodeFirst/Reporting.CodeFirst.csproj) | 11 | 1980 | 1992 | 4 | 6 |
 | [Reporting.Core](../src/Reporting.Core/Reporting.Core.csproj) | 128 | 3940 | 4023 | 0 | 0 |

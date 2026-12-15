@@ -12,7 +12,7 @@ namespace Reporting.Rendering;
 public interface IRenderingContext : IDisposable
 {
     /// <summary>Starts a new physical page.</summary>
-    void BeginPage(PageSetup pageSetup);
+    void BeginPage(PhysicalPageSetup pageSetup);
 
     /// <summary>Ends the current page. Calling <see cref="BeginPage"/> again opens the next.</summary>
     void EndPage();

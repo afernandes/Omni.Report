@@ -12,7 +12,7 @@ public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
     private readonly SKCanvas _canvas;
     private readonly float _dpi;
     private int? _pageState;
-    private PageSetup? _page;
+    private PhysicalPageSetup? _page;
     private float _height;
     private int _clipDepth;
     private bool _disposed;
@@ -35,7 +35,7 @@ public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
         }
     }
 
-    public void BeginPage(PageSetup pageSetup)
+    public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
         ObjectDisposedException.ThrowIf(_disposed, this);

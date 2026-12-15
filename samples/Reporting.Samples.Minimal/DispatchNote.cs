@@ -10,7 +10,7 @@ internal static class DispatchNote
 {
     public static void Draw(IRenderingContext canvas)
     {
-        canvas.DrawPage(PageSetup.A4Portrait, page =>
+        canvas.DrawPage(PhysicalPageSetup.A4Portrait, page =>
         {
             page.Text("Dispatch note", text => text.At(20, 24).Size(120, 13).Font("Arial", 22, FontStyle.Bold));
             page.Text("DN-1042", text => text.At(140, 26).Size(50, 9).Font("Arial", 13).AlignRight());

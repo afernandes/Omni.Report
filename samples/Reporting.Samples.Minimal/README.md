@@ -38,7 +38,7 @@ Comece pelo corpo do seu manipulador de `PrintDocument.PrintPage`. Mova o desenh
 
 | Operação no GDI+ | Equivalente no Canvas direto |
 |---|---|
-| Desenhar no `e.Graphics` da página | Receber `canvas`, abrir a página com `canvas.BeginPage(PageSetup.A4Portrait)` e encerrá-la com `canvas.EndPage()`. |
+| Desenhar no `e.Graphics` da página | Receber `canvas`, abrir a página com `canvas.BeginPage(PhysicalPageSetup.A4Portrait)` e encerrá-la com `canvas.EndPage()`. |
 | `Graphics.DrawString` com `Font`, `Brush` e `StringFormat` | `canvas.DrawText(text, bounds, style)`. O retângulo define a área. `TextStyle` reúne fonte, cor e alinhamento. |
 | `Graphics.DrawLine` com `Pen` | `canvas.DrawLine(from, to, pen)`, usando dois pontos e um `PenStyle`. |
 | `Graphics.FillRectangle` seguido de `Graphics.DrawRectangle` | `canvas.DrawRectangle(bounds, pen, fill)`. Use `fill: null` para desenhar só o contorno, como nas caixas de contagem. |
@@ -65,4 +65,4 @@ canvas.DrawRectangle(box, rule, fill: null);
 | Exportação de PDF | `Reporting.Rendering.Skia` | Arquivo PDF vetorial |
 | Impressão nativa | `Reporting.Rendering.Gdi`, incluído no build para Windows | Fila do Windows por meio de `PrintDocument` |
 
-O [projeto](Reporting.Samples.Minimal.csproj) usa o SDK de console. Os dois renderizadores trazem `Reporting.Rendering` e `Reporting.Core` transitivamente. Em outros sistemas, o projeto oferece a exportação de PDF com a referência de Skia. Para exibir o relatório dentro da aplicação, consulte o [exemplo CanvasViewer](../Reporting.Samples.CanvasViewer/README.md).
+O [projeto](Reporting.Samples.Minimal.csproj) usa o SDK de console. Os renderizadores trazem apenas `Reporting.Canvas` e `Reporting.Drawing` como dependências internas. O desenho direto usa `PhysicalPageSetup` e dispensa `Reporting.Core` e `Reporting.Layout`. A impressão usa `PrintDocument` e o PDF usa `SkiaPdfRenderingContext`. O exportador de documentos e o WindowsSpooler oficiais ainda dependem do motor de paginação. Em outros sistemas, o projeto oferece a exportação de PDF com a referência de Skia. Para exibir o relatório dentro da aplicação, consulte o [exemplo CanvasViewer](../Reporting.Samples.CanvasViewer/README.md).

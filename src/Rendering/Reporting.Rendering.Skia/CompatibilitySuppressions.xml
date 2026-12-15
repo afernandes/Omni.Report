@@ -3,6 +3,34 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Rendering.Skia.RenderedSurface.#ctor(Reporting.Paper.PageSetup,System.Int32,System.Int32,System.Byte[])</Target>
+    <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
+    <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Rendering.Skia.RenderedSurface.Deconstruct(Reporting.Paper.PageSetup@,System.Int32@,System.Int32@,System.Byte[]@)</Target>
+    <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
+    <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Rendering.Skia.RenderedSurface.get_PageSetup</Target>
+    <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
+    <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Rendering.Skia.SkiaPdfRenderingContext.BeginPage(Reporting.Paper.PageSetup)</Target>
+    <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
+    <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Rendering.Skia.SkiaPdfRenderingContext.DrawImage(System.ReadOnlySpan{System.Byte},Reporting.Geometry.Rectangle)</Target>
     <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
     <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
@@ -11,6 +39,13 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Rendering.Skia.SkiaPrimitiveRenderer.DrawImage(SkiaSharp.SKCanvas,System.ReadOnlySpan{System.Byte},Reporting.Geometry.Rectangle,System.Single)</Target>
+    <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
+    <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Rendering.Skia.SkiaRenderingContext.BeginPage(Reporting.Paper.PageSetup)</Target>
     <Left>lib/net10.0/Reporting.Rendering.Skia.dll</Left>
     <Right>lib/net10.0/Reporting.Rendering.Skia.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

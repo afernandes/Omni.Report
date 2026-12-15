@@ -9,7 +9,7 @@ public sealed class CanvasPage
 {
     private IRenderingContext? _context;
 
-    internal CanvasPage(IRenderingContext context, PageSetup setup)
+    internal CanvasPage(IRenderingContext context, PhysicalPageSetup setup)
     {
         _context = context;
         Setup = setup;
@@ -19,7 +19,7 @@ public sealed class CanvasPage
     public IRenderingContext Context => _context ?? throw new InvalidOperationException("The page has ended.");
 
     /// <summary>The physical dimensions and margins supplied when opening this page.</summary>
-    public PageSetup Setup { get; }
+    public PhysicalPageSetup Setup { get; }
 
     internal void Close() => _context = null;
 

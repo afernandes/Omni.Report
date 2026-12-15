@@ -10,7 +10,7 @@ internal class ExternalDrawingContext : IRenderingContext
     protected RecordingRenderingContext Recorder { get; } = new(new AverageWidthTextMeasurer());
 
     public RenderedReport Report => Recorder.ToRenderedReport();
-    public void BeginPage(PageSetup pageSetup) => Recorder.BeginPage(pageSetup);
+    public void BeginPage(PhysicalPageSetup pageSetup) => Recorder.BeginPage(pageSetup);
     public void EndPage() => Recorder.EndPage();
     public void DrawText(string text, Rectangle bounds, TextStyle style) => Recorder.DrawText(text, bounds, style);
     public void DrawLine(Point from, Point to, PenStyle pen) => Recorder.DrawLine(from, to, pen);

@@ -19,7 +19,7 @@
     <ProjectReference Include="..\..\Expressions\Reporting.Expressions\Reporting.Expressions.csproj" />
     <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
     <ProjectReference Include="..\..\Output\Reporting.Output\Reporting.Output.csproj" />
-    <ProjectReference Include="..\..\Rendering\Reporting.Rendering\Reporting.Rendering.csproj" />
+    <ProjectReference Include="..\..\Rendering\Reporting.Canvas\Reporting.Canvas.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />
     <ProjectReference Include="..\..\Printing\Reporting.Printing\Reporting.Printing.csproj" />
     <ProjectReference Include="..\..\Reporting.Serialization\Reporting.Serialization.csproj" />

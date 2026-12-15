@@ -1,5 +1,7 @@
 # Canvas low-level (desenho direto)
 
+[Instalação e migração para o Canvas independente](refatoracao-r10a-r10b.md) · [Exemplo Minimal](../samples/Reporting.Samples.Minimal/README.md)
+
 O OmniReport oferece **três níveis de autoria**, do mais alto ao mais baixo:
 
 1. **Designer visual** (`<ReportDesigner />`) — arrasta-e-solta, salva `.repx`.
@@ -27,7 +29,7 @@ no designer — eles existem exatamente para isso.
 
 ## Autoria fluente
 
-O namespace `Reporting.Rendering.Fluent` pertence ao projeto `Reporting.Rendering`. Use
+O namespace `Reporting.Rendering.Fluent` pertence ao projeto `Reporting.Canvas`. Use
 `DrawPage` em qualquer `IRenderingContext` para iniciar uma página. Cada comando desenha
 ao terminar sua configuração. Assim, uma linha desenhada por último aparece sobre o conteúdo anterior.
 
@@ -40,7 +42,7 @@ using Reporting.Rendering.Skia;
 using Reporting.Styling;
 
 using var context = new SkiaRenderingContext();
-context.DrawPage(PageSetup.A4Portrait, page =>
+context.DrawPage(PhysicalPageSetup.A4Portrait, page =>
 {
     var frame = new Rectangle(20.Mm(), 35.Mm(), 170.Mm(), 20.Mm());
     var style = new TextStyle(new Font("Arial", 18, FontStyle.Bold), Color.Black);
@@ -83,7 +85,7 @@ var amount = new CanvasColumn(leftMm: 120, rightMm: 150);
 var numberStyle = new TextStyle(new Font("Arial", 10), Color.Black, HorizontalAlignment.Right);
 var totalStyle = numberStyle.WithFont(new Font("Arial", 10, FontStyle.Bold));
 
-context.DrawPage(PageSetup.A4Portrait, page =>
+context.DrawPage(PhysicalPageSetup.A4Portrait, page =>
 {
     page.Text("125.00", amount.At(yMm: 45, heightMm: 8), numberStyle);
     page.Text("250.00", amount.At(yMm: 53, heightMm: 8), numberStyle);
@@ -103,7 +105,7 @@ Tudo passa por três interfaces pequenas em `Reporting.Rendering`:
 ```csharp
 public interface IRenderingContext : IDisposable
 {
-    void BeginPage(PageSetup pageSetup);
+    void BeginPage(PhysicalPageSetup pageSetup);
     void EndPage();
 
     void DrawText(string text, Rectangle bounds, TextStyle style);
@@ -145,8 +147,7 @@ public interface IPathBuilder             // composição de paths vetoriais
 | Medição | `MeasureText(text, style)` | devolve `Size` (largura/altura em `Unit`) — use p/ centralizar/alinhar à direita |
 
 Coordenadas são sempre em **`Unit`** (milímetros via `Unit.FromMm`, pontos via
-`Unit.FromPoint`). O `PageSetup` é a **única** coisa que o motor "sabe" — todo o resto são
-primitivos posicionados por você.
+`Unit.FromPoint`). Use `PhysicalPageSetup` para indicar o papel, a orientação, as margens e a marca-d’água. Posicione as primitivas diretamente. A configuração de colunas e etiquetas pertence ao `PageSetup` dos relatórios com fluxo.
 
 ## Exemplo mínimo
 
@@ -162,7 +163,7 @@ using Reporting.Styling;
 // SkiaRenderingContext é IRenderingContext E ITextMeasurer ao mesmo tempo.
 using var ctx = new SkiaRenderingContext();
 
-ctx.BeginPage(PageSetup.A4Portrait);            // 210 × 297 mm
+ctx.BeginPage(PhysicalPageSetup.A4Portrait);            // 210 × 297 mm
 
 // 1) Faixa de cabeçalho (retângulo laranja preenchido, sem contorno)
 ctx.DrawRectangle(

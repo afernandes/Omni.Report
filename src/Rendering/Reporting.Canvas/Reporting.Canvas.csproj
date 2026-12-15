@@ -3,8 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Reporting.Rendering</RootNamespace>
-    <AssemblyName>Reporting.Rendering</AssemblyName>
-    <Description>OmniReport — device-independent rendering abstractions (IRenderingContext, text/pen/brush styles, path builder).</Description>
+    <AssemblyName>Reporting.Canvas</AssemblyName>
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+    <Description>OmniReport — device-independent drawing, measurement and fluent canvas API.</Description>
     <!-- Trava de documentacao: toda API publica deste projeto precisa de <summary>. O Replace levanta a
          supressao global de CS1591 (Directory.Build.props) so para ESTE projeto; junto com o
          TreatWarningsAsErrors das bibliotecas empacotaveis, o build falha enquanto houver membro publico sem
@@ -13,7 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
+    <InternalsVisibleTo Include="Reporting.Rendering.Tests" />
+    <ProjectReference Include="..\..\Reporting.Drawing\Reporting.Drawing.csproj" />
   </ItemGroup>
 
 </Project>

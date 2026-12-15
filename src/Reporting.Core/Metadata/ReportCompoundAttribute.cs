@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using Reporting.Geometry;
+using Reporting.Styling;
 
 namespace Reporting.Metadata;
 
@@ -9,12 +11,21 @@ public sealed class ReportCompoundAttribute(string defaultMember, params string[
 {
     private static readonly ConcurrentDictionary<Type, ReportCompoundAttribute?> Cache = new();
 
+    private static readonly Dictionary<Type, ReportCompoundAttribute> DrawingTypes = new()
+    {
+        [typeof(Border)] = new(nameof(Border.None), nameof(Border.Top), nameof(Border.Right), nameof(Border.Bottom), nameof(Border.Left)),
+        [typeof(BorderSide)] = new(nameof(BorderSide.None), nameof(BorderSide.Style), nameof(BorderSide.Thickness), nameof(BorderSide.Color)),
+        [typeof(Font)] = new(nameof(Font.Default), nameof(Font.Family), nameof(Font.Size), nameof(Font.Style)),
+        [typeof(Thickness)] = new(nameof(Thickness.Zero), nameof(Thickness.Top), nameof(Thickness.Right), nameof(Thickness.Bottom), nameof(Thickness.Left)),
+    };
+
     /// <summary>Ordered, directly writable members shown when this value is expanded.</summary>
     public IReadOnlyList<string> Members { get; } = Array.AsReadOnly(members);
 
     /// <summary>Looks up the model's compound metadata, including nullable value types.</summary>
     public static ReportCompoundAttribute? For(Type type) =>
-        Cache.GetOrAdd(Nullable.GetUnderlyingType(type) ?? type, static key => key.GetCustomAttribute<ReportCompoundAttribute>());
+        Cache.GetOrAdd(Nullable.GetUnderlyingType(type) ?? type, static key =>
+            DrawingTypes.GetValueOrDefault(key) ?? key.GetCustomAttribute<ReportCompoundAttribute>());
 
     /// <summary>Creates the starting value for a missing intermediate member. Returns null for undeclared types.</summary>
     public static object? CreateDefault(Type type)

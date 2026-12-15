@@ -64,14 +64,14 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
     public IReadOnlyList<RenderedPage> Pages => _pages;
 
     /// <summary>Starts a page with the given setup, closing the previous one if it is still open.</summary>
-    public void BeginPage(PageSetup pageSetup)
+    public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
         if (_current is not null)
         {
             EndPage();
         }
-        _currentSetup = pageSetup;
+        _currentSetup = PageSetup.FromPhysical(pageSetup);
         _current = [];
         _pageNumber++;
     }

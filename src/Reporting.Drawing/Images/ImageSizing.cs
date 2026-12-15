@@ -1,8 +1,6 @@
-using Reporting.Common;
-
 namespace Reporting.Elements;
 
-/// <summary>How an <see cref="ImageElement"/> is scaled to fit its bounds — stretch, fit (letterbox), fill (crop), or native size.</summary>
+/// <summary>How an image is scaled to fit its bounds — stretch, fit (letterbox), fill (crop), or native size.</summary>
 public enum ImageSizing
 {
     /// <summary>Stretch the image to fit the bounds (may distort aspect ratio).</summary>

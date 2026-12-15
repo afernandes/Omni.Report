@@ -17,7 +17,7 @@ internal static class StockCountSheet
         var headerFill = new BrushStyle(Color.FromRgb(230, 238, 240));
         string[] items = ["Thermal rolls", "Shipping labels", "Packing tape"];
 
-        canvas.BeginPage(PageSetup.A4Portrait);
+        canvas.BeginPage(PhysicalPageSetup.A4Portrait);
         try
         {
             canvas.DrawText("Stock count sheet", BoundsInMillimeters(20, 20, 170, 13), title);

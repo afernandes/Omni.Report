@@ -8,8 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
-    <ProjectReference Include="..\Reporting.Rendering\Reporting.Rendering.csproj" />
+    <ProjectReference Include="..\Reporting.Canvas\Reporting.Canvas.csproj" />
   </ItemGroup>
 
   <!-- O test project se chama Reporting.Rendering.Tests (não .Skia.Tests), então a convenção

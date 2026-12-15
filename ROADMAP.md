@@ -1,5 +1,16 @@
 # OmniReport — Roadmap
 
+## R10 · Independência do Canvas e do documento preparado
+
+| Etapa | Escopo | Estado |
+|---|---|---|
+| R10A | [Drawing e configuração física da página](docs/refatoracao-r10a-r10b.md) | Implementada localmente |
+| R10B | [Canvas direto e fluente, Skia e GDI independentes do Core](docs/refatoracao-r10a-r10b.md) | Implementada localmente |
+| R10C | Separar páginas, primitivas, gravação e reprodução em Reporting.Document | Próxima etapa |
+| R10D | Desacoplar impressão e exportação oficiais da paginação | Após R10C |
+| R10E | Exemplos de PDV, persistência e segunda via | Após R10D |
+| R10F | Validação de distribuição e de consumidores independentes | Após R10E |
+
 ## Arquitetura · R0 a R9
 
 A [R5](https://github.com/afernandes/Omni.Report/pull/347), a [R6](https://github.com/afernandes/Omni.Report/pull/348) e a [R7](https://github.com/afernandes/Omni.Report/pull/349) estão na main. A [R8](docs/refatoracao-r8.md) consolida a qualidade incremental. A [R9](docs/inventario-arquitetural-r9.md) confronta o resultado com a [auditoria da R0](docs/auditoria-arquitetural-r0.md) e registra decisões e riscos. Consulte o [inventário dos 84 projetos](docs/inventario-projetos-r9.md) e a [Wiki do formato nativo](https://github.com/afernandes/Omni.Report/wiki/Formato-nativo-e-CLI).

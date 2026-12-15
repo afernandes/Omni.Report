@@ -5,7 +5,7 @@ namespace Reporting.Rendering.Skia;
 
 internal static class SkiaWatermarkRenderer
 {
-    public static void Draw(SKCanvas canvas, PageSetup page, float height, float dpi, WatermarkLayer layer,
+    public static void Draw(SKCanvas canvas, PhysicalPageSetup page, float height, float dpi, WatermarkLayer layer,
         Action<SKCanvas, string, float, float, SKFont, SKPaint>? drawTextRun = null,
         Func<SKTypeface, SKTypeface>? substituteTypeface = null)
     {

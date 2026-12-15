@@ -9,7 +9,7 @@ namespace Reporting.Rendering.Gdi;
 [SupportedOSPlatform("windows")]
 internal static class GdiWatermarkRenderer
 {
-    public static void Draw(Graphics graphics, PageSetup page, float height, float dpi, WatermarkLayer layer)
+    public static void Draw(Graphics graphics, PhysicalPageSetup page, float height, float dpi, WatermarkLayer layer)
     {
         if (page.Watermark is not { Enabled: true } mark) return;
         var area = WatermarkLayout.Area(page, height, dpi);

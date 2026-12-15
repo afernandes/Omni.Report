@@ -7,7 +7,7 @@ public static class CanvasExtensions
 {
     /// <summary>Opens a page, draws synchronously, and ends the page even if drawing fails.
     /// The caller owns the context. A failed callback can leave a partially drawn page.</summary>
-    public static void DrawPage(this IRenderingContext context, PageSetup setup, Action<CanvasPage> draw)
+    public static void DrawPage(this IRenderingContext context, PhysicalPageSetup setup, Action<CanvasPage> draw)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(setup);
