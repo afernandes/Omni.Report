@@ -7,14 +7,14 @@ namespace Reporting.Rendering;
 // they can leave whitespace but never remove visible content. The recorder's cull rect is not ink.
 internal sealed class ContinuousPageBounds
 {
-    private readonly PageSetup _setup;
+    private readonly PhysicalPageSetup _setup;
     private readonly ContinuousPageOptions _options;
     private readonly double _dpi;
     private readonly Stack<(double Left, double Top, double Right, double Bottom)> _clips = new();
     private double _bottom;
     private int _operations;
 
-    internal ContinuousPageBounds(PageSetup setup, double dpi, ContinuousPageOptions options)
+    internal ContinuousPageBounds(PhysicalPageSetup setup, double dpi, ContinuousPageOptions options)
     {
         options.Validate();
         if (!double.IsFinite(dpi) || dpi <= 0)

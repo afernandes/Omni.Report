@@ -153,26 +153,7 @@ Notas de design relevantes para a raiz:
 
 ## 1.3. `PageSetup` (layout físico de página)
 
-Arquivo: `src/Reporting.Core/Paper/PageSetup.cs`.
-
-```csharp
-public sealed record PageSetup(
-    PaperSize Paper,
-    Orientation Orientation = Orientation.Portrait,
-    Thickness Margins = default,
-    int Columns = 1,
-    Unit ColumnSpacing = default)
-{
-    public static readonly PageSetup A4Portrait = new(
-        PaperSize.A4, Orientation.Portrait, Thickness.Uniform(Unit.FromMm(20)));
-
-    public Unit PageWidth     => Orientation == Orientation.Portrait ? Paper.Width  : Paper.Height;
-    public Unit PageHeight    => Orientation == Orientation.Portrait ? Paper.Height : Paper.Width;
-    public Unit ContentWidth  => PageWidth  - Margins.Horizontal;
-    public Unit ContentHeight => PageHeight - Margins.Vertical;
-    public bool IsContinuous  => Paper.Height == Unit.Zero;
-}
-```
+O [PageSetup](../../src/Reporting.Core/Paper/PageSetup.cs) de relatórios deriva de [PhysicalPageSetup](../../src/Reporting.Drawing/Paper/PhysicalPageSetup.cs). A classe base define dimensões, orientação, margens e marca-d’água. O Core acrescenta colunas, espaçamento e etiquetas. A gravação de uma página física usa uma coluna por padrão e preserva as configurações de fluxo recebidas de um relatório.
 
 ### 1.3.1. Campos
 
@@ -228,7 +209,7 @@ Presets estáticos disponíveis: `A4`, `A5`, `Letter`, `Legal`, `Thermal58`, `Th
 
 ### 1.3.4. Unidade de medida: `Unit` e `Thickness`
 
-`PageSetup`, e o modelo inteiro, expressam comprimentos em `Unit` — um `readonly record struct` que armazena um inteiro de **mils** (1/1000 de polegada). Arquivo: `src/Reporting.Core/Geometry/Unit.cs`.
+`PageSetup`, e o modelo inteiro, expressam comprimentos em `Unit` — um `readonly record struct` que armazena um inteiro de **mils** (1/1000 de polegada). Arquivo: `src/Reporting.Drawing/Geometry/Unit.cs`.
 
 ```csharp
 public readonly record struct Unit(int Mils) : IComparable<Unit>
@@ -244,7 +225,7 @@ public readonly record struct Unit(int Mils) : IComparable<Unit>
 
 A escolha de inteiro em mils torna a aritmética de empilhamento de bandas **exata** (sem erro de ponto-flutuante) e o snap-to-grid trivial. `1 inch = 1000 mils`; `1 mm ≈ 39.37 mils` (arredondado ao inteiro mais próximo). `Unit` implementa `IComparable<Unit>` e operadores aritméticos/relacionais completos, por isso comparações como `Paper.Height == Unit.Zero` (usada em `IsContinuous`) são igualdade estrutural de struct.
 
-`Thickness` (margens/padding/bordas) é um `readonly record struct` de quatro `Unit` por lado, com derivados `Horizontal = Left + Right` e `Vertical = Top + Bottom`, e fábricas `Uniform`/`Symmetric` (`src/Reporting.Core/Geometry/Primitives.cs:45`):
+`Thickness` (margens/padding/bordas) é um `readonly record struct` de quatro `Unit` por lado, com derivados `Horizontal = Left + Right` e `Vertical = Top + Bottom`, e fábricas `Uniform`/`Symmetric` (`src/Reporting.Drawing/Geometry/Thickness.cs`):
 
 ```csharp
 public readonly record struct Thickness(Unit Left, Unit Top, Unit Right, Unit Bottom)

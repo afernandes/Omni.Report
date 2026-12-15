@@ -13,6 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Reporting.Drawing\Reporting.Drawing.csproj" />
     <InternalsVisibleTo Include="Reporting.Expressions" />
     <InternalsVisibleTo Include="Reporting.Designer.Blazor" />
     <InternalsVisibleTo Include="Reporting.Layout" />

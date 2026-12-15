@@ -3,7 +3,7 @@ using Reporting.Styling;
 
 namespace Reporting.Rendering;
 
-/// <summary>Text rendering style resolved from a domain <see cref="Style"/> + <see cref="Font"/>.</summary>
+/// <summary>Text appearance, alignment and spacing used by a drawing context.</summary>
 /// <param name="Font">Family, size and style attributes.</param>
 /// <param name="ForeColor">Colour the glyphs are painted in.</param>
 /// <param name="HorizontalAlignment">Placement across the box.</param>

@@ -3,6 +3,13 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Layout.RecordingRenderingContext.BeginPage(Reporting.Paper.PageSetup)</Target>
+    <Left>lib/net10.0/Reporting.Layout.dll</Left>
+    <Right>lib/net10.0/Reporting.Layout.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:Reporting.Layout.RecordingRenderingContext.DrawImage(System.ReadOnlySpan{System.Byte},Reporting.Geometry.Rectangle)</Target>
     <Left>lib/net10.0/Reporting.Layout.dll</Left>
     <Right>lib/net10.0/Reporting.Layout.dll</Right>

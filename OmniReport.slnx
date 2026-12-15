@@ -15,6 +15,7 @@
     <Project Path="src/Reporting.Barcode/Reporting.Barcode.csproj" />
     <Project Path="src/Reporting.CodeFirst/Reporting.CodeFirst.csproj" />
     <Project Path="src/Reporting.Core/Reporting.Core.csproj" />
+    <Project Path="src/Reporting.Drawing/Reporting.Drawing.csproj" />
     <Project Path="src/Reporting.Layout/Reporting.Layout.csproj" />
     <Project Path="src/Reporting.Localization/Reporting.Localization.csproj" />
     <Project Path="src/Reporting.Maps/Reporting.Maps.csproj" />
@@ -69,7 +70,7 @@
   <Folder Name="/src/Rendering/">
     <Project Path="src/Rendering/Reporting.Rendering.Gdi/Reporting.Rendering.Gdi.csproj" />
     <Project Path="src/Rendering/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj" />
-    <Project Path="src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj" />
+    <Project Path="src/Rendering/Reporting.Canvas/Reporting.Canvas.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Reporting.Benchmarks/Reporting.Benchmarks.csproj" />

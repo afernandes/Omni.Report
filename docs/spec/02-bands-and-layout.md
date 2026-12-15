@@ -2,7 +2,7 @@
 
 Esta seção especifica o modelo de **bandas** (faixas horizontais que compõem um relatório) e a **semântica de paginação/layout** que as transforma em páginas posicionadas. Os tipos normativos vivem em `Reporting.Bands` (`src/Reporting.Core/Bands/Bands.cs`); a engine de layout em `Reporting.Layout` (`ReportPaginator`, `PageAccumulator`, `BandRenderer`).
 
-Todas as medidas verticais são `Unit` — um `readonly record struct Unit(int Mils)` onde 1 mil = 1/1000 de polegada (`src/Reporting.Core/Geometry/Unit.cs:13`). `Unit.Zero` é o valor neutro.
+Todas as medidas verticais são `Unit` — um `readonly record struct Unit(int Mils)` onde 1 mil = 1/1000 de polegada (`src/Reporting.Drawing/Geometry/Unit.cs`). `Unit.Zero` é o valor neutro.
 
 ## 2.1. Modelo de bandas
 
@@ -316,7 +316,7 @@ else
 - **Papel contínuo** (`PageSetup.IsContinuous`, i.e. `Paper.Height == 0` — Thermal58/80): `ContentBottom` é "infinito", o `PageFooter` é emitido **inline** no Y corrente (sem âncora inferior — `ReportPaginator.cs:970`), e o `PageAccumulator` **força uma única coluna** (`PageAccumulator.cs:27`). Contínuo + colunas ⇒ 1 coluna, intencionalmente.
 - **Colunas snake** (`PageSetup.Columns > 1`, papel paginado): largura de coluna = `(ContentWidth − spacing*(N−1)) / N` (`PageAccumulator.cs:29`). `EnsureRoom`/`BreakOrAdvance` tentam `AdvanceColumn()` antes de `BreakPage` (`ReportPaginator.cs:905,897`). As colunas começam abaixo do report/page header (`MarkColumnTop`).
 
-`PageSetup` relevante (`src/Reporting.Core/Paper/PageSetup.cs:28`):
+`PageSetup` relevante (`src/Reporting.Core/Paper/PageSetup.cs`):
 
 | Campo | Tipo | Default |
 |---|---|---|

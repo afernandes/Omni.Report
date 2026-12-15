@@ -6,7 +6,7 @@ namespace Reporting.Paper;
 /// <param name="Name">Identifier of the size, e.g. <c>"A4"</c>. Round-trips through serialization.</param>
 /// <param name="Width">Width in portrait orientation.</param>
 /// <param name="Height">Height in portrait orientation. Zero means an endless roll — see
-/// <see cref="PageSetup.IsContinuous"/>.</param>
+/// <see cref="PhysicalPageSetup.IsContinuous"/>.</param>
 public sealed record PaperSize(string Name, Unit Width, Unit Height)
 {
     /// <summary>ISO A4 — 210 x 297 mm.</summary>

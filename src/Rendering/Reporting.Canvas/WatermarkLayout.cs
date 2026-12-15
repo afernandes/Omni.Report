@@ -8,7 +8,7 @@ namespace Reporting.Rendering;
 /// <summary>Geometry shared by paginated graphics backends, in the target's coordinate units.</summary>
 internal static class WatermarkLayout
 {
-    public static RectangleF Area(PageSetup page, float height, float dpi)
+    public static RectangleF Area(PhysicalPageSetup page, float height, float dpi)
     {
         float width = (float)page.PageWidth.ToPixels(dpi);
         if (page.Watermark?.Area != WatermarkArea.Content) return new(0, 0, width, height);

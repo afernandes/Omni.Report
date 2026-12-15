@@ -204,6 +204,9 @@ jobs:
       - name: Pack
         run: dotnet pack OmniReport.slnx -c Release --no-build -o ./artifacts
 
+      - name: Verify drawing package dependencies
+        run: python -B tools/quality/architecture.py --packages ./artifacts
+
       - name: Upload NuGet artifacts
         uses: actions/upload-artifact@v7
         with:

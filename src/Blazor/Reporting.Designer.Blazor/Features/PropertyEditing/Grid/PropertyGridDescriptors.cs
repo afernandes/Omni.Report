@@ -21,6 +21,11 @@ namespace Reporting.Designer.Blazor.Services;
 /// </remarks>
 public static class PropertyGridDescriptors
 {
+    private static PropertyGridAttribute? GetEditorMetadata(PropertyInfo property) =>
+        property.DeclaringType == typeof(Font) && property.Name is nameof(Font.Family) or nameof(Font.Size) or nameof(Font.Style)
+            ? new PropertyGridAttribute { Editor = "font" }
+            : property.GetCustomAttribute<PropertyGridAttribute>();
+
     private static readonly ConcurrentDictionary<Type, IReadOnlyList<PropertyGridDescriptor>> Cache = new();
 
     /// <summary>Returns the editable descriptors for an element type (base + derived properties),
@@ -46,7 +51,7 @@ public static class PropertyGridDescriptors
                 chain.Add(member);
                 type = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
             }
-            var attribute = chain[^1].GetCustomAttribute<PropertyGridAttribute>();
+            var attribute = GetEditorMetadata(chain[^1]);
             return new PropertyGridDescriptor(key.Path, attribute?.Label ?? chain[^1].Name, attribute?.Placeholder,
                 metadata.ValueType, attribute?.Editor ?? InferEditor(metadata.ValueType), attribute?.Category ?? "General",
                 attribute?.Order ?? 0, BuildGetter(chain), BuildSetter(chain), true, key.Path, metadata.HasDefault, metadata.DefaultValue)
@@ -94,7 +99,7 @@ public static class PropertyGridDescriptors
                 continue;
             }
 
-            var attr = prop.GetCustomAttribute<PropertyGridAttribute>();
+            var attr = GetEditorMetadata(prop);
             if (attr is null && prop.DeclaringType?.Assembly != typeof(ReportElement).Assembly
                 && typeof(ReportElement).IsAssignableFrom(prop.DeclaringType))
             {

@@ -20,7 +20,7 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
     private SKBitmap? _bitmap;
     private SKCanvas? _canvas;
     private SKPictureRecorder? _recorder;
-    private PageSetup? _currentPage;
+    private PhysicalPageSetup? _currentPage;
     private ContinuousPageBounds? _bounds;
     private readonly ContinuousPageOptions _continuousOptions;
 
@@ -39,7 +39,7 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
 
     public IReadOnlyList<RenderedSurface> Pages => _pages;
 
-    public void BeginPage(PageSetup pageSetup)
+    public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
         if (_canvas is not null)

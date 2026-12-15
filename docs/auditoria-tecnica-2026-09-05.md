@@ -252,7 +252,7 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | [Reporting.Printing.Android](../src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj) | Stub padrão e adapter Print Framework condicional; [AndroidPrintFrameworkPrinter.cs](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | Core, Layout, Printing, Output.Pdf | C + build real falhou; execução NV |
 | [Reporting.Printing.EscPos](../src/Printing/Reporting.Printing.EscPos/Reporting.Printing.EscPos.csproj) | Raster térmico → comandos → transporte; [EscPosPrinter.cs](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs) | Core, Layout, Rendering, Rendering.Skia, Printing | C/T + R virtual; hardware NV |
 | [Reporting.Printing.WindowsSpooler](../src/Printing/Reporting.Printing.WindowsSpooler/Reporting.Printing.WindowsSpooler.csproj) | Replay GDI → PrintDocument/spooler; [WindowsSpoolerPrinter.cs](../src/Printing/Reporting.Printing.WindowsSpooler/WindowsSpoolerPrinter.cs) | Core, Layout, Rendering, Rendering.Gdi, Printing | C/T + R virtual; hardware NV |
-| [Reporting.Rendering](../src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj) | Interfaces canvas/medida e estilos independentes de device; [IRenderingContext.cs](../src/Rendering/Reporting.Rendering/IRenderingContext.cs) | Core | C + testes instrumentados |
+| [Reporting.Rendering](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Rendering/Reporting.Rendering/Reporting.Rendering.csproj) | Interfaces canvas/medida e estilos independentes de device; [IRenderingContext.cs](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Rendering/Reporting.Rendering/IRenderingContext.cs) | Core | C + testes instrumentados |
 | [Reporting.Rendering.Gdi](../src/Rendering/Reporting.Rendering.Gdi/Reporting.Rendering.Gdi.csproj) | Canvas e medida System.Drawing no Windows; [GdiRenderingContext.cs](../src/Rendering/Reporting.Rendering.Gdi/GdiRenderingContext.cs) | Core, Rendering | C + testes instrumentados |
 | [Reporting.Rendering.Skia](../src/Rendering/Reporting.Rendering.Skia/Reporting.Rendering.Skia.csproj) | Canvas/medida/raster/PDF em Skia; [SkiaPrimitiveRenderer.cs](../src/Rendering/Reporting.Rendering.Skia/SkiaPrimitiveRenderer.cs) | Core, Rendering | C + testes instrumentados |
 | [Reporting.Serialization](../src/Reporting.Serialization/Reporting.Serialization.csproj) | REPX, RepJSON e import/export RDL; [RdlImporter.cs](../src/Reporting.Serialization/RdlImporter.cs) | Core | C + testes instrumentados |
@@ -390,7 +390,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [AndroidPrintFrameworkPrinter.cs](../src/Printing/Reporting.Printing.Android/AndroidPrintFrameworkPrinter.cs) | AndroidPrintFrameworkPrinter:55, InMemoryPdfPrintAdapter:103 |
 | [EscPosPrinter.cs](../src/Printing/Reporting.Printing.EscPos/EscPosPrinter.cs) | EscPosPrinter:17, EscPosPrinterOptions:230 |
 | [IEscPosTransport.cs](../src/Printing/Reporting.Printing.EscPos/IEscPosTransport.cs) | StreamEscPosTransport:20, TcpEscPosTransport:49, SerialEscPosTransport:80 |
-| [Styles.cs](../src/Rendering/Reporting.Rendering/Styles.cs) | TextStyle:13, PenStyle:35, BrushStyle:62 |
+| [Styles.cs](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Rendering/Reporting.Rendering/Styles.cs) | TextStyle:13, PenStyle:35, BrushStyle:62 |
 | [SkiaRenderingContext.cs](../src/Rendering/Reporting.Rendering.Skia/SkiaRenderingContext.cs) | SkiaRenderingContext:16, RenderedSurface:163 |
 | [ReportViewer.razor.cs](../src/Blazor/Reporting.Viewer.Blazor/ReportViewer.razor.cs) | ReportViewer:17, ReportExportEventArgs:296 |
 | [ServiceCollectionExtensions.cs](../src/Blazor/Reporting.Viewer.Blazor/ServiceCollectionExtensions.cs) | ServiceCollectionExtensions:6, MutableViewerOptions:29 |
@@ -404,7 +404,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [TextElements.cs](../src/Reporting.Core/Elements/Text/LabelElement.cs) | LabelElement:8, TextBoxElement:34, TextRun:67 |
 | [PageSetup.cs](../src/Reporting.Core/Paper/PageSetup.cs) | PaperSize:20, PageSetup:50 |
 | [ReportParameter.cs](../src/Reporting.Core/Parameters/ReportParameter.cs) | ReportParameter:7, ParameterAvailableValues:29, ParameterValue:77, ReportVariable:80 |
-| [BorderStyle.cs](../src/Reporting.Core/Styling/BorderStyle.cs) | BorderSide:9, Border:23 |
+| [BorderStyle.cs](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Reporting.Core/Styling/BorderStyle.cs) | BorderSide:9, Border:23 |
 | [EnumerableDataSource.cs](../src/DataSources/Reporting.DataSources/Enumerable/EnumerableDataSource.cs) | EnumerableDataSource:10, EnumerableRecord:47 |
 | [TypeAccessor.cs](../src/DataSources/Reporting.DataSources/Enumerable/TypeAccessor.cs) | TypeAccessor:12, Accessor:56, TypeAccessorCache:60 |
 | [PropertyGridDescriptors.cs](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGridDescriptors.cs) | PropertyGridDescriptor:14, PropertyGridDescriptors:49 |

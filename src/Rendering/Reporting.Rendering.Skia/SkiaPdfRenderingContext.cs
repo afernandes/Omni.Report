@@ -33,7 +33,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
 
     private SKCanvas? _canvas;          // Active drawing surface (page canvas or recorder canvas).
     private SKPictureRecorder? _recorder; // Non-null only while a continuous page is in progress.
-    private PageSetup? _currentPage;
+    private PhysicalPageSetup? _currentPage;
     private ContinuousPageBounds? _bounds;
     private readonly ContinuousPageOptions _continuousOptions;
     private bool _closed;
@@ -58,7 +58,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
         }
     }
 
-    public void BeginPage(PageSetup pageSetup)
+    public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
         if (_closed)

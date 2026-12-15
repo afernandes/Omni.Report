@@ -1,10 +1,25 @@
 """Check repository boundaries before restoring any application projects."""
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+import argparse
+from zipfile import ZipFile
 import hashlib
 import json
 import subprocess
 import xml.etree.ElementTree as ET
+
+
+# All reachable Omni.Report projects, including transitive references.
+DRAWING_BOUNDARIES = {
+    "Reporting.Drawing": set(),
+    "Reporting.Core": {"Reporting.Drawing"},
+    "Reporting.Canvas": {"Reporting.Drawing"},
+    "Reporting.Rendering.Skia": {"Reporting.Drawing", "Reporting.Canvas"},
+    "Reporting.Rendering.Gdi": {"Reporting.Drawing", "Reporting.Canvas"},
+    "Reporting.Samples.Minimal": {
+        "Reporting.Drawing", "Reporting.Canvas", "Reporting.Rendering.Skia", "Reporting.Rendering.Gdi"
+    },
+}
 
 
 def check_graph(graph):
@@ -23,16 +38,18 @@ def check_graph(graph):
         for target in graph[source]:
             dependencies.update(reachable[target])
         reachable[source] = dependencies
+        name = Path(source).stem
+        names = {Path(path).stem for path in dependencies}
+        if name in DRAWING_BOUNDARIES:
+            forbidden = names - DRAWING_BOUNDARIES[name]
+            if forbidden:
+                raise ValueError(f"{name} exceeds its drawing boundary: {sorted(forbidden)}")
         if not source.startswith("src/"):
             continue
         invalid = sorted(path for path in dependencies if not path.startswith("src/"))
         if invalid:
             raise ValueError(f"Production project {source} depends on non-production projects: {invalid}")
-        name = Path(source).stem
-        names = [Path(path).stem for path in dependencies]
-        if name == "Reporting.Core" and dependencies:
-            raise ValueError(f"Core must remain independent: {names}")
-        if name in {"Reporting.Layout", "Reporting.Rendering"}:
+        if name == "Reporting.Layout":
             if any(path.startswith(("src/Blazor/", "src/Output/", "src/Printing/")) for path in dependencies):
                 raise ValueError(f"{source} cannot depend on UI, output or printing")
         if name == "Reporting.Hosting.AspNetCore" and any(n.startswith("Reporting.Output.") for n in names):
@@ -61,6 +78,33 @@ def solution_graph(root):
     return graph
 
 
+def check_drawing_packages(folder):
+    """Check the dependencies consumers receive, including references injected by MSBuild."""
+    prefix = "AndersonN.Omni.Report."
+    expected = {
+        "Drawing": set(),
+        "Canvas": {prefix + "Drawing"},
+        "Core": {prefix + "Drawing"},
+        "Rendering.Skia": {prefix + "Canvas", "SkiaSharp", "SkiaSharp.NativeAssets.Linux"},
+        "Rendering.Gdi": {prefix + "Canvas", "System.Drawing.Common"},
+    }
+    found = set()
+    for path in folder.glob(prefix + "*.nupkg"):
+        with ZipFile(path) as package:
+            manifest, = [name for name in package.namelist() if name.endswith(".nuspec")]
+            metadata = ET.fromstring(package.read(manifest)).find("{*}metadata")
+            name = metadata.findtext("{*}id").removeprefix(prefix)
+            if name not in expected:
+                continue
+            dependencies = {item.attrib["id"] for item in metadata.iterfind(".//{*}dependency")}
+            if dependencies != expected[name]:
+                raise ValueError(f"{name} package dependencies: {sorted(dependencies)} expected {sorted(expected[name])}")
+            found.add(name)
+    if found != set(expected):
+        raise ValueError(f"Missing packages: {sorted(set(expected) - found)}")
+    print(f"Verified {len(found)} drawing and report package manifests.")
+
+
 def check_fixtures(root):
     manifest = json.loads((root / "tests/Fixtures/sha256.json").read_text(encoding="utf-8"))
     files = {p.relative_to(root).as_posix() for p in (root / "tests/Fixtures").rglob("*")
@@ -73,6 +117,11 @@ def check_fixtures(root):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--packages", type=Path)
+    options = parser.parse_args()
+    if options.packages:
+        check_drawing_packages(options.packages)
     root = Path(__file__).resolve().parents[2]
     graph = solution_graph(root)
     tracked = set(subprocess.check_output(

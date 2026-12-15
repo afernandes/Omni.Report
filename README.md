@@ -112,7 +112,8 @@ graph TB
         Core[Reporting.Core<br/>domain model · charts · KPIs · RDL elements]
         Expr[Reporting.Expressions<br/>NCalc + agregados + templates]
         Data[Reporting.DataSources<br/>IEnumerable · DataTable · master-detail]
-        Render[Reporting.Rendering<br/>IRenderingContext · IPathBuilder]
+        Drawing[Reporting.Drawing<br/>geometria · fontes · papel]
+        Render[Reporting.Canvas<br/>IRenderingContext · IPathBuilder]
         Layout[Reporting.Layout<br/>two-pass paginator · Chart/KPI/Barcode]
         Codef[Reporting.CodeFirst<br/>fluent ReportBuilder]
         Serial[Reporting.Serialization<br/>Omni.Report · pacote e JSON · REPX e REPJSON]
@@ -154,7 +155,9 @@ graph TB
 
     Host[Reporting.Hosting.AspNetCore<br/>AddReporting fluent DI]
 
-    Core --> Expr & Data & Render & Layout & Codef & Serial & Print
+    Drawing --> Core & Render
+    Core --> Expr & Data & Layout & Codef & Serial & Print
+    Render --> Layout
     Bar --> Layout
     Expr --> Roslyn
     Core --> Maps
@@ -162,7 +165,6 @@ graph TB
     Maps -.->|shapes GeoJSON| Layout
     Data --> Ado & Semi
     Render --> Skia & Gdi
-    Layout --> Skia & Gdi
     Skia --> Pdf & Texto
     Layout --> Xlsx & Texto
     Render --> WinSp & EscPos
@@ -303,6 +305,8 @@ Resultado: PDF vetorial com texto selecionável, formatação pt-BR (R$ 53,40), 
 
 ### Canvas low-level (sem bandas)
 
+O [exemplo Minimal](samples/Reporting.Samples.Minimal/README.md) desenha e imprime sem Core ou Layout. Consulte a [migração do Canvas](docs/refatoracao-r10a-r10b.md) para atualizar projetos e contextos próprios.
+
 Para certificados, etiquetas e outros documentos com posição fixa, use `DrawPage` e posicione
 o conteúdo em milímetros. `page.Context` dá acesso ao mesmo `IRenderingContext` da página.
 O exemplo abaixo combina as duas APIs para desenhar um crachá.
@@ -316,7 +320,7 @@ using Reporting.Rendering.Skia;
 using Reporting.Styling;
 
 using var context = new SkiaRenderingContext();
-context.DrawPage(PageSetup.A4Portrait, page =>
+context.DrawPage(PhysicalPageSetup.A4Portrait, page =>
 {
     page.Rectangle(box => box.At(20, 20).Size(170, 16).Fill(Color.FromRgb(0xC2, 0x41, 0x0C)));
     page.Text("ACCESS BADGE", text => text.At(20, 24).Size(170, 10)
