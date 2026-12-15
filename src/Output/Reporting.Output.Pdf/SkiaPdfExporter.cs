@@ -1,6 +1,5 @@
 using Reporting.Output;
 using SkiaSharp;
-using Reporting.Geometry;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering.Skia;
@@ -80,9 +79,7 @@ public sealed class SkiaPdfExporter : IReportExporter
         {
             cancellationToken.ThrowIfCancellationRequested(); // abort between pages, not mid-page
             var widthPt = page.PageSetup.PageWidth.ToPoints();
-            var heightPt = page.PageSetup.IsContinuous
-                ? Math.Max((double)page.PageSetup.Margins.Top.ToPoints() + 1, ComputeContinuousHeightPt(page))
-                : page.PageSetup.PageHeight.ToPoints();
+            var heightPt = page.ResolvePageSetup().PageHeight.ToPoints();
 
             using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
             canvas.Clear(SKColors.White);
@@ -132,20 +129,5 @@ public sealed class SkiaPdfExporter : IReportExporter
                 SkiaPrimitiveRenderer.DrawPath(canvas, poly.BuildPath, poly.Pen, poly.Fill, PdfDpi);
                 break;
         }
-    }
-
-    /// <summary>For thermal-receipt-style continuous paper, the effective page height equals
-    /// the bottom of the lowest primitive on the page plus the bottom margin.</summary>
-    private static double ComputeContinuousHeightPt(RenderedPage page)
-    {
-        Unit maxBottom = Unit.Zero;
-        foreach (var p in page.Primitives)
-        {
-            if (p.Bounds.Bottom > maxBottom)
-            {
-                maxBottom = p.Bounds.Bottom;
-            }
-        }
-        return (maxBottom + page.PageSetup.Margins.Bottom).ToPoints();
     }
 }

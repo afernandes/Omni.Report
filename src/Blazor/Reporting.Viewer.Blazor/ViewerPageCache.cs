@@ -110,13 +110,7 @@ internal sealed class ViewerPageCache
     // the square-root estimate alone lands a few thousand pixels over on rectangular pages.
     private static float FittingDpi(RenderedPage page, float baseDpi, double scale)
     {
-        long height = page.PageSetup.PageHeight.Mils;
-        if (page.PageSetup.IsContinuous)
-        {
-            height = Math.Max(40, page.Primitives.Select(primitive =>
-                (long)primitive.Bounds.Y.Mils + primitive.Bounds.Height.Mils).DefaultIfEmpty(0).Max()
-                + page.PageSetup.Margins.Bottom.Mils);
-        }
+        long height = page.ResolvePageSetup().PageHeight.Mils;
         double minimumDpi = Math.Min(96f, baseDpi);
         var widthPixels = Math.Ceiling(page.PageSetup.PageWidth.Mils * minimumDpi / 1000);
         var heightPixels = Math.Ceiling(height * minimumDpi / 1000);

@@ -24,16 +24,7 @@ internal sealed class ImageRasterizer
 
     internal (int W, int H) Dimensions(RenderedPage page)
     {
-        long height = page.PageSetup.PageHeight.Mils;
-        if (page.PageSetup.IsContinuous)
-        {
-            height = 0;
-            foreach (var primitive in page.Primitives)
-            {
-                height = Math.Max(height, (long)primitive.Bounds.Y.Mils + primitive.Bounds.Height.Mils);
-            }
-            height += page.PageSetup.Margins.Bottom.Mils;
-        }
+        long height = page.ResolvePageSetup().PageHeight.Mils;
         var dimensions = (W: Pixels(page.PageSetup.PageWidth.Mils), H: Pixels(height));
         Validate(dimensions.W, dimensions.H);
         return dimensions;

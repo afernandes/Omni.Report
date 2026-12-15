@@ -159,7 +159,7 @@ public sealed class WindowsSpoolerPrinter : IPageReportPrinter
                 if (pageIndex < selected.Length)
                 {
                     currentPage ??= pages[selected[pageIndex]];
-                    ApplyPageSettings(qe.PageSettings, currentPage.PageSetup, options.PaperSize);
+                    ApplyPageSettings(qe.PageSettings, currentPage, options.PaperSize);
                 }
             };
 
@@ -197,13 +197,19 @@ public sealed class WindowsSpoolerPrinter : IPageReportPrinter
         }
     }
 
-    private static void ApplyPageSettings(PageSettings pageSettings, Reporting.Paper.PhysicalPageSetup pageSetup, PaperSize? overridePaper)
+    internal static GdiPaperSize ResolvePaperSize(RenderedPage page, PaperSize? overridePaper)
     {
-        var paper = overridePaper ?? pageSetup.Paper;
-        // PaperSize uses hundredths of an inch; mils → ×0.1.
-        var widthHundredths = (int)Math.Round(paper.Width.Mils / 10.0);
-        var heightHundredths = (int)Math.Round(paper.Height.Mils / 10.0);
-        pageSettings.PaperSize = new GdiPaperSize(paper.Name, widthHundredths, heightHundredths);
+        var paper = overridePaper ?? page.PageSetup.Paper;
+        var height = paper.Height == Unit.Zero ? page.ResolvePageSetup().Paper.Height : paper.Height;
+        // GDI uses hundredths of an inch. Never round a short roll down to zero.
+        return new GdiPaperSize(paper.Name, (int)Math.Round(paper.Width.Mils / 10.0),
+            Math.Max(1, (int)Math.Round(height.Mils / 10.0)));
+    }
+
+    private static void ApplyPageSettings(PageSettings pageSettings, RenderedPage page, PaperSize? overridePaper)
+    {
+        var pageSetup = page.PageSetup;
+        pageSettings.PaperSize = ResolvePaperSize(page, overridePaper);
         pageSettings.Landscape = pageSetup.Orientation == Reporting.Paper.Orientation.Landscape;
         // System.Drawing.Printing margins are also in hundredths of an inch.
         pageSettings.Margins = new Margins(

@@ -1,8 +1,11 @@
 using FluentAssertions;
 using Reporting.Common;
-using Reporting.Layout;
+using Reporting.Geometry;
 using Reporting.Layout.Primitives;
+using Reporting.Layout;
 using Reporting.Output.Image;
+using Reporting.Paper;
+using Reporting.Rendering;
 using Reporting.Tests;
 using SkiaSharp;
 using Xunit;
@@ -11,6 +14,17 @@ namespace Reporting.Printing.EscPos.Tests;
 
 public sealed class EscPosReplayTests
 {
+    [Fact]
+    public void RenderPageToEscPos_RollWithBottomMargin_PreservesPaperFeed()
+    {
+        using var canvas = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        canvas.BeginPage(new PhysicalPageSetup(PaperSize.Thermal80, Margins: Thickness.Uniform(new Unit(200))));
+        canvas.DrawRectangle(new Rectangle(Unit.Zero, Unit.Zero, new Unit(100), new Unit(800)), null, BrushStyle.Black);
+        canvas.EndPage();
+        var bytes = EscPosPrinter.RenderPageToEscPos(Assert.Single(canvas.Pages), new EscPosPrinterOptions());
+        Assert.Equal(203, bytes[6] + 256 * bytes[7]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

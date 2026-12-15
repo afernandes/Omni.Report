@@ -12,9 +12,9 @@ public class Barcode1DEncoderTests
 {
     [Theory]
     [InlineData(BarcodeSymbology.Code128, "Hello, World!")]
-    [InlineData(BarcodeSymbology.Code39,  "OMNI-REPORT")]
+    [InlineData(BarcodeSymbology.Code39, "OMNI-REPORT")]
     [InlineData(BarcodeSymbology.Codabar, "1234567")]
-    [InlineData(BarcodeSymbology.Itf,     "1234567890")]
+    [InlineData(BarcodeSymbology.Itf, "1234567890")]
     public void Symbol_textual_inputs_encode_into_increasing_bars(BarcodeSymbology s, string value)
     {
         var g = Barcode1DEncoder.Encode(s, value);
@@ -74,6 +74,17 @@ public class Barcode1DEncoderTests
         // ISBN encoded as EAN-13 → same number of bars as any EAN-13 (30 bars in a typical
         // black-bar count, but the exact number depends on consecutive-1 runs).
         g.Bars.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Encode_Code128_StopPatternIncludesExactlyOneTerminationBar()
+    {
+        var symbol = Barcode1DEncoder.Encode(BarcodeSymbology.Code128, "ABC123");
+
+        // Start B, six data symbols and checksum occupy eleven modules each.
+        symbol.ViewBoxWidth.Should().Be(10 + 8 * 11 + 13 + 10);
+        symbol.Bars[^1].Width.Should().Be(2);
+        (symbol.Bars[^1].X + symbol.Bars[^1].Width).Should().Be(symbol.ViewBoxWidth - 10);
     }
 
     [Fact]

@@ -11,6 +11,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Destaques
 
+- **Fidelidade de saída.** Corrigidas a barra final do Code 128 e a interpolação nas bordas de imagens ampliadas em GDI. A reprodução de documentos em rolo compartilha o cálculo da altura física entre os destinos. O spooler recebe altura resolvida e o ESC/POS mantém a margem inferior. [Critérios e testes](docs/fidelidade-visual-p0-2.md)
+
 - **Distribuição modular.** Drawing, Canvas e Document permitem desenhar, gravar e reproduzir páginas sem carregar bandas e paginação. Para PDF direto basta instalar `AndersonN.Omni.Report.Rendering.Skia`. O adaptador de impressão Android usa o alvo real `net10.0-android`.
 - **Documentos.** O formato editável `.omnireport` reúne definição JSON, manifesto e recursos. O CLI também trabalha com o projeto em diretório. O `.repdoc` v1 conserva as páginas prontas para exportar ou imprimir em outra execução.
 - **Designer.** Edição de texto no layout, editores extensíveis, painel de propriedades com pesquisa, favoritos e expressões, parâmetros na guia Dados, painéis responsivos e editores de fontes, cores e preenchimentos.

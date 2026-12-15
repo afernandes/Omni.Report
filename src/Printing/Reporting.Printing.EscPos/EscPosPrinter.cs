@@ -189,25 +189,24 @@ public sealed class EscPosPrinter : IPageReportPrinter
 
     private static (SKBitmap bitmap, int heightDots) RenderPageBitmap(RenderedPage page, int dotWidth)
     {
-        // Height is the maximum primitive bottom + a small margin. For non-continuous paper we
-        // still trim to the actual rendered content to avoid wasting paper.
-        Unit maxBottom = Unit.Zero;
-        foreach (var p in page.Primitives)
+        // Respect the physical bottom margin on rolls. Trim unused space on fixed sheets.
+        var height = page.ResolvePageSetup().PageHeight;
+        if (!page.PageSetup.IsContinuous)
         {
-            if (p.Bounds.Bottom > maxBottom)
+            var bottom = Unit.Zero;
+            foreach (var primitive in page.Primitives)
             {
-                maxBottom = p.Bounds.Bottom;
+                if (primitive.Bounds.Bottom > bottom)
+                {
+                    bottom = primitive.Bounds.Bottom;
+                }
+            }
+            if (bottom > Unit.Zero)
+            {
+                height = bottom;
             }
         }
-        if (maxBottom == Unit.Zero)
-        {
-            maxBottom = page.PageSetup.IsContinuous ? Unit.FromMm(10) : page.PageSetup.PageHeight;
-        }
-        var heightDots = (int)Math.Ceiling(maxBottom.ToInches() * ThermalDpi);
-        if (heightDots < 1)
-        {
-            heightDots = 1;
-        }
+        var heightDots = Math.Max(1, (int)Math.Ceiling(height.ToPixels(ThermalDpi)));
 
         var bitmap = new SKBitmap(new SKImageInfo(dotWidth, heightDots, SKColorType.Rgba8888, SKAlphaType.Opaque));
         try

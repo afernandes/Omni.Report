@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using SkiaSharp;
-using Reporting.Geometry;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Output;
@@ -49,9 +48,7 @@ public sealed class SvgExporter : IReportExporter
     {
         ArgumentNullException.ThrowIfNull(page);
         var widthPt = (float)page.PageSetup.PageWidth.ToPoints();
-        var heightPt = (float)(page.PageSetup.IsContinuous
-            ? Math.Max((double)page.PageSetup.Margins.Top.ToPoints() + 1, ComputeContinuousHeightPt(page))
-            : page.PageSetup.PageHeight.ToPoints());
+        var heightPt = (float)page.ResolvePageSetup().PageHeight.ToPoints();
 
         using var ms = new MemoryStream();
         var textWriter = new SvgTextWriter(ms);
@@ -97,9 +94,7 @@ public sealed class SvgExporter : IReportExporter
         foreach (var page in report.Pages)
         {
             float w = (float)page.PageSetup.PageWidth.ToPoints();
-            float h = (float)(page.PageSetup.IsContinuous
-                ? Math.Max((double)page.PageSetup.Margins.Top.ToPoints() + 1, ComputeContinuousHeightPt(page))
-                : page.PageSetup.PageHeight.ToPoints());
+            float h = (float)page.ResolvePageSetup().PageHeight.ToPoints();
             dims.Add((w, h));
             if (w > maxWidth) maxWidth = w;
             totalHeight += h;
@@ -238,19 +233,4 @@ public sealed class SvgExporter : IReportExporter
     private static readonly Regex SvgOpeningTagRegex = new(
         @"<svg(?<pre>[^>]*?)\s+width=""[^""]+""\s+height=""[^""]+""(?<post>[^>]*)>",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
-    /// <summary>For thermal-receipt-style continuous paper, the effective page height equals
-    /// the bottom of the lowest primitive on the page plus the bottom margin.</summary>
-    private static double ComputeContinuousHeightPt(RenderedPage page)
-    {
-        Unit maxBottom = Unit.Zero;
-        foreach (var p in page.Primitives)
-        {
-            if (p.Bounds.Bottom > maxBottom)
-            {
-                maxBottom = p.Bounds.Bottom;
-            }
-        }
-        return (maxBottom + page.PageSetup.Margins.Bottom).ToPoints();
-    }
 }

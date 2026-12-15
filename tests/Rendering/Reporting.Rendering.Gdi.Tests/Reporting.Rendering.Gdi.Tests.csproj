@@ -8,7 +8,9 @@
   <ItemGroup>
     <Compile Include="..\..\Shared\ContinuousCanvasTests.cs" Link="ContinuousCanvasTests.cs" />
     <ProjectReference Include="..\..\..\src\Rendering\Reporting.Rendering.Gdi\Reporting.Rendering.Gdi.csproj" />
-    <ProjectReference Include="..\..\..\src\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\..\..\src\Reporting.CodeFirst\Reporting.CodeFirst.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Svg\Reporting.Output.Svg.csproj" />
+    <ProjectReference Include="..\..\..\src\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
   </ItemGroup>
 
   <ItemGroup>
