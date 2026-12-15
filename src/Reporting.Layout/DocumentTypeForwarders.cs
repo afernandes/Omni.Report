@@ -22,3 +22,6 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(Reporting.Layout.RenderedReportPlayer))]
 [assembly: TypeForwardedTo(typeof(Reporting.Layout.ReportDrillthrough))]
 [assembly: TypeForwardedTo(typeof(Reporting.Layout.ReportSection))]
+[assembly: TypeForwardedTo(typeof(Reporting.Layout.Tabular.GridRow))]
+[assembly: TypeForwardedTo(typeof(Reporting.Layout.Tabular.LayoutPrimitiveGrid))]
+[assembly: TypeForwardedTo(typeof(Reporting.Layout.Tabular.RowKind))]

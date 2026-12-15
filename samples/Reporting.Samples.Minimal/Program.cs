@@ -38,11 +38,15 @@ try
             return 0;
 #else
         case ["printers" or "print", ..]:
-            Console.Error.WriteLine("Native printing in this sample requires Windows. Use pdf to export the document.");
+            Console.Error.WriteLine("Native printing requires the Windows build with printing enabled. Use pdf to export the document.");
             return 2;
 #endif
         default:
+#if WINDOWS
             Console.Error.WriteLine("Usage: [direct] pdf [file] | printers | [direct] print <printer-name> [output-file]");
+#else
+            Console.Error.WriteLine("Usage: [direct] pdf [file]");
+#endif
             return 2;
     }
 }

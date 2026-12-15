@@ -6,7 +6,7 @@ namespace Reporting.Layout;
 
 /// <summary>A paginated document backed by private temporary storage. Only the index and a requested
 /// page need remain in managed memory. Dispose to close and delete the owned temporary file.</summary>
-public sealed class PreparedReport : IDisposable
+public sealed class PreparedReport : IDisposable, IPreparedPageSource
 {
     private readonly FileStream _storage;
     private readonly long _maxBytes;
@@ -43,6 +43,21 @@ public sealed class PreparedReport : IDisposable
 
     /// <summary>Number of prepared pages.</summary>
     public int PageCount { get { lock (_gate) { return _disposed ? 0 : _pages.Count; } } }
+
+    int IPreparedPageSource.PageCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                return _pages.Count;
+            }
+        }
+    }
+
+    IRenderedPageReader IPreparedPageSource.OpenPages(IEnumerable<int>? indexes, CancellationToken cancellationToken)
+        => OpenPages(indexes, cancellationToken);
 
     /// <summary>Navigation entries collected during pagination. Access does not read page storage.</summary>
     public IReadOnlyList<ReportSection> Sections => _sections.Sections;

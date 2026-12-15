@@ -421,7 +421,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [RowScopedContext.cs](../src/Reporting.Layout/Internal/Expressions/RowScopedContext.cs) | RowScopedContext:19, RowLookup:69 |
 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs) | TablixRenderer:21, GroupNode:620 |
 | [LayoutPrimitive.cs](../src/Reporting.Document/Primitives/LayoutPrimitive.cs) | LayoutPrimitive:8, DrawTextPrimitive:49, DrawLinePrimitive:60, DrawRectanglePrimitive:73, DrawEllipsePrimitive:83, DrawImagePrimitive:93, DrawPolygonPrimitive:107 |
-| [LayoutPrimitiveGrid.cs](../src/Reporting.Layout/Tabular/LayoutPrimitiveGrid.cs) | GridRow:24, LayoutPrimitiveGrid:53 |
+| [LayoutPrimitiveGrid.cs](../src/Reporting.Document/Tabular/LayoutPrimitiveGrid.cs) | GridRow:24, LayoutPrimitiveGrid:53 |
 | [ElementSerializationRegistry.cs](../src/Reporting.Serialization/Internal/ElementSerializationRegistry.cs) | ElementSerializationRegistry:29, Member:45, Schema:54 |
 | [ElementFacet.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacet.cs) | ElementFacet:19, ElementFacetRegistry:41 |
 | [ElementFacets.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacets.cs) | LabelFacet:8, TextBoxFacet:21, LineFacet:46, RectangleFacet:59, EllipseFacet:89, ImageFacet:102, BarcodeFacet:135, ChartFacet:172 |

@@ -8,8 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Reporting.Core\Reporting.Core.csproj" />
-    <ProjectReference Include="..\..\Reporting.Layout\Reporting.Layout.csproj" />
+    <ProjectReference Include="..\..\Reporting.Document\Reporting.Document.csproj" />
   </ItemGroup>
 
 </Project>

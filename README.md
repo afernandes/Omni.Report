@@ -157,7 +157,7 @@ graph TB
     Host[Reporting.Hosting.AspNetCore<br/>AddReporting fluent DI]
 
     Drawing --> Core & Render
-    Core --> Expr & Data & Layout & Codef & Serial & Print
+    Core --> Expr & Data & Layout & Codef & Serial
     Render --> Document --> Layout
     Bar --> Layout
     Expr --> Roslyn
@@ -167,8 +167,10 @@ graph TB
     Data --> Ado & Semi
     Render --> Skia & Gdi
     Skia --> Pdf & Texto
-    Layout --> Xlsx & Texto
-    Render --> WinSp & EscPos
+    Document --> Print & Xlsx & Texto & Pdf
+    Gdi --> WinSp
+    Skia --> EscPos
+    Pdf --> Andr
     Print --> WinSp & EscPos & Andr
     Layout --> Viewer & Designer
     Skia --> Viewer & Designer
@@ -306,7 +308,7 @@ Resultado: PDF vetorial com texto selecionável, formatação pt-BR (R$ 53,40), 
 
 ### Canvas low-level (sem bandas)
 
-O [exemplo Minimal](samples/Reporting.Samples.Minimal/README.md) desenha e imprime sem Core ou Layout. Consulte a [migração do Canvas](docs/refatoracao-r10a-r10b.md) para atualizar projetos e contextos próprios.
+O [exemplo Minimal](samples/Reporting.Samples.Minimal/README.md) desenha e imprime sem Core ou Layout. Consulte a [migração do Canvas](docs/refatoracao-r10a-r10b.md) para atualizar projetos e contextos próprios. O [guia dos adaptadores](docs/refatoracao-r10d.md) explica como reabrir um documento e usar o exportador PDF, o spooler do Windows ou ESC/POS.
 
 Para certificados, etiquetas e outros documentos com posição fixa, use `DrawPage` e posicione
 o conteúdo em milímetros. `page.Context` dá acesso ao mesmo `IRenderingContext` da página.
