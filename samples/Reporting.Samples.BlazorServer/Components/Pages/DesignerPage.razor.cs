@@ -24,9 +24,11 @@ public partial class DesignerPage
     private readonly DesignerState _state = new()
     {
         Components = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>(),
-        // REPX carries the schema. Rebind this sample's public fixture when the file is reopened.
+        // Rebind only public demo data. Report files contain the schema, not live rows.
         ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
-            ? Sample28_OrderScripts.Build().DataSources : null
+            ? Sample28_OrderScripts.Build().DataSources
+            : definition.Name == "Vendas por Cliente" && definition.DataSources.Any(source => source.Name == "Vendas")
+                ? Sample01_VendasPorCliente.Build().DataSources : null
     };
     private ReportDesigner? _designer;
     private string _status = "Pronto. Escolha um sample acima ou comece em branco.";

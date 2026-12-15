@@ -30,6 +30,15 @@ public class PropertyRoundTripTests
 
     [Theory]
     [MemberData(nameof(Seeds))]
+    public void Save_NativeReport_PreservesGeneratedModel(int seed)
+    {
+        var definition = Gen.Report(seed);
+        var serializer = new OmniJsonSerializer();
+        serializer.LoadFromBytes(serializer.SaveToBytes(definition)).Should().Be(definition, "seed {0}", seed);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seeds))]
     public void Repx_round_trips_any_report(int seed)
     {
         var def = Gen.Report(seed);

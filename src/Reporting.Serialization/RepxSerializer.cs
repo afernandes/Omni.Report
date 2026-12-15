@@ -83,6 +83,10 @@ public sealed class RepxSerializer : IReportSerializer
             {
                 if (m.From == current)
                 {
+                    if (!(current < m.To) || SchemaVersion.Current < m.To)
+                    {
+                        throw new FormatException($"Invalid REPX migration from {current} to {m.To}.");
+                    }
                     m.Apply(document);
                     current = m.To;
                     root.SetAttributeValue("SchemaVersion", current.ToString());

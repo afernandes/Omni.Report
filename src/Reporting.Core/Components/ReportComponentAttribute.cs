@@ -20,6 +20,8 @@ public sealed class ReportComponentAttribute : Attribute
 
     /// <summary>The stable XML and JSON identifier.</summary>
     public string Id { get; }
+    /// <summary>Version of the component payload in native report files.</summary>
+    public string Version { get; init; } = "1.0";
     /// <summary>The default English toolbox label and localization key.</summary>
     public string Label { get; }
     /// <summary>The icon name used in the toolbox and outline.</summary>

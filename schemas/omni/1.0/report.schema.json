@@ -1,0 +1,1045 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Omni.Report — definição de página única (proposta 1.0)",
+  "type": "object",
+  "properties": {
+    "format": {"const": "omni.report"},
+    "schemaVersion": {"const": "1.0"},
+    "name": {"type": "string", "pattern": "\\S"},
+    "pageSetup": {"$ref": "#/$defs/pageSetup"},
+    "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}},
+    "dataSources": {"type": "array", "items": {"$ref": "#/$defs/dataSource"}},
+    "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+    "scripts": {"type": "array", "items": {"$ref": "#/$defs/script"}},
+    "resources": {"type": "array", "items": {"$ref": "#/$defs/resource"}},
+    "namedStyles": {"type": "object", "additionalProperties": {"$ref": "#/$defs/style"}},
+    "metadata": {"type": "object", "additionalProperties": {"type": "string"}},
+    "reportHeader": {"$ref": "#/$defs/band"},
+    "pageHeader": {"$ref": "#/$defs/band"},
+    "groups": {"type": "array", "items": {"$ref": "#/$defs/group"}},
+    "detail": {"$ref": "#/$defs/detail"},
+    "pageFooter": {"$ref": "#/$defs/band"},
+    "reportFooter": {"$ref": "#/$defs/band"},
+    "extensions": {"type": "object", "additionalProperties": {"type": "object"}}
+  },
+  "additionalProperties": false,
+  "required": ["format", "schemaVersion", "name", "pageSetup", "detail"],
+  "$defs": {
+    "expression": {
+      "type": "object",
+      "properties": {"$expr": {"type": "string", "pattern": "\\S"}},
+      "additionalProperties": false,
+      "required": ["$expr"]
+    },
+    "resourceReference": {
+      "type": "object",
+      "properties": {"$resource": {"type": "string", "pattern": "\\S"}},
+      "additionalProperties": false,
+      "required": ["$resource"]
+    },
+    "type": {
+      "enum": [
+        "string",
+        "boolean",
+        "int32",
+        "int64",
+        "decimal",
+        "double",
+        "date",
+        "time",
+        "dateTime",
+        "dateTimeOffset",
+        "guid",
+        "binary",
+        "object"
+      ]
+    },
+    "scalar": {"type": ["string", "boolean", "number", "null"]},
+    "decimal": {"type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"},
+    "resource": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "\\S"},
+        "mediaType": {"type": "string", "pattern": "\\S"},
+        "base64": {"type": "string", "contentEncoding": "base64"},
+        "path": {
+          "type": "string",
+          "pattern": "^(scripts|resources|subreports|localization)/([a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$"
+        }
+      },
+      "additionalProperties": false,
+      "required": ["id", "mediaType"],
+      "oneOf": [{"required": ["base64"]}, {"required": ["path"]}]
+    },
+    "script": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "languageId": {"type": "string", "pattern": "\\S"},
+        "version": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "source": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/resourceReference"}]}
+      },
+      "additionalProperties": false,
+      "required": ["name", "languageId", "version", "source"]
+    },
+    "pageSetup": {
+      "type": "object",
+      "properties": {
+        "unit": {"const": "mil"},
+        "paper": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string", "pattern": "\\S"},
+            "width": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            "height": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["name", "width", "height"]
+        },
+        "orientation": {"enum": ["portrait", "landscape"]},
+        "margins": {
+          "type": "object",
+          "properties": {
+            "top": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "right": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "bottom": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "left": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["top", "right", "bottom", "left"]
+        },
+        "columns": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "columnSpacing": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "labels": {
+          "type": "object",
+          "properties": {
+            "height": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+            "rowSpacing": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["height", "rowSpacing"]
+        },
+        "watermark": {"$ref": "#/$defs/watermark"}
+      },
+      "additionalProperties": false,
+      "required": ["unit", "paper", "orientation", "margins"]
+    },
+    "watermark": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "area": {"type": "string", "pattern": "\\S"},
+        "text": {
+          "type": "object",
+          "properties": {
+            "text": {"type": "string"},
+            "font": {"$ref": "#/$defs/font"},
+            "color": {"type": "string"},
+            "rotation": {"type": "string", "pattern": "\\S"},
+            "enabled": {"type": "boolean"},
+            "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+            "layer": {"type": "string", "pattern": "\\S"},
+            "angle": {"type": "number"}
+          },
+          "additionalProperties": false,
+          "required": ["text"]
+        },
+        "image": {
+          "type": "object",
+          "properties": {
+            "source": {"$ref": "#/$defs/resourceReference"},
+            "mode": {"type": "string", "pattern": "\\S"},
+            "horizontalAlignment": {"type": "string", "pattern": "\\S"},
+            "verticalAlignment": {"type": "string", "pattern": "\\S"},
+            "enabled": {"type": "boolean"},
+            "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+            "layer": {"type": "string", "pattern": "\\S"},
+            "angle": {"type": "number"},
+            "scale": {"type": "number", "exclusiveMinimum": 0}
+          },
+          "additionalProperties": false,
+          "required": ["source"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "sort": {
+      "type": "object",
+      "properties": {
+        "expression": {"$ref": "#/$defs/expression"},
+        "direction": {"enum": ["ascending", "descending"]}
+      },
+      "additionalProperties": false,
+      "required": ["expression"]
+    },
+    "variable": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "expression": {"$ref": "#/$defs/expression"},
+        "scope": {"enum": ["row", "group", "report"]},
+        "initialValue": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "string",
+                "boolean",
+                "int32",
+                "int64",
+                "decimal",
+                "double",
+                "date",
+                "time",
+                "dateTime",
+                "dateTimeOffset",
+                "guid",
+                "binary",
+                "object"
+              ]
+            },
+            "value": {"$ref": "#/$defs/scalar"}
+          },
+          "additionalProperties": false,
+          "required": ["type", "value"]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["name", "expression", "scope"]
+    },
+    "availableValues": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"value": {"$ref": "#/$defs/scalar"}, "label": {"type": "string"}},
+            "additionalProperties": false,
+            "required": ["value"]
+          }
+        },
+        "dataSet": {"type": "string", "pattern": "\\S"},
+        "valueField": {"type": "string", "pattern": "\\S"},
+        "labelField": {"type": "string", "pattern": "\\S"},
+        "filterField": {"type": "string", "pattern": "\\S"},
+        "dependsOn": {"type": "string", "pattern": "\\S"}
+      },
+      "additionalProperties": false,
+      "dependentRequired": {
+        "dataSet": ["valueField"],
+        "valueField": ["dataSet"],
+        "labelField": ["dataSet"],
+        "filterField": ["dataSet", "dependsOn"],
+        "dependsOn": ["filterField"]
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "type": {"$ref": "#/$defs/type"},
+        "prompt": {"type": "string"},
+        "required": {"type": "boolean"},
+        "allowMultiple": {"type": "boolean"},
+        "nullable": {"type": "boolean"},
+        "allowBlank": {"type": "boolean"},
+        "hidden": {"type": "boolean"},
+        "availableValues": {"$ref": "#/$defs/availableValues"},
+        "defaultValue": {
+          "oneOf": [
+            {"$ref": "#/$defs/expression"},
+            {"$ref": "#/$defs/scalar"},
+            {"type": "array", "items": {"$ref": "#/$defs/scalar"}}
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": ["name", "type"],
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "decimal"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"$ref": "#/$defs/decimal"},
+                  {"type": "array", "items": {"$ref": "#/$defs/decimal"}},
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "int64"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"type": "string", "pattern": "^-?(0|[1-9][0-9]*)$"},
+                  {"type": "array", "items": {"type": "string", "pattern": "^-?(0|[1-9][0-9]*)$"}},
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "int32"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+                  {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647}
+                  },
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "boolean"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"type": "boolean"},
+                  {"type": "array", "items": {"type": "boolean"}},
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "double"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"type": "number"},
+                  {"type": "array", "items": {"type": "number"}},
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {"enum": ["string", "date", "time", "dateTime", "dateTimeOffset", "guid", "binary"]}
+            }
+          },
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"type": "string"},
+                  {"type": "array", "items": {"type": "string"}},
+                  {"type": "null"}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"type": {"const": "object"}}},
+          "then": {
+            "properties": {
+              "defaultValue": {
+                "oneOf": [
+                  {"$ref": "#/$defs/expression"},
+                  {"$ref": "#/$defs/scalar"},
+                  {"type": "array", "items": {"$ref": "#/$defs/scalar"}}
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {"required": ["allowMultiple"], "properties": {"allowMultiple": {"const": true}}},
+          "else": {"properties": {"defaultValue": {"not": {"type": "array"}}}}
+        },
+        {
+          "if": {"required": ["nullable"], "properties": {"nullable": {"const": true}}},
+          "else": {"properties": {"defaultValue": {"not": {"type": "null"}}}}
+        }
+      ]
+    },
+    "relation": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "parentSource": {"type": "string", "pattern": "\\S"},
+        "parentField": {"type": "string", "pattern": "\\S"},
+        "childSource": {"type": "string", "pattern": "\\S"},
+        "childField": {"type": "string", "pattern": "\\S"}
+      },
+      "additionalProperties": false,
+      "required": ["name", "parentSource", "parentField", "childSource", "childField"]
+    },
+    "dataSource": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "dataMember": {"type": "string", "pattern": "\\S"},
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "pattern": "\\S"},
+              "type": {"$ref": "#/$defs/type"},
+              "displayName": {"type": "string"}
+            },
+            "additionalProperties": false,
+            "required": ["name"]
+          }
+        },
+        "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+        "parameters": {"type": "object", "additionalProperties": {"type": "string"}},
+        "calculatedFields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "pattern": "\\S"},
+              "expression": {"$ref": "#/$defs/expression"},
+              "type": {"$ref": "#/$defs/type"}
+            },
+            "additionalProperties": false,
+            "required": ["name", "expression"]
+          }
+        },
+        "filterExpression": {"$ref": "#/$defs/expression"},
+        "sortExpressions": {"type": "array", "items": {"$ref": "#/$defs/sort"}}
+      },
+      "additionalProperties": false,
+      "required": ["name"]
+    },
+    "boundLength": {
+      "oneOf": [
+        {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        {
+          "type": "object",
+          "properties": {
+            "$expr": {"type": "string", "pattern": "\\S"},
+            "$literal": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "boundBoolean": {
+      "oneOf": [
+        {"type": "boolean"},
+        {
+          "type": "object",
+          "properties": {"$expr": {"type": "string", "pattern": "\\S"}, "$literal": {"type": "boolean"}},
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "boundString": {
+      "oneOf": [
+        {"type": "string"},
+        {
+          "type": "object",
+          "properties": {"$expr": {"type": "string", "pattern": "\\S"}, "$literal": {"type": "string"}},
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "band": {
+      "type": "object",
+      "properties": {
+        "height": {"$ref": "#/$defs/boundLength"},
+        "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
+        "visible": {"$ref": "#/$defs/boundBoolean"},
+        "backgroundColor": {"$ref": "#/$defs/boundString"},
+        "printOnFirstPage": {"type": "boolean"},
+        "printOnLastPage": {"type": "boolean"},
+        "pageBreak": {"enum": ["none", "start", "end", "startAndEnd", "between"]},
+        "bindings": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}}
+      },
+      "additionalProperties": false,
+      "required": ["height", "elements"]
+    },
+    "subDetail": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "dataMember": {"type": "string", "pattern": "\\S"},
+        "height": {"$ref": "#/$defs/boundLength"},
+        "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
+        "visible": {"$ref": "#/$defs/boundBoolean"},
+        "backgroundColor": {"$ref": "#/$defs/boundString"},
+        "filterExpression": {"$ref": "#/$defs/expression"},
+        "sortExpressions": {"type": "array", "items": {"$ref": "#/$defs/sort"}},
+        "header": {"$ref": "#/$defs/band"},
+        "footer": {"$ref": "#/$defs/band"},
+        "printIfEmpty": {"type": "boolean"},
+        "noRowsMessage": {"type": "string"},
+        "bindings": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}}
+      },
+      "additionalProperties": false,
+      "required": ["name", "dataMember", "height", "elements"]
+    },
+    "detail": {
+      "type": "object",
+      "properties": {
+        "height": {"$ref": "#/$defs/boundLength"},
+        "elements": {"type": "array", "items": {"$ref": "#/$defs/element"}},
+        "visible": {"$ref": "#/$defs/boundBoolean"},
+        "backgroundColor": {"$ref": "#/$defs/boundString"},
+        "filterExpression": {"$ref": "#/$defs/expression"},
+        "sortExpressions": {"type": "array", "items": {"$ref": "#/$defs/sort"}},
+        "dataSetName": {"type": "string", "pattern": "\\S"},
+        "canGrow": {"$ref": "#/$defs/boundBoolean"},
+        "canShrink": {"$ref": "#/$defs/boundBoolean"},
+        "subDetails": {"type": "array", "items": {"$ref": "#/$defs/subDetail"}},
+        "noRowsMessage": {"type": "string"},
+        "pageBreak": {"enum": ["none", "start", "end", "startAndEnd", "between"]},
+        "bindings": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}}
+      },
+      "additionalProperties": false,
+      "required": ["height", "elements"]
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "groupExpression": {"$ref": "#/$defs/expression"},
+        "header": {"$ref": "#/$defs/band"},
+        "footer": {"$ref": "#/$defs/band"},
+        "filterExpression": {"$ref": "#/$defs/expression"},
+        "sortExpressions": {"type": "array", "items": {"$ref": "#/$defs/sort"}},
+        "keepTogether": {"type": "boolean"},
+        "repeatHeaderOnNewPage": {"type": "boolean"},
+        "visible": {"$ref": "#/$defs/boundBoolean"},
+        "pageBreak": {"enum": ["none", "start", "end", "startAndEnd", "between"]},
+        "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
+        "bindings": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}},
+        "newPageBefore": {"type": "boolean"},
+        "newPageAfter": {"type": "boolean"}
+      },
+      "additionalProperties": false,
+      "required": ["name", "groupExpression"]
+    },
+    "boundCoordinate": {
+      "oneOf": [
+        {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+        {
+          "type": "object",
+          "properties": {
+            "$expr": {"type": "string", "pattern": "\\S"},
+            "$literal": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "bounds": {
+      "type": "object",
+      "properties": {
+        "x": {"$ref": "#/$defs/boundCoordinate"},
+        "y": {"$ref": "#/$defs/boundCoordinate"},
+        "width": {"$ref": "#/$defs/boundLength"},
+        "height": {"$ref": "#/$defs/boundLength"}
+      },
+      "additionalProperties": false,
+      "required": ["x", "y", "width", "height"]
+    },
+    "boundName": {
+      "oneOf": [
+        {"type": "string", "pattern": "\\S"},
+        {
+          "type": "object",
+          "properties": {
+            "$expr": {"type": "string", "pattern": "\\S"},
+            "$literal": {"type": "string", "pattern": "\\S"}
+          },
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "boundPositiveNumber": {
+      "oneOf": [
+        {"type": "number", "exclusiveMinimum": 0},
+        {
+          "type": "object",
+          "properties": {
+            "$expr": {"type": "string", "pattern": "\\S"},
+            "$literal": {"type": "number", "exclusiveMinimum": 0}
+          },
+          "additionalProperties": false,
+          "required": ["$expr"]
+        }
+      ]
+    },
+    "font": {
+      "type": "object",
+      "properties": {
+        "family": {"$ref": "#/$defs/boundName"},
+        "size": {"$ref": "#/$defs/boundPositiveNumber"},
+        "bold": {"$ref": "#/$defs/boundBoolean"},
+        "italic": {"$ref": "#/$defs/boundBoolean"},
+        "underline": {"$ref": "#/$defs/boundBoolean"},
+        "strikeout": {"$ref": "#/$defs/boundBoolean"}
+      },
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "font": {"$ref": "#/$defs/font"},
+        "foreColor": {"$ref": "#/$defs/boundString"},
+        "backgroundColor": {"$ref": "#/$defs/boundString"},
+        "format": {"$ref": "#/$defs/boundString"},
+        "wordWrap": {"$ref": "#/$defs/boundBoolean"},
+        "border": {
+          "type": "object",
+          "properties": {
+            "left": {"$ref": "#/$defs/side"},
+            "top": {"$ref": "#/$defs/side"},
+            "right": {"$ref": "#/$defs/side"},
+            "bottom": {"$ref": "#/$defs/side"}
+          },
+          "additionalProperties": false,
+          "required": ["left", "top", "right", "bottom"]
+        },
+        "padding": {
+          "type": "object",
+          "properties": {
+            "left": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+            "top": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+            "right": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+            "bottom": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647}
+          },
+          "additionalProperties": false,
+          "required": ["left", "top", "right", "bottom"]
+        },
+        "horizontalAlignment": {"type": "string", "pattern": "\\S"},
+        "verticalAlignment": {"type": "string", "pattern": "\\S"},
+        "backgroundImage": {
+          "type": "object",
+          "properties": {"path": {"type": "string"}, "expression": {"$ref": "#/$defs/expression"}},
+          "additionalProperties": false
+        },
+        "backgroundGradientEndColor": {"type": "string"},
+        "backgroundGradient": {"type": "string", "pattern": "\\S"},
+        "backgroundGradientAngle": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647},
+        "basedOn": {"type": "string", "pattern": "\\S"}
+      },
+      "additionalProperties": false
+    },
+    "axis": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "pattern": "\\S"},
+        "groupExpression": {"$ref": "#/$defs/expression"},
+        "sortExpression": {"$ref": "#/$defs/expression"},
+        "sortDescending": {"type": "boolean"}
+      },
+      "additionalProperties": false,
+      "required": ["name"]
+    },
+    "cell": {
+      "type": "object",
+      "properties": {
+        "rowIndex": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "columnIndex": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "columnSpan": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "rowSpan": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "measureTitle": {"type": "string"},
+        "content": {"$ref": "#/$defs/element"}
+      },
+      "additionalProperties": false,
+      "required": ["rowIndex", "columnIndex"]
+    },
+    "tablix": {
+      "type": "object",
+      "properties": {
+        "dataSetName": {"type": "string", "pattern": "\\S"},
+        "masterRelation": {"type": "string", "pattern": "\\S"},
+        "rowGroups": {"type": "array", "items": {"$ref": "#/$defs/axis"}},
+        "columnGroups": {"type": "array", "items": {"$ref": "#/$defs/axis"}},
+        "cells": {"type": "array", "items": {"$ref": "#/$defs/cell"}},
+        "headerRowCount": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "detailRowCount": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "columnWidths": {"type": "array", "items": {"type": "number", "minimum": 0}},
+        "rowSubtotals": {"type": "boolean"},
+        "columnSubtotals": {"type": "boolean"},
+        "subtotalLabel": {"type": "string"},
+        "grandTotalLabel": {"type": "string"},
+        "noRowsMessage": {"type": "string"},
+        "repeatColumnHeaders": {"type": "boolean"},
+        "keepTogether": {"type": "boolean"},
+        "minColumnWidth": {"type": "integer", "minimum": 0, "maximum": 2147483647}
+      },
+      "additionalProperties": false,
+      "required": ["cells"]
+    },
+    "element": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"},
+        "id": {"type": "string", "pattern": "\\S"},
+        "name": {"type": "string", "pattern": "\\S"},
+        "bounds": {"$ref": "#/$defs/bounds"},
+        "visible": {"$ref": "#/$defs/boundBoolean"},
+        "style": {"$ref": "#/$defs/style"},
+        "bookmark": {"type": "string"},
+        "documentMapLabel": {"type": "string"},
+        "toggleItemId": {"type": "string", "pattern": "\\S"},
+        "initiallyHidden": {"type": "boolean"},
+        "action": {"$ref": "#/$defs/action"},
+        "conditionalFormats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {"condition": {"type": "string"}, "style": {"$ref": "#/$defs/style"}},
+            "additionalProperties": false,
+            "required": ["condition", "style"]
+          }
+        },
+        "componentVersion": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+        "properties": {"type": "object"},
+        "extensions": {"type": "object", "additionalProperties": {"type": "object"}},
+        "bindings": {"type": "object", "additionalProperties": {"type": "string", "pattern": "\\S"}}
+      },
+      "additionalProperties": false,
+      "required": ["kind", "id", "bounds", "properties"],
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"pattern": "\\."}}},
+          "then": {"required": ["componentVersion"]}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "textBox"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/textBox"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "tablix"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/tablix"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "label"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/label"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "line"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/line"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "rectangle"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/rectangle"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "ellipse"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/ellipse"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "image"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/image"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "barcode"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/barcode"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "chart"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/chart"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "gauge"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/gauge"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "dataBar"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/dataBar"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "indicator"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/indicator"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "sparkline"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/sparkline"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "map"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/map"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "subreport"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/subreport"}}}
+        },
+        {
+          "if": {"properties": {"kind": {"const": "table"}}},
+          "then": {"properties": {"properties": {"$ref": "#/$defs/table"}}}
+        }
+      ]
+    },
+    "textBox": {
+      "type": "object",
+      "properties": {
+        "expression": {"$ref": "#/$defs/expression"},
+        "canGrow": {"type": "boolean"},
+        "canShrink": {"type": "boolean"},
+        "textRuns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {"type": "string"},
+              "style": {"$ref": "#/$defs/style"},
+              "action": {"$ref": "#/$defs/action"}
+            },
+            "additionalProperties": false,
+            "required": ["value"]
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [{"required": ["expression"]}, {"required": ["textRuns"]}]
+    },
+    "side": {
+      "type": "object",
+      "properties": {
+        "style": {"type": "string", "pattern": "\\S"},
+        "thickness": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "color": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["style", "thickness", "color"]
+    },
+    "action": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "\\S"},
+        "hyperlink": {"type": "string"},
+        "bookmarkId": {"type": "string"},
+        "drillthroughReportName": {"type": "string"},
+        "drillthroughParameters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "pattern": "\\S"},
+              "value": {"type": "string"},
+              "omit": {"type": "boolean"}
+            },
+            "additionalProperties": false,
+            "required": ["name", "value"]
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": ["kind"]
+    },
+    "series": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string"},
+        "categoryExpression": {"type": "string"},
+        "valueExpression": {"type": "string"},
+        "color": {"type": "string"},
+        "sizeExpression": {"type": "string"},
+        "highExpression": {"type": "string"},
+        "lowExpression": {"type": "string"}
+      },
+      "additionalProperties": false,
+      "required": ["name", "categoryExpression", "valueExpression"]
+    },
+    "label": {
+      "type": "object",
+      "properties": {"text": {"$ref": "#/$defs/boundString"}},
+      "additionalProperties": false,
+      "required": ["text"]
+    },
+    "line": {
+      "type": "object",
+      "properties": {"direction": {"type": "string", "pattern": "\\S"}, "pen": {"$ref": "#/$defs/side"}},
+      "additionalProperties": false
+    },
+    "rectangle": {
+      "type": "object",
+      "properties": {
+        "fillColor": {"type": "string"},
+        "cornerRadius": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/element"}}
+      },
+      "additionalProperties": false
+    },
+    "ellipse": {
+      "type": "object",
+      "properties": {"fillColor": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string", "pattern": "\\S"},
+        "path": {"type": "string"},
+        "expression": {"$ref": "#/$defs/expression"},
+        "inlineData": {"$ref": "#/$defs/resourceReference"},
+        "sizing": {"type": "string", "pattern": "\\S"}
+      },
+      "additionalProperties": false
+    },
+    "barcode": {
+      "type": "object",
+      "properties": {
+        "expression": {"$ref": "#/$defs/expression"},
+        "symbology": {"type": "string", "pattern": "\\S"},
+        "showText": {"type": "boolean"},
+        "qrEcc": {"type": "string", "pattern": "\\S"}
+      },
+      "additionalProperties": false,
+      "required": ["expression"]
+    },
+    "chart": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "\\S"},
+        "title": {"type": "string"},
+        "showLegend": {"type": "boolean"},
+        "series": {"type": "array", "items": {"$ref": "#/$defs/series"}}
+      },
+      "additionalProperties": false
+    },
+    "gauge": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "\\S"},
+        "valueExpression": {"type": "string"},
+        "minimumExpression": {"type": "string"},
+        "maximumExpression": {"type": "string"},
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startExpression": {"type": "string"},
+              "endExpression": {"type": "string"},
+              "colorHex": {"type": "string"}
+            },
+            "additionalProperties": false,
+            "required": ["startExpression", "endExpression", "colorHex"]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dataBar": {
+      "type": "object",
+      "properties": {
+        "valueExpression": {"type": "string"},
+        "minimumExpression": {"type": "string"},
+        "maximumExpression": {"type": "string"},
+        "fillColor": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "indicator": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "\\S"},
+        "valueExpression": {"type": "string"},
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "startExpression": {"type": "string"},
+              "endExpression": {"type": "string"},
+              "iconName": {"type": "string"}
+            },
+            "additionalProperties": false,
+            "required": ["startExpression", "endExpression", "iconName"]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "sparkline": {
+      "type": "object",
+      "properties": {
+        "kind": {"type": "string", "pattern": "\\S"},
+        "dataSetName": {"type": "string", "pattern": "\\S"},
+        "valueExpression": {"type": "string"},
+        "categoryExpression": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "map": {
+      "type": "object",
+      "properties": {
+        "basemap": {"type": "string"},
+        "dataSetName": {"type": "string", "pattern": "\\S"},
+        "latitudeExpression": {"type": "string"},
+        "longitudeExpression": {"type": "string"},
+        "shapesGeoJson": {"type": "string"},
+        "shapeSet": {"type": "string"},
+        "showGraticule": {"type": "boolean"},
+        "shapeFill": {"type": "string"},
+        "shapeStroke": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "subreport": {
+      "type": "object",
+      "properties": {
+        "reportId": {"type": "string"},
+        "inlineDefinition": {"$ref": "#"},
+        "parameterBindings": {"type": "object", "additionalProperties": {"type": "string"}},
+        "dataExpression": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {"type": "string", "pattern": "\\S"},
+              "width": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+              "headerText": {"type": "string"},
+              "detailExpression": {"type": "string"},
+              "footerExpression": {"type": "string"}
+            },
+            "additionalProperties": false,
+            "required": ["name", "width"]
+          }
+        },
+        "headerHeight": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "detailHeight": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "footerHeight": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+        "dataExpression": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

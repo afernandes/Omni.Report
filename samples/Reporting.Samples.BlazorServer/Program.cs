@@ -83,7 +83,7 @@ builder.Services.AddOmniReportExporters();
 // the providers themselves are short-lived (built per report run), and we want to
 // reuse the underlying socket pool across requests. Production hosts will likely
 // wire IHttpClientFactory + Polly retries; this is the minimum needed for the
-// demo .repx files in /wwwroot/reports to function.
+// demo .omnireport files in /wwwroot/reports to function.
 builder.Services.AddHttpClient();
 
 var app = builder.Build();

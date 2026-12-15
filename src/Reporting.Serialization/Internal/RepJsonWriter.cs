@@ -64,6 +64,7 @@ internal static class RepJsonWriter
                 ["name"] = module.Name, ["language"] = module.LanguageId, ["version"] = module.Version, ["source"] = module.Source
             }).ToArray());
         }
+        ExtensionPayload.Write(obj, def.Extensions);
         if (def.Metadata.Count > 0)
         {
             var meta = new JsonObject();
@@ -388,6 +389,7 @@ internal static class RepJsonWriter
         {
             o["name"] = element.Name;
         }
+        ExtensionPayload.Write(o, element.Extensions);
         WritePropertyExpressions(o, element.PropertyExpressions);
         if (element.ConditionalFormats.Count > 0)
         {
@@ -565,90 +567,7 @@ internal static class RepJsonWriter
                 break;
             // ── RDL F2 advanced elements ─────────────────────────────────────────
             case TablixElement tablix:
-                if (tablix.DataSetName is not null)
-                {
-                    o["dataSetName"] = tablix.DataSetName;
-                }
-                if (tablix.MasterRelation is not null)
-                {
-                    o["masterRelation"] = tablix.MasterRelation;
-                }
-                if (tablix.RowSubtotals)
-                {
-                    o["rowSubtotals"] = true;
-                }
-                if (tablix.ColumnSubtotals)
-                {
-                    o["columnSubtotals"] = true;
-                }
-                if (tablix.SubtotalLabel is not null)
-                {
-                    o["subtotalLabel"] = tablix.SubtotalLabel;
-                }
-                if (tablix.GrandTotalLabel is not null)
-                {
-                    o["grandTotalLabel"] = tablix.GrandTotalLabel;
-                }
-                if (tablix.NoRowsMessage is not null)
-                {
-                    o["noRowsMessage"] = tablix.NoRowsMessage;
-                }
-                if (!tablix.RepeatColumnHeaders)
-                {
-                    o["repeatColumnHeaders"] = false; // default true
-                }
-                if (tablix.KeepTogether)
-                {
-                    o["keepTogether"] = true; // default false
-                }
-                if (tablix.MinColumnWidth > Unit.Zero)
-                {
-                    o["minColumnWidth"] = Formats.FormatUnit(tablix.MinColumnWidth); // default 0 (no column tiling)
-                }
-                if (tablix.HeaderRowCount != 1)
-                {
-                    o["headerRowCount"] = tablix.HeaderRowCount;
-                }
-                if (tablix.DetailRowCount != 1)
-                {
-                    o["detailRowCount"] = tablix.DetailRowCount;
-                }
-                if (tablix.ColumnWidths.Count > 0)
-                {
-                    o["columnWidths"] = new JsonArray(tablix.ColumnWidths.Select(wt => (JsonNode?)wt).ToArray());
-                }
-                if (tablix.RowGroups.Count > 0)
-                {
-                    o["rowGroups"] = new JsonArray(tablix.RowGroups.Select(g => (JsonNode?)WriteTablixGroup(g)).ToArray());
-                }
-                if (tablix.ColumnGroups.Count > 0)
-                {
-                    o["columnGroups"] = new JsonArray(tablix.ColumnGroups.Select(g => (JsonNode?)WriteTablixGroup(g)).ToArray());
-                }
-                if (tablix.Cells.Count > 0)
-                {
-                    o["cells"] = new JsonArray(tablix.Cells.Select(c =>
-                    {
-                        var co = new JsonObject { ["rowIndex"] = c.RowIndex, ["columnIndex"] = c.ColumnIndex };
-                        if (c.MeasureTitle is not null)
-                        {
-                            co["measureTitle"] = c.MeasureTitle;
-                        }
-                        if (c.ColumnSpan != 1)
-                        {
-                            co["columnSpan"] = c.ColumnSpan;
-                        }
-                        if (c.RowSpan != 1)
-                        {
-                            co["rowSpan"] = c.RowSpan;
-                        }
-                        if (c.Content is not null)
-                        {
-                            co["content"] = WriteElement(c.Content);
-                        }
-                        return (JsonNode?)co;
-                    }).ToArray());
-                }
+                RepJsonTablixWriter.Write(o, tablix, WriteElement);
                 break;
             case MapElement map:
                 if (map.Basemap is not null)
@@ -733,24 +652,6 @@ internal static class RepJsonWriter
                     o[name] = node;
                 }
                 break;
-        }
-        return o;
-    }
-
-    private static JsonObject WriteTablixGroup(TablixGroup g)
-    {
-        var o = new JsonObject { ["name"] = g.Name };
-        if (g.GroupExpression is not null)
-        {
-            o["groupExpression"] = g.GroupExpression;
-        }
-        if (g.SortExpression is not null)
-        {
-            o["sortExpression"] = g.SortExpression;
-        }
-        if (g.SortDescending)
-        {
-            o["sortDescending"] = true;
         }
         return o;
     }

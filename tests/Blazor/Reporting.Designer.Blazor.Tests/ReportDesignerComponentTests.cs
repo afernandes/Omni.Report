@@ -112,7 +112,8 @@ public class ReportDesignerComponentTests : Bunit.BunitContext
         cut.WaitForState(() => capturedBytes is not null, TimeSpan.FromSeconds(5));
 
         capturedBytes.Should().NotBeNull();
-        System.Text.Encoding.UTF8.GetString(capturedBytes!).Should().Contain("<Report");
+        var reopened = Reporting.Serialization.ReportFormats.Read(capturedBytes!);
+        reopened.Should().Be(cut.Instance.State.BuildDefinition());
         cut.Instance.State.IsDirty.Should().BeFalse();
     }
 

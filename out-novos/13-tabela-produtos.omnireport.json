@@ -1,0 +1,488 @@
+{
+  "format": "omni.report",
+  "name": "Cat\u00E1logo de Produtos (Tablix)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 709,
+      "top": 709,
+      "right": 709,
+      "bottom": 709
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 0,
+    "elements": [],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Produtos",
+      "fields": [
+        {
+          "name": "Codigo",
+          "type": "string"
+        },
+        {
+          "name": "Descricao",
+          "type": "string"
+        },
+        {
+          "name": "Ean13",
+          "type": "string"
+        },
+        {
+          "name": "PrecoVarejo",
+          "type": "decimal"
+        },
+        {
+          "name": "PrecoAtacado",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 3740,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "50f72217ab5b42399f8ed0270a3560b1",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 394
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 15,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Cat\u00E1logo de Produtos"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "813616fa88d54621b39f3a6c3e3055ca",
+        "bounds": {
+          "x": 0,
+          "y": 433,
+          "width": 6850,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Tablix \u2014 cabe\u00E7alho \u002B uma linha por registro, com gridlines"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "tablix",
+        "id": "ef58287935504004a0f4c1b5f35a59df",
+        "bounds": {
+          "x": 0,
+          "y": 787,
+          "width": 6850,
+          "height": 2835
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "rowGroups": [],
+          "columnGroups": [],
+          "cells": [
+            {
+              "rowIndex": 0,
+              "columnIndex": 0,
+              "content": {
+                "kind": "label",
+                "id": "d753111cb3014e4cb042a9e197ffd8dd",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "text": "C\u00F3digo"
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 0,
+              "content": {
+                "kind": "textBox",
+                "id": "29d1a037419a4654bfb19dc426cfd9ed",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "expression": {
+                    "$expr": "Fields.Codigo"
+                  },
+                  "canGrow": false,
+                  "canShrink": false
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 0,
+              "columnIndex": 1,
+              "content": {
+                "kind": "label",
+                "id": "ff2f7c8faea942658e234e4843331f6e",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "text": "Descri\u00E7\u00E3o"
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 1,
+              "content": {
+                "kind": "textBox",
+                "id": "72db4e4c911a4125aff7969682fba1c8",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "expression": {
+                    "$expr": "Fields.Descricao"
+                  },
+                  "canGrow": false,
+                  "canShrink": false
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 0,
+              "columnIndex": 2,
+              "content": {
+                "kind": "label",
+                "id": "d981cb285dca446ba4e0393b4d5463c1",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "text": "EAN-13"
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 2,
+              "content": {
+                "kind": "textBox",
+                "id": "e6edd1239806418cb672dcf9411001b9",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "expression": {
+                    "$expr": "Fields.Ean13"
+                  },
+                  "canGrow": false,
+                  "canShrink": false
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 0,
+              "columnIndex": 3,
+              "content": {
+                "kind": "label",
+                "id": "1e011fb3e9514382b19692e8dc941e3f",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "text": "Varejo"
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 3,
+              "content": {
+                "kind": "textBox",
+                "id": "2f7847d86af04b1397598d7899a561c5",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "expression": {
+                    "$expr": "{Fields.PrecoVarejo:C}"
+                  },
+                  "canGrow": false,
+                  "canShrink": false
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 0,
+              "columnIndex": 4,
+              "content": {
+                "kind": "label",
+                "id": "576e275e61af4ac2a6ed6a6c0efac583",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "text": "Atacado"
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 4,
+              "content": {
+                "kind": "textBox",
+                "id": "4892b6d838d2419994b5a123408bf8ca",
+                "bounds": {
+                  "x": 0,
+                  "y": 0,
+                  "width": 0,
+                  "height": 0
+                },
+                "visible": true,
+                "style": {
+                  "horizontalAlignment": "left",
+                  "verticalAlignment": "top",
+                  "wordWrap": true,
+                  "backgroundGradient": "none",
+                  "backgroundGradientAngle": 0
+                },
+                "conditionalFormats": [],
+                "initiallyHidden": false,
+                "properties": {
+                  "expression": {
+                    "$expr": "{Fields.PrecoAtacado:C}"
+                  },
+                  "canGrow": false,
+                  "canShrink": false
+                }
+              },
+              "columnSpan": 1,
+              "rowSpan": 1
+            }
+          ],
+          "headerRowCount": 1,
+          "detailRowCount": 1,
+          "columnWidths": [
+            1,
+            2.6,
+            1.5,
+            1.1,
+            1.1
+          ],
+          "rowSubtotals": false,
+          "columnSubtotals": false,
+          "repeatColumnHeaders": true,
+          "keepTogether": false,
+          "minColumnWidth": 0
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [],
+  "metadata": {},
+  "namedStyles": {}
+}

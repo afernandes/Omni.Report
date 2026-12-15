@@ -756,6 +756,7 @@ public sealed partial class ElementViewModel : Notifying
     public ObservableCollection<ConditionalFormatRule> ConditionalFormats => _appearance.ConditionalFormats;
 
     /// <summary>Expression bindings keyed by property path.</summary>
+    private EquatableDictionary<string, string> _extensions = EquatableDictionary<string, string>.Empty;
     public IReadOnlyDictionary<string, string> PropertyExpressions => Bindings.Values;
 
     /// <summary>The expression bound to <paramref name="path"/>, or null when the property uses its
@@ -808,6 +809,7 @@ public sealed partial class ElementViewModel : Notifying
             Style = effectiveStyle,
             Visible = IsVisible,
             ConditionalFormats = _appearance.BuildFormats(),
+            Extensions = _extensions,
             PropertyExpressions = Bindings.Snapshot(),
             Bookmark = string.IsNullOrWhiteSpace(Bookmark) ? null : Bookmark,
             DocumentMapLabel = string.IsNullOrWhiteSpace(DocumentMapLabel) ? null : DocumentMapLabel,
@@ -877,6 +879,7 @@ public sealed partial class ElementViewModel : Notifying
         // in place, so sharing it between the original and the clone is safe — and without this a
         // copy/paste would reset the pasted element to its empty default.
         c._sourceElement = _sourceElement;
+        c._extensions = _extensions;
         c.Bindings.Restore(PropertyExpressions);
         return c;
     }
@@ -935,6 +938,7 @@ public sealed partial class ElementViewModel : Notifying
         // below are read — exactly what the previous per-type switch did when no case matched.
         ElementFacetRegistry.ForElement(element)?.Read(this, element);
         _appearance.LoadFormats(element.ConditionalFormats);
+        _extensions = element.Extensions;
         Bindings.Restore(element.PropertyExpressions);
 
         _navigation.LoadFrom(element);

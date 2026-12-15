@@ -1,0 +1,7 @@
+{
+  "format": "omni.report.package",
+  "packageVersion": "1.0",
+  "schemaVersion": "1.0",
+  "entryPoint": "report.json",
+  "requiredFeatures": ["scripting.lua"]
+}

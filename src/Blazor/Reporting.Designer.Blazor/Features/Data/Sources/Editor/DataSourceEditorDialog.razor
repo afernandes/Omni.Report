@@ -86,7 +86,7 @@
                         <textarea rows="3" placeholder="@PlaceholderFor(_kind)"
                                   value="@_connectionString"
                                   @oninput="@(e => _connectionString = e.Value?.ToString() ?? string.Empty)"></textarea>
-                        <span class="ds-hint-sm">@T("Passwords are saved in the") <code>.repx</code>. @T("In production, use secret references resolved by the host at startup.")</span>
+                        <span class="ds-hint-sm">@T("Use a host secret reference for passwords.") <code>{secret:DB_PASSWORD}</code></span>
                     </div>
                     <div class="ds-actions-row">
                         <button type="button" class="btn"

@@ -40,8 +40,8 @@ public partial class ReportDesigner
         bindings.BindAsync("file.save", () => SaveDocumentAsync(false));
         bindings.Bind("file.saveas", _documents.BeginSaveAs);
         bindings.BindAsync("file.library", OpenLibraryAsync);
-        bindings.BindAsync("file.copy", () => DownloadCopyAsync(Features.Output.OutputFileName.Sanitize(State.Report.Name) + ".repx"));
-        bindings.BindAsync("file.repjson", () => DownloadCopyAsync(State.Report.Name + ".repjson"));
+        bindings.BindAsync("file.copy", () => DownloadCopyAsync(Features.Output.OutputFileName.Sanitize(State.Report.Name) + ".omnireport"));
+        bindings.BindAsync("file.repjson", () => DownloadCopyAsync(Features.Output.OutputFileName.Sanitize(State.Report.Name) + ".omnireport.json"));
         bindings.BindAsync("file.export.rdl", OnExportRdl);
         foreach (var descriptor in _output.Exporters)
         {

@@ -7,6 +7,9 @@ namespace Reporting.Elements;
 /// <summary>Base type for any visual element on a band.</summary>
 public abstract record ReportElement
 {
+    /// <summary>Opaque JSON objects keyed by extension ID, preserved by native formats.</summary>
+    public EquatableDictionary<string, string> Extensions { get; init; } = EquatableDictionary<string, string>.Empty;
+
     /// <summary>Stable identifier (used by designer and serialization).</summary>
     public string Id { get; init; } = Guid.NewGuid().ToString("n");
 

@@ -1,0 +1,664 @@
+{
+  "format": "omni.report",
+  "name": "Order scripts",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 551,
+      "top": 551,
+      "right": 551,
+      "bottom": 551
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 512,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "Item",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 1811,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Item}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "UnitPrice",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 1811,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 9
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Code.PriceLabel(IIF(Fields.UnitPrice = Round(Fields.UnitPrice, 2), {Fields.UnitPrice:C}, {Fields.UnitPrice:C3}))"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "Stock",
+        "bounds": {
+          "x": 1850,
+          "y": 0,
+          "width": 1024,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Ordered} / {Fields.Available}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "PriceCategory",
+        "bounds": {
+          "x": 1850,
+          "y": 236,
+          "width": 1220,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 9
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Code.PriceCategory({Fields.UnitPrice})"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "ShippingStatus",
+        "bounds": {
+          "x": 2992,
+          "y": 0,
+          "width": 945,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Code.ShippingStatus(Fields.Ordered, Fields.Available)"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "LineGross",
+        "bounds": {
+          "x": 3937,
+          "y": 0,
+          "width": 866,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Code.LineGross(Fields.Ordered, Fields.UnitPrice):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "DiscountShare",
+        "bounds": {
+          "x": 4843,
+          "y": 0,
+          "width": 945,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "Payable",
+        "bounds": {
+          "x": 5827,
+          "y": 0,
+          "width": 1339,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Code.PayableLabel(Format(Code.LineNet(Code.LineGross(Fields.Ordered, Fields.UnitPrice), Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount)), \u0027C\u0027))"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "OrderScriptLines"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "OrderScriptLines",
+      "fields": [
+        {
+          "name": "OrderNumber",
+          "type": "string"
+        },
+        {
+          "name": "Item",
+          "type": "string"
+        },
+        {
+          "name": "Ordered",
+          "type": "int32"
+        },
+        {
+          "name": "Available",
+          "type": "int32"
+        },
+        {
+          "name": "UnitPrice",
+          "type": "decimal"
+        },
+        {
+          "name": "GrossBefore",
+          "type": "decimal"
+        },
+        {
+          "name": "OrderGross",
+          "type": "decimal"
+        },
+        {
+          "name": "OrderDiscount",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [
+    {
+      "name": "Presentation",
+      "languageId": "lua",
+      "source": "---@param ordered integer\n---@param available integer\n---@return string\nfunction ShippingStatus(ordered, available)\n    if available \u003E= ordered then return \u0022Ready\u0022 end\n    if available \u003E 0 then return \u0022Partial\u0022 end\n    return \u0022Backorder\u0022\nend\n\n---@param unitPrice number\n---@return string\nfunction PriceCategory(unitPrice)\n    if unitPrice == 0 then return \u0022Complimentary\u0022 end\n    return \u0022Standard\u0022\nend\n\n---@param formattedPrice string\n---@return string\nfunction PriceLabel(formattedPrice)\n    return \u0022Unit price \u0022 .. formattedPrice\nend\n\n---@param formattedNet string\n---@return string\nfunction PayableLabel(formattedNet)\n    return \u0022Payable \u0022 .. formattedNet\nend\n",
+      "version": 1
+    },
+    {
+      "name": "Finance",
+      "languageId": "CSharp",
+      "source": "public decimal LineGross(int ordered, decimal unitPrice)\n    =\u003E Math.Round(ordered * unitPrice, 2, MidpointRounding.ToEven);\n\npublic decimal DiscountShare(decimal grossBefore, decimal lineGross, decimal orderGross, decimal discount)\n{\n    if (orderGross == 0m \u0026\u0026 discount == 0m) return 0m;\n    if (orderGross \u003C= 0m || discount \u003C 0m || discount \u003E orderGross ||\n        grossBefore \u003C 0m || lineGross \u003C 0m || grossBefore \u002B lineGross \u003E orderGross)\n    {\n        throw new ArgumentOutOfRangeException(nameof(orderGross), \u0022Invalid order allocation basis.\u0022);\n    }\n\n    decimal DiscountThrough(decimal gross)\n        =\u003E Math.Round(discount * gross / orderGross, 2, MidpointRounding.ToEven);\n\n    // Adjacent lines share an endpoint. Their rounded differences add up to the exact order discount.\n    return DiscountThrough(grossBefore \u002B lineGross) - DiscountThrough(grossBefore);\n}\n\npublic decimal LineNet(decimal lineGross, decimal allocatedDiscount) =\u003E lineGross - allocatedDiscount;\n",
+      "version": 1
+    }
+  ],
+  "variables": [],
+  "reportHeader": {
+    "height": 709,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "Title",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 7165,
+          "height": 394
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 18,
+            "bold": true
+          },
+          "foreColor": "#173A58",
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Order fulfillment"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "Subtitle",
+        "bounds": {
+          "x": 0,
+          "y": 433,
+          "width": 7165,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Availability, allocated discount and amount payable by order"
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 354,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "ItemHeader",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 1850,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Item"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "StockHeader",
+        "bounds": {
+          "x": 1850,
+          "y": 0,
+          "width": 1024,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Order / stock"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "StatusHeader",
+        "bounds": {
+          "x": 2992,
+          "y": 0,
+          "width": 945,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Status"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "GrossHeader",
+        "bounds": {
+          "x": 3937,
+          "y": 0,
+          "width": 866,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Gross"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "DiscountHeader",
+        "bounds": {
+          "x": 4843,
+          "y": 0,
+          "width": 945,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Discount"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "NetHeader",
+        "bounds": {
+          "x": 5827,
+          "y": 0,
+          "width": 1339,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Customer total"
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [
+    {
+      "name": "Order",
+      "groupExpression": {
+        "$expr": "Fields.OrderNumber"
+      },
+      "header": {
+        "height": 354,
+        "elements": [
+          {
+            "kind": "textBox",
+            "id": "OrderNumber",
+            "bounds": {
+              "x": 0,
+              "y": 39,
+              "width": 7165,
+              "height": 276
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "foreColor": "#173A58",
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Order {Fields.OrderNumber}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "footer": {
+        "height": 433,
+        "elements": [
+          {
+            "kind": "textBox",
+            "id": "OrderTotal",
+            "bounds": {
+              "x": 2953,
+              "y": 39,
+              "width": 4213,
+              "height": 276
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "foreColor": "#173A58",
+              "horizontalAlignment": "right",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Order total  {Sum(Code.LineNet(Code.LineGross(Fields.Ordered, Fields.UnitPrice), Code.DiscountShare(Fields.GrossBefore, Code.LineGross(Fields.Ordered, Fields.UnitPrice), Fields.OrderGross, Fields.OrderDiscount)), \u0027Group\u0027):C}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "keepTogether": false,
+      "newPageBefore": false,
+      "newPageAfter": false,
+      "repeatHeaderOnNewPage": false,
+      "visible": true,
+      "pageBreak": "none",
+      "sortExpressions": [],
+      "variables": []
+    }
+  ],
+  "metadata": {
+    "Language": "pt-BR"
+  },
+  "namedStyles": {}
+}

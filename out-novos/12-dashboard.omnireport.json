@@ -1,0 +1,639 @@
+{
+  "format": "omni.report",
+  "name": "Dashboard de Vendas",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 709,
+      "top": 709,
+      "right": 709,
+      "bottom": 709
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 276,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "357b070a53f2450fb19402c9e09a5a4d",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 945,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Mes}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "34d199e2f481452bb5a5f41ef78980e1",
+        "bounds": {
+          "x": 945,
+          "y": 0,
+          "width": 1575,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Total:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "dataBar",
+        "id": "2232b43851114bfabc8fc573224468d7",
+        "bounds": {
+          "x": 2756,
+          "y": 39,
+          "width": 4094,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "valueExpression": "Fields.Total",
+          "minimumExpression": "0",
+          "maximumExpression": "55000",
+          "fillColor": "#2563EB"
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Mensal"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Mensal",
+      "fields": [
+        {
+          "name": "Mes",
+          "type": "string"
+        },
+        {
+          "name": "Total",
+          "type": "decimal"
+        },
+        {
+          "name": "Meta",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 7165,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "9fc04cb819a34b35aac354cae5256665",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 394
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 15,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Dashboard de Vendas \u2014 1\u00BA semestre"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "chart",
+        "id": "bd219deee02e45029b175442975ed988",
+        "bounds": {
+          "x": 0,
+          "y": 551,
+          "width": 3386,
+          "height": 2205
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "bar",
+          "title": "Faturamento por m\u00EAs",
+          "showLegend": true,
+          "series": [
+            {
+              "name": "Total",
+              "categoryExpression": "Fields.Mes",
+              "valueExpression": "Fields.Total"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "chart",
+        "id": "b0a04bfe6fa743a982541b6e58dc997b",
+        "bounds": {
+          "x": 3543,
+          "y": 551,
+          "width": 3307,
+          "height": 2205
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "pie",
+          "title": "Participa\u00E7\u00E3o por m\u00EAs",
+          "showLegend": true,
+          "series": [
+            {
+              "name": "Total",
+              "categoryExpression": "Fields.Mes",
+              "valueExpression": "Fields.Total"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "chart",
+        "id": "6445a86080da4dd980604c36499ef061",
+        "bounds": {
+          "x": 0,
+          "y": 2913,
+          "width": 6850,
+          "height": 2047
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "line",
+          "title": "Realizado vs. Meta",
+          "showLegend": true,
+          "series": [
+            {
+              "name": "Realizado",
+              "categoryExpression": "Fields.Mes",
+              "valueExpression": "Fields.Total"
+            },
+            {
+              "name": "Meta",
+              "categoryExpression": "Fields.Mes",
+              "valueExpression": "Fields.Meta"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "gauge",
+        "id": "a397f31b8d4045f4a9fd1ff5b77fc1ef",
+        "bounds": {
+          "x": 0,
+          "y": 5118,
+          "width": 2362,
+          "height": 1969
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "radial",
+          "minimumExpression": "0",
+          "maximumExpression": "300000",
+          "valueExpression": "Sum(Fields.Total)",
+          "ranges": [
+            {
+              "startExpression": "0",
+              "endExpression": "150000",
+              "colorHex": "#DC2626"
+            },
+            {
+              "startExpression": "150000",
+              "endExpression": "250000",
+              "colorHex": "#F59E0B"
+            },
+            {
+              "startExpression": "250000",
+              "endExpression": "300000",
+              "colorHex": "#16A34A"
+            }
+          ]
+        }
+      },
+      {
+        "kind": "label",
+        "id": "8af3d749bfaf469ca9fef831cad94589",
+        "bounds": {
+          "x": 2598,
+          "y": 5118,
+          "width": 2362,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 9,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Tend\u00EAncia (sparkline)"
+        }
+      },
+      {
+        "kind": "sparkline",
+        "id": "42f94ece9ced4ef5b0931103e1b78bca",
+        "bounds": {
+          "x": 2598,
+          "y": 5354,
+          "width": 2362,
+          "height": 1024
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "area",
+          "valueExpression": "Fields.Total"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "d3a2e1955cdf4e8b8748ff9b1278ea06",
+        "bounds": {
+          "x": 5197,
+          "y": 5118,
+          "width": 1654,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 9,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Meta do semestre"
+        }
+      },
+      {
+        "kind": "indicator",
+        "id": "e3acbead56914a1a86376b6c34a2eb83",
+        "bounds": {
+          "x": 5748,
+          "y": 5433,
+          "width": 630,
+          "height": 630
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "kind": "directionalArrow",
+          "valueExpression": "Sum(Fields.Total)",
+          "states": [
+            {
+              "startExpression": "0",
+              "endExpression": "150000",
+              "iconName": ""
+            },
+            {
+              "startExpression": "150000",
+              "endExpression": "250000",
+              "iconName": ""
+            },
+            {
+              "startExpression": "250000",
+              "endExpression": "400000",
+              "iconName": ""
+            }
+          ]
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 276,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "db10c9b811d3429db0cbc2f1b706b993",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 945,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "M\u00EAs"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "b66f6d8efe134ba084d1b11b6f8cafe2",
+        "bounds": {
+          "x": 945,
+          "y": 0,
+          "width": 1575,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Faturamento"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "ab71b4a52d9e48c9a046a4595d0bb0c2",
+        "bounds": {
+          "x": 2756,
+          "y": 0,
+          "width": 4094,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Progresso (teto R$ 55.000)"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "5f7fbd990c2048aea2cfbc2e41a588ec",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [],
+  "reportFooter": {
+    "height": 394,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "64be54e62df341359c472887c7042349",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "407a4733b8074befb6dfb043c17e6e14",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 6850,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 11,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Total do semestre: {Sum(Fields.Total):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

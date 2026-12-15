@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Omni.Report — manifesto do pacote (proposta 1.0)",
+  "type": "object",
+  "properties": {
+    "format": {"const": "omni.report.package"},
+    "packageVersion": {"const": "1.0"},
+    "schemaVersion": {"const": "1.0"},
+    "entryPoint": {"const": "report.json"},
+    "requiredFeatures": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "uniqueItems": true},
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string", "pattern": "\\S"},
+          "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"}
+        },
+        "additionalProperties": false,
+        "required": ["id", "version"]
+      }
+    },
+    "extensions": {"type": "object", "additionalProperties": {"type": "object"}}
+  },
+  "additionalProperties": false,
+  "required": ["format", "packageVersion", "schemaVersion", "entryPoint"]
+}

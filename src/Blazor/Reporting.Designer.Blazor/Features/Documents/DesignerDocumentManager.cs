@@ -132,7 +132,7 @@ internal sealed class DesignerDocumentManager : IDisposable
             var definition = _files.Decode(name, bytes, rdl, strict);
             if (!await _navigation.LeaveAsync(token)) return;
             var tab = _state.PrepareTab(definition);
-            tab.FileName = rdl ? Path.ChangeExtension(name, ".repx") : name;
+            tab.FileName = rdl ? Path.ChangeExtension(name, ".omnireport") : name;
             tab.StorageName = stored ? name : null;
             _navigation.Open(tab, token);
             if (rdl) definition.Metadata.TryGetValue("ImportWarnings", out warnings);

@@ -9,6 +9,7 @@ using Reporting.Paper;
 using Reporting.Parameters;
 using Reporting.Serialization.Internal;
 using Reporting.Styling;
+using static Reporting.Serialization.Internal.RdlXml;
 
 namespace Reporting.Serialization;
 
@@ -711,6 +712,11 @@ public sealed partial class RdlImporter
 
     private static ReportElement ApplyCustomProperties(ReportElement el, Dictionary<string, string> props)
     {
+        const string prefix = "omni:Extension:";
+        foreach (var pair in props.Where(p => p.Key.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            el = el with { Extensions = el.Extensions.SetItem(pair.Key[prefix.Length..], pair.Value) };
+        }
         // A toggled element hidden for good: RDL's Hidden only says how it starts, so the exporter adds this.
         if (props.TryGetValue("omni:Visible", out var visible) && string.Equals(visible, "false", StringComparison.OrdinalIgnoreCase))
         {
@@ -960,18 +966,6 @@ public sealed partial class RdlImporter
             }
         }
         return (runs, fb.ToString());
-    }
-
-    // RDL 2016 nests the value under Paragraphs/Paragraph/TextRuns/TextRun/Value; RDL 2008 uses a direct
-    // <Value>. Returns the first value found.
-    private static string? TextboxValue(XElement? textbox)
-    {
-        if (textbox is null)
-        {
-            return null;
-        }
-        var run = El(El(El(El(textbox, "Paragraphs"), "Paragraph"), "TextRuns"), "TextRun");
-        return Val(run, "Value") ?? Val(textbox, "Value");
     }
 
     private ReportElement ImageItem(XElement item, Rectangle bounds)
@@ -1324,11 +1318,6 @@ public sealed partial class RdlImporter
     }
 
     // ── XML + size helpers (namespace-agnostic via LocalName) ─────────────────────
-
-    private static XElement? El(XElement? parent, string name)
-        => parent?.Elements().FirstOrDefault(e => e.Name.LocalName == name);
-
-    private static string? Val(XElement? parent, string name) => El(parent, name)?.Value;
 
     private static Rectangle Bounds(XElement item, Unit dx, Unit dy)
     {

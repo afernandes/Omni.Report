@@ -25,6 +25,10 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             throw new FormatException($"Root element must be <Report>, found <{root.Name.LocalName}>.");
         }
         version = SchemaVersion.Parse(Attr(root, "SchemaVersion") ?? "1.0");
+        if (version > SchemaVersion.Current)
+        {
+            throw new FormatException($"Unsupported REPX version '{version}'.");
+        }
         return ReadDefinition(root, version);
     }
 
@@ -75,6 +79,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
                 new ReportScript((string?)module.Attribute("Name") ?? throw new FormatException("Missing script module name."),
                     (string?)module.Attribute("Language") ?? throw new FormatException("Missing script module language."),
                     module.Element("Source")?.Value ?? string.Empty, (int?)module.Attribute("Version") ?? 1)) ?? []),
+            Extensions = ExtensionPayload.Read(root),
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };
@@ -349,7 +354,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             "Subreport" => ReadSubreportElement(el, bounds),
             "Table" => ReadTableElement(el, bounds),
             // ── RDL F2 advanced elements (scaffold) ──────────────────────────────
-            "Tablix"    => ReadTablixElement(el, bounds),
+            "Tablix"    => RepxTablixReader.Read(el, bounds, ReadElement),
             "Map"       => ReadMapElement(el, bounds),
             "Gauge"     => ReadGaugeElement(el, bounds),
             "DataBar"   => ReadDataBarElement(el, bounds),
@@ -367,6 +372,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Visible = visible,
             Style = style,
             ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
+            Extensions = ExtensionPayload.Read(el),
             PropertyExpressions = ReadPropertyExpressions(el),
             Bookmark = bookmark,
             DocumentMapLabel = documentMapLabel,
@@ -523,56 +529,6 @@ internal sealed class RepxReader(ReportComponentCatalog components)
     }
 
     // ── RDL F2 advanced elements — round-trip readers ──────────────────────────
-
-    private TablixElement ReadTablixElement(XElement el, Rectangle bounds)
-    {
-        var rowGroups = el.Element("RowGroups")?.Elements("Group").Select(ReadTablixGroup).ToArray()
-                         ?? Array.Empty<TablixGroup>();
-        var colGroups = el.Element("ColumnGroups")?.Elements("Group").Select(ReadTablixGroup).ToArray()
-                         ?? Array.Empty<TablixGroup>();
-        var cells = el.Element("Cells")?.Elements("Cell").Select(c =>
-        {
-            var content = c.Element("Content")?.Elements().FirstOrDefault();
-            return new TablixCell(
-                int.Parse(Attr(c, "RowIndex") ?? "0", Inv),
-                int.Parse(Attr(c, "ColumnIndex") ?? "0", Inv),
-                content is null ? null : ReadElement(content),
-                ColumnSpan: int.TryParse(Attr(c, "ColumnSpan"), System.Globalization.NumberStyles.Integer, Inv, out var cs) ? cs : 1,
-                RowSpan: int.TryParse(Attr(c, "RowSpan"), System.Globalization.NumberStyles.Integer, Inv, out var rs) ? rs : 1)
-            {
-                MeasureTitle = Attr(c, "MeasureTitle") ?? Attr(c, "TituloMedida"),
-            };
-        }).ToArray() ?? Array.Empty<TablixCell>();
-        var columnWidths = el.Element("ColumnWidths")?.Elements("W")
-            .Select(wt => double.TryParse(wt.Value, System.Globalization.NumberStyles.Any, Inv, out var d) ? d : 0d)
-            .ToArray() ?? Array.Empty<double>();
-        return new TablixElement
-        {
-            Bounds = bounds,
-            DataSetName = el.Element("DataSetName")?.Value,
-            MasterRelation = el.Element("MasterRelation")?.Value,
-            RowGroups = new EquatableArray<TablixGroup>(rowGroups),
-            ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
-            Cells = new EquatableArray<TablixCell>(cells),
-            HeaderRowCount = (int?)el.Element("HeaderRowCount") ?? 1,
-            DetailRowCount = (int?)el.Element("DetailRowCount") ?? 1,
-            ColumnWidths = new EquatableArray<double>(columnWidths),
-            RowSubtotals = string.Equals(el.Element("RowSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),
-            ColumnSubtotals = string.Equals(el.Element("ColumnSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),
-            SubtotalLabel = el.Element("SubtotalLabel")?.Value,
-            GrandTotalLabel = el.Element("GrandTotalLabel")?.Value,
-            NoRowsMessage = el.Element("NoRowsMessage")?.Value,
-            RepeatColumnHeaders = !string.Equals(el.Element("RepeatColumnHeaders")?.Value, "false", StringComparison.OrdinalIgnoreCase),
-            KeepTogether = string.Equals(el.Element("KeepTogether")?.Value, "true", StringComparison.OrdinalIgnoreCase),
-            MinColumnWidth = el.Element("MinColumnWidth") is { } mcw ? Formats.ParseUnit(mcw.Value) : Unit.Zero,
-        };
-    }
-
-    private static TablixGroup ReadTablixGroup(XElement g) => new(
-        Name: Attr(g, "Name") ?? "",
-        GroupExpression: Attr(g, "GroupExpression"),
-        SortExpression: Attr(g, "SortExpression"),
-        SortDescending: bool.Parse(Attr(g, "SortDescending") ?? "false"));
 
     private static MapElement ReadMapElement(XElement el, Rectangle bounds) => new()
     {

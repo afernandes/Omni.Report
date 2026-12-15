@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>dotnet-omni-report</ToolCommandName>
+    <PackageId>AndersonN.Omni.Report.Cli</PackageId>
+    <Description>Validate, package and convert Omni.Report definitions without rendering them.</Description>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Reporting.Serialization/Reporting.Serialization.csproj" />
+    <ProjectReference Include="../../src/Expressions/Reporting.Expressions/Reporting.Expressions.csproj" />
+  </ItemGroup>
+</Project>

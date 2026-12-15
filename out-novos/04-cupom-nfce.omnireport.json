@@ -1,0 +1,795 @@
+{
+  "format": "omni.report",
+  "name": "Cupom NFC-e (demo)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "Thermal80",
+      "width": 3150,
+      "height": 0
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 79,
+      "top": 79,
+      "right": 79,
+      "bottom": 79
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 354,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "312ea73d11a34c1bb6093a62ecd6afde",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Numero:000} {Fields.Codigo} {Fields.Descricao}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "60c6d65ed3274970831e47974844ec00",
+        "bounds": {
+          "x": 0,
+          "y": 157,
+          "width": 1890,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "    {Fields.Quantidade:N3} {Fields.Unidade} x {Fields.ValorUnitario:N2}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "3536df8452ec4b0c84050d8e3e6358ed",
+        "bounds": {
+          "x": 1890,
+          "y": 157,
+          "width": 1102,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.ValorTotal:N2}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Itens"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Itens",
+      "fields": [
+        {
+          "name": "Numero",
+          "type": "int32"
+        },
+        {
+          "name": "Codigo",
+          "type": "string"
+        },
+        {
+          "name": "Descricao",
+          "type": "string"
+        },
+        {
+          "name": "Quantidade",
+          "type": "decimal"
+        },
+        {
+          "name": "Unidade",
+          "type": "string"
+        },
+        {
+          "name": "ValorUnitario",
+          "type": "decimal"
+        },
+        {
+          "name": "ValorTotal",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 1772,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "41bdb5ae546d41ea994733127ab74c6d",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2992,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 9
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "PAPELARIA EXEMPLO LTDA"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "f2632a08197947d09c8abd2aaa5766bb",
+        "bounds": {
+          "x": 0,
+          "y": 197,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "CNPJ: 12.345.678/0001-90"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "87776ff937d042daa95bad58ee71c4ca",
+        "bounds": {
+          "x": 0,
+          "y": 354,
+          "width": 2992,
+          "height": 315
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Av. Brasil, 1.000 \u2014 Centro \u2014 S\u00E3o Paulo/SP"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "a0d540145ded4d2da34bd28ba0ec6535",
+        "bounds": {
+          "x": 0,
+          "y": 709,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "a6b8bb3f139b4d7cb3746be173c89c52",
+        "bounds": {
+          "x": 0,
+          "y": 787,
+          "width": 2992,
+          "height": 315
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Documento Auxiliar da Nota Fiscal de Consumidor Eletr\u00F4nica"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "4d629161850d4980b5b0ffbadaf8619a",
+        "bounds": {
+          "x": 0,
+          "y": 1181,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "0d4823f2bf04461798749449017ee4a0",
+        "bounds": {
+          "x": 0,
+          "y": 1260,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "# C\u00F3d  Descri\u00E7\u00E3o"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "18b749a80df7436abdb8e4a409eb4cee",
+        "bounds": {
+          "x": 0,
+          "y": 1457,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Qtd UN x  Vl.Unit    Total"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "0c66abbcb8cf4f3ca991934fdebceb2e",
+        "bounds": {
+          "x": 0,
+          "y": 1654,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [],
+  "reportFooter": {
+    "height": 2362,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "d5321ab4886847968dabb18b1f22d960",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "7c5f3b4499df41fca794239a5e306fb1",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 1575,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 10
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "VALOR TOTAL R$"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "8431564ecaff4067b267002995b93922",
+        "bounds": {
+          "x": 1575,
+          "y": 79,
+          "width": 1417,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 10
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Sum(Fields.ValorTotal):N2}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "eb9f27f17eab41638fbbbc45239f6367",
+        "bounds": {
+          "x": 0,
+          "y": 394,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Forma de pagamento: Cart\u00E3o D\u00E9bito"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "55641fa60a8d48cba30107186af27333",
+        "bounds": {
+          "x": 0,
+          "y": 630,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "fc1b3c4676284104b00b025fee5be786",
+        "bounds": {
+          "x": 0,
+          "y": 709,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Consulte pela chave de acesso:"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "0257ccf38587428f9efea07994bd1594",
+        "bounds": {
+          "x": 0,
+          "y": 866,
+          "width": 2992,
+          "height": 315
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 8,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "3526 0512 3456 7800 0190 6500 1000 0123 4510 0000 0017"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "9cd37be427a34fb79915d1453aedb111",
+        "bounds": {
+          "x": 0,
+          "y": 1260,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Protocolo: 135260000000123 \u2014 23/05/2026 14:32"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "b4a4b7d989a4463a9a679fc696f6e866",
+        "bounds": {
+          "x": 0,
+          "y": 1496,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Tributos totais (Lei 12.741/12): R$ {Sum(Fields.ValorTotal) * 0.18:N2}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "eb0e3bab27194feea962ce88c98161a6",
+        "bounds": {
+          "x": 0,
+          "y": 1732,
+          "width": 2992,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "a10bafbefc824c0384aa70a9a6abc96b",
+        "bounds": {
+          "x": 0,
+          "y": 1811,
+          "width": 2992,
+          "height": 157
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 7
+          },
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Emitido por OmniReport \u00B7 17/06/2026 18:15"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

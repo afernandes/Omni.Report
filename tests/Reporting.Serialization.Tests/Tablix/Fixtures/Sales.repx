@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Report SchemaVersion="1.0" Name="Sales">
+  <PageSetup Orientation="Portrait" Margins="787,787,787,787" Columns="1" ColumnSpacing="0">
+    <Paper Name="A4" Width="8268" Height="11693" />
+  </PageSetup>
+  <Detail Height="1575" Visible="true" CanGrow="false" CanShrink="false">
+    <Elements>
+      <Tablix Id="tx" Bounds="0,0,3937,1575" Visible="true" Name="Sales">
+        <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+        <DataSetName>Sales</DataSetName>
+        <MasterRelation>StoreSales</MasterRelation>
+        <RowSubtotals>true</RowSubtotals>
+        <RepeatColumnHeaders>false</RepeatColumnHeaders>
+        <KeepTogether>true</KeepTogether>
+        <MinColumnWidth>472</MinColumnWidth>
+        <RowGroups>
+          <Group Name="Product" GroupExpression="Fields.Product" SortExpression="Fields.Product" SortDescending="true" />
+        </RowGroups>
+        <ColumnGroups>
+          <Group Name="Year" GroupExpression="Fields.Year" />
+        </ColumnGroups>
+        <Cells>
+          <Cell RowIndex="0" ColumnIndex="0">
+            <Content>
+              <Label Id="corner" Bounds="0,0,0,0" Visible="true">
+                <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+                <Text>Product</Text>
+              </Label>
+            </Content>
+          </Cell>
+          <Cell RowIndex="1" ColumnIndex="1" MeasureTitle="Revenue">
+            <Content>
+              <TextBox Id="revenue" Bounds="0,0,0,0" Visible="true">
+                <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" Format="C2" />
+                <Expression>Sum(Fields.Amount)</Expression>
+              </TextBox>
+            </Content>
+          </Cell>
+          <Cell RowIndex="1" ColumnIndex="2" MeasureTitle="Units">
+            <Content>
+              <TextBox Id="units" Bounds="0,0,0,0" Visible="true">
+                <Style HorizontalAlignment="Left" VerticalAlignment="Top" WordWrap="true" />
+                <Expression>Sum(Fields.Quantity)</Expression>
+              </TextBox>
+            </Content>
+          </Cell>
+        </Cells>
+      </Tablix>
+    </Elements>
+  </Detail>
+</Report>

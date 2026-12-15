@@ -1,0 +1,706 @@
+{
+  "format": "omni.report",
+  "name": "Auditoria de Arquivos (FileSystem)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "landscape",
+    "margins": {
+      "left": 591,
+      "top": 591,
+      "right": 591,
+      "bottom": 591
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 197,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "dd6c3e8b0fd2459e9ea99a82e5c20210",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 5512,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Name}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "fc977eb7ca3c41138efd2dbdbe4265f5",
+        "bounds": {
+          "x": 5591,
+          "y": 0,
+          "width": 787,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Extension}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "524e57a56a9c47b4a7256de5a0b9cf79",
+        "bounds": {
+          "x": 6457,
+          "y": 0,
+          "width": 1181,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Size:N0}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "229aae398080443196f047587a9f4ace",
+        "bounds": {
+          "x": 7717,
+          "y": 0,
+          "width": 1575,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.LastWriteTime:dd/MM/yyyy HH:mm}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "cb697a9f6d2d4e8195e57dbfc0b66ba7",
+        "bounds": {
+          "x": 9370,
+          "y": 0,
+          "width": 1142,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.CreationTime:dd/MM/yyyy HH:mm}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "noRowsMessage": "Nenhum arquivo encontrado no diret\u00F3rio.",
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Files"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [
+    {
+      "name": "Root",
+      "type": "string",
+      "prompt": "Diret\u00F3rio raiz",
+      "defaultValue": "C:\\Users\\ander\\source\\repos\\afernandes\\Omni\\OmniReport\\samples\\Reporting.Samples.CodeFirst\\bin\\Debug\\net10.0\\",
+      "allowMultiple": false,
+      "required": true,
+      "nullable": false,
+      "allowBlank": false,
+      "hidden": false
+    }
+  ],
+  "dataSources": [
+    {
+      "name": "Files",
+      "fields": [
+        {
+          "name": "Id",
+          "type": "int32"
+        },
+        {
+          "name": "ParentId",
+          "type": "int32"
+        },
+        {
+          "name": "Name",
+          "type": "string"
+        },
+        {
+          "name": "FullName",
+          "type": "string"
+        },
+        {
+          "name": "Extension",
+          "type": "string"
+        },
+        {
+          "name": "IsDirectory",
+          "type": "boolean"
+        },
+        {
+          "name": "Size",
+          "type": "int64"
+        },
+        {
+          "name": "CreationTime",
+          "type": "dateTime"
+        },
+        {
+          "name": "LastAccessTime",
+          "type": "dateTime"
+        },
+        {
+          "name": "LastWriteTime",
+          "type": "dateTime"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "filterExpression": {
+        "$expr": "Fields.Extension != \u0027.pdb\u0027 \u0026\u0026 Fields.Extension != \u0027.cache\u0027"
+      },
+      "sortExpressions": [
+        {
+          "expression": {
+            "$expr": "Fields.Size"
+          },
+          "direction": "descending"
+        }
+      ]
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 945,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "d4b46d4dc9eb4988a6b0fabb1e7a2139",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 10512,
+          "height": 472
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 16,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Auditoria de Arquivos \u00B7 Fonte FileSystem"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "2381f9f7340543919b0acb59287014d5",
+        "bounds": {
+          "x": 0,
+          "y": 551,
+          "width": 10512,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Diret\u00F3rio: {Parameters.Root}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "0b28c37d55a347a5b6bbef6be650c3ae",
+        "bounds": {
+          "x": 0,
+          "y": 866,
+          "width": 10512,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 315,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "53f6a570711443d7b3b56e4e3ad292d1",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 5512,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Arquivo"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "4d98a2348ece4d2eaabd889f00699076",
+        "bounds": {
+          "x": 5591,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Extens\u00E3o"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "b73b44dfc07d4e06b4aa8244ab6b6a8b",
+        "bounds": {
+          "x": 6457,
+          "y": 0,
+          "width": 1181,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Tamanho (B)"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "29793b54689c46c79cfd82ecead36a7d",
+        "bounds": {
+          "x": 7717,
+          "y": 0,
+          "width": 1575,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Modificado em"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "b7719eb8b06541adab5e17a4391c252d",
+        "bounds": {
+          "x": 9370,
+          "y": 0,
+          "width": 1142,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Criado em"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "41c2bf18c2b44e978a497308472d7e06",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 10512,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [
+    {
+      "name": "PorExtensao",
+      "groupExpression": {
+        "$expr": "Fields.Extension"
+      },
+      "header": {
+        "height": 315,
+        "elements": [
+          {
+            "kind": "textBox",
+            "id": "76434493ff8b427e91d8d0ecc45a0587",
+            "bounds": {
+              "x": 0,
+              "y": 39,
+              "width": 10512,
+              "height": 236
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "foreColor": "#C2410C",
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Extens\u00E3o: {Fields.Extension}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "keepTogether": false,
+      "newPageBefore": false,
+      "newPageAfter": false,
+      "repeatHeaderOnNewPage": false,
+      "visible": true,
+      "pageBreak": "none",
+      "sortExpressions": [],
+      "variables": []
+    }
+  ],
+  "pageFooter": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "1f4d4638288543b3b1f2e4740aca13b5",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 10512,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "OmniReport \u00B7 P\u00E1gina {Page.Number} de {Page.Total}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "reportFooter": {
+    "height": 472,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "64071e90f28c48f1af6115d4452452c6",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 10512,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "950ac681e33342a3acdac4eb0d0dc686",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 10512,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Arquivos: {Count(Fields.Name)} \u00B7 Tamanho total: {Sum(Fields.Size):N0} bytes"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

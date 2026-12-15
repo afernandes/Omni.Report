@@ -7,7 +7,7 @@ namespace Reporting.Samples.CodeFirst.Reports.OrderScripts;
 
 public static class OrderScriptExample
 {
-    /// <summary>Writes a REPX and renders its reopened definition against the sample's live data.</summary>
+    /// <summary>Writes a package and renders its reopened definition against the sample's live data.</summary>
     public static async Task RunAsync(string directory, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(directory);
@@ -15,7 +15,10 @@ public static class OrderScriptExample
         var serializer = new RepxSerializer();
         var path = Path.Combine(directory, "28-order-scripts.repx");
         serializer.SaveToFile(report.Definition, path);
-        var reopened = serializer.LoadFromFile(path);
+        path = Path.Combine(directory, "28-order-scripts.omnireport");
+        report.Definition.SaveReport(path);
+        report.Definition.SaveReport(path + ".json");
+        var reopened = ReportFormats.Open(path);
 
         // Trust originates in the code-owned template, never in the file we just read.
         var host = new OrderScriptExecutionHost(() => true, report.Definition);

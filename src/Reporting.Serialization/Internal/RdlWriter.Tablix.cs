@@ -17,36 +17,20 @@ namespace Reporting.Serialization.Internal;
 /// </summary>
 internal static partial class RdlWriter
 {
-    // A matrix TablixElement carries RowGroups/ColumnGroups + a corner cell (0,0) and a body value cell (1,1).
-    // The importer reads exactly those (the corner via <TablixCorner>, the body via the first <Textbox> of
-    // <TablixBody>, the groups via the two hierarchies, subtotals via an empty <Group/> sibling). WriteCommon
-    // adds the Tablix's Name/Style/Top/Left/Width/Height afterwards (the importer's TablixBounds prefers the
-    // literal <Width>/<Height> when present, so bounds round-trip).
     private static XElement WriteTablix(TablixElement tx, List<string> warnings)
     {
-        if (!string.IsNullOrWhiteSpace(tx.MasterRelation))
+        var projection = RdlTablixProjection.Analyze(tx, warnings);
+        return projection.Kind switch
         {
-            warnings.Add($"RDL_MATRIX_RELATION: Matrix '{tx.Name ?? tx.Id}': RDL export cannot preserve the master relation '{tx.MasterRelation}'.");
-        }
-        if (tx.HasCustomFlatRows && tx.RowGroups.Count == 0 && tx.ColumnGroups.Count == 0)
-        {
-            return WriteCompoundTable(tx, warnings);
-        }
-        var measures = tx.GetMeasureCells();
-        if (tx.RowGroups.Any() && tx.ColumnGroups.Any() && measures.Count > 0 &&
-            tx.RowGroups.Concat(tx.ColumnGroups).All(g => !string.IsNullOrWhiteSpace(g.GroupExpression)))
-        {
-            if (tx.Cells.Any(c => !measures.Contains(c) && (c.RowIndex != 0 || c.ColumnIndex != 0))
-                || measures.Any(c => c.RowSpan != 1 || c.ColumnSpan != 1 || c.RowIndex != 1))
-            {
-                warnings.Add($"Matrix '{tx.Name ?? tx.Id}' contains stacked, merged or non-measure cells outside the supported horizontal layout.");
-            }
-            return WriteMeasureMatrix(tx, measures, warnings);
-        }
-        if (measures.Count > 1 || measures.Any(c => c.MeasureTitle is not null))
-        {
-            warnings.Add($"Tablix '{tx.Name ?? tx.Id}' needs dynamic groups on both axes to export all horizontal measures.");
-        }
+            RdlTablixKind.CompoundTable => WriteCompoundTable(tx, warnings),
+            RdlTablixKind.MeasureMatrix => WriteMeasureMatrix(tx, projection.Measures, warnings),
+            RdlTablixKind.SingleValue => WriteSingleValueTablix(tx, warnings),
+            _ => throw new InvalidOperationException($"Unexpected Tablix projection: {projection.Kind}.")
+        };
+    }
+
+    private static XElement WriteSingleValueTablix(TablixElement tx, List<string> warnings)
+    {
         var tablix = new XElement(Rdl + "Tablix");
         var corner = FindCell(tx, 0, 0);
         if (corner?.Content is not null)

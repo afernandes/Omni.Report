@@ -29,8 +29,8 @@ using ReportComponentLibrary;
 
 var catalog = ReportComponentCatalog.Empty.With<SampleBadgeElement>();
 var state = new DesignerState { Components = catalog };
-var xml = new RepxSerializer(migrations: null, components: catalog);
-var json = new RepJsonSerializer(catalog);
+var package = new OmniPackageSerializer(catalog);
+var json = new OmniJsonSerializer(catalog);
 ```
 
 Passe o estado em `<ReportDesigner InitialState="state" />`. Na toolbox, escolha **Extensions → SampleBadge**, edite **Caption** ou use **fx**, e abra a prévia. Serviços que só leem arquivos precisam do catálogo e do serializador correspondente. O pacote do Designer pertence ao host Blazor.
