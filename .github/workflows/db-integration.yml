@@ -13,11 +13,8 @@ on:
       - "tests/Directory.Build.props"
       - "Directory.Build.props"
       - "src/Reporting.Core/**"
-      - "src/**/Reporting.DataConnect/**"
-      - "src/DataSources/Reporting.DataSources.SqlServer/**"
-      - "src/DataSources/Reporting.DataSources.PostgreSql/**"
-      - "src/DataSources/Reporting.DataSources.MySql/**"
-      - "src/DataSources/Reporting.DataSources.AdoNet/**"
+      - "src/Blazor/Reporting.Designer.Blazor.DataConnect/**"
+      - "src/DataSources/**"
       - "tests/DataSources/Reporting.DataSources.Integration.Tests/**"
       - ".github/workflows/db-integration.yml"
       # Mudança de versão de pacote entra aqui de propósito: é exatamente quando um driver ou o próprio
@@ -29,7 +26,7 @@ on:
       - "tests/Directory.Build.props"
       - "Directory.Build.props"
       - "src/Reporting.Core/**"
-      - "src/**/Reporting.DataConnect/**"
+      - "src/Blazor/Reporting.Designer.Blazor.DataConnect/**"
       - "src/DataSources/**"
       - "tests/DataSources/Reporting.DataSources.Integration.Tests/**"
   schedule:

@@ -4,15 +4,15 @@ import argparse
 import xml.etree.ElementTree as ET
 
 
-def verify(results, allow_database_skips=False):
-    projects = {Path(project.attrib["Path"]).stem for project in ET.parse("OmniReport.slnx").iter("Project")
+def verify(results, allow_database_skips=False, solution="OmniReport.slnx"):
+    projects = {Path(project.attrib["Path"]).stem for project in ET.parse(solution).iter("Project")
                 if project.attrib["Path"].startswith("tests/")}
     completed = set()
     for trx in results.glob("*.trx"):
         tree = ET.parse(trx)
         if tree.find(".//{*}ResultSummary").get("outcome") != "Completed":
             raise ValueError(f"Unsuccessful run: {trx}")
-        storage = {test.get("id"): Path(test.attrib["storage"].replace(chr(92), "/")).stem.lower()
+        storage = {test.get("id"): Path(test.attrib["storage"].replace("\\", "/")).stem.lower()
                    for test in tree.iterfind(".//{*}UnitTest")}
         for result in tree.iterfind(".//{*}UnitTestResult"):
             project = storage[result.attrib["testId"]]

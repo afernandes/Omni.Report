@@ -137,19 +137,12 @@ jobs:
       - name: Install SkiaSharp native deps (libfontconfig)
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1
 
-      # A lista de projetos é DERIVADA, não mantida à mão. Antes eram 15 caminhos hardcoded de 62 projetos
-      # em src/+tests/ — ou seja, todo projeto novo nascia fora da verificação cross-platform e ninguém
-      # percebia. Agora entra tudo, menos o que fisicamente não compila no Linux: os 5 projetos de TFM
-      # net10.0-windows / android (GDI, WindowsSpooler + testes, Android). Um projeto novo é coberto no dia
-      # em que é criado; se algum dia ele NÃO puder rodar no Linux, isso vira falha visível de CI em vez de
-      # ausência silenciosa.
-      # Os projetos entram numa solução descartável em vez de serem buildados um a um em loop: assim
-      # há UM restore e UM build para os 57, em vez de um restore implícito por projeto. O mesmo
-      # mecanismo roda no security.yml, então os dois workflows cobrem exatamente o mesmo conjunto.
+      # The portable Android target checks unsupported environments. The dedicated
+      # Android job builds the platform implementation with its workload.
       - name: Descobrir projetos cross-platform
         run: |
           set -euo pipefail
-          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler|Printing\.Android)' | sort > cross-plat.txt
+          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler)' | sort > cross-plat.txt
           echo "Projetos cobertos no Linux: $(wc -l < cross-plat.txt)"
           cat cross-plat.txt
           dotnet new sln -n CrossPlat -f slnx --force

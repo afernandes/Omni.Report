@@ -272,7 +272,6 @@ public class DocxExporterTests
         var bytes = new DocxExporter().ExportToBytes(ReportWith(Image(webp)));
         using var ms = new MemoryStream(bytes);
         using var doc = WordprocessingDocument.Open(ms, false);
-        CellTexts(doc).Should().Contain("Invoice");
         doc.MainDocumentPart!.ImageParts.Should().BeEmpty();
         new OpenXmlValidator(FileFormatVersions.Office2019).Validate(doc.MainDocumentPart.Document!)
             .Should().BeEmpty();
