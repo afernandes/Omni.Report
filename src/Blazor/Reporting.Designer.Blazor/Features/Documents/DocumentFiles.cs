@@ -20,9 +20,7 @@ internal sealed class DocumentFiles(
     private IReportStorage Library => storage ?? throw new InvalidOperationException("No report storage registered.");
 
     private IReportSerializer Serializer(string name) =>
-        name.EndsWith(".repjson", StringComparison.OrdinalIgnoreCase)
-            ? new RepJsonSerializer(state.Components)
-            : new RepxSerializer(migrations: null, components: state.Components);
+        ReportFormats.ForFile(name, state.Components);
 
     public ReportDefinition Decode(string name, byte[] content, bool rdl, bool strict) =>
         rdl ? new RdlExporter { StrictMode = strict }.LoadFromBytes(content)
@@ -33,7 +31,10 @@ internal sealed class DocumentFiles(
         var name = value.Trim();
         if (name is "" or "." or ".." || name.IndexOfAny(['/', '\\', ':']) >= 0) return null;
         return name.EndsWith(".repjson", StringComparison.OrdinalIgnoreCase)
-            || name.EndsWith(".repx", StringComparison.OrdinalIgnoreCase) ? name : name + ".repx";
+            || name.EndsWith(".repx", StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(ReportFormats.JsonExtension, StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(ReportFormats.PackageExtension, StringComparison.OrdinalIgnoreCase)
+            ? name : name + ReportFormats.PackageExtension;
     }
 
     public async Task<byte[]> WriteAsync(string name, ReportDefinition snapshot, bool createOnly, CancellationToken token)
@@ -51,7 +52,12 @@ internal sealed class DocumentFiles(
 
     private Task DownloadAsync(string name, byte[] content, CancellationToken token)
     {
-        var json = name.EndsWith(".repjson", StringComparison.OrdinalIgnoreCase);
-        return download(name, json ? "application/json" : "application/xml", content, token);
+        var mediaType = Serializer(name) switch
+        {
+            OmniPackageSerializer => "application/zip",
+            OmniJsonSerializer or RepJsonSerializer => "application/json",
+            _ => "application/xml"
+        };
+        return download(name, mediaType, content, token);
     }
 }

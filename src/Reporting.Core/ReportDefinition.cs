@@ -51,6 +51,9 @@ public sealed record ReportDefinition(
     /// <summary>Band rendered once at the very end. Null means none.</summary>
     public ReportBand? ReportFooter { get; init; }
 
+    /// <summary>Opaque JSON objects keyed by extension ID, preserved by native formats.</summary>
+    public EquatableDictionary<string, string> Extensions { get; init; } = EquatableDictionary<string, string>.Empty;
+
     /// <summary>Free-form key/value bag. Carries RDL report-level fields that have no first-class property
     /// (<c>Language</c>, <c>Description</c>, <c>Author</c>, …) so they survive a round-trip.</summary>
     public EquatableDictionary<string, string> Metadata { get; init; } = EquatableDictionary<string, string>.Empty;

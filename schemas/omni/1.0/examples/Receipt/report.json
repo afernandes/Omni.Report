@@ -1,0 +1,28 @@
+{
+  "format": "omni.report",
+  "schemaVersion": "1.0",
+  "name": "Receipt",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": { "name": "Roll", "width": 3150, "height": 0 },
+    "orientation": "portrait",
+    "margins": { "top": 80, "right": 80, "bottom": 80, "left": 80 }
+  },
+  "scripts": [
+    { "name": "Main", "languageId": "lua", "version": 1, "source": { "$resource": "main" } }
+  ],
+  "resources": [
+    { "id": "main", "mediaType": "text/plain", "path": "scripts/Main.lua" }
+  ],
+  "detail": {
+    "height": 250,
+    "elements": [
+      {
+        "id": "title",
+        "kind": "textBox",
+        "bounds": { "x": 0, "y": 0, "width": 2900, "height": 250 },
+        "properties": { "expression": { "$expr": "Code.Heading()" } }
+      }
+    ]
+  }
+}

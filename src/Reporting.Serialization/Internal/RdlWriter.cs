@@ -937,6 +937,10 @@ internal static partial class RdlWriter
     private static void WriteCustomProperties(XElement item, ReportElement el)
     {
         var props = new List<(string Name, string Value)>();
+        foreach (var pair in el.Extensions)
+        {
+            props.Add(("omni:Extension:" + pair.Key, pair.Value));
+        }
         if (!el.Visible && !string.IsNullOrEmpty(el.ToggleItemId))
         {
             props.Add(("omni:Visible", "false")); // see WriteVisibility: Hidden is taken by the initial toggle state

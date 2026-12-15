@@ -310,5 +310,8 @@ public class AdvancedElementsRoundTripTests
 
         var jsonBytes = RepJson.SaveToBytes(original);
         RepJson.LoadFromBytes(jsonBytes).Should().Be(original);
+
+        var native = new OmniJsonSerializer();
+        native.LoadFromBytes(native.SaveToBytes(original)).Should().Be(original);
     }
 }

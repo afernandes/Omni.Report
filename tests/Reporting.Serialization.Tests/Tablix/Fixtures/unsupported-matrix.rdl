@@ -1,0 +1,34 @@
+<Report>
+  <Body>
+    <ReportItems>
+      <Tablix Name="Sales">
+        <TablixBody>
+          <TablixRows>
+            <TablixRow>
+              <TablixCells>
+                <TablixCell><CellContents><Textbox Name="Amount"><Value>=Sum(Fields!Amount.Value)</Value></Textbox><RowSpan>2</RowSpan></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="Count"><Value>=Count(Fields!Amount.Value)</Value></Textbox></CellContents></TablixCell>
+                <TablixCell><CellContents><Textbox Name="Total"><Value>=Max(Fields!Amount.Value)</Value></Textbox></CellContents></TablixCell>
+              </TablixCells>
+            </TablixRow>
+          </TablixRows>
+        </TablixBody>
+        <TablixColumnHierarchy>
+          <TablixMembers>
+            <TablixMember>
+              <Group Name="Month"><GroupExpressions><GroupExpression>=Fields!Month.Value</GroupExpression></GroupExpressions></Group>
+              <TablixMembers><TablixMember>
+                <TablixHeader><CellContents><Textbox Name="Title"><Value>=Fields!Title.Value</Value></Textbox></CellContents></TablixHeader>
+              </TablixMember></TablixMembers>
+            </TablixMember>
+            <TablixMember><Group Name="Year"><GroupExpressions><GroupExpression>=Fields!Year.Value</GroupExpression></GroupExpressions></Group></TablixMember>
+            <TablixMember><Group/></TablixMember>
+          </TablixMembers>
+        </TablixColumnHierarchy>
+        <TablixRowHierarchy><TablixMembers><TablixMember>
+          <Group Name="Store"><GroupExpressions><GroupExpression>=Fields!Store.Value</GroupExpression></GroupExpressions></Group>
+        </TablixMember></TablixMembers></TablixRowHierarchy>
+      </Tablix>
+    </ReportItems>
+  </Body>
+</Report>

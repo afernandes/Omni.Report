@@ -29,6 +29,7 @@ public sealed class ReportDefinitionViewModel : Notifying
 
     // Report-level tables preserved opaquely across load→save (no dedicated Designer editor yet), so opening and
     // re-saving a report never silently drops its Metadata (e.g. Language) or its named styles.
+    private EquatableDictionary<string, string> _extensions = EquatableDictionary<string, string>.Empty;
     private EquatableDictionary<string, string> _metadata = EquatableDictionary<string, string>.Empty;
     private EquatableArray<ReportScript> _scripts = EquatableArray<ReportScript>.Empty;
     public EquatableArray<ReportScript> Scripts { get => _scripts; set => Set(ref _scripts, value); }
@@ -253,6 +254,7 @@ public sealed class ReportDefinitionViewModel : Notifying
             Variables    = variables is null
                 ? EquatableArray<Reporting.Parameters.ReportVariable>.Empty
                 : new EquatableArray<Reporting.Parameters.ReportVariable>(variables.Select(v => v.ToVariable()).ToArray()),
+            Extensions   = _extensions,
             Metadata     = _metadata,
             Scripts = Scripts,
             NamedStyles  = this.NamedStyles,
@@ -335,6 +337,7 @@ public sealed class ReportDefinitionViewModel : Notifying
     {
         ArgumentNullException.ThrowIfNull(definition);
         var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup };
+        vm._extensions = definition.Extensions;
         vm._metadata = definition.Metadata;       // preserved opaquely (no editor yet) so save doesn't drop them
         vm._scripts = definition.Scripts;
         vm.NamedStyles = definition.NamedStyles;

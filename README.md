@@ -14,7 +14,7 @@ HTML/SVG/CSV/JSON/Markdown, ESC/POS térmico, Android Print Framework). Gráfico
 (gauge/data-bar/sparkline/indicator), Tablix (tabela **+ matrix/pivô**), Rectangle como container,
 mapas vetoriais e códigos de barras/QR; conectores de dados para SQL
 (SQLite/PostgreSQL/SQL Server/MySQL), JSON, XML, REST e sistema de arquivos. Importa **.rdl do
-SSRS** (~85% de conformidade) e tem round-trip próprio lossless (`.repx`/`.repjson`).
+SSRS** (~85% de conformidade) e salva [pacotes `.omnireport` e JSON `.omnireport.json`](docs/refatoracao-r5c-r5g.md). REPX e REPJSON continuam disponíveis para conversão.
 
 Equivalente em capacidade a Crystal Reports / SSRS / FastReport, original, MIT, com foco
 em cenários brasileiros (PDV, NFC-e, DANFE, ABNT NBR 5891). Veja a
@@ -115,7 +115,7 @@ graph TB
         Render[Reporting.Rendering<br/>IRenderingContext · IPathBuilder]
         Layout[Reporting.Layout<br/>two-pass paginator · Chart/KPI/Barcode]
         Codef[Reporting.CodeFirst<br/>fluent ReportBuilder]
-        Serial[Reporting.Serialization<br/>.repx XML + .repjson JSON · round-trip]
+        Serial[Reporting.Serialization<br/>Omni.Report · pacote e JSON · REPX e REPJSON]
         Bar[Reporting.Barcode<br/>1D + QR encoders]
         Print[Reporting.Printing<br/>IReportPrinter abstrações]
     end
@@ -292,15 +292,14 @@ Resultado: PDF vetorial com texto selecionável, formatação pt-BR (R$ 53,40), 
    <ReportDesigner OnSaved="@HandleSaved" />
 
    @code {
-       private async Task HandleSaved(byte[] repxBytes)
+       private async Task HandleSaved(byte[] content)
        {
-           // Persist em DB, S3, etc.
-           await File.WriteAllBytesAsync("user-report.repx", repxBytes);
+           Reporting.Serialization.ReportFormats.Read(content, out var extension);
+           await File.WriteAllBytesAsync("user-report" + extension, content);
        }
    }
    ```
-4. Navegue, arraste do toolbox, edite no property grid, salve. O `.repx` é compatível com
-   `RepxSerializer.Load` e roda igual no pipeline de paginação code-first.
+4. Navegue, arraste do toolbox, edite no property grid, salve. O padrão dos novos arquivos é `.omnireport`. Para documentos com componentes externos, informe o catálogo na leitura. Consulte o [guia de formatos](docs/refatoracao-r5c-r5g.md).
 
 ### Canvas low-level (sem bandas)
 
@@ -417,7 +416,7 @@ custom recebe via DI: `IRenderingContext`, `IReportPaginator`, `SkiaPdfExporter`
 | `samples/Reporting.Samples.MauiHybrid` | MAUI (Windows + Android cond.) | Mesmos componentes Razor em desktop nativo e Android nativo |
 
 ```powershell
-# rodar os samples principais (gera PDFs, XLSX, .repx, .repjson):
+# rodar os samples principais (gera PDFs, XLSX, .omnireport, .omnireport.json, .repx, .repjson):
 dotnet run --project samples/Reporting.Samples.CodeFirst -c Release -- ./out
 # ler/importar um .rdl do SSRS e exportar PDF/HTML:
 dotnet run --project samples/Reporting.Samples.RdlImport -c Release

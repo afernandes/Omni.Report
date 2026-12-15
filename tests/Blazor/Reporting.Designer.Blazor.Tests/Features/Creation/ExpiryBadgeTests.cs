@@ -1,8 +1,10 @@
 using Bunit;
 using Reporting.CodeFirst;
+using Reporting.Common;
 using Reporting.Components;
 using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Elements;
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Output.Pdf;
@@ -17,6 +19,44 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class ExpiryBadgeTests : BunitContext
 {
     private static readonly ReportComponentCatalog Catalog = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>();
+
+    [Fact]
+    public void Open_SalesContractExample_RequiresCatalogAndPreservesNestedComponent()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "Sales.omnireport.json");
+        Assert.Contains("sample.expiry-badge", Assert.Throws<FormatException>(() => ReportFormats.Open(path)).Message);
+        var definition = ReportFormats.Open(path, Catalog);
+        var matrix = Assert.IsType<TablixElement>(Assert.Single(definition.Detail.Elements));
+        var badge = Assert.IsType<ExpiryBadgeElement>(matrix.Cells[0].Content);
+        Assert.Equal(new DateOnly(2030, 6, 30), badge.ExpiresOn);
+        var package = new OmniPackageSerializer(Catalog);
+        Assert.Equal(definition, package.LoadFromBytes(package.SaveToBytes(definition)));
+    }
+
+    [Theory]
+    [InlineData(".repx")]
+    [InlineData(".repjson")]
+    [InlineData(".omnireport")]
+    [InlineData(".omnireport.json")]
+    public void Load_RegisteredComponentInsideTablixCell_RestoresTypedBadge(string extension)
+    {
+        var report = ExpiryBadgeReport.Build().Definition;
+        var badge = Assert.IsType<ExpiryBadgeElement>(Assert.Single(report.Detail.Elements));
+        var table = new TablixElement
+        {
+            Bounds = badge.Bounds,
+            Cells = EquatableArray.Create(new TablixCell(1, 0, badge))
+        };
+        var detail = report.Detail with { Elements = EquatableArray.Create<ReportElement>(table) };
+        IReportSerializer serializer = ReportFormats.ForFile(extension, Catalog);
+
+        using var stream = new MemoryStream();
+        serializer.Save(report with { Detail = detail }, stream);
+        stream.Position = 0;
+        var reopened = serializer.Load(stream);
+        var restored = Assert.IsType<TablixElement>(Assert.Single(reopened.Detail.Elements));
+        Assert.Equal(badge, Assert.IsType<ExpiryBadgeElement>(Assert.Single(restored.Cells).Content));
+    }
 
     [Fact]
     public void Insert_RegisteredToolboxComponent_CreatesIndependentEditableInstances()
@@ -63,19 +103,20 @@ public sealed class ExpiryBadgeTests : BunitContext
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Reopen_CodeFirstDefinition_RetainsTypeAndDrawsSameTextAndBorderInPdf(bool json)
+    [InlineData(".repx")]
+    [InlineData(".repjson")]
+    [InlineData(".omnireport")]
+    [InlineData(".omnireport.json")]
+    public async Task Reopen_CodeFirstDefinition_RetainsTypeAndDrawsSameTextAndBorderInPdf(string extension)
     {
         var report = ExpiryBadgeReport.Build();
         var original = Assert.IsType<ExpiryBadgeElement>(Assert.Single(report.Definition.Detail.Elements));
         var state = new DesignerState { Components = Catalog };
         state.LoadDefinition(report.Definition);
-        var bytes = json ? state.SaveRepJson() : state.Save();
+        var bytes = ReportFormats.ForFile(extension, Catalog).SaveToBytes(state.BuildDefinition());
         var reopened = new DesignerState { Components = Catalog };
-        if (json) reopened.LoadRepJson(bytes);
-        else reopened.Load(bytes);
-        Assert.Equal(json ? ".repjson" : ".repx", Path.GetExtension(reopened.ActiveTab.FileName));
+        reopened.Load(bytes);
+        Assert.EndsWith(extension, reopened.ActiveTab.FileName);
         var definition = reopened.BuildDefinition();
         var badge = Assert.IsType<ExpiryBadgeElement>(Assert.Single(definition.Detail.Elements));
         Assert.Equal(original, badge);
@@ -107,19 +148,20 @@ public sealed class ExpiryBadgeTests : BunitContext
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Load_MissingComponentRegistration_IdentifiesComponentAndPreservesActiveDocument(bool json)
+    [InlineData(".repx")]
+    [InlineData(".repjson")]
+    [InlineData(".omnireport")]
+    [InlineData(".omnireport.json")]
+    public void Load_MissingComponentRegistration_IdentifiesComponentAndPreservesActiveDocument(string extension)
     {
         var report = ExpiryBadgeReport.Build();
-        IReportSerializer writer = json ? new RepJsonSerializer(Catalog) : new RepxSerializer(migrations: null, components: Catalog);
+        IReportSerializer writer = ReportFormats.ForFile(extension, Catalog);
         var bytes = writer.SaveToBytes(report.Definition);
         var otherHost = new DesignerState();
         var previous = otherHost.Report;
         var error = Assert.Throws<FormatException>(() =>
         {
-            if (json) otherHost.LoadRepJson(bytes);
-            else otherHost.Load(bytes);
+            otherHost.Load(bytes);
         });
         Assert.Contains("sample.expiry-badge", error.Message);
         Assert.Same(previous, otherHost.Report);

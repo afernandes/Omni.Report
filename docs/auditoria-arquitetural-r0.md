@@ -1,6 +1,6 @@
 # R0 · Auditoria arquitetural e plano de refatoração
 
-> A R0 registra o diagnóstico original. Consulte o [inventário da R4K](inventario-arquitetural-r4k.md) e a [revisão final do Designer](refatoracao-r4k.md) para o estado após a reorganização.
+> A R0 registra o diagnóstico original. Consulte o [inventário da R4K](inventario-arquitetural-r4k.md) e a [revisão final do Designer](refatoracao-r4k.md) para o estado após a reorganização. A [R5A](refatoracao-r5a.md) registra a revisão dos formatos e a primeira extração por família. Consulte o [contrato nativo](refatoracao-r5b.md) e a [implementação da R5C à R5G](refatoracao-r5c-r5g.md) para os resultados posteriores.
 
 [Roadmap](../ROADMAP.md) · [Inventário de todos os projetos e métodos prioritários](inventario-arquitetural-r0.md) · [Código examinado](https://github.com/afernandes/Omni.Report/tree/222828320b2fd91a8fd79db42c539cddc84f9abf)
 

@@ -81,10 +81,10 @@ public sealed class DesignerDocumentManagerTests
 
         Assert.False(manager.IsSaving);
         Assert.Equal(action == "edit", original.IsDirty);
-        Assert.Equal(action == "replace" ? "Other.repx" : "Invoice.repjson", original.FileName);
+        Assert.Equal(action == "replace" ? "Other.omnireport" : "Invoice.repjson", original.FileName);
         if (action != "edit")
         {
-            Assert.Equal("Other.repx", state.ActiveTab.FileName);
+            Assert.Equal("Other.omnireport", state.ActiveTab.FileName);
             Assert.Null(state.ActiveTab.StorageName);
         }
     }
@@ -119,9 +119,9 @@ public sealed class DesignerDocumentManagerTests
     {
         var state = new DesignerState();
         var storage = new TestReportStorage();
-        storage.Files.Add("Orders.repx", state.Save());
+        storage.Files.Add("Orders.omnireport", state.Save());
         using var manager = Create(state, storage);
-        await manager.OpenStoredAsync("Orders.repx");
+        await manager.OpenStoredAsync("Orders.omnireport");
         state.ReplaceActiveReport(new ReportDefinitionViewModel("Orders"));
         state.Report.Name = "Other";
         await Assert.ThrowsAsync<IOException>(() => manager.SaveAsync(false, _ => Task.CompletedTask, "Invalid name"));
@@ -163,8 +163,8 @@ public sealed class DesignerDocumentManagerTests
         var cancellation = CancellationToken.None;
         var files = new DocumentFiles(state, null, (file, type, _, token) =>
         {
-            Assert.Equal("Orders.repx", file);
-            Assert.Equal("application/xml", type);
+            Assert.Equal("Orders.omnireport", file);
+            Assert.Equal("application/zip", type);
             cancellation = token;
             return gate.Task;
         });

@@ -1,6 +1,6 @@
 # Exemplo 28 · Pedidos com Lua e C#
 
-O mesmo relatório de seis itens pode ser aberto no Designer ou gerado pelo Code First. O módulo Lua `Presentation` transforma disponibilidade e valores formatados em rótulos. O módulo C# `Finance` calcula o bruto, distribui o desconto do pedido e devolve o líquido de cada item. Os dois fontes acompanham o REPX. [Abrir REPX](../out-novos/28-order-scripts.repx) · [Ver o PDF](../out-novos/28-order-scripts.pdf)
+O mesmo relatório de seis itens pode ser aberto no Designer ou gerado pelo Code First. O módulo Lua `Presentation` transforma disponibilidade e valores formatados em rótulos. O módulo C# `Finance` calcula o bruto, distribui o desconto do pedido e devolve o líquido de cada item. Os scripts acompanham a definição. [Abrir JSON](../out-novos/28-order-scripts.omnireport.json) · [Abrir REPX](../out-novos/28-order-scripts.repx) · [Ver o PDF](../out-novos/28-order-scripts.pdf)
 
 ## Explorar por registro no Designer
 
@@ -8,7 +8,7 @@ O mesmo relatório de seis itens pode ser aberto no Designer ou gerado pelo Code
 2. Abra a guia **Código**. Selecione **Presentation** para ler ou editar o Lua. Selecione **Finance** para consultar o C# revisado pela aplicação. Para seguir o exemplo até a exportação, use a definição original.
 3. Volte a **Layout**. Na banda de detalhe, selecione a caixa da coluna **Customer total** e pressione **F8**. Clique em **Testar** e alterne o seletor **Registro**. Os dois primeiros itens do pedido têm o mesmo bruto e líquidos diferentes. Os resultados esperados são `Payable R$ 9,98` e `Payable R$ 9,99`.
 4. Repita na coluna **Status**. Para as três primeiras linhas, a quantidade disponível produz `Ready`, `Partial` e `Backorder`. Abra **Prévia** para ver as seis linhas agrupadas em três pedidos. Use **PDF** para exportar a página.
-5. Para experimentar a reabertura, salve o REPX, recarregue o Designer e use **Arquivo → Abrir**. O arquivo contém o esquema da fonte e os scripts. A aplicação de exemplo fornece novamente as seis linhas em memória da fonte `OrderScriptLines` ao abrir o arquivo.
+5. Para experimentar a reabertura, salve o pacote `.omnireport`, recarregue o Designer e use **Arquivo → Abrir**. O arquivo contém o esquema da fonte e os scripts. A aplicação de exemplo fornece novamente as seis linhas em memória da fonte `OrderScriptLines` ao abrir o arquivo.
 
 ## Gerar pelo Code First
 
@@ -16,7 +16,7 @@ O mesmo relatório de seis itens pode ser aberto no Designer ou gerado pelo Code
 dotnet run --project samples/Reporting.Samples.CodeFirst -- --sample 28 ./out
 ```
 
-O comando grava `28-order-scripts.repx`, lê essa definição do disco, vincula os dados, executa os scripts durante a paginação e gera `28-order-scripts.pdf`. A cultura `pt-BR` definida no relatório controla os formatos de moeda independentemente do idioma dos rótulos. [Definição Code First](../samples/Reporting.Samples.CodeFirst/Reports/Sample28_OrderScripts.cs) · [Geração e reabertura](../samples/Reporting.Samples.CodeFirst/Reports/OrderScripts/OrderScriptExample.cs)
+O comando grava `28-order-scripts.omnireport`, `28-order-scripts.omnireport.json` e o REPX de referência, reabre o pacote, vincula os dados, executa os scripts durante a paginação e gera `28-order-scripts.pdf`. A cultura `pt-BR` definida no relatório controla os formatos de moeda independentemente do idioma dos rótulos. [Definição Code First](../samples/Reporting.Samples.CodeFirst/Reports/Sample28_OrderScripts.cs) · [Geração e reabertura](../samples/Reporting.Samples.CodeFirst/Reports/OrderScripts/OrderScriptExample.cs)
 
 ## Escolher o tipo do argumento
 

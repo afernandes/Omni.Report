@@ -1,0 +1,509 @@
+{
+  "format": "omni.report",
+  "name": "Tributos (Code / Roslyn)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 709,
+      "top": 709,
+      "right": 709,
+      "bottom": 709
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "677503269c7346549209da4a6edb7598",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2283,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Produto}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "210fc0952c0e492b9b130da96ddd7919",
+        "bounds": {
+          "x": 2283,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Valor:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "d26752ba5999480a9d52e0871ad38e85",
+        "bounds": {
+          "x": 3465,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Code.Imposto(Fields.Valor):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "279166a2c44b478f8614979bcaabde60",
+        "bounds": {
+          "x": 4646,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Code.Liquido(Fields.Valor):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "676ce88d484849cc8b4f5bca82cffd2d",
+        "bounds": {
+          "x": 5827,
+          "y": 0,
+          "width": 1024,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Code.Faixa(Fields.Valor)}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Itens"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Itens",
+      "fields": [
+        {
+          "name": "Produto",
+          "type": "string"
+        },
+        {
+          "name": "Valor",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 866,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "c2c98807ab2b40cb9c41147ebe2c0f77",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 394
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 14,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "C\u00E1lculo de Tributos com Code customizado (C#)"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "7acdbd65d27640ca8ba3ab5a8610d1a4",
+        "bounds": {
+          "x": 0,
+          "y": 472,
+          "width": 6850,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "As colunas chamam Code.Imposto / Code.Liquido / Code.Faixa \u2014 compilado via Roslyn (opt-in)"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 276,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "055c1c3d122444c7837b4b40dbdb5cde",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 2283,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Produto"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "e56a7624638544609df54108e9402331",
+        "bounds": {
+          "x": 2283,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Valor"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "d5b349fe5ab941539cb16111e46f61c8",
+        "bounds": {
+          "x": 3465,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Imposto 18%"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "34b99887d8c84cdfbb647e4f8387a0de",
+        "bounds": {
+          "x": 4646,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "L\u00EDquido"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "63a2b876843a47d0b810b0c5c1581010",
+        "bounds": {
+          "x": 5827,
+          "y": 0,
+          "width": 1024,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Faixa"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "f21ad1101f43400e85a896b63acedc43",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [],
+  "reportFooter": {
+    "height": 394,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "738495ce2804427e86db385ccf5d4216",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "e6c9b11b18dd4f45abaf55de39c1f15d",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 6850,
+          "height": 276
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 11,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Total dos valores: {Sum(Fields.Valor):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0",
+  "name": "Sales",
+  "pageSetup": {
+    "paper": {
+      "name": "A4",
+      "width": "8268",
+      "height": "11693"
+    },
+    "orientation": "Portrait",
+    "margins": "787,787,787,787",
+    "columns": 1,
+    "columnSpacing": "0"
+  },
+  "detail": {
+    "height": "1575",
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "pageBreak": "None",
+    "elements": [
+      {
+        "kind": "Tablix",
+        "id": "tx",
+        "bounds": "0,0,3937,1575",
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "Left",
+          "verticalAlignment": "Top",
+          "wordWrap": true
+        },
+        "name": "Sales",
+        "dataSetName": "Sales",
+        "masterRelation": "StoreSales",
+        "rowSubtotals": true,
+        "repeatColumnHeaders": false,
+        "keepTogether": true,
+        "minColumnWidth": "472",
+        "rowGroups": [
+          {
+            "name": "Product",
+            "groupExpression": "Fields.Product",
+            "sortExpression": "Fields.Product",
+            "sortDescending": true
+          }
+        ],
+        "columnGroups": [
+          {
+            "name": "Year",
+            "groupExpression": "Fields.Year"
+          }
+        ],
+        "cells": [
+          {
+            "rowIndex": 0,
+            "columnIndex": 0,
+            "content": {
+              "kind": "Label",
+              "id": "corner",
+              "bounds": "0,0,0,0",
+              "visible": true,
+              "style": {
+                "horizontalAlignment": "Left",
+                "verticalAlignment": "Top",
+                "wordWrap": true
+              },
+              "text": "Product"
+            }
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 1,
+            "measureTitle": "Revenue",
+            "content": {
+              "kind": "TextBox",
+              "id": "revenue",
+              "bounds": "0,0,0,0",
+              "visible": true,
+              "style": {
+                "horizontalAlignment": "Left",
+                "verticalAlignment": "Top",
+                "wordWrap": true,
+                "format": "C2"
+              },
+              "expression": "Sum(Fields.Amount)",
+              "canGrow": false,
+              "canShrink": false
+            }
+          },
+          {
+            "rowIndex": 1,
+            "columnIndex": 2,
+            "measureTitle": "Units",
+            "content": {
+              "kind": "TextBox",
+              "id": "units",
+              "bounds": "0,0,0,0",
+              "visible": true,
+              "style": {
+                "horizontalAlignment": "Left",
+                "verticalAlignment": "Top",
+                "wordWrap": true
+              },
+              "expression": "Sum(Fields.Quantity)",
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

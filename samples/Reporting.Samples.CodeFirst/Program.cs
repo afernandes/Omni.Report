@@ -131,6 +131,8 @@ foreach (var (name, build) in samples)
     new JsonExporter().ExportToFile(rendered, jsonPath);
 
     // Serialization (round-trippable XML + JSON)
+    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
+    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
     new RepxSerializer().SaveToFile(report.Definition, repxPath);
     new RepJsonSerializer().SaveToFile(report.Definition, repJsonPath);
 
@@ -160,6 +162,8 @@ foreach (var (name, build) in samples)
     Console.WriteLine($"      csv:     {csvPath}");
     Console.WriteLine($"      md:      {mdPath}");
     Console.WriteLine($"      json:    {jsonPath}");
+    Console.WriteLine($"      package: {Path.Combine(outputDir, name + ReportFormats.PackageExtension)}");
+    Console.WriteLine($"      json:    {Path.Combine(outputDir, name + ReportFormats.JsonExtension)}");
     Console.WriteLine($"      repx:    {repxPath}");
     Console.WriteLine($"      repjson: {repJsonPath}");
     if (escposPath is not null)
@@ -291,6 +295,8 @@ foreach (var (name, build) in samples)
     new SvgHtmlExporter(new HtmlExportOptions { Title = report.Definition.Name }).ExportToFile(rendered, htmlPath);
 
     var repxPath = Path.Combine(outputDir, name + ".repx");
+    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
+    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
     new RepxSerializer().SaveToFile(report.Definition, repxPath);
 
     sw.Stop();
@@ -298,6 +304,8 @@ foreach (var (name, build) in samples)
     Console.WriteLine($"      png:  {pngPath}");
     Console.WriteLine($"      pdf:  {pdfPath}");
     Console.WriteLine($"      html: {htmlPath}");
+    Console.WriteLine($"      package: {Path.Combine(outputDir, name + ReportFormats.PackageExtension)}");
+    Console.WriteLine($"      json:    {Path.Combine(outputDir, name + ReportFormats.JsonExtension)}");
     Console.WriteLine($"      repx: {repxPath}");
 }
 

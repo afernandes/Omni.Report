@@ -25,14 +25,7 @@ public static class ReportSerializerExtensions
     {
         ArgumentNullException.ThrowIfNull(serializer);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        if (serializer is RdlExporter { StrictMode: true })
-        {
-            // Validate and finish serialization before opening (and truncating) an existing file.
-            File.WriteAllBytes(path, serializer.SaveToBytes(definition));
-            return;
-        }
-        using var fs = File.Create(path);
-        serializer.Save(definition, fs);
+        Native.NativeFiles.Replace(path, stream => serializer.Save(definition, stream));
     }
 
     /// <summary>Loads from a file on disk.</summary>

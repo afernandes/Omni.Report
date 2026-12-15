@@ -1,0 +1,713 @@
+{
+  "format": "omni.report",
+  "name": "Pedidos (JSON)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 787,
+      "top": 787,
+      "right": 787,
+      "bottom": 787
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "40283d297134411fbde7d4477f232ed3",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 3150,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.produto}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "731728098b254f359e49fc91f0180e43",
+        "bounds": {
+          "x": 3228,
+          "y": 0,
+          "width": 591,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.quantidade:N0}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "35228c1cb15b4d46a8f4ee9cbe18e33e",
+        "bounds": {
+          "x": 3898,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.precoUnitario:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "bbdce0308b8d4bf1abb4e8a0ce7be14f",
+        "bounds": {
+          "x": 5079,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.total:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "a975eff337844f07a24beacda5417825",
+        "bounds": {
+          "x": 6260,
+          "y": 0,
+          "width": 433,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.status}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "noRowsMessage": "Nenhum pedido encontrado para os filtros aplicados.",
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Pedidos"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Pedidos",
+      "fields": [],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "filterExpression": {
+        "$expr": "Fields.status != \u0027Cancelado\u0027"
+      },
+      "sortExpressions": [
+        {
+          "expression": {
+            "$expr": "Fields.cliente"
+          },
+          "direction": "ascending"
+        },
+        {
+          "expression": {
+            "$expr": "Fields.data"
+          },
+          "direction": "ascending"
+        }
+      ]
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 1102,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "da958b5dcf534397aa08fac39e8d070b",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6693,
+          "height": 472
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 16,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Relat\u00F3rio de Pedidos \u00B7 Fonte JSON"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "286949c8bba74a4cb9c5483363519308",
+        "bounds": {
+          "x": 0,
+          "y": 551,
+          "width": 6693,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Origem: pedidos.json \u00B7 Carregado via JsonDataSource (path: data.results)"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "b174dcfee2764d748ef2ce3cefbecf5d",
+        "bounds": {
+          "x": 0,
+          "y": 866,
+          "width": 6693,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 315,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "6d06d27eb8284f75b99ffe3ad7a7a251",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 3150,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Produto"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "3609d3d3bef545beb9adbd818eee7804",
+        "bounds": {
+          "x": 3228,
+          "y": 0,
+          "width": 591,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Qtde"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "7466280c1621423cad7d55f76a345652",
+        "bounds": {
+          "x": 3898,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Pre\u00E7o"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "c0ea8dcd80be4560b056fffe9ca4e83c",
+        "bounds": {
+          "x": 5079,
+          "y": 0,
+          "width": 1102,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Total"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "7865b2372e774cfcbac04305778d8bab",
+        "bounds": {
+          "x": 6260,
+          "y": 0,
+          "width": 433,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Status"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "1a17c086899c4d31afbad51c4b3313a8",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 6693,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [
+    {
+      "name": "PorCliente",
+      "groupExpression": {
+        "$expr": "Fields.cliente"
+      },
+      "header": {
+        "height": 394,
+        "elements": [
+          {
+            "kind": "textBox",
+            "id": "55bdabd8cbfa44dcaa9abca48484c8b5",
+            "bounds": {
+              "x": 0,
+              "y": 79,
+              "width": 6693,
+              "height": 236
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 11,
+                "bold": true
+              },
+              "foreColor": "#C2410C",
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Cliente: {Fields.cliente}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "footer": {
+        "height": 315,
+        "elements": [
+          {
+            "kind": "line",
+            "id": "a060492588b845adb67d8840e564e73f",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "width": 6693,
+              "height": 0
+            },
+            "visible": true,
+            "style": {
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "direction": "horizontal",
+              "pen": {
+                "style": "solid",
+                "thickness": 3,
+                "color": "#000000"
+              }
+            }
+          },
+          {
+            "kind": "textBox",
+            "id": "676b345bc1b3421980ce6a3b30b6e63d",
+            "bounds": {
+              "x": 0,
+              "y": 39,
+              "width": 6693,
+              "height": 236
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "horizontalAlignment": "right",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Subtotal: {Sum(Fields.total, \u0027Group\u0027):C}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "keepTogether": false,
+      "newPageBefore": false,
+      "newPageAfter": false,
+      "repeatHeaderOnNewPage": false,
+      "visible": true,
+      "pageBreak": "none",
+      "sortExpressions": [],
+      "variables": []
+    }
+  ],
+  "pageFooter": {
+    "height": 315,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "aa43774b7d8a4c6ab4ecebc459155a70",
+        "bounds": {
+          "x": 0,
+          "y": 39,
+          "width": 6693,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "OmniReport \u00B7 P\u00E1gina {Page.Number} de {Page.Total}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "reportFooter": {
+    "height": 591,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "46a9494ca4c549aca946c8cc12a86e81",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6693,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "e55caab0748941ac802ec645315c3edd",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 6693,
+          "height": 394
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 11,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Total geral: {Sum(Fields.total):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

@@ -18,7 +18,7 @@ public sealed class DesignerState : Notifying
 
     public DesignerState(ReportDefinitionViewModel report)
     {
-        var initial = new DocumentTab(report.Name + ".repx", report);
+        var initial = new DocumentTab(report.Name + ReportFormats.PackageExtension, report);
         Tabs.Add(initial);
         _activeTab = initial;
         SubscribeTab(initial);
@@ -198,9 +198,9 @@ public sealed class DesignerState : Notifying
         ArgumentNullException.ThrowIfNull(newReport);
         UnsubscribeTab(_activeTab);
         _activeTab.Report = newReport;
-        // The tab is named after what it holds: opening "Vendas por Cliente" must not leave it as "Untitled.repx".
+        // The tab is named after what it holds: opening "Vendas por Cliente" must not leave it as "Untitled.omnireport".
         // A file opened from disk is renamed to the file's own name afterwards (see ReportDesigner.OnLoadFile).
-        _activeTab.FileName = (string.IsNullOrWhiteSpace(newReport.Name) ? "Untitled" : newReport.Name) + ".repx";
+        _activeTab.FileName = (string.IsNullOrWhiteSpace(newReport.Name) ? "Untitled" : newReport.Name) + ReportFormats.PackageExtension;
         SubscribeTab(_activeTab);
         ClearSelection();
         ActiveBand = null;
@@ -220,7 +220,7 @@ public sealed class DesignerState : Notifying
     public DocumentTab OpenNewDocument(string name = "Untitled")
     {
         var report = new ReportDefinitionViewModel(name);
-        var tab = new DocumentTab(name + ".repx", report);
+        var tab = new DocumentTab(name + ReportFormats.PackageExtension, report);
         OpenTab(tab);
         return tab;
     }
@@ -251,15 +251,16 @@ public sealed class DesignerState : Notifying
         }
     }
 
-    /// <summary>Loads a .repx blob and replaces the active tab's report — including the
+    /// <summary>Loads an Omni.Report or legacy definition and replaces the active tab's report — including the
     /// embedded data sources and master-detail relations (when present).</summary>
     public void Load(byte[] repxBytes)
     {
         ArgumentNullException.ThrowIfNull(repxBytes);
-        LoadDefinition(new RepxSerializer(migrations: null, components: Components).LoadFromBytes(repxBytes));
+        LoadDefinition(ReportFormats.Read(repxBytes, out var extension, Components));
+        ActiveTab.FileName = Path.ChangeExtension(ActiveTab.FileName, extension);
     }
 
-    /// <summary>Opens the native JSON definition using the same component catalog as REPX.</summary>
+    /// <summary>Opens the legacy REPJSON definition using the same component catalog as REPX.</summary>
     public void LoadRepJson(byte[] bytes)
     {
         LoadDefinition(new RepJsonSerializer(Components).LoadFromBytes(bytes));
@@ -294,7 +295,7 @@ public sealed class DesignerState : Notifying
     internal DocumentTab PrepareTab(ReportDefinition definition)
     {
         var model = ReportDefinitionViewModel.FromDefinition(definition);
-        var tab = new DocumentTab(model.Name + ".repx", model);
+        var tab = new DocumentTab(model.Name + ReportFormats.PackageExtension, model);
         try
         {
             tab.RestoreCatalogs(definition, ResolvePreviewDataSources?.Invoke(definition));
@@ -307,18 +308,20 @@ public sealed class DesignerState : Notifying
         }
     }
 
-    /// <summary>Serializes the active tab to a .repx byte array — embeds the current data
-    /// sources and master-detail relations so reopening restores the full configuration.</summary>
-    public byte[] Save() => Save(asJson: false);
-
-    /// <summary>Saves the native definition and marks the current document clean.</summary>
-    internal byte[] Save(bool asJson)
+    /// <summary>Saves the current document using its selected format and marks it clean.</summary>
+    public byte[] Save()
     {
-        var bytes = asJson ? SaveRepJson() : new RepxSerializer(migrations: null, components: Components).SaveToBytes(BuildDefinition());
+        var bytes = ReportFormats.ForFile(ActiveTab.FileName, Components).SaveToBytes(BuildDefinition());
         _activeTab.IsDirty = false;
         RaiseChanged();
         return bytes;
     }
+
+    /// <summary>Exports the current definition without changing the tab or save state.</summary>
+    public byte[] SaveOmniJson() => new OmniJsonSerializer(Components).SaveToBytes(BuildDefinition());
+
+    /// <summary>Exports a package without changing the tab or save state.</summary>
+    public byte[] SavePackage() => new OmniPackageSerializer(Components).SaveToBytes(BuildDefinition());
 
     /// <summary>Serializes the active tab's report definition to an RDL (<c>.rdl</c>) byte array via the RDL
     /// exporter (the native model is the source of truth; RDL is an interop projection — see docs/spec §8).</summary>

@@ -9,6 +9,7 @@ using Reporting.Geometry;
 using Reporting.Paper;
 using Reporting.Parameters;
 using Reporting.Styling;
+using static Reporting.Serialization.Internal.RepJsonArrays;
 
 namespace Reporting.Serialization.Internal;
 
@@ -19,6 +20,10 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
     public ReportDefinition Read(JsonObject root, out SchemaVersion version)
     {
         version = SchemaVersion.Parse((string?)root["schemaVersion"] ?? "1.0");
+        if (version > SchemaVersion.Current || root.ContainsKey("format"))
+        {
+            throw new FormatException("Unsupported REPJSON version or document format.");
+        }
         return ReadDefinition(root, version);
     }
 
@@ -71,27 +76,10 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                 new ReportScript((string?)n["name"] ?? throw new FormatException("Missing script module name."),
                     (string?)n["language"] ?? throw new FormatException("Missing script module language."),
                     (string?)n["source"] ?? string.Empty, (int?)n["version"] ?? 1))),
+            Extensions = ExtensionPayload.Read(root),
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };
-    }
-
-    private static T[] ReadArray<T>(JsonObject root, string name, Func<JsonNode, T> map)
-    {
-        if (root[name] is not JsonArray arr)
-        {
-            return Array.Empty<T>();
-        }
-        var list = new List<T>(arr.Count);
-        foreach (var node in arr)
-        {
-            if (node is null)
-            {
-                continue;
-            }
-            list.Add(map(node));
-        }
-        return [.. list];
     }
 
     private static PageSetup? ReadPageSetup(JsonObject? o)
@@ -353,7 +341,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             "Subreport" => ReadSubreport(o, bounds),
             "Table" => ReadTable(o, bounds),
             // ── RDL F2 advanced elements ─────────────────────────────────────────
-            "Tablix" => ReadTablix(o, bounds),
+            "Tablix" => RepJsonTablixReader.Read(o, bounds, ReadElement),
             "Map" => new MapElement
             {
                 Bounds = bounds,
@@ -396,6 +384,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             Visible = visible,
             Style = style,
             ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
+            Extensions = ExtensionPayload.Read(o),
             PropertyExpressions = ReadPropertyExpressions(o),
             Bookmark = bookmark,
             DocumentMapLabel = documentMapLabel,
@@ -537,49 +526,6 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
     }
 
     // ── RDL F2 advanced elements ──────────────────────────────────────────────────
-
-    private TablixElement ReadTablix(JsonObject o, Rectangle bounds)
-    {
-        var rowGroups = ReadArray(o, "rowGroups", n => ReadTablixGroup(n.AsObject()));
-        var colGroups = ReadArray(o, "columnGroups", n => ReadTablixGroup(n.AsObject()));
-        var cells = ReadArray(o, "cells", n =>
-        {
-            var co = n.AsObject();
-            ReportElement? content = co["content"] is JsonObject ce ? ReadElement(ce) : null;
-            return new TablixCell((int?)co["rowIndex"] ?? 0, (int?)co["columnIndex"] ?? 0, content,
-                ColumnSpan: (int?)co["columnSpan"] ?? 1, RowSpan: (int?)co["rowSpan"] ?? 1)
-            {
-                MeasureTitle = (string?)co["measureTitle"] ?? (string?)co["tituloMedida"],
-            };
-        });
-        var columnWidths = ReadArray(o, "columnWidths", n => (double?)n ?? 0d);
-        return new TablixElement
-        {
-            Bounds = bounds,
-            DataSetName = (string?)o["dataSetName"],
-            MasterRelation = (string?)o["masterRelation"],
-            RowGroups = new EquatableArray<TablixGroup>(rowGroups),
-            ColumnGroups = new EquatableArray<TablixGroup>(colGroups),
-            Cells = new EquatableArray<TablixCell>(cells),
-            HeaderRowCount = (int?)o["headerRowCount"] ?? 1,
-            DetailRowCount = (int?)o["detailRowCount"] ?? 1,
-            ColumnWidths = new EquatableArray<double>(columnWidths),
-            RowSubtotals = (bool?)o["rowSubtotals"] ?? false,
-            ColumnSubtotals = (bool?)o["columnSubtotals"] ?? false,
-            SubtotalLabel = (string?)o["subtotalLabel"],
-            GrandTotalLabel = (string?)o["grandTotalLabel"],
-            NoRowsMessage = (string?)o["noRowsMessage"],
-            RepeatColumnHeaders = (bool?)o["repeatColumnHeaders"] ?? true,
-            KeepTogether = (bool?)o["keepTogether"] ?? false,
-            MinColumnWidth = o["minColumnWidth"] is { } mcw ? Formats.ParseUnit((string?)mcw) : Unit.Zero,
-        };
-    }
-
-    private static TablixGroup ReadTablixGroup(JsonObject o)
-        => new((string?)o["name"] ?? "",
-               (string?)o["groupExpression"],
-               (string?)o["sortExpression"],
-               (bool?)o["sortDescending"] ?? false);
 
     private static GaugeElement ReadGauge(JsonObject o, Rectangle bounds)
     {

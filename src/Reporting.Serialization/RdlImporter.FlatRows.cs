@@ -4,6 +4,7 @@ using Reporting.Elements;
 using Reporting.Geometry;
 using Reporting.Serialization.Internal;
 using Reporting.Styling;
+using static Reporting.Serialization.Internal.RdlXml;
 
 namespace Reporting.Serialization;
 

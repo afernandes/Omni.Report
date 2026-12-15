@@ -1,0 +1,73 @@
+{
+  "format": "omni.report",
+  "schemaVersion": "1.0",
+  "name": "Sales",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": { "name": "A4", "width": 8268, "height": 11693 },
+    "orientation": "portrait",
+    "margins": { "top": 787, "right": 787, "bottom": 787, "left": 787 }
+  },
+  "parameters": [
+    { "name": "Minimum", "type": "decimal", "defaultValue": "12.50" }
+  ],
+  "dataSources": [
+    {
+      "name": "Sales",
+      "fields": [
+        { "name": "Product", "type": "string" },
+        { "name": "Year", "type": "int32" },
+        { "name": "Amount", "type": "decimal" }
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "name": "Main",
+      "languageId": "lua",
+      "version": 1,
+      "source": "function Heading()\n  return 'Sales'\nend"
+    }
+  ],
+  "detail": {
+    "height": 1575,
+    "elements": [
+      {
+        "kind": "tablix",
+        "id": "salesMatrix",
+        "bounds": { "x": 0, "y": 0, "width": 3937, "height": 1575 },
+        "visible": { "$expr": "Parameters.Minimum >= 0", "$literal": true },
+        "properties": {
+          "dataSetName": "Sales",
+          "rowGroups": [{ "name": "Product", "groupExpression": { "$expr": "Fields.Product" } }],
+          "columnGroups": [{ "name": "Year", "groupExpression": { "$expr": "Fields.Year" } }],
+          "cells": [
+            {
+              "rowIndex": 0,
+              "columnIndex": 0,
+              "content": {
+                "id": "expiry",
+                "kind": "sample.expiry-badge",
+                "componentVersion": "1.0",
+                "bounds": { "x": 0, "y": 0, "width": 900, "height": 250 },
+                "properties": { "expiresOn": "2030-06-30", "showCaption": true }
+              }
+            },
+            {
+              "rowIndex": 1,
+              "columnIndex": 1,
+              "measureTitle": "Revenue",
+              "content": {
+                "id": "revenue",
+                "kind": "textBox",
+                "bounds": { "x": 0, "y": 0, "width": 900, "height": 250 },
+                "style": { "format": "C2" },
+                "properties": { "expression": { "$expr": "Sum(Fields.Amount)" } }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

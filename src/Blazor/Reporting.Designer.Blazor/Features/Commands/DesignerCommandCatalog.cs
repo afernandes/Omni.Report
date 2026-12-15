@@ -15,7 +15,7 @@ internal static class DesignerCommandCatalog
         ("Arrow keys", "Move selection by 1 mm"),
         ("Shift+Arrow keys", "Move selection by 10 mm"),
         ("Esc", "Exit preview or close dialog"),
-        ("Ctrl+O", "Open a .repx file"),
+        ("Ctrl+O", "Open a report file"),
         ("Ctrl+K", "Command palette"),
     ];
 
@@ -33,8 +33,8 @@ internal static class DesignerCommandCatalog
             new("file.new", translate("New"), "File", "plus"),
             new("file.open", translate("Open report…"), "File", "folder-open", "Ctrl+O"),
             new("file.save", translate("Save"), "File", "save", "Ctrl+S"),
-            new("file.copy", translate("Download REPX copy"), "File", "save"),
-            new("file.repjson", translate("Save a REPJSON copy"), "File", "save"),
+            new("file.copy", translate("Download report package"), "File", "save"),
+            new("file.repjson", translate("Download report JSON"), "File", "save"),
             new("file.saveas", translate("Save as…"), "File", "save", "Ctrl+Shift+S"),
         };
         if (hasStorage) commands.Insert(2, new("file.library", translate("Open from library"), "File", "folder-open"));

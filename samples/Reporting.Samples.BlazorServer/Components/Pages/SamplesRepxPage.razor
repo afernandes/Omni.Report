@@ -1,8 +1,8 @@
 @page "/samples-repx"
 
-<PageTitle>OmniReport — Galeria de .repx</PageTitle>
+<PageTitle>OmniReport — Galeria de .omnireport</PageTitle>
 
-<h1>Galeria de relatórios .repx</h1>
+<h1>Galeria de relatórios .omnireport</h1>
 
 <p class="lead">
     Os arquivos abaixo foram gerados pelos samples code-first
@@ -10,8 +10,8 @@
     <code>wwwroot/reports/</code>. Eles servem três propósitos:
 </p>
 <ol>
-    <li><strong>Download:</strong> clique no link para baixar o <code>.repx</code>.</li>
-    <li><strong>Designer:</strong> abra o Designer e use <em>Arquivo → Abrir .repx…</em>
+    <li><strong>Download:</strong> clique no link para baixar o <code>.omnireport</code>.</li>
+    <li><strong>Designer:</strong> abra o Designer e use <em>Arquivo → Abrir .omnireport…</em>
         apontando para o arquivo baixado — todos os campos RDL Phase 1 (Bookmark, Action,
         PageBreak, NoRowsMessage, Filter, Sort, CalculatedField) round-trippam
         sem perda.</li>
@@ -36,42 +36,42 @@
             <td><strong>Pedidos</strong></td>
             <td><code>JsonDataSource</code> · RootPath = <code>data.results</code></td>
             <td><a href="sample-data/pedidos.json" download>pedidos.json</a></td>
-            <td><a href="reports/06-json-pedidos.repx" download>06-json-pedidos.repx</a></td>
+            <td><a href="reports/06-json-pedidos.omnireport" download>06-json-pedidos.omnireport</a></td>
             <td><NavLink href="report/json">Abrir →</NavLink></td>
         </tr>
         <tr>
             <td><strong>Blog Digest</strong></td>
             <td><code>XmlDataSource</code> · RowsXPath = <code>/rss/channel/item</code></td>
             <td><a href="sample-data/rss-feed.xml" download>rss-feed.xml</a></td>
-            <td><a href="reports/07-xml-rss-feed.repx" download>07-xml-rss-feed.repx</a></td>
+            <td><a href="reports/07-xml-rss-feed.omnireport" download>07-xml-rss-feed.omnireport</a></td>
             <td><NavLink href="report/xml">Abrir →</NavLink></td>
         </tr>
         <tr>
             <td><strong>Catálogo (REST)</strong></td>
             <td><code>WebServiceDataSource</code> · stub offline + Bearer auth</td>
-            <td><em>(inline no .repx)</em></td>
-            <td><a href="reports/08-webservice-api.repx" download>08-webservice-api.repx</a></td>
+            <td><em>(inline no .omnireport)</em></td>
+            <td><a href="reports/08-webservice-api.omnireport" download>08-webservice-api.omnireport</a></td>
             <td><NavLink href="report/webservice">Abrir →</NavLink></td>
         </tr>
         <tr>
             <td><strong>Auditoria FS</strong></td>
             <td><code>FileSystemDataSource</code> · <code>AppContext.BaseDirectory</code></td>
             <td><em>(filesystem live)</em></td>
-            <td><a href="reports/09-filesystem-logs.repx" download>09-filesystem-logs.repx</a></td>
+            <td><a href="reports/09-filesystem-logs.omnireport" download>09-filesystem-logs.omnireport</a></td>
             <td><NavLink href="report/filesystem">Abrir →</NavLink></td>
         </tr>
         <tr>
             <td><strong>Vendas SQLite</strong></td>
             <td><code>SqliteDataSource</code> · <code>file:Sample11Db?mode=memory&amp;cache=shared</code></td>
             <td><em>(in-memory seeded)</em></td>
-            <td><a href="reports/11-adonet-sqlite.repx" download>11-adonet-sqlite.repx</a></td>
+            <td><a href="reports/11-adonet-sqlite.omnireport" download>11-adonet-sqlite.omnireport</a></td>
             <td><NavLink href="report/sqlite">Abrir →</NavLink></td>
         </tr>
         <tr>
             <td><strong>Grande Paginado</strong></td>
             <td><em>in-memory</em> · ~770 linhas / 24 clientes · 26 páginas</td>
             <td><em>(gerado no Build)</em></td>
-            <td><a href="reports/16-relatorio-grande-paginado.repx" download>16-relatorio-grande-paginado.repx</a></td>
+            <td><a href="reports/16-relatorio-grande-paginado.omnireport" download>16-relatorio-grande-paginado.omnireport</a></td>
             <td><NavLink href="report/grande">Abrir →</NavLink></td>
         </tr>
     </tbody>
@@ -89,8 +89,8 @@
 </ul>
 
 <p style="font-size:13px;color:#777;margin-top:24px;">
-    <em>Para regerar os .repx, execute <code>dotnet run --project samples/Reporting.Samples.CodeFirst -c Release</code>
-    e copie <code>out/06..09.repx</code> para <code>wwwroot/reports/</code>.</em>
+    <em>Para regerar os .omnireport, execute <code>dotnet run --project samples/Reporting.Samples.CodeFirst -c Release</code>
+    e copie <code>out/06..09.omnireport</code> para <code>wwwroot/reports/</code>.</em>
 </p>
 
 <style>

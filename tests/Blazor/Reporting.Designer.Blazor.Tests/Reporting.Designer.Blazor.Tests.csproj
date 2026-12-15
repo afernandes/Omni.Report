@@ -33,4 +33,8 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../../schemas/omni/1.0/examples/Sales.omnireport.json"
+          Link="Sales.omnireport.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

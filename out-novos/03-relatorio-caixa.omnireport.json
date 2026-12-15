@@ -1,0 +1,609 @@
+{
+  "format": "omni.report",
+  "name": "Movimento de Caixa",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 787,
+      "top": 787,
+      "right": 787,
+      "bottom": 787
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "dba99fef5281489d9d3166cecb15ec15",
+        "bounds": {
+          "x": 79,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Consolas",
+            "size": 9
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Data:HH:mm}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "db3c2bc592c047efa616b9b51bfe3a7a",
+        "bounds": {
+          "x": 945,
+          "y": 0,
+          "width": 2362,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Documento}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "cb3324a03783415e8919f09c00a6c388",
+        "bounds": {
+          "x": 3386,
+          "y": 0,
+          "width": 1969,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.FormaPagamento}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "eca35feb47814ee1ae34d3b89e7e3779",
+        "bounds": {
+          "x": 5433,
+          "y": 0,
+          "width": 1181,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.Valor:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Caixa"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [
+    {
+      "name": "Data",
+      "type": "dateTime",
+      "prompt": "Data do movimento",
+      "defaultValue": "2026-05-23T00:00:00",
+      "allowMultiple": false,
+      "required": true,
+      "nullable": false,
+      "allowBlank": false,
+      "hidden": false
+    }
+  ],
+  "dataSources": [
+    {
+      "name": "Caixa",
+      "fields": [
+        {
+          "name": "Data",
+          "type": "dateTime"
+        },
+        {
+          "name": "Documento",
+          "type": "string"
+        },
+        {
+          "name": "FormaPagamento",
+          "type": "string"
+        },
+        {
+          "name": "Valor",
+          "type": "decimal"
+        }
+      ],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": []
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 984,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "58792f0aa0f24f898c65ea36450b5432",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6693,
+          "height": 472
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 16,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Movimento de Caixa"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "b92fed9ce75048fcbaa997fa224fd8f9",
+        "bounds": {
+          "x": 0,
+          "y": 512,
+          "width": 6693,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Data: {Parameters.Data:dd/MM/yyyy}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "6939a54d96b342e5b24fdc93296afd19",
+        "bounds": {
+          "x": 0,
+          "y": 866,
+          "width": 6693,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [
+    {
+      "name": "PorFormaPagamento",
+      "groupExpression": {
+        "$expr": "Fields.FormaPagamento"
+      },
+      "header": {
+        "height": 394,
+        "elements": [
+          {
+            "kind": "rectangle",
+            "id": "8d4fe7c5435b47d48a9e8a5e53263fe4",
+            "bounds": {
+              "x": 0,
+              "y": 39,
+              "width": 6693,
+              "height": 276
+            },
+            "visible": true,
+            "style": {
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "fillColor": "#F4F2EC",
+              "cornerRadius": 0,
+              "children": []
+            }
+          },
+          {
+            "kind": "textBox",
+            "id": "6a6e6e41698c4ebeabe5c45ec62a1a5a",
+            "bounds": {
+              "x": 79,
+              "y": 79,
+              "width": 6693,
+              "height": 197
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "foreColor": "#C2410C",
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Forma de pagamento: {Fields.FormaPagamento}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "footer": {
+        "height": 315,
+        "elements": [
+          {
+            "kind": "line",
+            "id": "2dd2556108b246b7adab92d269863d1d",
+            "bounds": {
+              "x": 0,
+              "y": 0,
+              "width": 6693,
+              "height": 0
+            },
+            "visible": true,
+            "style": {
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "direction": "horizontal",
+              "pen": {
+                "style": "solid",
+                "thickness": 3,
+                "color": "#000000"
+              }
+            }
+          },
+          {
+            "kind": "textBox",
+            "id": "5f273d41f0bb42f69ee0a2d6f30032fb",
+            "bounds": {
+              "x": 0,
+              "y": 79,
+              "width": 6693,
+              "height": 197
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 10,
+                "bold": true
+              },
+              "horizontalAlignment": "right",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "Subtotal: {Sum(Fields.Valor, \u0027Group\u0027):C} \u00B7 {Count(Fields.Valor, \u0027Group\u0027)} movimento(s)"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "keepTogether": false,
+      "newPageBefore": false,
+      "newPageAfter": false,
+      "repeatHeaderOnNewPage": false,
+      "visible": true,
+      "pageBreak": "none",
+      "sortExpressions": [],
+      "variables": []
+    }
+  ],
+  "pageFooter": {
+    "height": 315,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "c4006b61435a481c8930a1ac24ed4deb",
+        "bounds": {
+          "x": 0,
+          "y": 39,
+          "width": 3346,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "foreColor": "#808080",
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "OmniReport \u00B7 {Now:dd/MM/yyyy HH:mm}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "7d8fb3d0a8d1453bbf65bf60ff6b6b5b",
+        "bounds": {
+          "x": 3346,
+          "y": 39,
+          "width": 3346,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 8
+          },
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "P\u00E1gina {Page.Number} de {Page.Total}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "reportFooter": {
+    "height": 709,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "bfc7fd8af8cd439fbc1453de917eb944",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6693,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "38b2ed4068824f8497c91efe9b1b92af",
+        "bounds": {
+          "x": 0,
+          "y": 118,
+          "width": 6693,
+          "height": 315
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 12,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Total do dia: {Sum(Fields.Valor):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "e9085cb38ce24824965ca48740aa1e0b",
+        "bounds": {
+          "x": 0,
+          "y": 472,
+          "width": 6693,
+          "height": 197
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Movimentos: {Count(Fields.Valor)} \u00B7 Maior: {Max(Fields.Valor):C} \u00B7 Menor: {Min(Fields.Valor):C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

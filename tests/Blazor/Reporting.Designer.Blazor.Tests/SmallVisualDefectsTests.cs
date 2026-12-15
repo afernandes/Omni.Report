@@ -74,14 +74,15 @@ public sealed class SmallVisualDefectsTests : BunitContext
 
         state.LoadDefinition(definition);
 
-        state.ActiveTab.FileName.Should().Be("Vendas por Cliente.repx");
+        state.ActiveTab.FileName.Should().Be("Vendas por Cliente.omnireport");
     }
 
     [Fact]
     public void OpenFile_Repx_UsesOriginalFileName()
     {
         var state = new DesignerState();
-        var bytes = new DesignerState().Save();
+        var bytes = Reporting.Serialization.ReportSerializerExtensions.SaveToBytes(
+            new Reporting.Serialization.RepxSerializer(), new DesignerState().BuildDefinition());
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
 
         designer.FindAll("button").First(b => b.TextContent.Trim() == "File").Click();

@@ -72,6 +72,7 @@ internal static class RepxWriter
                 new XAttribute("Name", module.Name), new XAttribute("Language", module.LanguageId),
                 new XAttribute("Version", module.Version), new XElement("Source", new XCData(module.Source))))));
         }
+        ExtensionPayload.Write(root, definition.Extensions);
         if (definition.Metadata.Count > 0)
         {
             root.Add(new XElement("Metadata",
@@ -428,7 +429,7 @@ internal static class RepxWriter
             SubreportElement sub => ("Subreport", WriteSubreportContent(sub)),
             TableElement table => ("Table", WriteTableContent(table)),
             // ── RDL F2 advanced elements (scaffold) ─────────────────────────────
-            TablixElement tablix => ("Tablix", WriteTablixContent(tablix)),
+            TablixElement tablix => ("Tablix", RepxTablixWriter.Write(tablix, WriteElement)),
             MapElement map => ("Map", WriteMapContent(map)),
             GaugeElement gauge => ("Gauge", WriteGaugeContent(gauge)),
             DataBarElement bar => ("DataBar", WriteDataBarContent(bar)),
@@ -448,6 +449,7 @@ internal static class RepxWriter
         {
             el.SetAttributeValue("Name", element.Name);
         }
+        ExtensionPayload.Write(el, element.Extensions);
         WritePropertyExpressions(el, element.PropertyExpressions);
         // TextBox autosize — read back as attributes (see RepxReader.ReadTextBoxElement); emitted
         // only when set so the common element shape stays cheap.
@@ -743,72 +745,6 @@ internal static class RepxWriter
     // .repx authored elsewhere (SSRS, third-party designer) survives a load/save
     // cycle through OmniReport without losing the element's configuration. Render
     // support lands incrementally without changing this wire format.
-
-    private static XElement[] WriteTablixContent(TablixElement t)
-    {
-        var content = new List<XElement>();
-        if (t.DataSetName is not null) content.Add(new XElement("DataSetName", t.DataSetName));
-        if (t.MasterRelation is not null) content.Add(new XElement("MasterRelation", t.MasterRelation));
-        if (t.RowSubtotals) content.Add(new XElement("RowSubtotals", "true"));
-        if (t.ColumnSubtotals) content.Add(new XElement("ColumnSubtotals", "true"));
-        if (t.SubtotalLabel is not null) content.Add(new XElement("SubtotalLabel", t.SubtotalLabel));
-        if (t.GrandTotalLabel is not null) content.Add(new XElement("GrandTotalLabel", t.GrandTotalLabel));
-        if (t.NoRowsMessage is not null) content.Add(new XElement("NoRowsMessage", t.NoRowsMessage));
-        if (!t.RepeatColumnHeaders) content.Add(new XElement("RepeatColumnHeaders", "false")); // default true
-        if (t.KeepTogether) content.Add(new XElement("KeepTogether", "true")); // default false
-        if (t.MinColumnWidth > Unit.Zero) content.Add(new XElement("MinColumnWidth", Formats.FormatUnit(t.MinColumnWidth))); // default 0 (no column tiling)
-        if (t.HeaderRowCount != 1) content.Add(new XElement("HeaderRowCount", t.HeaderRowCount));
-        if (t.DetailRowCount != 1) content.Add(new XElement("DetailRowCount", t.DetailRowCount));
-        if (t.ColumnWidths.Count > 0)
-        {
-            content.Add(new XElement("ColumnWidths",
-                t.ColumnWidths.Select(wt => new XElement("W", wt.ToString(Inv)))));
-        }
-        if (t.RowGroups.Count > 0)
-        {
-            content.Add(new XElement("RowGroups", t.RowGroups.Select(WriteTablixGroup)));
-        }
-        if (t.ColumnGroups.Count > 0)
-        {
-            content.Add(new XElement("ColumnGroups", t.ColumnGroups.Select(WriteTablixGroup)));
-        }
-        if (t.Cells.Count > 0)
-        {
-            content.Add(new XElement("Cells", t.Cells.Select(c =>
-            {
-                var ce = new XElement("Cell",
-                    new XAttribute("RowIndex", c.RowIndex.ToString(Inv)),
-                    new XAttribute("ColumnIndex", c.ColumnIndex.ToString(Inv)));
-                if (c.MeasureTitle is not null)
-                {
-                    ce.Add(new XAttribute("MeasureTitle", c.MeasureTitle));
-                }
-                if (c.ColumnSpan != 1)
-                {
-                    ce.Add(new XAttribute("ColumnSpan", c.ColumnSpan.ToString(Inv)));
-                }
-                if (c.RowSpan != 1)
-                {
-                    ce.Add(new XAttribute("RowSpan", c.RowSpan.ToString(Inv)));
-                }
-                if (c.Content is not null)
-                {
-                    ce.Add(new XElement("Content", WriteElement(c.Content)));
-                }
-                return ce;
-            })));
-        }
-        return [.. content];
-    }
-
-    private static XElement WriteTablixGroup(TablixGroup g)
-    {
-        var ge = new XElement("Group", new XAttribute("Name", g.Name));
-        if (g.GroupExpression is not null) ge.SetAttributeValue("GroupExpression", g.GroupExpression);
-        if (g.SortExpression is not null)  ge.SetAttributeValue("SortExpression", g.SortExpression);
-        if (g.SortDescending)              ge.SetAttributeValue("SortDescending", true);
-        return ge;
-    }
 
     private static XElement[] WriteMapContent(MapElement map)
     {

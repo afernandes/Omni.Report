@@ -1,0 +1,640 @@
+{
+  "format": "omni.report",
+  "name": "Cat\u00E1logo de Produtos (REST)",
+  "pageSetup": {
+    "unit": "mil",
+    "paper": {
+      "name": "A4",
+      "width": 8268,
+      "height": 11693
+    },
+    "orientation": "portrait",
+    "margins": {
+      "left": 709,
+      "top": 709,
+      "right": 709,
+      "bottom": 709
+    },
+    "columns": 1,
+    "columnSpacing": 0
+  },
+  "detail": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "fdeda8d74e144329baf26ebc368ccddc",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 866,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 9
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.sku}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "1cfd8d134d1b4affb8ed3cab23b9e240",
+        "bounds": {
+          "x": 945,
+          "y": 0,
+          "width": 3071,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.name}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "4d0cd1baa100479682eb75414e4b919b",
+        "bounds": {
+          "x": 4094,
+          "y": 0,
+          "width": 1024,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.price:C}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "d8cd4da7d8e043f5889627cf4663582b",
+        "bounds": {
+          "x": 5197,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.stock:N0}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "38a8bf006048442180d9606a97399c99",
+        "bounds": {
+          "x": 6063,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "{Fields.rating:N1}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "canGrow": false,
+    "canShrink": false,
+    "subDetails": [],
+    "noRowsMessage": "API n\u00E3o retornou resultados.",
+    "sortExpressions": [],
+    "pageBreak": "none",
+    "dataSetName": "Produtos"
+  },
+  "schemaVersion": "1.0",
+  "parameters": [],
+  "dataSources": [
+    {
+      "name": "Produtos",
+      "fields": [],
+      "relations": [],
+      "parameters": {},
+      "calculatedFields": [],
+      "sortExpressions": [
+        {
+          "expression": {
+            "$expr": "Fields.category"
+          },
+          "direction": "ascending"
+        },
+        {
+          "expression": {
+            "$expr": "Fields.name"
+          },
+          "direction": "ascending"
+        }
+      ]
+    }
+  ],
+  "scripts": [],
+  "variables": [],
+  "reportHeader": {
+    "height": 1102,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "4b18cfd29e4947b192b10cc6070cf938",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 472
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 16,
+            "bold": true
+          },
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Cat\u00E1logo de Produtos \u00B7 Fonte REST"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "001f42ee4fb643b7a510ab19a15b1491",
+        "bounds": {
+          "x": 0,
+          "y": 551,
+          "width": 6850,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "center",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Origem: GET https://api.demo/produtos \u00B7 Bearer demo-token \u00B7 path: items"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      },
+      {
+        "kind": "line",
+        "id": "196aad8929344f59b6f66f3db855b290",
+        "bounds": {
+          "x": 0,
+          "y": 866,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "pageHeader": {
+    "height": 315,
+    "elements": [
+      {
+        "kind": "label",
+        "id": "cde0991cdb85454f973e445a32e5f122",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 866,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "SKU"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "9c39289cad38441795a249889860739f",
+        "bounds": {
+          "x": 945,
+          "y": 0,
+          "width": 3071,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Produto"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "61f04baa5a1648059fe4b55dd0dedf41",
+        "bounds": {
+          "x": 4094,
+          "y": 0,
+          "width": 1024,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Pre\u00E7o"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "1a82fb59989d4f1a99a428222f691053",
+        "bounds": {
+          "x": 5197,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "Estoque"
+        }
+      },
+      {
+        "kind": "label",
+        "id": "06eebf2d283147938984b409863263da",
+        "bounds": {
+          "x": 6063,
+          "y": 0,
+          "width": 787,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "text": "\u2605"
+        }
+      },
+      {
+        "kind": "line",
+        "id": "862892f5c7b740e48925e246828463a9",
+        "bounds": {
+          "x": 0,
+          "y": 236,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 3,
+            "color": "#000000"
+          }
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "groups": [
+    {
+      "name": "PorCategoria",
+      "groupExpression": {
+        "$expr": "Fields.category"
+      },
+      "header": {
+        "height": 315,
+        "elements": [
+          {
+            "kind": "textBox",
+            "id": "d44de576312041da9a1cb8ea6ce534ff",
+            "bounds": {
+              "x": 0,
+              "y": 39,
+              "width": 6850,
+              "height": 236
+            },
+            "visible": true,
+            "style": {
+              "font": {
+                "family": "Arial",
+                "size": 11,
+                "bold": true
+              },
+              "foreColor": "#C2410C",
+              "horizontalAlignment": "left",
+              "verticalAlignment": "top",
+              "wordWrap": true,
+              "backgroundGradient": "none",
+              "backgroundGradientAngle": 0
+            },
+            "conditionalFormats": [],
+            "initiallyHidden": false,
+            "properties": {
+              "expression": {
+                "$expr": "{Fields.category}"
+              },
+              "canGrow": false,
+              "canShrink": false
+            }
+          }
+        ],
+        "visible": true,
+        "printOnFirstPage": true,
+        "printOnLastPage": true,
+        "pageBreak": "none"
+      },
+      "keepTogether": false,
+      "newPageBefore": false,
+      "newPageAfter": false,
+      "repeatHeaderOnNewPage": false,
+      "visible": true,
+      "pageBreak": "none",
+      "sortExpressions": [],
+      "variables": []
+    }
+  ],
+  "pageFooter": {
+    "height": 236,
+    "elements": [
+      {
+        "kind": "textBox",
+        "id": "2af8f6fea32540c48a42ed592904c099",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "foreColor": "#808080",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "OmniReport \u00B7 P\u00E1gina {Page.Number} de {Page.Total}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "reportFooter": {
+    "height": 472,
+    "elements": [
+      {
+        "kind": "line",
+        "id": "e6f5172084cd4e78acf6a45cfc34df39",
+        "bounds": {
+          "x": 0,
+          "y": 0,
+          "width": 6850,
+          "height": 0
+        },
+        "visible": true,
+        "style": {
+          "horizontalAlignment": "left",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "direction": "horizontal",
+          "pen": {
+            "style": "solid",
+            "thickness": 7,
+            "color": "#000000"
+          }
+        }
+      },
+      {
+        "kind": "textBox",
+        "id": "fd69023f17ce4ffca2d5b11b87305279",
+        "bounds": {
+          "x": 0,
+          "y": 79,
+          "width": 6850,
+          "height": 236
+        },
+        "visible": true,
+        "style": {
+          "font": {
+            "family": "Arial",
+            "size": 10,
+            "bold": true
+          },
+          "horizontalAlignment": "right",
+          "verticalAlignment": "top",
+          "wordWrap": true,
+          "backgroundGradient": "none",
+          "backgroundGradientAngle": 0
+        },
+        "conditionalFormats": [],
+        "initiallyHidden": false,
+        "properties": {
+          "expression": {
+            "$expr": "Itens: {Count(Fields.sku)} \u00B7 Estoque total: {Sum(Fields.stock):N0}"
+          },
+          "canGrow": false,
+          "canShrink": false
+        }
+      }
+    ],
+    "visible": true,
+    "printOnFirstPage": true,
+    "printOnLastPage": true,
+    "pageBreak": "none"
+  },
+  "metadata": {},
+  "namedStyles": {}
+}

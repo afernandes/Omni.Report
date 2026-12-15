@@ -1,0 +1,87 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Reporting.Components;
+using Reporting.Data;
+using Reporting.Parameters;
+using Reporting.Paper;
+
+namespace Reporting.Serialization.Native;
+
+internal static class NativeOptions
+{
+    internal static JsonSerializerOptions Create(ReportComponentCatalog components)
+    {
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(ConfigureMembers);
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = resolver,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            RespectNullableAnnotations = true,
+            RespectRequiredConstructorParameters = true,
+            AllowDuplicateProperties = false,
+            MaxDepth = 128,
+            Converters =
+            {
+                new NativeElement(components),
+                new NativeTypes(),
+                new NativeCollections(),
+                new NativeUnit(),
+                new NativeColor(),
+                new NativeFont(),
+                new NativeExactNumber<decimal>(),
+                new NativeExactNumber<long>(),
+                new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false)
+            }
+        };
+        options.MakeReadOnly();
+        return options;
+    }
+
+    private static void ConfigureMembers(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object) return;
+        foreach (var member in info.Properties.ToArray())
+        {
+            if (member.Set is null && info.Type != typeof(ReportScript))
+            {
+                info.Properties.Remove(member);
+                continue;
+            }
+            if (info.Type == typeof(ReportVariable) && member.Name == "initialValue")
+            {
+                member.CustomConverter = new NativeInitialValue();
+            }
+            if (member.PropertyType == typeof(ReportDefinition))
+            {
+                member.CustomConverter = new NativeInlineReport();
+            }
+            if (member.Name == "textRuns")
+            {
+                member.ShouldSerialize = (_, value) => value is Reporting.Common.EquatableArray<Reporting.Elements.TextRun> { Count: > 0 };
+            }
+            if (info.Type == typeof(ReportParameter) && member.Name == "valueType"
+                || info.Type == typeof(DataField) && member.Name == "fieldType"
+                || info.Type == typeof(CalculatedField) && member.Name == "resultType")
+            {
+                member.Name = "type";
+            }
+            if (info.Type == typeof(WatermarkText) && member.Name == "value")
+            {
+                member.Name = "text";
+            }
+            if (info.Type == typeof(WatermarkImage) && member.Name == "data")
+            {
+                member.Name = "source";
+            }
+            if (member.PropertyType == typeof(string) && member.Name is "expression" or "groupExpression"
+                or "filterExpression" or "sortExpression" or "defaultValueExpression")
+            {
+                member.CustomConverter = new NativeExpression();
+            }
+        }
+    }
+}
