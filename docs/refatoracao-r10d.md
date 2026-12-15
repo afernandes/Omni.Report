@@ -84,4 +84,6 @@ File.WriteAllBytes("receipt.bin", buffer.ToArray());
 
 ## Verificação
 
+A [R10F](refatoracao-r10f.md) testa os pacotes gerados em consumidores isolados e verifica a distribuição antes da publicação.
+
 O [verificador arquitetural](../tools/quality/architecture.py) confere as referências transitivas e os manifestos NuGet. Para reproduzir a validação após gerar os pacotes, execute `python -B tools/quality/architecture.py --packages artifacts/packages --android-packages artifacts/android-packages`. A segunda pasta deve conter o pacote criado com `-p:OMNIREPORT_BUILD_ANDROID=true`.

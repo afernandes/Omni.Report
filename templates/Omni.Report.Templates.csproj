@@ -11,11 +11,21 @@
     <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="component-library/**/*" Exclude="component-library/**/bin/**;component-library/**/obj/**"
+    <Content Include="component-library/**/*" Exclude="component-library/ReportComponentLibrary.csproj;component-library/**/bin/**;component-library/**/obj/**"
              Pack="true" PackagePath="content/component-library/%(RecursiveDir)%(Filename)%(Extension)" />
     <Content Update="component-library/SampleBadgeElement.cs;component-library/SampleBadgeExtensions.cs;component-library/SampleBadgeIcon.svg;component-library/SampleBadgeElement.resx"
              PackagePath="content/component-library/%(Filename)%(Extension);content/component/%(Filename)%(Extension)" />
     <Content Include="component/.template.config/template.json"
              Pack="true" PackagePath="content/component/.template.config/template.json" />
+    <Content Include="$(IntermediateOutputPath)ReportComponentLibrary.csproj"
+             Pack="true" PackagePath="content/component-library/ReportComponentLibrary.csproj" />
   </ItemGroup>
+
+  <Target Name="PrepareComponentProject" BeforeTargets="GenerateNuspec">
+    <Copy SourceFiles="component-library/ReportComponentLibrary.csproj"
+          DestinationFiles="$(IntermediateOutputPath)ReportComponentLibrary.csproj" />
+    <XmlPoke XmlInputPath="$(IntermediateOutputPath)ReportComponentLibrary.csproj"
+             Query="/Project/ItemGroup/PackageReference[@Include='AndersonN.Omni.Report.CodeFirst']/@Version"
+             Value="$(PackageVersion)" />
+  </Target>
 </Project>
