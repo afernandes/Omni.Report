@@ -28,7 +28,7 @@ jobs:
   publish:
     name: Pack & publish (NuGet.org + GitHub Packages)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -46,20 +46,37 @@ jobs:
         env:
           INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
+          set -euo pipefail
           if [ -n "$INPUT_VERSION" ]; then
             VERSION="$INPUT_VERSION"
-          else
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION="${GITHUB_REF_NAME#v}"
+          else
+            echo "::error::Specify a version or select a version tag."
+            exit 1
           fi
-          if [ -z "$VERSION" ]; then
-            echo "::error::Não foi possível resolver a versão (sem tag v* nem input)."
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "::error::Invalid release version."
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Publicando versão: $VERSION"
 
-      - name: Install MAUI Windows workload
-        run: dotnet workload install maui-windows --skip-manifest-update
+      - name: Check release notes before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          awk -v ver="$VERSION" '
+            $1 == "##" && $2 == "[" ver "]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::Missing release notes for $VERSION in CHANGELOG.md."
+            exit 1
+          fi
+
+      - name: Install Windows and Android workloads
+        run: dotnet workload install maui-windows android --skip-manifest-update
 
       - name: Restore
         run: dotnet restore OmniReport.slnx -p:Version=${{ env.VERSION }}
@@ -77,9 +94,19 @@ jobs:
       - name: Pack (todos os projetos IsPackable + símbolos .snupkg)
         run: dotnet pack OmniReport.slnx -c Release --no-build -o ./artifacts -p:Version=${{ env.VERSION }}
 
+      - name: Build and pack the Android driver separately
+        shell: pwsh
+        run: |
+          $project = 'src/Printing/Reporting.Printing.Android'
+          $options = @('-c', 'Release', '-p:OMNIREPORT_BUILD_ANDROID=true', "-p:Version=$env:VERSION",
+                       '-p:ContinuousIntegrationBuild=true', '--artifacts-path', './android-build')
+          dotnet build $project @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet pack $project @options --no-build -o ./artifacts
+
       - name: Validate distribution before publishing
         id: distribution
-        run: python -B tools/quality/distribution.py --packages ./artifacts --version "$env:VERSION"
+        run: python -B tools/quality/distribution.py --packages ./artifacts --version "$env:VERSION" --android
 
       - name: Upload artifacts (.nupkg + .snupkg)
         uses: actions/upload-artifact@v7
@@ -134,28 +161,6 @@ jobs:
               --skip-duplicate \
               --no-symbols
           done
-
-      # O CHANGELOG passa a ser a fonte AUTORAL das notas de release. Antes havia duas fontes não
-      # sincronizadas — o CHANGELOG escrito à mão e o generate_release_notes, que só lista títulos de
-      # PR — e o resultado previsível foi o CHANGELOG parar em 0.1.1 com "Nada ainda." por 225 PRs,
-      # sem que nada quebrasse. Agora a seção da versão vira o corpo do release e, se ela não existir,
-      # o release FALHA: esquecer o CHANGELOG deixa de ser uma omissão invisível.
-      - name: Extrair notas do CHANGELOG
-        if: ${{ github.event_name == 'push' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          awk -v ver="$VERSION" '
-            index($0, "## [" ver "]") == 1 { found = 1; next }
-            found && /^## \[/ { exit }
-            found { print }
-          ' CHANGELOG.md > release-notes.md
-          # -s: existe E não é vazio. Uma seção presente mas vazia é tão inútil quanto ausente.
-          if [ ! -s release-notes.md ]; then
-            echo "::error::CHANGELOG.md não tem seção '## [$VERSION]'. Renomeie [Unreleased] para a versão publicada (com a data) antes de tagear."
-            exit 1
-          fi
-          echo "Notas extraídas: $(wc -l < release-notes.md) linhas."
 
       # Os pacotes vão anexados. generate_release_notes acrescenta a lista automática de PRs ABAIXO
       # do corpo autoral — as duas coisas somam em vez de competir.

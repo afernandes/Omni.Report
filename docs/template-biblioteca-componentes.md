@@ -8,11 +8,11 @@ Na raiz do repositório, execute:
 
 ```powershell
 dotnet pack templates/Omni.Report.Templates.csproj -c Release -o artifacts/templates
-dotnet new install ./artifacts/templates/AndersonN.Omni.Report.Templates.0.2.0-alpha.nupkg
+dotnet new install ./artifacts/templates/AndersonN.Omni.Report.Templates.0.2.0.nupkg
 dotnet new list omni-report-componentlib
 ```
 
-O pacote de templates contém os fontes do modelo. Para compilar o projeto gerado, o NuGet também precisa dos pacotes de execução do Omni.Report **0.2.0-alpha**. Extraia o artefato **nupkgs** do CI correspondente à revisão do motor em uma pasta local (ou, no ambiente de build do repositório, execute `dotnet pack OmniReport.slnx -c Release -o artifacts/feed`). Configure essa pasta como origem de pacote **na solução consumidora**. Mantenha o nuget.org habilitado para as dependências de terceiros. A versão 0.1.1 do motor é anterior à API de componentes.
+O pacote de templates contém os fontes do modelo. Para compilar o projeto gerado, o NuGet também precisa dos pacotes de execução do Omni.Report **0.2.0**. Extraia o artefato **nupkgs** do CI correspondente à revisão do motor em uma pasta local (ou, no ambiente de build do repositório, execute `dotnet pack OmniReport.slnx -c Release -o artifacts/feed`). Configure essa pasta como origem de pacote **na solução consumidora**. Mantenha o nuget.org habilitado para as dependências de terceiros. A versão 0.1.1 do motor é anterior à API de componentes.
 
 ## Visual Studio
 

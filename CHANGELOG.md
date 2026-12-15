@@ -7,6 +7,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Destaques
+
+- **Distribuição modular.** Drawing, Canvas e Document permitem desenhar, gravar e reproduzir páginas sem carregar bandas e paginação. Para PDF direto basta instalar `AndersonN.Omni.Report.Rendering.Skia`. O adaptador de impressão Android usa o alvo real `net10.0-android`.
+- **Documentos.** O formato editável `.omnireport` reúne definição JSON, manifesto e recursos. O CLI também trabalha com o projeto em diretório. O `.repdoc` v1 conserva as páginas prontas para exportar ou imprimir em outra execução.
+- **Designer.** Edição de texto no layout, editores extensíveis, painel de propriedades com pesquisa, favoritos e expressões, parâmetros na guia Dados, painéis responsivos e editores de fontes, cores e preenchimentos.
+- **Extensões.** Registro de componentes com ícones SVG, editores por propriedade e templates `omni-report-componentlib` e `omni-report-component` para criar a biblioteca e adicionar componentes.
+- **Expressões.** Funções C# registradas pelo host, módulos Lua no relatório, edição no Monaco e teste por registro com execução autorizada pelo host.
+- **Saída.** SVG como padrão no Viewer, ajuste à página ou à largura, parâmetros antes da execução, marcas de texto e imagem e matrizes vinculadas ao mestre.
+- **Qualidade.** Isolamento das sessões de paginação e da prévia, validação do grafo de projetos e dos pacotes por consumidores externos com cache próprio.
+
 - **Migração do Hosting.** `AddReporting()` passou a registrar apenas os serviços básicos e o renderizador padrão. PDF, Excel e DOCX oferecem extensões fluentes nos próprios pacotes. Aplicações existentes devem selecionar os formatos e recompilar. [Guia de migração](docs/migracao-hosting-p1.md)
 - **Roslyn.** A ativação explícita do C# embutido emite um evento de aviso. A autorização é por origem e execução. [Decisão de segurança](docs/adr/0001-confianca-na-execucao-de-csharp.md)
 - **Interface.** Designer e Viewer usam Omni Localization com catálogos em inglês e pt-BR, fallback em inglês e traduções adicionais pelo host. [Guia de localização](docs/localizacao.md)
