@@ -7,9 +7,9 @@
 | R10A | [Drawing e configuração física da página](docs/refatoracao-r10a-r10b.md) | [Integrada no PR #351](https://github.com/afernandes/Omni.Report/pull/351) |
 | R10B | [Canvas direto e fluente, Skia e GDI independentes do Core](docs/refatoracao-r10a-r10b.md) | [Integrada no PR #351](https://github.com/afernandes/Omni.Report/pull/351) |
 | R10C | [Documento físico, gravação, reprodução e arquivo .repdoc v1](docs/plano-documento-canvas.md) | [Integrada no PR #352](https://github.com/afernandes/Omni.Report/pull/352) |
-| R10D | [Impressão e exportação independentes da paginação](docs/refatoracao-r10d.md) | Implementada |
+| R10D | [Impressão e exportação independentes da paginação](docs/refatoracao-r10d.md) | [Integrada no PR #353](https://github.com/afernandes/Omni.Report/pull/353) |
 | R10E | Exemplos de PDV, persistência e segunda via | Cancelada |
-| R10F | Validação de distribuição e de consumidores independentes | Próxima etapa |
+| R10F | [Validação de distribuição e de consumidores independentes](docs/refatoracao-r10f.md) | Validada localmente |
 
 ## Arquitetura · R0 a R9
 

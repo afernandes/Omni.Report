@@ -239,3 +239,33 @@ jobs:
           dotnet pack src/Printing/Reporting.Printing.Android/Reporting.Printing.Android.csproj -c Release -p:OMNIREPORT_BUILD_ANDROID=true --no-build -o ./android-packages
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -B tools/quality/architecture.py --android-packages ./android-packages
+
+      - name: Upload Android packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-nupkgs
+          path: ./android-packages/*nupkg
+          if-no-files-found: error
+
+  distribution:
+    name: Independent NuGet consumers
+    needs: [pack, build-android]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v5
+        with:
+          name: nupkgs
+          path: ./feed
+      - uses: actions/download-artifact@v5
+        with:
+          name: android-nupkgs
+          path: ./feed
+      - name: Install Android workload
+        run: dotnet workload install android --skip-manifest-update
+      - name: Restore, publish and exercise independent consumers
+        run: python -B tools/quality/distribution.py --packages ./feed --android

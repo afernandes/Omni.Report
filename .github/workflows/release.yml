@@ -58,8 +58,11 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "Publicando versão: $VERSION"
 
+      - name: Install MAUI Windows workload
+        run: dotnet workload install maui-windows --skip-manifest-update
+
       - name: Restore
-        run: dotnet restore OmniReport.slnx
+        run: dotnet restore OmniReport.slnx -p:Version=${{ env.VERSION }}
 
       - name: Build
         run: dotnet build OmniReport.slnx -c Release --no-restore -p:Version=${{ env.VERSION }} -p:ContinuousIntegrationBuild=true
@@ -73,6 +76,10 @@ jobs:
 
       - name: Pack (todos os projetos IsPackable + símbolos .snupkg)
         run: dotnet pack OmniReport.slnx -c Release --no-build -o ./artifacts -p:Version=${{ env.VERSION }}
+
+      - name: Validate distribution before publishing
+        id: distribution
+        run: python -B tools/quality/distribution.py --packages ./artifacts --version "$env:VERSION"
 
       - name: Upload artifacts (.nupkg + .snupkg)
         uses: actions/upload-artifact@v7
@@ -113,7 +120,7 @@ jobs:
       # o GitHub Packages não aceita pacotes de símbolos .snupkg. Roda mesmo se o push
       # ao NuGet.org falhar (!cancelled), para os dois feeds serem independentes.
       - name: Push -> GitHub Packages
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.distribution.outcome == 'success' }}
         shell: bash
         env:
           GH_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
