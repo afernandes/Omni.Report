@@ -27,10 +27,6 @@
     <ProjectReference Include="..\..\Reporting.Serialization\Reporting.Serialization.csproj" />
     <ProjectReference Include="..\..\Printing\Reporting.Printing\Reporting.Printing.csproj" />
     <ProjectReference Include="..\Reporting.Viewer.Blazor\Reporting.Viewer.Blazor.csproj" />
-    <!-- Only the PDF exporter: printing renders a PDF (browser dialog, "salvar como PDF"). Every other format comes
-         from the host through IReportExporter (Output.All's AddOmniReportExporters(), or the individual Output.*
-         packages), so a Designer with PDF export does not restore ClosedXML or OpenXml (roadmap, item 11). -->
-    <ProjectReference Include="..\..\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
   </ItemGroup>
 
 </Project>

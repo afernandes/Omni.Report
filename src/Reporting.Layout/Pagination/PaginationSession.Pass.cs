@@ -240,7 +240,7 @@ internal sealed partial class PaginationSession
         return new BandRenderer(_evaluator, _templates, measurer, allSources,
             ResolveDefaultRegionSource(def, request.PrimaryDataSource, request.DataSources.Names),
             renderSubreport: (sub, subBounds, subCtx) => RenderSubreport(sub, subBounds, subCtx, request, measurer),
-            mapTileResolver: request.MapTileResolver,
+            mapTileResolver: request.MapTileResolver, mapShapes: _mapShapes,
             namedStyles: namedStyles, cancellationToken: _cancellationToken,
             masterMatrices: new MasterMatrixScope(def, allSources, _cancellationToken),
             expressionTest: _expressionTest);

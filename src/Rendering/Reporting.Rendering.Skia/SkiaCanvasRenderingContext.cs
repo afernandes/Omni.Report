@@ -7,7 +7,7 @@ namespace Reporting.Rendering.Skia;
 
 /// <summary>Renders onto a caller-owned canvas without allocating, encoding or resizing a page.
 /// Page framing preserves the caller's transform and clip. Neither the canvas nor its bitmap is disposed.</summary>
-public sealed class SkiaCanvasRenderingContext : IRenderingContext
+public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
 {
     private readonly SKCanvas _canvas;
     private readonly float _dpi;

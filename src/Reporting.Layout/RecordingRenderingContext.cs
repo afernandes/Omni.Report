@@ -28,7 +28,7 @@ namespace Reporting.Layout;
 /// <para>Paths retain their original commands. Each primitive captures the active clip stack
 /// in page coordinates, so it can be replayed independently.</para>
 /// </remarks>
-public sealed class RecordingRenderingContext : IRenderingContext, ITextMeasurer
+public sealed class RecordingRenderingContext : IClippingRenderingContext, ITextMeasurer
 {
     private readonly ITextMeasurer _measurer;
     private readonly List<RenderedPage> _pages = [];

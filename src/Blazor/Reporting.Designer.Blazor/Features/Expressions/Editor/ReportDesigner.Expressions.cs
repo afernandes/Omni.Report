@@ -285,7 +285,10 @@ public partial class ReportDesigner
             Limits = PreviewLimits,
             Parameters = parameters
         };
-        var paginator = new ReportPaginator();
+        var paginator = new ReportPaginator
+        {
+            MapShapes = Services.GetService(typeof(Reporting.Maps.MapShapeCatalog)) as Reporting.Maps.MapShapeCatalog
+        };
         if (testHeight) return await paginator.TestDetailHeightAsync(request, record, cancellationToken);
         return await paginator.TestExpressionAsync(request, target!.Id, expression, record,
             template, _measureIndex, cancellationToken, useElementFormat: _bindingPath is null);

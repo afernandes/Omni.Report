@@ -32,7 +32,7 @@ namespace Reporting.Rendering.Gdi;
 /// not bitmap).
 /// </remarks>
 [SupportedOSPlatform("windows")]
-public sealed class GdiRenderingContext : IRenderingContext, ITextMeasurer
+public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasurer
 {
     private readonly float _dpi;
     private readonly List<GdiBitmap> _pages = [];

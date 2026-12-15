@@ -60,7 +60,7 @@ internal static partial class TablixRenderer
                     namedStyles, cellHeight);
                 if (border is not null)
                 {
-                    BandRenderer.EmitBorder(borders, border, Rect(edges[col], y, width, cellHeight), table.Id);
+                    ShapeRenderer.EmitBorder(borders, border, Rect(edges[col], y, width, cellHeight), table.Id);
                 }
             }
 

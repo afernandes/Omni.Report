@@ -126,23 +126,13 @@ public partial class DataSourceEditorDialog
 
     private string TabCss(DsTab tab) => tab == _tab ? "ds-tab ds-tab-active" : "ds-tab";
 
-    private string PlaceholderFor(DataConnectionKind kind) => kind switch
-    {
-        DataConnectionKind.Sqlite => "Data Source=app.db",
-        DataConnectionKind.PostgreSql => "Host=localhost;Username=postgres;Password=secret;Database=erp",
-        DataConnectionKind.SqlServer => "Server=.\\SQLEXPRESS;Database=erp;Integrated Security=true;TrustServerCertificate=true",
-        DataConnectionKind.MySql => "Server=localhost;Database=erp;User=app;Password=secret",
-        _ => string.Empty,
-    };
+    private IReadOnlyList<DesignerProviderInfo> Providers => _dataConnect?.Providers ?? DesignerProviderInfo.Defaults;
 
-    private string SqlParamPlaceholder() => _kind switch
-    {
-        DataConnectionKind.Sqlite => "$dataInicio",
-        DataConnectionKind.PostgreSql => "@dataInicio",
-        DataConnectionKind.SqlServer => "@dataInicio",
-        DataConnectionKind.MySql => "@dataInicio",
-        _ => "@name",
-    };
+    private string PlaceholderFor(DataConnectionKind kind)
+        => Providers.FirstOrDefault(provider => provider.Kind == kind)?.ConnectionHint ?? string.Empty;
+
+    private string SqlParamPlaceholder()
+        => Providers.FirstOrDefault(provider => provider.Kind == _kind)?.ParameterHint ?? "@name";
 
     private void OnKindChanged(DataConnectionKind kind)
     {

@@ -80,6 +80,7 @@
     <!-- MAUI Blazor Hybrid sample: keep Controls and WebView on the same .NET 10 release. -->
     <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.130" />
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="10.0.130" />
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
 
     <!-- DI abstractions (used by libraries that ship Add* extensions) -->

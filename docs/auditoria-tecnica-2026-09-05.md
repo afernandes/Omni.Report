@@ -338,13 +338,13 @@ As referências físicas mostram uma separação útil de Core, dados, layout e 
 | 6 | [components.css](../src/Blazor/Reporting.Designer.Blazor/wwwroot/css/components.css) | 1186 | 1141 |
 | 7 | [RdlWriter.cs](../src/Reporting.Serialization/Internal/RdlWriter.cs) | 1053 | 990 |
 | 8 | [DataSourceEditorDialog.razor](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | 1025 | 970 |
-| 9 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | 967 | 911 |
+| 9 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs) | 967 | 911 |
 | 10 | [RepxWriter.cs](../src/Reporting.Serialization/Internal/RepxWriter.cs) | 873 | 822 |
 | 11 | [RepJsonWriter.cs](../src/Reporting.Serialization/Internal/RepJsonWriter.cs) | 872 | 846 |
 | 12 | [PropertyGrid.razor](../src/Blazor/Reporting.Designer.Blazor/Features/PropertyEditing/Grid/PropertyGrid.razor) | 805 | 762 |
-| 13 | [BandRenderer.cs](../src/Reporting.Layout/Internal/BandRenderer.cs) | 781 | 719 |
+| 13 | [BandRenderer.cs](../src/Reporting.Layout/Internal/Bands/BandRenderer.cs) | 781 | 719 |
 | 14 | [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | 746 | 701 |
-| 15 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | 706 | 648 |
+| 15 | [ChartRenderer.cs](../src/Reporting.Layout/Internal/Charts/ChartRenderer.cs) | 706 | 648 |
 
 **Complexidade aproximada:** C# analisado por Roslyn do SDK; conteúdo imperativo `@code` de Razor foi extraído preservando numeração e analisado sintaticamente. JavaScript foi analisado por Acorn 8.15.0 instalado somente em diagnóstico. Fórmula: **CC = 1 + if + for/foreach/while/do + catch + ternários + cases não-default + braços não-discard de switch expression + operadores && e ||**. Métodos, construtores, accessors e funções locais entram; corpos de funções locais/lambdas não são somados ao pai. Em JS funções/callbacks são medidos individualmente. Não entram `??`, expressões booleanas de patterns, branches implícitos, markup Razor nem CSS. Portanto não é a métrica oficial de um analisador comercial e não mede complexidade cognitiva.
 
@@ -354,14 +354,14 @@ O parser C#/Razor registrou 3.573 unidades e zero erros sintáticos no material 
 | --- | --- | --- | --- | --- |
 | 1 | ExpressionEvaluator.TryEvaluateScalarFunction | [ExpressionEvaluator.cs:366](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs#L366) | C# | 127 |
 | 2 | IconCatalog.GetPath | [IconCatalog.cs:11](../src/Blazor/Reporting.Designer.Blazor/Icons/IconCatalog.cs#L11) | C# | 81 |
-| 3 | TablixRenderer.RenderMatrixCore | [TablixRenderer.cs:278](../src/Reporting.Layout/Internal/TablixRenderer.cs#L278) | C# | 74 |
+| 3 | TablixRenderer.RenderMatrixCore | [TablixRenderer.cs:278](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs#L278) | C# | 74 |
 | 4 | RepJsonWriter.WriteElement | [RepJsonWriter.cs:349](../src/Reporting.Serialization/Internal/RepJsonWriter.cs#L349) | C# | 68 |
 | 5 | ReportPaginator.ExecutePass | [ReportPaginator.cs:474](../src/Reporting.Layout/ReportPaginator.cs#L474) | C# | 56 |
-| 6 | BandRenderer.RenderElement | [BandRenderer.cs:220](../src/Reporting.Layout/Internal/BandRenderer.cs#L220) | C# | 51 |
+| 6 | BandRenderer.RenderElement | [BandRenderer.cs:220](../src/Reporting.Layout/Internal/Bands/BandRenderer.cs#L220) | C# | 51 |
 | 7 | RazorComponent.OnKeyDown | [ReportDesigner.razor:1344](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1344) | Razor/C# | 36 |
 | 8 | RazorComponent.OnMenuCommand | [ReportDesigner.razor:1555](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1555) | Razor/C# | 35 |
 | 9 | MarkdownExporter.WriteTables | [MarkdownExporter.cs:71](../src/Output/Reporting.Output.Markdown/MarkdownExporter.cs#L71) | C# | 33 |
-| 10 | PropertyPathBinder.TryCoerce | [PropertyPathBinder.cs:124](../src/Reporting.Layout/Internal/PropertyPathBinder.cs#L124) | C# | 33 |
+| 10 | PropertyPathBinder.TryCoerce | [PropertyPathBinder.cs:124](../src/Reporting.Layout/Internal/Expressions/PropertyPathBinder.cs#L124) | C# | 33 |
 
 O maior método JavaScript é `drawAxis` em `designer.js:1310`, CC aproximada 30; depois `computeSmartGuides:235`, CC 20. Catálogos de ícones e serialização naturalmente acumulam dispatch; não se devem comparar seus números diretamente com o risco de estado compartilhado no designer ou loops no paginador.
 
@@ -396,12 +396,12 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [ServiceCollectionExtensions.cs](../src/Blazor/Reporting.Viewer.Blazor/ServiceCollectionExtensions.cs) | ServiceCollectionExtensions:6, MutableViewerOptions:29 |
 | [Bands.cs](../src/Reporting.Core/Bands/Bands.cs) | ReportBand:59, DetailBand:88, SubDetailBand:132, GroupBand:162 |
 | [DataSourceDefinition.cs](../src/Reporting.Core/Data/DataSourceDefinition.cs) | DataSourceDefinition:22, DataField:33, DataRelation:36 |
-| [AdvancedElements.cs](../src/Reporting.Core/Elements/AdvancedElements.cs) | TablixElement:28, TablixGroup:100, TablixCell:109, CodeElement:125, MapElement:152, GaugeElement:205, GaugeRange:239, DataBarElement:250, SparklineElement:272, IndicatorElement:307, IndicatorState:340 |
-| [ChartElement.cs](../src/Reporting.Core/Elements/ChartElement.cs) | ChartSeries:40, ChartElement:51 |
-| [ElementAction.cs](../src/Reporting.Core/Elements/ElementAction.cs) | ElementAction:31, DrillthroughParameter:73 |
-| [ShapeElements.cs](../src/Reporting.Core/Elements/ShapeElements.cs) | LineElement:10, RectangleElement:38, EllipseElement:56 |
-| [TableElement.cs](../src/Reporting.Core/Elements/TableElement.cs) | TableColumn:7, TableElement:16 |
-| [TextElements.cs](../src/Reporting.Core/Elements/TextElements.cs) | LabelElement:8, TextBoxElement:34, TextRun:67 |
+| [AdvancedElements.cs](../src/Reporting.Core/Elements/Tablix/TablixElement.cs) | TablixElement:28, TablixGroup:100, TablixCell:109, CodeElement:125, MapElement:152, GaugeElement:205, GaugeRange:239, DataBarElement:250, SparklineElement:272, IndicatorElement:307, IndicatorState:340 |
+| [ChartElement.cs](../src/Reporting.Core/Elements/Charts/ChartElement.cs) | ChartSeries:40, ChartElement:51 |
+| [ElementAction.cs](../src/Reporting.Core/Elements/Actions/ElementAction.cs) | ElementAction:31, DrillthroughParameter:73 |
+| [ShapeElements.cs](../src/Reporting.Core/Elements/Shapes/LineElement.cs) | LineElement:10, RectangleElement:38, EllipseElement:56 |
+| [TableElement.cs](../src/Reporting.Core/Elements/Tables/TableElement.cs) | TableColumn:7, TableElement:16 |
+| [TextElements.cs](../src/Reporting.Core/Elements/Text/LabelElement.cs) | LabelElement:8, TextBoxElement:34, TextRun:67 |
 | [PageSetup.cs](../src/Reporting.Core/Paper/PageSetup.cs) | PaperSize:20, PageSetup:50 |
 | [ReportParameter.cs](../src/Reporting.Core/Parameters/ReportParameter.cs) | ReportParameter:7, ParameterAvailableValues:29, ParameterValue:77, ReportVariable:80 |
 | [BorderStyle.cs](../src/Reporting.Core/Styling/BorderStyle.cs) | BorderSide:9, Border:23 |
@@ -415,11 +415,11 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [IDesignerDataConnect.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Connections/IDesignerDataConnect.cs) | TestConnectionResult:19, DiscoveredField:22, SchemaDiscoveryResult:25, DataPreviewResult:31, DatabaseColumn:38, DatabaseTable:41, SchemaExplorerResult:51, StoredProcedureParameter:57, StoredProcedureSignatureResult:65 |
 | [ISecretResolver.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Connections/Secrets/ISecretResolver.cs) | EnvironmentSecretResolver:33, NullSecretResolver:45, SecretTemplate:54 |
 | [ToolboxCatalog.cs](../src/Blazor/Reporting.Designer.Blazor/Features/Creation/Toolbox/ToolboxCatalog.cs) | ToolboxElementAttribute:10, ToolboxCatalog:53, Item:58, Group:62 |
-| [ChartRenderer.cs](../src/Reporting.Layout/Internal/ChartRenderer.cs) | ChartRenderer:24, SeriesData:129, ChartData:139 |
-| [MapRenderer.cs](../src/Reporting.Layout/Internal/MapRenderer.cs) | MapRenderer:26, GeoShape:306 |
-| [PropertyPathBinder.cs](../src/Reporting.Layout/Internal/PropertyPathBinder.cs) | PropertyPathBinder:18, Level:25, Plan:27 |
-| [RowScopedContext.cs](../src/Reporting.Layout/Internal/RowScopedContext.cs) | RowScopedContext:19, RowLookup:69 |
-| [TablixRenderer.cs](../src/Reporting.Layout/Internal/TablixRenderer.cs) | TablixRenderer:21, GroupNode:620 |
+| [ChartRenderer.cs](../src/Reporting.Layout/Internal/Charts/ChartRenderer.cs) | ChartRenderer:24, SeriesData:129, ChartData:139 |
+| [MapRenderer.cs](../src/Reporting.Layout/Internal/Maps/MapRenderer.cs) | MapRenderer:26, GeoShape:306 |
+| [PropertyPathBinder.cs](../src/Reporting.Layout/Internal/Expressions/PropertyPathBinder.cs) | PropertyPathBinder:18, Level:25, Plan:27 |
+| [RowScopedContext.cs](../src/Reporting.Layout/Internal/Expressions/RowScopedContext.cs) | RowScopedContext:19, RowLookup:69 |
+| [TablixRenderer.cs](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs) | TablixRenderer:21, GroupNode:620 |
 | [LayoutPrimitive.cs](../src/Reporting.Layout/Primitives/LayoutPrimitive.cs) | LayoutPrimitive:8, DrawTextPrimitive:49, DrawLinePrimitive:60, DrawRectanglePrimitive:73, DrawEllipsePrimitive:83, DrawImagePrimitive:93, DrawPolygonPrimitive:107 |
 | [LayoutPrimitiveGrid.cs](../src/Reporting.Layout/Tabular/LayoutPrimitiveGrid.cs) | GridRow:24, LayoutPrimitiveGrid:53 |
 | [ElementSerializationRegistry.cs](../src/Reporting.Serialization/Internal/ElementSerializationRegistry.cs) | ElementSerializationRegistry:29, Member:45, Schema:54 |
@@ -1486,13 +1486,13 @@ O inventário complementar enumera os pontos de alocação nativa/interop sem us
 | Editor de conexão / testar / schema / preview | Parcial | [DesignerDataConnect.cs:36](../src/Blazor/Reporting.Designer.Blazor.DataConnect/DesignerDataConnect.cs#L36); [DataSourceEditorDialog.razor:537](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/Editor/DataSourceEditorDialog.razor) | C/T/B/R | SQLite retornou cinco linhas reais no navegador; F02 afeta diagnóstico seguro. SQL Server/PostgreSQL/MySQL reais NV. |
 | Consultas, filtros, cálculos e relações | Parcial | [DataSourceCatalog.cs:13](../src/Blazor/Reporting.Designer.Blazor/Features/Data/Sources/DesignerDataSource.cs); [ReportPaginator.cs:375](../src/Reporting.Layout/ReportPaginator.cs#L375) | C/T/R | Há metadados/conversão/backends; F10/F24 e pushdown limitado. O preview de 50 linhas não é limitação server-side do comando. |
 | Bandas, grupos e propriedades | Parcial | [BandPropertiesDialog.razor:208](../src/Blazor/Reporting.Designer.Blazor/Features/Bands/BandPropertiesDialog.razor#L208); [ReportPaginator.cs:77](../src/Reporting.Layout/ReportPaginator.cs#L77) | C/T/R | F04/F24: totais aninhados, filtros/subdetails e KeepTogether não sustentam todos os contratos persistidos. |
-| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
-| Imagens | Parcial | [BandRenderer.cs:743](../src/Reporting.Layout/Internal/BandRenderer.cs#L743) | C/T; inline R | Inline/arquivo local têm caminho real; propriedade menciona URL, mas LoadFile usa File.Exists/ReadAllBytes. Fetch HTTP desse caminho ausente. |
+| Texto, rótulo, shapes e containers | Parcial | [BandRenderer.cs:74](../src/Reporting.Layout/Internal/Bands/BandRenderer.cs#L74); [BandCanvas.razor:74](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/BandCanvas.razor#L74) | C/T/B/R | Elementos/preview reais; estilos/ações por TextRun não são preservados na renderização concatenada; filhos não arrastáveis na autoria. |
+| Imagens | Parcial | [BandRenderer.cs:743](../src/Reporting.Layout/Internal/Bands/BandRenderer.cs#L743) | C/T; inline R | Inline/arquivo local têm caminho real; propriedade menciona URL, mas LoadFile usa File.Exists/ReadAllBytes. Fetch HTTP desse caminho ausente. |
 | Desenho de gráficos/KPIs/mapa/QR no canvas | Mockado | [DesignViz.cs:17](../src/Blazor/Reporting.Designer.Blazor/Features/Canvas/DesignViz.cs#L17) | C/B (superfície) | Séries fixas e pseudo-QR são representação de autoria. Não devem ser usados como resultado/QR de produção; preview aciona renderers reais. |
-| Gráficos e KPIs na execução | Funcional | [ChartRenderer.cs:7](../src/Reporting.Layout/Internal/ChartRenderer.cs#L7); [KpiRenderer.cs:7](../src/Reporting.Layout/Internal/KpiRenderer.cs#L7) | C/T | Renderer gera primitivas a partir dos dados; todas as combinações de série/eixo/cultura não reproduzidas em B. Impressão depende de F15. |
-| Tablix / tabela / matriz | Parcial | [TablixRenderer.cs:86](../src/Reporting.Layout/Internal/TablixRenderer.cs#L86) | C/T | Execução e layout reais; grade de autoria é representativa. Corpus visual de matriz grande e semântica RDL completa pendentes. |
-| Mapas | Parcial | [MapRenderer.cs:9](../src/Reporting.Layout/Internal/MapRenderer.cs#L9); [BuiltInShapes.cs](../src/Reporting.Maps/BuiltInShapes.cs) | C | Geometrias/resolvers reais; dataset embutido simplificado e cobertura do assembly Maps 0%. Tiles/rede dependem do host. |
-| Barcode/QR no preview e export | Funcional | [BarcodeRenderer.cs:5](../src/Reporting.Layout/Internal/BarcodeRenderer.cs#L5); [QrEncoder.cs:6](../src/Reporting.Barcode/QrEncoder.cs#L6) | C/T | Codificação real separada do pseudo-QR no canvas; leitura por scanner/impressão física NV. |
+| Gráficos e KPIs na execução | Funcional | [ChartRenderer.cs:7](../src/Reporting.Layout/Internal/Charts/ChartRenderer.cs#L7); [KpiRenderer.cs:7](../src/Reporting.Layout/Internal/Indicators/KpiRenderer.cs#L7) | C/T | Renderer gera primitivas a partir dos dados; todas as combinações de série/eixo/cultura não reproduzidas em B. Impressão depende de F15. |
+| Tablix / tabela / matriz | Parcial | [TablixRenderer.cs:86](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs#L86) | C/T | Execução e layout reais; grade de autoria é representativa. Corpus visual de matriz grande e semântica RDL completa pendentes. |
+| Mapas | Parcial | [MapRenderer.cs:9](../src/Reporting.Layout/Internal/Maps/MapRenderer.cs#L9); [BuiltInShapes.cs](../src/Reporting.Maps/BuiltInShapes.cs) | C | Geometrias/resolvers reais; dataset embutido simplificado e cobertura do assembly Maps 0%. Tiles/rede dependem do host. |
+| Barcode/QR no preview e export | Funcional | [BarcodeRenderer.cs:5](../src/Reporting.Layout/Internal/Barcodes/BarcodeRenderer.cs#L5); [QrEncoder.cs:6](../src/Reporting.Barcode/QrEncoder.cs#L6) | C/T | Codificação real separada do pseudo-QR no canvas; leitura por scanner/impressão física NV. |
 | Subrelatórios | Parcial | [ReportPaginator.Subreport.cs:60](../src/Reporting.Layout/ReportPaginator.Subreport.cs#L60) | C/T/R | Execução real com profundidade máxima e recorte; F08: reconsulta fontes e bloqueia task. Resolução/ciclo semântico completo depende do host/corpus. |
 | Preview | Parcial | [ReportDesigner.razor:1029](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1029); [PreviewMode.razor:92](../src/Blazor/Reporting.Designer.Blazor/Features/Preview/PreviewMode.razor#L92) | C/T/B/R | Vendas produziu página PNG real. Gera todas as páginas em memória/base64; stress de preview de 100 páginas B pendente. |
 | Exportação PDF/XLSX/SVG/HTML e demais formatos registrados | Parcial | [ReportDesigner.razor:1569](../src/Blazor/Reporting.Designer.Blazor/ReportDesigner.razor#L1569); [IExporterRegistry.cs:19](../src/Blazor/Reporting.Designer.Blazor/Features/Output/Export/IExporterRegistry.cs#L19) | C/T/B/R | Downloads XLSX e PDF reais; BDN PDF/XLSX/PNG e suíte dos formatos. F05/F06 e perdas por formato impedem declarar paridade plena. |

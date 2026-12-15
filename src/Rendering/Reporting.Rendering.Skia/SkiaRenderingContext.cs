@@ -13,7 +13,7 @@ namespace Reporting.Rendering.Skia;
 /// For a <em>vector-native</em> PDF whose text is selectable, use
 /// <c>Reporting.Output.Pdf.SkiaPdfExporter</c> instead — it bypasses bitmap rasterization.
 /// </remarks>
-public sealed class SkiaRenderingContext : IRenderingContext, ITextMeasurer
+public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasurer
 {
     private readonly float _dpi;
     private readonly List<RenderedSurface> _pages = [];

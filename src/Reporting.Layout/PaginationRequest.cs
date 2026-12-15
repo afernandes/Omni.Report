@@ -6,6 +6,9 @@ namespace Reporting.Layout;
 /// <summary>Inputs required to paginate a <c>ReportDefinition</c>.</summary>
 public sealed class PaginationRequest
 {
+    /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
+    public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
+
     /// <summary>Optional budgets for provider reads and layout work across the entire execution.</summary>
     public PaginationLimits? Limits { get; init; }
 

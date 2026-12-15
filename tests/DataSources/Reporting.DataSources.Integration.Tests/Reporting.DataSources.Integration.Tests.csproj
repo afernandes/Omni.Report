@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Blazor\Reporting.Designer.Blazor.DataConnect\Reporting.Designer.Blazor.DataConnect.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.SqlServer\Reporting.DataSources.SqlServer.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.PostgreSql\Reporting.DataSources.PostgreSql.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.MySql\Reporting.DataSources.MySql.csproj" />

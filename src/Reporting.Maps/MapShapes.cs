@@ -20,4 +20,7 @@ public static class MapShapes
     {
         MapShapeRegistry.Register(Brazil, BuiltInShapes.BrazilGeoJson);
     }
+
+    /// <summary>Bundled sets for isolated hosts, without changing process registrations.</summary>
+    public static MapShapeCatalog BuiltIns { get; } = MapShapeCatalog.Empty.With(Brazil, BuiltInShapes.BrazilGeoJson);
 }

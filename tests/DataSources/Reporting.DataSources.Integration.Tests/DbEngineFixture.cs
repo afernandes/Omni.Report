@@ -104,6 +104,7 @@ public sealed class SqlServerFixture : DbEngineFixture
             (1, N'Teclado', 1450.90, '2026-03-14T15:09:26', '{KnownGuid}', 1),
             (2, N'Monitor', NULL,    NULL,                  NULL,         NULL)
         """,
+        "CREATE PROCEDURE find_product @product_id INT AS SELECT produto FROM vendas WHERE id = @product_id",
     ];
 }
 
@@ -150,6 +151,7 @@ public sealed class PostgreSqlFixture : DbEngineFixture
             (1, 'Teclado', 1450.90, TIMESTAMP '2026-03-14 15:09:26', '{KnownGuid}', TRUE),
             (2, 'Monitor', NULL,    NULL,                            NULL,          NULL)
         """,
+        "CREATE PROCEDURE find_product(IN product_id integer) LANGUAGE SQL AS $$ SELECT produto FROM vendas WHERE id = product_id $$",
     ];
 }
 
@@ -198,5 +200,6 @@ public sealed class MySqlFixture : DbEngineFixture
             (1, 'Teclado', 1450.90, '2026-03-14 15:09:26', '{KnownGuid}', 1),
             (2, 'Monitor', NULL,    NULL,                  NULL,          NULL)
         """,
+        "CREATE PROCEDURE find_product(IN product_id INT) SELECT produto FROM vendas WHERE id = product_id",
     ];
 }

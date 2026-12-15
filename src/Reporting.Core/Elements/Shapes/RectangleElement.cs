@@ -7,7 +7,7 @@ namespace Reporting.Elements;
 
 /// <summary>A filled rectangle that doubles as a container — draws its optional fill (with corner radius) and then
 /// lays out nested <see cref="Children"/> positioned relative to its top-left.</summary>
-public sealed record RectangleElement : ReportElement
+public sealed record RectangleElement : ReportElement, IElementContainer
 {
     /// <summary>Interior fill. Null leaves the rectangle unfilled, showing whatever is beneath it.</summary>
     [PropertyGrid(Category = "Shape", Order = 1, Label = "Fill")]
@@ -20,7 +20,6 @@ public sealed record RectangleElement : ReportElement
 
     /// <summary>Nested report items, positioned by <see cref="ReportElement.Bounds"/> RELATIVE to this
     /// rectangle's top-left. The rectangle acts as a container (grouping/background): it draws its fill first,
-    /// then its children on top. Children that overflow the rectangle are NOT clipped (visual parity with the
-    /// flattened legacy behaviour); real clipping is a follow-up.</summary>
+    /// then its children on top. Layout clips child primitives to the rectangle.</summary>
     public EquatableArray<ReportElement> Children { get; init; } = EquatableArray<ReportElement>.Empty;
 }

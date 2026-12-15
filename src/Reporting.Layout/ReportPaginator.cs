@@ -18,6 +18,9 @@ namespace Reporting.Layout;
 /// </remarks>
 public sealed partial class ReportPaginator : IReportPaginator
 {
+    /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
+    public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
+
     private readonly ExpressionCompiler _compiler;
     private readonly ExpressionFunctionRegistry? _functions;
 
@@ -34,14 +37,14 @@ public sealed partial class ReportPaginator : IReportPaginator
     public ReportPaginator(ExpressionCompiler? compiler, ExpressionFunctionRegistry? functions) : this(compiler)
         => _functions = functions;
 
-    private PaginationSession CreateSession(Action<RenderedPage>? sink = null, ExpressionTest? test = null)
-        => new(_compiler, _functions, sink, test);
+    private PaginationSession CreateSession(PaginationRequest request, Action<RenderedPage>? sink = null, ExpressionTest? test = null)
+        => new(_compiler, _functions, request.MapShapes ?? MapShapes ?? Reporting.Maps.MapShapeRegistry.Snapshot(), sink, test);
 
     /// <inheritdoc />
     public Task<RenderedReport> PaginateAsync(PaginationRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return CreateSession().ExecuteAsync(request, ct);
+        return CreateSession(request).ExecuteAsync(request, ct);
     }
 
     /// <summary>Tests an expression in the final layout pass, using the same rows, parameters and scopes as the report.</summary>
@@ -71,7 +74,7 @@ public sealed partial class ReportPaginator : IReportPaginator
 
     private async Task<ExpressionTestResult> RunExpressionTestAsync(PaginationRequest request, ExpressionTest test, CancellationToken cancellationToken)
     {
-        var run = CreateSession(static _ => { }, test);
+        var run = CreateSession(request, static _ => { }, test);
         await Task.Run(() => run.ExecuteAsync(request, cancellationToken), cancellationToken).ConfigureAwait(false);
         return test.Result();
     }

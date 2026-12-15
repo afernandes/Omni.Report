@@ -44,7 +44,7 @@ public interface IRenderingContext : IDisposable
     /// matching <see cref="PopClip"/> — used for container-rectangle children so overflow is cut.
     /// <paramref name="cornerRadius"/> rounds the clip region when the container rectangle is rounded (zero =
     /// square). Default no-op: a backend that doesn't support clipping renders unclipped (graceful, matching
-    /// pre-container behaviour where overflow simply showed). Skia and GDI override these with real clipping.</summary>
+    /// pre-container behaviour where overflow simply showed). Check <see cref="IClippingRenderingContext"/> for declared support.</summary>
     void PushClip(Rectangle bounds, Unit cornerRadius) { }
 
     /// <summary>Restores the clip region pushed by the matching <see cref="PushClip"/>.</summary>

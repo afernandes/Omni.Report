@@ -1,6 +1,6 @@
 # 3. Report items (ReportElement)
 
-Esta seção especifica os *report items* do modelo OmniReport: o tipo-base abstrato `ReportElement` e cada subtipo concreto. Todos vivem no namespace `Reporting.Elements` (`src/Reporting.Core/Elements/*.cs`). Um *report item* é um elemento visual posicionado dentro de uma banda (`Band`); a banda fornece o sistema de coordenadas e o contexto de dados, o elemento descreve o que desenhar.
+Esta seção especifica os *report items* do modelo OmniReport: o tipo-base abstrato `ReportElement` e cada subtipo concreto. Todos vivem no namespace `Reporting.Elements` (`src/Reporting.Core/Elements/**/*.cs`). Um *report item* é um elemento visual posicionado dentro de uma banda (`Band`); a banda fornece o sistema de coordenadas e o contexto de dados, o elemento descreve o que desenhar.
 
 Convenções desta seção:
 

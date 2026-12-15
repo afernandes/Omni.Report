@@ -2,7 +2,7 @@
 
 ## Geometria
 
-A posição e o tamanho pertencem a `Bounds`. A orientação pertence a `Direction`. O [cálculo dos pontos](../src/Reporting.Core/Elements/LineGeometry.cs) usa os limites disponíveis no momento do desenho. O paginador fornece os limites avaliados após as expressões. O Designer usa porcentagens para acompanhar o redimensionamento.
+A posição e o tamanho pertencem a `Bounds`. A orientação pertence a `Direction`. O [cálculo dos pontos](../src/Reporting.Core/Elements/Shapes/LineGeometry.cs) usa os limites disponíveis no momento do desenho. O paginador fornece os limites avaliados após as expressões. O Designer usa porcentagens para acompanhar o redimensionamento.
 
 | Orientação | Início | Fim |
 |---|---|---|

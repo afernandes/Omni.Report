@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Output;
-using Reporting.Output.Pdf;
 using Reporting.Printing;
 
 namespace Reporting.Viewer.Blazor;
@@ -18,6 +17,8 @@ namespace Reporting.Viewer.Blazor;
 /// </summary>
 public partial class ReportViewer : ComponentBase, IDisposable
 {
+    private IPdfExporterFactory PdfFactory => Services.GetService<IPdfExporterFactory>() ?? BrowserReportOutput.Default;
+    private IPagePreviewRenderer? PreviewRenderer => Services.GetService<IPagePreviewRenderer>();
     private ReportViewerOptions GlobalOptions => Services.GetService<ReportViewerOptions>() ?? ReportViewerOptions.Default;
     [Inject] private IJSRuntime Js { get; set; } = default!;
     [Inject] private ILogger<ReportViewer> Logger { get; set; } = default!;
@@ -154,8 +155,8 @@ public partial class ReportViewer : ComponentBase, IDisposable
         {
             _pages = source switch
             {
-                PreparedReport prepared => new ViewerPageCache(prepared, _renderDpi, _pageFormat),
-                RenderedReport rendered => new ViewerPageCache(rendered, _renderDpi, _pageFormat),
+                PreparedReport prepared => new ViewerPageCache(prepared, _renderDpi, _pageFormat, PreviewRenderer),
+                RenderedReport rendered => new ViewerPageCache(rendered, _renderDpi, _pageFormat, PreviewRenderer),
                 _ => null,
             };
             _pages?.SetScale(_zoomPercent / 100.0 * ResolvedOptions.RasterScale);
@@ -357,7 +358,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         {
             return;
         }
-        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = ActivePreparedReport?.Name ?? Report?.Name });
+        var exporter = PdfFactory.CreatePdf(ActivePreparedReport?.Name ?? Report?.Name);
         await RunExportAsync("pdf", exporter);
     }
 
@@ -426,7 +427,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private async Task PrintInBrowserAsync()
     {
         var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
-        var exporter = new SkiaPdfExporter(new PdfExportOptions { Title = title });
+        var exporter = PdfFactory.CreatePdf(title);
         PageRange? range = PrintOptions?.PageRange is { } pages ? new PageRange(pages.From, pages.To) : null;
         using var pdf = new MemoryStream();
         if (ActivePreparedReport is { } prepared)

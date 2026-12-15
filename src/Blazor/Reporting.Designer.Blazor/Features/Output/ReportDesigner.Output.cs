@@ -1,4 +1,5 @@
 using Microsoft.JSInterop;
+using Reporting.Viewer.Blazor;
 using Microsoft.Extensions.DependencyInjection;
 using Reporting.Designer.Blazor.Features.Output;
 using Reporting.Designer.Blazor.Services;
@@ -16,7 +17,8 @@ public partial class ReportDesigner
         _preview,
         Services.GetService<IExporterRegistry>(),
         () => PreviewAsync(),
-        () => Services.GetService<IDesignerPrintService>() ?? new BrowserPrintService(Js),
+        () => Services.GetService<IDesignerPrintService>() ?? new BrowserPrintService(Js,
+            Services.GetService<IPdfExporterFactory>() ?? BrowserReportOutput.Default),
         DownloadDocumentAsync,
         Logger)
     {

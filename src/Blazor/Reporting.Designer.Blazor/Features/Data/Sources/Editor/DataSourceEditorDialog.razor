@@ -20,10 +20,10 @@
                 <label>@T("Provider")</label>
                 <select value="@_kind" @onchange="@(e => OnKindChanged(Enum.Parse<DataConnectionKind>(e.Value!.ToString()!)))">
                     <option value="@DataConnectionKind.InMemory">@T("In memory (data supplied by host)")</option>
-                    <option value="@DataConnectionKind.Sqlite">@T("SQLite")</option>
-                    <option value="@DataConnectionKind.PostgreSql">@T("PostgreSQL")</option>
-                    <option value="@DataConnectionKind.SqlServer">@T("SQL Server")</option>
-                    <option value="@DataConnectionKind.MySql">@T("MySQL / MariaDB")</option>
+                    @foreach (var provider in Providers)
+                    {
+                        <option value="@provider.Kind">@T(provider.DisplayName)</option>
+                    }
                 </select>
             </div>
         </div>
