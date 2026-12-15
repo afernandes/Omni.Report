@@ -69,11 +69,26 @@ jobs:
             throw "Invalid LuaLS archive"
           }
           Expand-Archive $archive $destination
-          "OMNIREPORT_TEST_LUALS=$destination/bin/lua-language-server.exe" >> $env:GITHUB_ENV
+          $server = Join-Path $destination "bin" "lua-language-server.exe"
+          "OMNIREPORT_TEST_LUALS=$server" >> $env:GITHUB_ENV
+
+      - name: Test Lua integration with coverage
+        timeout-minutes: 5
+        run: >
+          dotnet test tests/Expressions/Reporting.Expressions.Lua.Tests -c Release --no-build
+          --collect:"XPlat Code Coverage" --results-directory ./TestResults
+          --logger trx --logger "console;verbosity=detailed"
+          --blame-hang-timeout 2m --blame-hang-dump-type none
+
+      - name: Prepare remaining test projects
+        shell: pwsh
+        run: |
+          Copy-Item OmniReport.slnx Remaining.slnx
+          dotnet sln Remaining.slnx remove tests/Expressions/Reporting.Expressions.Lua.Tests/Reporting.Expressions.Lua.Tests.csproj
 
       - name: Test + coverage
         run: >
-          dotnet test OmniReport.slnx -c Release --no-build
+          dotnet test Remaining.slnx -c Release --no-build
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger trx

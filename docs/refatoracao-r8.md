@@ -40,7 +40,7 @@ O [agregador](../tools/quality/measure_coverage.py) aceita arquivos instrumentad
 
 O [CI](../.github/workflows/ci.yml) mantém análise do SDK com `AnalysisLevel=latest`, nulabilidade e build com avisos como erros. Os arquivos C# adicionados, copiados, renomeados ou modificados passam por `dotnet format whitespace`. Para corrigir o conjunto local, use `--fix` no script abaixo. Inclua arquivos novos no índice antes de verificar. A lista deriva da diferença para a base do PR ou do push.
 
-O job Windows instala LuaLS 3.19.4 com hash fixado, confere os resultados e publica o resumo de cobertura. Somente os testes SQL podem ser ignorados nesse job. O [workflow de banco](../.github/workflows/db-integration.yml) exige execução real quando mudam os conectores, DataConnect ou configurações compartilhadas. A suíte portátil inclui o fallback Android no Linux. O job Android compila separadamente a implementação real.
+O job Windows instala LuaLS 3.19.4 com hash fixado, confere os resultados e publica o resumo de cobertura. A suíte Lua roda antes das demais, com cobertura e diagnóstico de travamentos. A validação dos resultados continua exigindo os projetos da solução original. Somente os testes SQL podem ser ignorados nesse job. O [workflow de banco](../.github/workflows/db-integration.yml) exige execução real quando mudam os conectores, DataConnect ou configurações compartilhadas. A suíte portátil inclui o fallback Android no Linux. O job Android compila separadamente a implementação real.
 
 ## F · Reprodução
 
