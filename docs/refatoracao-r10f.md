@@ -47,4 +47,4 @@ Adicione `--print-pdf` somente em uma máquina com a fila virtual instalada. Par
 
 ## Integração contínua e release
 
-O [CI](../.github/workflows/ci.yml) reúne os artefatos convencionais e os do Android em um job separado. A [release](../.github/workflows/release.yml) verifica o conjunto convencional antes de autenticar e enviar os pacotes. Uma falha na validação bloqueia os dois destinos de publicação. O Android continua como artefato separado de CI. A validação local não cria tags, não publica pacotes e não inicia uma release.
+O [CI](../.github/workflows/ci.yml) reúne os artefatos convencionais e os do Android em um job separado. A [release](../.github/workflows/release.yml) confere as notas da versão, compila o driver real em diretório separado e verifica o conjunto completo com `--android` antes de autenticar e enviar os pacotes. Uma falha na validação bloqueia os dois destinos de publicação. O Android continua como artefato separado de CI. A validação local não cria tags, não publica pacotes e não inicia uma release.

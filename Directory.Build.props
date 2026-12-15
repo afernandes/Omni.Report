@@ -17,13 +17,7 @@
     <Copyright>Copyright (c) OmniReport contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryType>git</RepositoryType>
-    <!-- Versão de desenvolvimento da main. Estava em 0.1.0-alpha enquanto a 0.1.0 E a 0.1.1 já
-         estavam publicadas no nuget.org — ou seja, o default do repo apontava para TRÁS do que já
-         havia sido entregue. Passava despercebido porque o release.yml sobrescreve com a tag; quem
-         rodasse `dotnet pack` local gerava um pacote mais velho que o publicado. O Package Validation
-         é o que tornou isso visível (CP0003). A main acumula breaking changes desde a 0.1.1, então o
-         próximo número é 0.2.0. -->
-    <Version>0.2.0-alpha</Version>
+    <Version>0.2.0</Version>
 
     <!-- Metadados de pacote NuGet compartilhados por todo projeto empacotável.
          OBS: o PackageId NÃO fica aqui — ele é definido só para os projetos de biblioteca

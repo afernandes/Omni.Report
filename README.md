@@ -26,6 +26,8 @@ A auditoria técnica de 05/09/2026 e suas correções estão em [auditoria](docs
 [correções F01–F27](docs/correcoes-f01-f27-2026-09-08.md) e [evolução pós-auditoria](docs/evolucao-pos-auditoria-2026-09-09.md);
 o que ainda falta, priorizado, está no [`ROADMAP.md`](ROADMAP.md).
 
+Para testar a distribuição **0.2.0** a partir do código, consulte o [guia de validação local](docs/distribuicao-0.2.0.md) e a [matriz de pacotes por cenário](https://github.com/afernandes/Omni.Report/wiki/Matriz-de-pacotes-NuGet). Confira as versões publicadas em [Releases](https://github.com/afernandes/Omni.Report/releases).
+
 XLSX/CSV preservam valores escalares e identificadores. XLSX não deduz fórmulas pelo texto de totais;
 `EmitFormulas` exige opt-in e metadados explícitos. Decimais além da precisão numérica do Excel são
 exportados como texto. A inferência de JSON/XML usa `decimal` para valores fracionários.
