@@ -30,25 +30,7 @@ public sealed class PhysicalPageSetupTests
         Assert.Equal(sheet.Orientation, recorded.Orientation);
         Assert.Equal(sheet.Margins, recorded.Margins);
         Assert.Equal(sheet.Watermark, recorded.Watermark);
-        Assert.Equal(1, recorded.Columns);
-        Assert.Null(recorded.Labels);
-    }
-
-    [Fact]
-    public void BeginPage_ReportSheet_PreservesFlowSettingsWhenRecorded()
-    {
-        var setup = PageSetup.A4Portrait with
-        {
-            Columns = 3,
-            ColumnSpacing = 4.Mm(),
-            Labels = new LabelLayout(30.Mm(), 2.Mm())
-        };
-        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
-
-        recorder.BeginPage(setup);
-        recorder.EndPage();
-
-        Assert.Equal(setup, Assert.Single(recorder.Pages).PageSetup);
+        Assert.Same(sheet, recorded);
     }
 
     [Fact]

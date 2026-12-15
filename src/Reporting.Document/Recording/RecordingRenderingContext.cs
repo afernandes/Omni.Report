@@ -35,7 +35,7 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
     private readonly List<CanvasClip> _clips = [];
     private EquatableArray<CanvasClip>? _innerClips;
     private List<LayoutPrimitive>? _current;
-    private PageSetup? _currentSetup;
+    private PhysicalPageSetup? _currentSetup;
     private int _pageNumber;
 
     /// <summary>Creates the recorder.</summary>
@@ -71,7 +71,7 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
         {
             EndPage();
         }
-        _currentSetup = PageSetup.FromPhysical(pageSetup);
+        _currentSetup = pageSetup;
         _current = [];
         _pageNumber++;
     }

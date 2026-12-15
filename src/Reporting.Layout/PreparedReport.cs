@@ -85,7 +85,7 @@ public sealed class PreparedReport : IDisposable
 
     internal void Append(RenderedPage page)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(page, PreparedPageSerializer.Options);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(page, PreparedPageCache.Options);
         lock (_gate)
         {
             ThrowIfDisposed();
@@ -116,7 +116,7 @@ public sealed class PreparedReport : IDisposable
             _storage.Position = offset;
             var bytes = new byte[length];
             _storage.ReadExactly(bytes);
-            var page = JsonSerializer.Deserialize<RenderedPage>(bytes, PreparedPageSerializer.Options)
+            var page = JsonSerializer.Deserialize<RenderedPage>(bytes, PreparedPageCache.Options)
                 ?? throw new InvalidDataException("The prepared page was empty.");
             cancellationToken.ThrowIfCancellationRequested();
             return page;

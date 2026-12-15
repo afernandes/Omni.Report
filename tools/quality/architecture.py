@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 DRAWING_BOUNDARIES = {
     "Reporting.Drawing": set(),
     "Reporting.Core": {"Reporting.Drawing"},
+    "Reporting.Document": {"Reporting.Drawing", "Reporting.Canvas"},
     "Reporting.Canvas": {"Reporting.Drawing"},
     "Reporting.Rendering.Skia": {"Reporting.Drawing", "Reporting.Canvas"},
     "Reporting.Rendering.Gdi": {"Reporting.Drawing", "Reporting.Canvas"},
@@ -83,6 +84,7 @@ def check_drawing_packages(folder):
     prefix = "AndersonN.Omni.Report."
     expected = {
         "Drawing": set(),
+        "Document": {prefix + "Canvas"},
         "Canvas": {prefix + "Drawing"},
         "Core": {prefix + "Drawing"},
         "Rendering.Skia": {prefix + "Canvas", "SkiaSharp", "SkiaSharp.NativeAssets.Linux"},

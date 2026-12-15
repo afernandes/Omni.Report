@@ -382,7 +382,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [ExpressionEvaluator.cs](../src/Expressions/Reporting.Expressions/ExpressionEvaluator.cs) | ExpressionEvaluator:12, ExpressionEvaluationException:735 |
 | [RoslynCodeEvaluator.cs](../src/Expressions/Reporting.Expressions.Roslyn/RoslynCodeEvaluator.cs) | RoslynCodeEvaluator:24, RoslynCodeCompilationException:156 |
 | [ReportingBuilder.cs](../src/Hosting/Reporting.Hosting.AspNetCore/ReportingBuilder.cs) | ReportingBuilder:19, ServiceCollectionExtensions:119 |
-| [RenderedReport.cs](../src/Reporting.Layout/RenderedReport.cs) | RenderedPage:8, RenderedReport:14 |
+| [RenderedReport.cs](../src/Reporting.Document/RenderedReport.cs) | RenderedPage:8, RenderedReport:14 |
 | [ReportPaginator.cs](../src/Reporting.Layout/ReportPaginator.cs) | ReportPaginator:29, IterationRow:118 |
 | [SvgExportOptions.cs](../src/Output/Reporting.Output.Svg/SvgExportOptions.cs) | SvgExportOptions:4, SvgPageFragment:31 |
 | [PrinterInfo.cs](../src/Printing/Reporting.Printing/PrinterInfo.cs) | PrinterInfo:7, PrinterCapabilities:15 |
@@ -420,7 +420,7 @@ O inventário sintático de **54 arquivos C# (.cs) com múltiplas classes/record
 | [PropertyPathBinder.cs](../src/Reporting.Layout/Internal/Expressions/PropertyPathBinder.cs) | PropertyPathBinder:18, Level:25, Plan:27 |
 | [RowScopedContext.cs](../src/Reporting.Layout/Internal/Expressions/RowScopedContext.cs) | RowScopedContext:19, RowLookup:69 |
 | [TablixRenderer.cs](../src/Reporting.Layout/Internal/Tablix/TablixRenderer.cs) | TablixRenderer:21, GroupNode:620 |
-| [LayoutPrimitive.cs](../src/Reporting.Layout/Primitives/LayoutPrimitive.cs) | LayoutPrimitive:8, DrawTextPrimitive:49, DrawLinePrimitive:60, DrawRectanglePrimitive:73, DrawEllipsePrimitive:83, DrawImagePrimitive:93, DrawPolygonPrimitive:107 |
+| [LayoutPrimitive.cs](../src/Reporting.Document/Primitives/LayoutPrimitive.cs) | LayoutPrimitive:8, DrawTextPrimitive:49, DrawLinePrimitive:60, DrawRectanglePrimitive:73, DrawEllipsePrimitive:83, DrawImagePrimitive:93, DrawPolygonPrimitive:107 |
 | [LayoutPrimitiveGrid.cs](../src/Reporting.Layout/Tabular/LayoutPrimitiveGrid.cs) | GridRow:24, LayoutPrimitiveGrid:53 |
 | [ElementSerializationRegistry.cs](../src/Reporting.Serialization/Internal/ElementSerializationRegistry.cs) | ElementSerializationRegistry:29, Member:45, Schema:54 |
 | [ElementFacet.cs](../src/Blazor/Reporting.Designer.Blazor/ViewModels/Facets/ElementFacet.cs) | ElementFacet:19, ElementFacetRegistry:41 |

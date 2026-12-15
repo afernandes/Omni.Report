@@ -114,6 +114,7 @@ graph TB
         Data[Reporting.DataSources<br/>IEnumerable · DataTable · master-detail]
         Drawing[Reporting.Drawing<br/>geometria · fontes · papel]
         Render[Reporting.Canvas<br/>IRenderingContext · IPathBuilder]
+        Document[Reporting.Document<br/>páginas · gravação · reprodução · .repdoc]
         Layout[Reporting.Layout<br/>two-pass paginator · Chart/KPI/Barcode]
         Codef[Reporting.CodeFirst<br/>fluent ReportBuilder]
         Serial[Reporting.Serialization<br/>Omni.Report · pacote e JSON · REPX e REPJSON]
@@ -157,7 +158,7 @@ graph TB
 
     Drawing --> Core & Render
     Core --> Expr & Data & Layout & Codef & Serial & Print
-    Render --> Layout
+    Render --> Document --> Layout
     Bar --> Layout
     Expr --> Roslyn
     Core --> Maps

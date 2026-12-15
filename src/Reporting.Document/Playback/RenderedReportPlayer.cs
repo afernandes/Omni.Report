@@ -46,10 +46,10 @@ public static class RenderedReportPlayer
         operation.Complete();
     }
 
-    /// <summary>Returns a new <see cref="PageSetup"/> with <c>Paper.Height</c> replaced by the
+    /// <summary>Returns a new <see cref="PhysicalPageSetup"/> with <c>Paper.Height</c> replaced by the
     /// bottom of the lowest primitive plus the configured bottom margin (minimum 1 mil so the
     /// surface is never zero-height).</summary>
-    private static PageSetup ResolveContinuousHeight(RenderedPage page)
+    private static PhysicalPageSetup ResolveContinuousHeight(RenderedPage page)
     {
         Unit maxBottom = Unit.Zero;
         foreach (var p in page.Primitives)

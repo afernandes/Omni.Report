@@ -197,7 +197,7 @@ public sealed class WindowsSpoolerPrinter : IPageReportPrinter
         }
     }
 
-    private static void ApplyPageSettings(PageSettings pageSettings, Reporting.Paper.PageSetup pageSetup, PaperSize? overridePaper)
+    private static void ApplyPageSettings(PageSettings pageSettings, Reporting.Paper.PhysicalPageSetup pageSetup, PaperSize? overridePaper)
     {
         var paper = overridePaper ?? pageSetup.Paper;
         // PaperSize uses hundredths of an inch; mils → ×0.1.

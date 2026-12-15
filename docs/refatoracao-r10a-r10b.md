@@ -77,4 +77,4 @@ Nos dois relatórios do Minimal com Skia e com GDI em Microsoft Print to PDF, as
 
 ## Limites desta entrega
 
-`RecordingRenderingContext`, `RenderedReport`, `.repdoc` e o Viewer continuam no fluxo de documentos preparados. O uso de `SkiaPdfExporter` ou `WindowsSpoolerPrinter` ainda instala Layout e Core. A R10C trata da representação de documento e a R10D trata dos adaptadores oficiais. Não misture esses pacotes ao consumidor mínimo se o objetivo for excluir o motor de bandas.
+A [R10C](plano-documento-canvas.md) extraiu a gravação e a reprodução e adicionou o arquivo `.repdoc`. O Viewer, `PreparedReport`, `SkiaPdfExporter` e `WindowsSpoolerPrinter` ainda instalam Layout e Core. A R10D trata dos adaptadores oficiais.

@@ -15,4 +15,25 @@
     <Right>lib/net10.0/Reporting.Layout.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Layout.RenderedPage.#ctor(System.Int32,Reporting.Paper.PageSetup,Reporting.Common.EquatableArray{Reporting.Layout.Primitives.LayoutPrimitive})</Target>
+    <Left>lib/net10.0/Reporting.Layout.dll</Left>
+    <Right>lib/net10.0/Reporting.Layout.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Layout.RenderedPage.Deconstruct(System.Int32@,Reporting.Paper.PageSetup@,Reporting.Common.EquatableArray{Reporting.Layout.Primitives.LayoutPrimitive}@)</Target>
+    <Left>lib/net10.0/Reporting.Layout.dll</Left>
+    <Right>lib/net10.0/Reporting.Layout.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:Reporting.Layout.RenderedPage.get_PageSetup</Target>
+    <Left>lib/net10.0/Reporting.Layout.dll</Left>
+    <Right>lib/net10.0/Reporting.Layout.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>
