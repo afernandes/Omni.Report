@@ -1,15 +1,5 @@
 namespace Reporting.Samples.CodeFirst.Data;
 
-/// <summary>Monthly sales with a target — drives the charts, sparkline, gauge and data bars in
-/// Sample 12 (visual dashboard).</summary>
-public sealed record VendaMensal(string Mes, decimal Total, decimal Meta);
-
-/// <summary>A store branch with geo-coordinates — plotted by the Map element in Sample 14.</summary>
-public sealed record Filial(string Nome, string Uf, double Lat, double Lon, decimal Faturamento);
-
-/// <summary>A line item whose tax/net are computed by a custom C# Code block in Sample 15.</summary>
-public sealed record ItemTributo(string Produto, decimal Valor);
-
 public static class DashboardData
 {
     public static IReadOnlyList<VendaMensal> Mensal() =>

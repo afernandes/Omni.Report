@@ -12,8 +12,6 @@ using Xunit;
 
 namespace Reporting.Layout.Tests;
 
-public sealed record GeoRow(double Lat, double Lon);
-
 /// <summary>
 /// Covers the raster basemap tile layer: when a <see cref="PaginationRequest.MapTileResolver"/> is
 /// wired and the <see cref="MapElement.Basemap"/> is set, the engine computes the visible Web-Mercator

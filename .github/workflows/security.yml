@@ -28,13 +28,13 @@ jobs:
           global-json-file: global.json
 
       # Não dá para auditar OmniReport.slnx no Linux: ele inclui o sample MauiHybrid
-      # (net10.0-windows10.0.19041, workload maui-tizen) e os projetos GDI/WindowsSpooler/Android, que nem
+      # (net10.0-windows10.0.19041, workload maui-tizen) e os projetos GDI/WindowsSpooler, que nem
       # restauram aqui (NETSDK1147). Montamos uma solução descartável com o MESMO conjunto cross-plat que o
       # ci.yml usa, o que permite um único restore e um único `dotnet list package`.
       - name: Montar solução cross-platform
         run: |
           set -euo pipefail
-          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler|Printing\.Android)' | sort > cross-plat.txt
+          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler)' | sort > cross-plat.txt
           echo "Projetos auditados: $(wc -l < cross-plat.txt)"
           dotnet new sln -n Audit -f slnx --force
           xargs -a cross-plat.txt dotnet sln Audit.slnx add
@@ -92,7 +92,7 @@ jobs:
       - name: Build (mesmo conjunto cross-plat do ci.yml)
         run: |
           set -euo pipefail
-          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler|Printing\.Android)' | sort > cross-plat.txt
+          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler)' | sort > cross-plat.txt
           dotnet new sln -n CrossPlat -f slnx --force
           xargs -a cross-plat.txt dotnet sln CrossPlat.slnx add
           dotnet build CrossPlat.slnx -c Release

@@ -1,8 +1,8 @@
 # OmniReport — Roadmap
 
-## Arquitetura · R0 a R6
+## Arquitetura · R0 a R9
 
-**R5 integrada à main pelo [PR #347](https://github.com/afernandes/Omni.Report/pull/347).** Consulte a [Wiki do formato nativo](https://github.com/afernandes/Omni.Report/wiki/Formato-nativo-e-CLI) para migrar arquivos e usar a CLI. O [PR #346](https://github.com/afernandes/Omni.Report/pull/346) concluiu a reorganização do Designer. A [R5A](docs/refatoracao-r5a.md) iniciou a separação dos serializadores pelo Tablix. A [R5C a R5G](docs/refatoracao-r5c-r5g.md) implementou os formatos nativos e isolou a leitura das matrizes RDL. O [inventário atualizado](docs/inventario-arquitetural-r4k.md) compara os 82 projetos com a [linha de base da R0](docs/inventario-arquitetural-r0.md). Os arquivos de produção acima de 500 linhas passaram de 30 para 27 e os membros para revisão de 59 para 54. A [revisão do Designer](docs/refatoracao-r4k.md) lista os oito arquivos extensos restantes e as prioridades. Consulte a [validação de C1, C2 e R1](docs/refatoracao-r1.md) e a [auditoria e plano de aceite](docs/auditoria-arquitetural-r0.md).
+A [R5](https://github.com/afernandes/Omni.Report/pull/347), a [R6](https://github.com/afernandes/Omni.Report/pull/348) e a [R7](https://github.com/afernandes/Omni.Report/pull/349) estão na main. A [R8](docs/refatoracao-r8.md) consolida a qualidade incremental. A [R9](docs/inventario-arquitetural-r9.md) confronta o resultado com a [auditoria da R0](docs/auditoria-arquitetural-r0.md) e registra decisões e riscos. Consulte o [inventário dos 84 projetos](docs/inventario-projetos-r9.md) e a [Wiki do formato nativo](https://github.com/afernandes/Omni.Report/wiki/Formato-nativo-e-CLI).
 
 | Ordem proposta | Entrega | Estado |
 |---|---|---|
@@ -37,17 +37,19 @@
 | R5E | Integração com Designer e Code First, conversão dos exemplos e validação de paridade | Integrado à main pelo PR #347 |
 | R5F | Projeto em diretório e ferramentas de linha de comando | Integrado à main pelo PR #347 |
 | R5G | Interoperabilidade RDL, incluindo leitura das hierarquias de matrizes e diagnósticos de importação | Integrado à main pelo PR #347 |
-| R6A | [Referência de paginação, isolamento e desempenho](docs/refatoracao-r6a.md) | Validada localmente antes da extração |
-| R6B | [Sessão interna de paginação](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
-| R6C | [Quebras de página e avanço de colunas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
-| R6D | [Emissão de bandas e comparação das saídas](docs/refatoracao-r6b-r6d.md) | Implementada e validada localmente |
-| R7A | [Famílias e capacidades de elementos](docs/refatoracao-r7.md) | Validada localmente |
-| R7B | [Renderizadores e regras de layout](docs/refatoracao-r7.md) | Validada localmente |
-| R7C | [Catálogos de mapas por aplicação e execução](docs/refatoracao-r7.md) | Validada localmente |
-| R7D | [Provedores extensíveis de dados no Designer](docs/refatoracao-r7.md) | Validada localmente |
-| R7E | [Adaptadores de saída e recortes externos](docs/refatoracao-r7.md) | Validada localmente |
-| R7F | [Inventário e validação integrada](docs/inventario-arquitetural-r7.md) | 2.964 testes aprovados, sem falhas ou ignorados |
-| R8 e R9 | Consolidar testes e CI, registrar decisões e repetir medições | Propostas. Testes desde o primeiro lote |
+| R6A | [Referência de paginação, isolamento e desempenho](docs/refatoracao-r6a.md) | Integrada à main pelo [PR #348](https://github.com/afernandes/Omni.Report/pull/348) |
+| R6B | [Sessão interna de paginação](docs/refatoracao-r6b-r6d.md) | Integrada à main pelo [PR #348](https://github.com/afernandes/Omni.Report/pull/348) |
+| R6C | [Quebras de página e avanço de colunas](docs/refatoracao-r6b-r6d.md) | Integrada à main pelo [PR #348](https://github.com/afernandes/Omni.Report/pull/348) |
+| R6D | [Emissão de bandas e comparação das saídas](docs/refatoracao-r6b-r6d.md) | Integrada à main pelo [PR #348](https://github.com/afernandes/Omni.Report/pull/348) |
+| R7A | [Famílias e capacidades de elementos](docs/refatoracao-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R7B | [Renderizadores e regras de layout](docs/refatoracao-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R7C | [Catálogos de mapas por aplicação e execução](docs/refatoracao-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R7D | [Provedores extensíveis de dados no Designer](docs/refatoracao-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R7E | [Adaptadores de saída e recortes externos](docs/refatoracao-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R7F | [Inventário e validação integrada](docs/inventario-arquitetural-r7.md) | Integrada à main pelo [PR #349](https://github.com/afernandes/Omni.Report/pull/349) |
+| R8A–C | [Grafo, organização dos testes e arquivos de referência](docs/refatoracao-r8.md) | Concluídas em clone limpo |
+| R8D–F | [Cobertura, formatação, análise e integrações](docs/refatoracao-r8.md) | Implementadas e validadas localmente |
+| R9 | [Inventário comparativo, decisões e encerramento](docs/inventario-arquitetural-r9.md) | Concluída localmente |
 
 **Leitura dos estados do P3** — pendente indica trabalho em aberto, parcial indica entregas com lacunas, implementado indica presença no código, validado exige evidência com o escopo indicado e revalidar indica hipótese ou constatação antiga ainda sem confirmação atual. Os símbolos de confiança da revisão histórica não indicam conclusão. As demais prioridades históricas não foram integralmente reavaliadas na R0.
 
@@ -174,17 +176,17 @@ Os problemas que restam são de cinco tipos:
 
 | # | Item | Estado na R0 | Plano |
 |---|---|---|---|
-| 26 | Designer, modelo de edição, paginador e renderização | R6 validada localmente | C1, R1–R3, R6 |
+| 26 | Designer, modelo de edição, paginador e renderização | R6 integrada à main | C1, R1–R3, R6 |
 | 27 | Importação e escrita RDL e formatos nativos | Integrado à main | R5 |
 | 28 | Organização por funcionalidade nos projetos | Designer, Core e Layout reorganizados | R4, R7 |
 | 29 | Agrupamento da solução | Implementado e validado no arquivo da solução | Preservar |
-| 30 | Artefatos e fixtures de serialização | Pendente | R8 |
-| 31 | Testes dos contratos compartilhados e por plataforma | Contratos da R7 validados. Consolidação do CI na R8 | R7, R8 |
-| 32 | Formatação e limites de cobertura no CI | Pendente | R8 |
+| 30 | Artefatos e fixtures de serialização | Concluído localmente | R8 |
+| 31 | Testes dos contratos compartilhados e por plataforma | Contratos e CI validados localmente | R7, R8 |
+| 32 | Formatação e limites de cobertura no CI | Concluído localmente | R8 |
 | 33 | Cultura invariável no Code First | Implementado e validado | C2 |
 | 34 | Distinção das cores dos gráficos | Revalidar | Comparação visual |
 | 35 | Espaçamento de glifos no raster | Revalidar | Comparação visual |
-| 36 | Registro de decisões arquiteturais | Parcial | C2, R9 |
+| 36 | Registro de decisões arquiteturais | ADRs 0001 a 0006 | C2, R9 |
 
 ### P4 — Features essenciais de produto
 
@@ -879,15 +881,15 @@ Manter as divisões já extraídas e mover gradualmente as demais responsabilida
 
 ### 30. Artefatos e dados de teste
 
-Dos 137 arquivos rastreados em `out-novos/`, dois são incluídos pelo [projeto de testes](tests/Reporting.Serialization.Tests/Reporting.Serialization.Tests.csproj#L15). Preservar `13-tabela-produtos.repx` e `13-tabela-produtos.repjson`, migrar para fixtures e testar em checkout limpo antes de qualquer limpeza. Revisar individualmente os demais arquivos e `src/Blazor/Reporting.Designer.Blazor/Docs/index-reference.html`.
+A [R8](docs/refatoracao-r8.md) preservou seis entradas em `tests/Fixtures` e desvinculou os testes das pastas de saída. Consulte o [inventário individual](docs/evidencias/r8-artefatos.csv) dos 151 artefatos históricos e da referência HTML do Designer.
 
 ### 31. Testes de contrato
 
-Dos 44 projetos de produção, 38 são referenciados diretamente por testes e 43 são alcançáveis. Ainda é necessário verificar cobertura de comportamento. Priorizar Localization, Maps, Output, Printing, Rendering e a implementação Android real.
+Os testes referenciam diretamente 41 dos 44 projetos de produção e alcançam todos os 44. A validação de impressão inclui o destino portátil, impressão virtual no Windows e compilação para Android. A impressão física exige homologação no equipamento.
 
 ### 32. Qualidade no CI
 
-O [CI](.github/workflows/ci.yml) coleta cobertura. Medir a linha de base antes de exigir limites, verificar formatação incremental e proteger a direção das dependências.
+O [CI](.github/workflows/ci.yml) verifica o grafo, as entradas versionadas, a formatação incremental, os resultados e os [limites de cobertura](tools/quality/coverage.json). A [R8](docs/refatoracao-r8.md) explica como reproduzir cada verificação.
 
 ### 33. Cultura invariável
 
@@ -903,7 +905,7 @@ A observação histórica de “Qtd e” no exemplo 01 continua sendo hipótese.
 
 ### 36. Decisões arquiteturais
 
-Já existe o [ADR de confiança na execução de C#](docs/adr/0001-confianca-na-execucao-de-csharp.md). Registrar as decisões aprovadas sobre cultura, formatos, extensibilidade e fronteiras de execução.
+Consulte os registros de [confiança em C#](docs/adr/0001-confianca-na-execucao-de-csharp.md), [cultura](docs/adr/0002-cultura-invariavel.md), [extensibilidade](docs/adr/0003-composicao-e-extensibilidade.md), [formatos](docs/adr/0004-formatos-de-relatorio.md), [execução](docs/adr/0005-isolamento-da-execucao.md) e [qualidade](docs/adr/0006-qualidade-incremental.md).
 
 ## P4 — Features essenciais de produto
 

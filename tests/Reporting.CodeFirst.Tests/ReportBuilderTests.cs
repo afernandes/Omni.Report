@@ -9,8 +9,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record Venda(string Cliente, decimal Total);
-
 public class ReportBuilderTests
 {
     [Fact]

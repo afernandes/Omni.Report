@@ -6,14 +6,23 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record Cidade(string Nome, double Lat, double Lon);
-
 /// <summary>
 /// Covers the code-first map surface: the fluent <see cref="BandContent.Map"/> building the
 /// <see cref="MapElement"/> model, and the paginator plotting one marker per data row.
 /// </summary>
 public class MapCodeFirstTests
 {
+    [Fact]
+    public void BuiltIns_OverrideInOneCatalog_PreservesTheBundledMap()
+    {
+        var bundled = Reporting.Maps.MapShapes.BuiltIns;
+        var original = bundled.Resolve("BRAZIL");
+        Assert.False(string.IsNullOrWhiteSpace(original));
+        var custom = bundled.With("brazil", """{"type":"FeatureCollection","features":[]}""");
+        Assert.NotEqual(original, custom.Resolve("Brazil"));
+        Assert.Equal(original, Reporting.Maps.MapShapes.BuiltIns.Resolve("brazil"));
+    }
+
     private static readonly Cidade[] Rows =
     [
         new("São Paulo", -23.55, -46.63),

@@ -8,8 +8,6 @@ using Xunit;
 
 namespace Reporting.Expressions.Roslyn.Tests;
 
-public sealed record Venda(decimal total);
-
 /// <summary>
 /// Tests the opt-in Roslyn code feature: compiling a C# block, routing <c>Code.Method(...)</c>
 /// through the expression evaluator, and running it inside a full report pagination.

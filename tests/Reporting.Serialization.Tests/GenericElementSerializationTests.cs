@@ -11,44 +11,6 @@ using Xunit;
 
 namespace Reporting.Serialization.Tests;
 
-/// <summary>
-/// A test-only element that is NOT wired into any of the serializer switches. It exercises the
-/// convention-based auto-wiring fallback: a new all-scalar <see cref="ReportElement"/> must round-trip
-/// through both repx and repjson with zero switch edits — that's the whole point of the registry.
-/// (See docs/serialization-auto-wiring-design.md.)
-/// </summary>
-public sealed record ProbeElement : ReportElement
-{
-    public required string Caption { get; init; }
-    public int Count { get; init; }
-    public bool Flag { get; init; }
-    public double Ratio { get; init; }
-    public Unit Inset { get; init; }
-    public Color? Tint { get; init; }
-    public HorizontalAlignment Align { get; init; }
-}
-
-/// <summary>A POSITIONAL record used as a nested value — exercises constructor-parameter matching.</summary>
-public sealed record ProbeBand(string Label, int Order, Color Tint);
-
-/// <summary>A test-only element with collections (of scalar and of a positional record) and a nested
-/// nullable record — exercises the recursive value (de)serialization, also with zero switch edits.</summary>
-public sealed record ProbeChartElement : ReportElement
-{
-    public required string Title { get; init; }
-    public EquatableArray<ProbeBand> Bands { get; init; } = EquatableArray<ProbeBand>.Empty;
-    public ProbeBand? Highlight { get; init; }
-    public EquatableArray<string> Tags { get; init; } = EquatableArray<string>.Empty;
-}
-
-/// <summary>A new element with an UNSUPPORTED member shape (a dictionary). The generic path must reject it
-/// loudly rather than silently drop the data — EquatableDictionary's members are all get-only, which would
-/// otherwise pass the "record" branch vacuously.</summary>
-public sealed record ProbeDictElement : ReportElement
-{
-    public EquatableDictionary<string, string> Meta { get; init; } = EquatableDictionary<string, string>.Empty;
-}
-
 public class GenericElementSerializationTests
 {
     // Both serializers — constructed directly (RepxSerializer has no true parameterless ctor).

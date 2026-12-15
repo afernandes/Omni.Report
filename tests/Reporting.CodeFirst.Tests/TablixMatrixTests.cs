@@ -6,12 +6,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record VendaRegional(string Regiao, string Mes, decimal Total);
-
-public sealed record VendaDetalhada(string Regiao, string Cidade, string Mes, decimal Total);
-
-public sealed record VendaUF(string Regiao, string Estado, string Cidade, string Mes, decimal Total);
-
 /// <summary>
 /// Covers the Tablix <b>matrix/crosstab</b> path: a row group × column group with a summed body
 /// cell, proving the renderer pivots the data (not just a flat table) — code-first

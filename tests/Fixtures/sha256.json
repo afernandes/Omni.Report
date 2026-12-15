@@ -1,0 +1,8 @@
+{
+  "tests/Fixtures/Designer/01-vendas-por-cliente.repx": "6437e5660b323ea573b419b48b5da049c7456766bcee9c768a72041ab93b57fb",
+  "tests/Fixtures/Designer/02-espelho-produtos.repx": "4f5f8b834b41139168aaa1a503987729b7bc21e66e81b68b90d12e15e9b33f25",
+  "tests/Fixtures/Designer/03-relatorio-caixa.repx": "a9af5280f0c56f6ad4554d426f36ee68508cb9f7c9749f845f70323906df8c42",
+  "tests/Fixtures/Designer/04-cupom-nfce.repx": "489721d5fef6fe1914b9bf1cc42772acda698c2ed4a46a186ed51613b7864ff0",
+  "tests/Fixtures/Legacy/13-tabela-produtos.repjson": "5de906b28b1422bb7b04d7974e98a2d1aeef251cbbf7da9e71a8d6f7ec65e266",
+  "tests/Fixtures/Legacy/13-tabela-produtos.repx": "5faddeb8372fe8480f975b8179c3d54144444628b5224df85a14e87cc429c958"
+}

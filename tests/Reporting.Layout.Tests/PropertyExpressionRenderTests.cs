@@ -13,8 +13,6 @@ using Xunit;
 
 namespace Reporting.Layout.Tests;
 
-public sealed record StyledRow(string Nome, string Cor, double Tamanho);
-
 /// <summary>
 /// Covers SSRS-style per-property expression bindings: a property bound via
 /// <see cref="ReportElement.PropertyExpressions"/> is evaluated per row at render time and overrides

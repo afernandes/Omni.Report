@@ -115,6 +115,7 @@
   </Folder>
   <Folder Name="/tests/Printing/">
     <Project Path="tests/Printing/Reporting.Printing.EscPos.Tests/Reporting.Printing.EscPos.Tests.csproj" />
+    <Project Path="tests/Printing/Reporting.Printing.Tests/Reporting.Printing.Tests.csproj" />
     <Project Path="tests/Printing/Reporting.Printing.WindowsSpooler.Tests/Reporting.Printing.WindowsSpooler.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Regression/">

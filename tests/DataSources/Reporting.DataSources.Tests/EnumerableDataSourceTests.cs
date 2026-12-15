@@ -5,11 +5,6 @@ using Xunit;
 
 namespace Reporting.DataSources.Tests;
 
-public sealed record Venda(string Cliente, string Produto, int Quantidade, decimal Preco)
-{
-    public decimal Total => Quantidade * Preco;
-}
-
 public class EnumerableDataSourceTests
 {
     private static IReadOnlyList<Venda> Sample() => new[]
@@ -103,10 +98,4 @@ public class EnumerableDataSourceTests
 
         count.Should().Be(100_000);
     }
-}
-
-internal static class AsyncEnumeratorExtensions
-{
-    public static async Task<T?> NextAsync<T>(this IAsyncEnumerator<T> en)
-        => await en.MoveNextAsync() ? en.Current : default;
 }

@@ -295,11 +295,20 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public async Task Report_without_images_emits_no_drawing_and_stays_valid()
+    public void Export_TextOnlyPage_EmitsNoDrawings()
     {
-        var rendered = await Sample01_VendasPorCliente.Build().PaginateAsync();
+        var text = new Layout.Primitives.DrawTextPrimitive
+        {
+            Text = "Invoice",
+            Bounds = new Geometry.Rectangle(Geometry.Unit.Zero, Geometry.Unit.Zero,
+                Geometry.Unit.FromMm(60), Geometry.Unit.FromMm(10)),
+            Style = Rendering.TextStyle.Default
+        };
+        var page = new Layout.RenderedPage(1, Paper.PageSetup.A4Portrait, new([text]));
+        var rendered = new Layout.RenderedReport("Text", new([page]));
         using var ms = new MemoryStream(new DocxExporter().ExportToBytes(rendered));
         using var doc = WordprocessingDocument.Open(ms, false);
+        CellTexts(doc).Should().Contain("Invoice");
         doc.MainDocumentPart!.ImageParts.Should().BeEmpty();
         doc.MainDocumentPart.Document!.Body!.Descendants<Drawing>().Should().BeEmpty();
     }

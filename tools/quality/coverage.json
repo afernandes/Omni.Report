@@ -1,0 +1,7 @@
+{
+  "total": { "line": 85, "branch": 71 },
+  "Reporting.Core": { "line": 94, "branch": 76 },
+  "Reporting.Layout": { "line": 90, "branch": 77 },
+  "Reporting.Serialization": { "line": 94, "branch": 78 },
+  "Reporting.Designer.Blazor": { "line": 75, "branch": 61 }
+}

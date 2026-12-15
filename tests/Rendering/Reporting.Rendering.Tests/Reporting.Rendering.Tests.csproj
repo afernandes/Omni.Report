@@ -2,8 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,11 +11,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" />
-    <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="coverlet.collector" />
     <!-- Verify.Xunit vivia aqui sem um único uso: nenhum .cs chamava a API e não havia nenhum
          *.verified.*. O golden agora existe de fato, em tests/Regression/Reporting.Golden.Tests, onde a saída
          é determinística por construção — este projeto conta pixels de tinta justamente para não

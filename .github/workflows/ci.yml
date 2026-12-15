@@ -14,6 +14,25 @@ env:
   Configuration: Release
 
 jobs:
+  quality:
+    name: Architecture and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify boundaries and fixtures
+        run: |
+          python3 -B -m unittest discover -s tools/quality
+          python3 -B tools/quality/architecture.py
+      - name: Check changed C# files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
+        run: python3 -B tools/quality/format_changed.py "$(git merge-base "$BASE" HEAD)"
+
   build-windows:
     name: Build & Test (Windows)
     runs-on: windows-latest
@@ -38,14 +57,54 @@ jobs:
         run: dotnet restore OmniReport.slnx
 
       - name: Build (0 warnings expected)
-        run: dotnet build OmniReport.slnx -c Release --no-restore
+        run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
+
+      - name: Install LuaLS for language server integration
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "luals.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "luals"
+          Invoke-WebRequest "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-win32-x64.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne "2E4C5E5BF7C0EFC88AF194C16E5DEFE2BDA684ED9C26BDCDFEB8408CA889E95C") {
+            throw "Invalid LuaLS archive"
+          }
+          Expand-Archive $archive $destination
+          $server = Join-Path $destination "bin" "lua-language-server.exe"
+          "OMNIREPORT_TEST_LUALS=$server" >> $env:GITHUB_ENV
+
+      - name: Test Lua integration with coverage
+        timeout-minutes: 5
+        run: >
+          dotnet test tests/Expressions/Reporting.Expressions.Lua.Tests -c Release --no-build
+          --collect:"XPlat Code Coverage" --results-directory ./TestResults
+          --logger trx --logger "console;verbosity=detailed"
+          --blame-hang-timeout 2m --blame-hang-dump-type none
+
+      - name: Prepare remaining test projects
+        shell: pwsh
+        run: |
+          Copy-Item OmniReport.slnx Remaining.slnx
+          dotnet sln Remaining.slnx remove tests/Expressions/Reporting.Expressions.Lua.Tests/Reporting.Expressions.Lua.Tests.csproj
 
       - name: Test + coverage
         run: >
-          dotnet test OmniReport.slnx -c Release --no-build
+          dotnet test Remaining.slnx -c Release --no-build
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger trx
+
+      - name: Verify test results
+        run: python -B tools/quality/check_results.py TestResults --allow-database-skips
+
+      - name: Verify production coverage
+        run: python -B tools/quality/measure_coverage.py TestResults
+
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: ./TestResults/coverage-summary.json
 
       - name: Upload TRX
         if: always()
@@ -93,19 +152,12 @@ jobs:
       - name: Install SkiaSharp native deps (libfontconfig)
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1
 
-      # A lista de projetos é DERIVADA, não mantida à mão. Antes eram 15 caminhos hardcoded de 62 projetos
-      # em src/+tests/ — ou seja, todo projeto novo nascia fora da verificação cross-platform e ninguém
-      # percebia. Agora entra tudo, menos o que fisicamente não compila no Linux: os 5 projetos de TFM
-      # net10.0-windows / android (GDI, WindowsSpooler + testes, Android). Um projeto novo é coberto no dia
-      # em que é criado; se algum dia ele NÃO puder rodar no Linux, isso vira falha visível de CI em vez de
-      # ausência silenciosa.
-      # Os projetos entram numa solução descartável em vez de serem buildados um a um em loop: assim
-      # há UM restore e UM build para os 57, em vez de um restore implícito por projeto. O mesmo
-      # mecanismo roda no security.yml, então os dois workflows cobrem exatamente o mesmo conjunto.
+      # The portable Android target checks unsupported environments. The dedicated
+      # Android job builds the platform implementation with its workload.
       - name: Descobrir projetos cross-platform
         run: |
           set -euo pipefail
-          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler|Printing\.Android)' | sort > cross-plat.txt
+          find src tests -name '*.csproj' | grep -vE '(Rendering\.Gdi|Printing\.WindowsSpooler)' | sort > cross-plat.txt
           echo "Projetos cobertos no Linux: $(wc -l < cross-plat.txt)"
           cat cross-plat.txt
           dotnet new sln -n CrossPlat -f slnx --force
@@ -115,7 +167,7 @@ jobs:
         run: dotnet restore CrossPlat.slnx
 
       - name: Build
-        run: dotnet build CrossPlat.slnx -c Release --no-restore
+        run: dotnet build CrossPlat.slnx -c Release --no-restore -warnaserror
 
       - name: Test
         run: dotnet test CrossPlat.slnx -c Release --no-build --verbosity minimal
@@ -142,7 +194,7 @@ jobs:
         run: dotnet restore OmniReport.slnx
 
       - name: Build
-        run: dotnet build OmniReport.slnx -c Release --no-restore
+        run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
 
       # Empacota TODOS os projetos com IsPackable=true (os de src/). Ficam de fora via
       # <IsPackable>false</IsPackable>: samples, testes e benchmarks (Directory.Build.props)

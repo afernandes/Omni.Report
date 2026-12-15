@@ -24,9 +24,7 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
     }
 
     private static readonly string SamplesRoot =
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,
-            "..", "..", "..", "..", "..", "..",
-            "samples", "Reporting.Samples.CodeFirst", "out"));
+        Path.Combine(AppContext.BaseDirectory, "Fixtures");
 
     public static IEnumerable<object[]> RealSamples()
     {
@@ -41,12 +39,6 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
     public void Loading_a_real_repx_preserves_bands_and_elements(string fileName)
     {
         var path = Path.Combine(SamplesRoot, fileName);
-        if (!File.Exists(path))
-        {
-            // Samples are only produced when Reporting.Samples.CodeFirst has run at least once.
-            // Skip in CI environments where samples haven't been generated yet.
-            return;
-        }
         var bytes = File.ReadAllBytes(path);
 
         var state = new DesignerState();
@@ -62,12 +54,11 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
     public void Real_repx_round_trips_without_losing_structure(string fileName)
     {
         var path = Path.Combine(SamplesRoot, fileName);
-        if (!File.Exists(path)) return;
         var bytes = File.ReadAllBytes(path);
 
         var state = new DesignerState();
         state.Load(bytes);
-        var originalBandCount    = state.Report.Bands.Count;
+        var originalBandCount = state.Report.Bands.Count;
         var originalElementCount = state.Report.Bands.Sum(b => b.Elements.Count);
 
         var saved = state.Save();
@@ -88,7 +79,6 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
         // In pt-BR, "154.35px" became "154,35px" → invalid CSS → all bands collapsed to
         // height 0 and elements stacked on top of each other (visible in the MAUI thermal cupom).
         var path = Path.Combine(SamplesRoot, fileName);
-        if (!File.Exists(path)) return;
         var bytes = File.ReadAllBytes(path);
 
         var previous = CultureInfo.CurrentCulture;
@@ -176,7 +166,6 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
     public void Page_width_adapts_to_thermal80_paper()
     {
         var path = Path.Combine(SamplesRoot, "04-cupom-nfce.repx");
-        if (!File.Exists(path)) return;
         var bytes = File.ReadAllBytes(path);
 
         var state = new DesignerState();
@@ -200,10 +189,6 @@ public class RealReportLoadFidelityTests : Bunit.BunitContext
         // Industry standard (Crystal/SSRS/FastReport/Stimulsoft): preview shows the paper
         // rectangle at its physical size — a thermal 80mm receipt is a narrow strip in the
         // viewer, not a wide A4 sheet with the receipt floating inside.
-        var path = Path.Combine(SamplesRoot, "04-cupom-nfce.repx");
-        if (!File.Exists(path)) return;
-        var bytes = File.ReadAllBytes(path);
-
         // We render PreviewMode directly with a stub PNG to keep the test deterministic
         // without going through the paginator.
         IReadOnlyList<byte[]> pages = new List<byte[]>

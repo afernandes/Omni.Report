@@ -4,8 +4,6 @@ using Reporting.Styling;
 
 namespace Reporting.Golden.Tests;
 
-internal sealed record Venda(string Produto, string Regiao, int Quantidade, decimal Valor);
-
 /// <summary>
 /// The catalogue of reports the golden suite pins. Each one is deliberately small and targets a
 /// distinct slice of the engine, so a diff points at the subsystem that moved instead of at "the
