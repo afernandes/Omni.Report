@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record MatrixCell(string Cli, string Prod, decimal Val);
-
-public sealed record ProdutoRow(string Cod, string Nome, decimal Preco);
-
 /// <summary>
 /// Row-level pagination of a matrix Tablix: a crosstab taller than the page splits across pages, reprinting the
 /// column header (SSRS / DevExpress XtraReports behaviour), instead of overflowing. Verified end-to-end through

@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record MesVenda(string Mes, decimal Total);
-
 /// <summary>
 /// Covers the code-first chart surface (<see cref="BandContent.Chart"/> /
 /// <see cref="BandContent.Series"/>) at two levels: the fluent API building the

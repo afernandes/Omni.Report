@@ -1,31 +1,5 @@
 namespace Reporting.Samples.CodeFirst.Data;
 
-/// <summary>Sales row used by Sample 01.</summary>
-public sealed record Venda(
-    string Cliente,
-    string Produto,
-    int Quantidade,
-    decimal PrecoUnitario,
-    DateTime DataVenda)
-{
-    public decimal Total => Quantidade * PrecoUnitario;
-}
-
-/// <summary>Product master record used by Sample 02 (espelho de produtos).</summary>
-public sealed record Produto(
-    string Codigo,
-    string Descricao,
-    string Ean13,
-    decimal PrecoVarejo,
-    decimal PrecoAtacado);
-
-/// <summary>Cashier movement row used by Sample 03 (movimento de caixa).</summary>
-public sealed record CaixaMovimento(
-    DateTime Data,
-    string Documento,
-    string FormaPagamento,
-    decimal Valor);
-
 public static class SampleData
 {
     public static IReadOnlyList<Venda> Vendas() =>

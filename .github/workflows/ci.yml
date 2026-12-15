@@ -14,6 +14,25 @@ env:
   Configuration: Release
 
 jobs:
+  quality:
+    name: Architecture and formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify boundaries and fixtures
+        run: |
+          python3 -B -m unittest discover -s tools/quality
+          python3 -B tools/quality/architecture.py
+      - name: Check changed C# files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
+        run: python3 -B tools/quality/format_changed.py "$(git merge-base "$BASE" HEAD)"
+
   build-windows:
     name: Build & Test (Windows)
     runs-on: windows-latest
@@ -38,7 +57,19 @@ jobs:
         run: dotnet restore OmniReport.slnx
 
       - name: Build (0 warnings expected)
-        run: dotnet build OmniReport.slnx -c Release --no-restore
+        run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
+
+      - name: Install LuaLS for language server integration
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "luals.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "luals"
+          Invoke-WebRequest "https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-win32-x64.zip" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne "2E4C5E5BF7C0EFC88AF194C16E5DEFE2BDA684ED9C26BDCDFEB8408CA889E95C") {
+            throw "Invalid LuaLS archive"
+          }
+          Expand-Archive $archive $destination
+          "OMNIREPORT_TEST_LUALS=$destination/bin/lua-language-server.exe" >> $env:GITHUB_ENV
 
       - name: Test + coverage
         run: >
@@ -46,6 +77,19 @@ jobs:
           --collect:"XPlat Code Coverage"
           --results-directory ./TestResults
           --logger trx
+
+      - name: Verify test results
+        run: python -B tools/quality/check_results.py TestResults --allow-database-skips
+
+      - name: Verify production coverage
+        run: python -B tools/quality/measure_coverage.py TestResults
+
+      - name: Upload coverage summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-summary
+          path: ./TestResults/coverage-summary.json
 
       - name: Upload TRX
         if: always()
@@ -115,7 +159,7 @@ jobs:
         run: dotnet restore CrossPlat.slnx
 
       - name: Build
-        run: dotnet build CrossPlat.slnx -c Release --no-restore
+        run: dotnet build CrossPlat.slnx -c Release --no-restore -warnaserror
 
       - name: Test
         run: dotnet test CrossPlat.slnx -c Release --no-build --verbosity minimal
@@ -142,7 +186,7 @@ jobs:
         run: dotnet restore OmniReport.slnx
 
       - name: Build
-        run: dotnet build OmniReport.slnx -c Release --no-restore
+        run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
 
       # Empacota TODOS os projetos com IsPackable=true (os de src/). Ficam de fora via
       # <IsPackable>false</IsPackable>: samples, testes e benchmarks (Directory.Build.props)

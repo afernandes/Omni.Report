@@ -2,8 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <IsPackable>false</IsPackable>
-    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,18 +12,10 @@
   <ItemGroup>
     <None Include="../../schemas/omni/1.0/examples/Receipt/**/*" Link="Receipt/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Tablix/Fixtures/*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../out-novos/13-tabela-produtos.repx;../../out-novos/13-tabela-produtos.repjson"
+    <None Include="../Fixtures/Legacy/*"
           Link="Legacy/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Official Microsoft RDL 2016/01 schema (vendored from the [MS-RDL] spec) — see RdlXsdValidationTests. -->
     <EmbeddedResource Include="..\..\schemas\rdl\2016-01\ReportDefinition.xsd" Link="ReportDefinition.xsd" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="xunit" />
-    <PackageReference Include="xunit.runner.visualstudio" />
-    <PackageReference Include="FluentAssertions" />
-    <PackageReference Include="coverlet.collector" />
   </ItemGroup>
 
 </Project>

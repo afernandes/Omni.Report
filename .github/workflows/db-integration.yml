@@ -10,6 +10,10 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "tests/Directory.Build.props"
+      - "Directory.Build.props"
+      - "src/Reporting.Core/**"
+      - "src/**/Reporting.DataConnect/**"
       - "src/DataSources/Reporting.DataSources.SqlServer/**"
       - "src/DataSources/Reporting.DataSources.PostgreSql/**"
       - "src/DataSources/Reporting.DataSources.MySql/**"
@@ -22,6 +26,10 @@ on:
   push:
     branches: [main]
     paths:
+      - "tests/Directory.Build.props"
+      - "Directory.Build.props"
+      - "src/Reporting.Core/**"
+      - "src/**/Reporting.DataConnect/**"
       - "src/DataSources/**"
       - "tests/DataSources/Reporting.DataSources.Integration.Tests/**"
   schedule:

@@ -14,8 +14,6 @@ using Xunit;
 
 namespace Reporting.Rendering.Tests;
 
-public sealed record Sale(string Customer, string Product, decimal Total);
-
 public class PaginatorWithSkiaIntegrationTests
 {
     [Fact]

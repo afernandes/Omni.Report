@@ -145,32 +145,60 @@ public class PropertyRoundTripTests
             switch (r.Next(8))
             {
                 case 0:
-                    return new TextBoxElement { Bounds = b, Expression = "{Fields." + Word(r) + "}", Style = RandStyle(r),
-                        Bookmark = r.Next(3) == 0 ? "bm" + i : null, Visible = r.NextBool() };
+                    return new TextBoxElement
+                    {
+                        Bounds = b,
+                        Expression = "{Fields." + Word(r) + "}",
+                        Style = RandStyle(r),
+                        Bookmark = r.Next(3) == 0 ? "bm" + i : null,
+                        Visible = r.NextBool()
+                    };
                 case 1:
                     return new LabelElement { Bounds = b, Text = Word(r), Style = RandStyle(r) };
                 case 2:
-                    return new LineElement { Bounds = b with { Height = Unit.Zero },
+                    return new LineElement
+                    {
+                        Bounds = b with { Height = Unit.Zero },
                         Direction = LineDirection.Horizontal,
-                        Pen = new BorderSide(Pick(r, BorderLineStyle.Solid, BorderLineStyle.Dashed, BorderLineStyle.Dotted), Pt(r), Col(r)) };
+                        Pen = new BorderSide(Pick(r, BorderLineStyle.Solid, BorderLineStyle.Dashed, BorderLineStyle.Dotted), Pt(r), Col(r))
+                    };
                 case 3:
-                    return new RectangleElement { Bounds = b, FillColor = Col(r), CornerRadius = Unit.FromMm(r.Next(4)),
-                        Style = Style.Default with { Border = Border.Uniform(BorderLineStyle.Solid, Pt(r), Col(r)) } };
+                    return new RectangleElement
+                    {
+                        Bounds = b,
+                        FillColor = Col(r),
+                        CornerRadius = Unit.FromMm(r.Next(4)),
+                        Style = Style.Default with { Border = Border.Uniform(BorderLineStyle.Solid, Pt(r), Col(r)) }
+                    };
                 case 4:
                     return new EllipseElement { Bounds = b, FillColor = Col(r) };
                 case 5:
-                    return new BarcodeElement { Bounds = b, Expression = "{Fields." + Word(r) + "}",
+                    return new BarcodeElement
+                    {
+                        Bounds = b,
+                        Expression = "{Fields." + Word(r) + "}",
                         Symbology = Pick(r, BarcodeSymbology.Ean13, BarcodeSymbology.Code128, BarcodeSymbology.QrCode),
-                        ShowText = r.NextBool(), QrEcc = Pick(r, QrEccLevel.Low, QrEccLevel.Medium, QrEccLevel.High) };
+                        ShowText = r.NextBool(),
+                        QrEcc = Pick(r, QrEccLevel.Low, QrEccLevel.Medium, QrEccLevel.High)
+                    };
                 case 6:
-                    return new ChartElement { Bounds = b, Kind = Pick(r, ChartKind.Bar, ChartKind.Line, ChartKind.Pie, ChartKind.Area),
-                        Title = r.NextBool() ? Word(r) : null, ShowLegend = r.NextBool(),
-                        Series = EquatableArray.Create(new ChartSeries("S", "Fields." + Word(r), "Fields." + Word(r), Col(r))) };
+                    return new ChartElement
+                    {
+                        Bounds = b,
+                        Kind = Pick(r, ChartKind.Bar, ChartKind.Line, ChartKind.Pie, ChartKind.Area),
+                        Title = r.NextBool() ? Word(r) : null,
+                        ShowLegend = r.NextBool(),
+                        Series = EquatableArray.Create(new ChartSeries("S", "Fields." + Word(r), "Fields." + Word(r), Col(r)))
+                    };
                 default:
-                    return new SubreportElement { Bounds = b, ReportId = "Sub" + i,
+                    return new SubreportElement
+                    {
+                        Bounds = b,
+                        ReportId = "Sub" + i,
                         DataExpression = r.Next(3) == 0 ? "Fields." + Word(r) : null,
                         ParameterBindings = new EquatableDictionary<string, string>(
-                            new Dictionary<string, string> { ["p"] = "Fields." + Word(r) }) };
+                            new Dictionary<string, string> { ["p"] = "Fields." + Word(r) })
+                    };
             }
         }
 
@@ -219,9 +247,4 @@ public class PropertyRoundTripTests
         private static Unit Pt(Random r) => Unit.FromPoint(r.Next(1, 4) * 0.5);
         private static Color Col(Random r) => Color.FromRgb((byte)r.Next(256), (byte)r.Next(256), (byte)r.Next(256));
     }
-}
-
-file static class RandomExtensions
-{
-    public static bool NextBool(this Random r) => r.Next(2) == 0;
 }

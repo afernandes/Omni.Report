@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record PosItem(string Nome, decimal Valor);
-
 /// <summary>End-to-end: positional functions resolve during render — RowNumber advances per detail row.</summary>
 public class PositionalRenderTests
 {

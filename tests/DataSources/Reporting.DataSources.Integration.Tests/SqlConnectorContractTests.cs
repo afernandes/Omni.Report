@@ -165,33 +165,3 @@ public abstract partial class SqlConnectorContractTests<TFixture> : IClassFixtur
     /// <summary>A query that returns enough rows to make lazy reading observable, in this engine's dialect.</summary>
     protected abstract string LargeQuery { get; }
 }
-
-/// <summary>The contract, run against SQL Server.</summary>
-public sealed class SqlServerConnectorTests(SqlServerFixture db) : SqlConnectorContractTests<SqlServerFixture>(db)
-{
-    protected override DataConnectionKind ProviderKind => DataConnectionKind.SqlServer;
-
-    /// <inheritdoc/>
-    protected override string LargeQuery =>
-        "SELECT TOP 500 v.id, v.produto FROM vendas v CROSS JOIN sys.all_objects";
-}
-
-/// <summary>The contract, run against PostgreSQL.</summary>
-public sealed class PostgreSqlConnectorTests(PostgreSqlFixture db) : SqlConnectorContractTests<PostgreSqlFixture>(db)
-{
-    protected override DataConnectionKind ProviderKind => DataConnectionKind.PostgreSql;
-
-    /// <inheritdoc/>
-    protected override string LargeQuery =>
-        "SELECT v.id, v.produto FROM vendas v CROSS JOIN generate_series(1, 250) LIMIT 500";
-}
-
-/// <summary>The contract, run against MySQL.</summary>
-public sealed class MySqlConnectorTests(MySqlFixture db) : SqlConnectorContractTests<MySqlFixture>(db)
-{
-    protected override DataConnectionKind ProviderKind => DataConnectionKind.MySql;
-
-    /// <inheritdoc/>
-    protected override string LargeQuery =>
-        "SELECT v.id, v.produto FROM vendas v, information_schema.columns LIMIT 500";
-}

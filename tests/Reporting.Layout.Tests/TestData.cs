@@ -11,8 +11,6 @@ using Reporting.Styling;
 
 namespace Reporting.Layout.Tests;
 
-public sealed record Venda(string Cliente, string Produto, decimal Total);
-
 internal static class TestData
 {
     public static IReadOnlyList<Venda> ThreeRows() =>

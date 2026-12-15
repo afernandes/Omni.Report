@@ -13,9 +13,6 @@ using Xunit;
 
 namespace Reporting.Output.Tests;
 
-public sealed record Linha(string Nome, string Valor);
-public sealed record ChartRow(string Mes, decimal Total);
-
 /// <summary>
 /// Coverage for the five text exporters that previously had none — SVG, HTML, CSV, JSON,
 /// Markdown. Verifies the shared <see cref="IReportExporter"/> contract, each format's

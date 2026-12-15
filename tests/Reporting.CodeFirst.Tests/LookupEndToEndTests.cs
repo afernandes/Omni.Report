@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record LkpPedido(string Produto, int ClienteId);
-public sealed record LkpCliente(int Id, string Nome);
-
 /// <summary>
 /// End-to-end proof that <c>Lookup</c> resolves across datasets in a real report: the paginator registers
 /// every dataset's rows, so a Detail bound to "Pedidos" can pull the customer name from "Clientes".

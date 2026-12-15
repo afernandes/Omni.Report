@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record Item(string Nome, decimal Valor);
-
 /// <summary>
 /// Covers the code-first KPI surface (<see cref="BandContent.DataBar"/> / <see cref="BandContent.Gauge"/>)
 /// at the model and the rendered-primitive level — proving gauges and data bars draw, not just

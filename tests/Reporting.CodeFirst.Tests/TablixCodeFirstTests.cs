@@ -6,8 +6,6 @@ using Xunit;
 
 namespace Reporting.CodeFirst.Tests;
 
-public sealed record Produto(string Nome, decimal Preco);
-
 /// <summary>
 /// Covers the code-first Tablix (banded table) surface: the fluent
 /// <see cref="BandContent.Tablix"/> builder producing the <see cref="TablixElement"/> model,
