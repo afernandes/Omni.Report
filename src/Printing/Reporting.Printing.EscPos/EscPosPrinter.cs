@@ -176,7 +176,7 @@ public sealed class EscPosPrinter : IPageReportPrinter
         }
     }
 
-    private static int ComputeDotWidth(PageSetup setup, EscPosPrinterOptions options)
+    private static int ComputeDotWidth(PhysicalPageSetup setup, EscPosPrinterOptions options)
     {
         if (options.ForcedDotWidth is { } forced && forced > 0)
         {

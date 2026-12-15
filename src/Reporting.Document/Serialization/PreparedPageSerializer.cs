@@ -10,24 +10,23 @@ namespace Reporting.Layout.Internal;
 
 internal static class PreparedPageSerializer
 {
-    internal static readonly JsonSerializerOptions Options = CreateOptions();
-
-    private static JsonSerializerOptions CreateOptions()
+    internal static JsonSerializerOptions CreateOptions(Action<JsonTypeInfo>? configure = null)
     {
         var resolver = new DefaultJsonTypeInfoResolver();
         resolver.Modifiers.Add(info =>
         {
             if (info.Type != typeof(LayoutPrimitive)) return;
             info.PolymorphismOptions = new();
-            Type[] primitives = [typeof(DrawTextPrimitive), typeof(DrawLinePrimitive),
-                typeof(DrawRectanglePrimitive), typeof(DrawEllipsePrimitive), typeof(DrawImagePrimitive),
-                typeof(DrawPolygonPrimitive), typeof(DrawPathPrimitive)];
-            for (int i = 0; i < primitives.Length; i++)
-                info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(primitives[i], i));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawTextPrimitive), 0));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawLinePrimitive), 1));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawRectanglePrimitive), 2));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawEllipsePrimitive), 3));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawImagePrimitive), 4));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawPolygonPrimitive), 5));
+            info.PolymorphismOptions.DerivedTypes.Add(new JsonDerivedType(typeof(DrawPathPrimitive), 6));
         });
-        // Um campo float/double com NaN ou infinito pagina normalmente e vira SemanticValue; o JSON estrito
-        // rejeitaria esse valor e abortaria o documento preparado inteiro. O formato é interno e temporário,
-        // então aceitar os literais nomeados não cria problema de interoperabilidade.
+        if (configure is not null) resolver.Modifiers.Add(configure);
+        // Keep non-finite semantic values from source rows without emitting invalid JSON numbers.
         var options = new JsonSerializerOptions
         {
             TypeInfoResolver = resolver,

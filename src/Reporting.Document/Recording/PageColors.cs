@@ -8,7 +8,7 @@ namespace Reporting.Layout.Internal;
 /// <summary>Freezes colors before a page can be streamed, cached or exported outside its generation scope.</summary>
 internal static class PageColors
 {
-    internal static RenderedPage Create(int number, PageSetup setup, LayoutPrimitive[] items)
+    internal static RenderedPage Create(int number, PhysicalPageSetup setup, LayoutPrimitive[] items)
     {
         if (setup.Watermark is { Text: { Color.SemanticKey: not null } text } watermark)
             setup = setup with { Watermark = watermark with { Text = text with { Color = text.Color.Resolve() } } };

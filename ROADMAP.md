@@ -4,10 +4,10 @@
 
 | Etapa | Escopo | Estado |
 |---|---|---|
-| R10A | [Drawing e configuração física da página](docs/refatoracao-r10a-r10b.md) | Implementada localmente |
-| R10B | [Canvas direto e fluente, Skia e GDI independentes do Core](docs/refatoracao-r10a-r10b.md) | Implementada localmente |
-| R10C | Separar páginas, primitivas, gravação e reprodução em Reporting.Document | Próxima etapa |
-| R10D | Desacoplar impressão e exportação oficiais da paginação | Após R10C |
+| R10A | [Drawing e configuração física da página](docs/refatoracao-r10a-r10b.md) | [Integrada no PR #351](https://github.com/afernandes/Omni.Report/pull/351) |
+| R10B | [Canvas direto e fluente, Skia e GDI independentes do Core](docs/refatoracao-r10a-r10b.md) | [Integrada no PR #351](https://github.com/afernandes/Omni.Report/pull/351) |
+| R10C | [Documento físico, gravação, reprodução e arquivo .repdoc v1](docs/plano-documento-canvas.md) | Implementada localmente |
+| R10D | Desacoplar impressão e exportação oficiais da paginação | Próxima etapa |
 | R10E | Exemplos de PDV, persistência e segunda via | Após R10D |
 | R10F | Validação de distribuição e de consumidores independentes | Após R10E |
 
@@ -411,7 +411,7 @@ cada célula, como o SSRS faz.
 ### 4. `CornerRadius` descartado em retângulo sem filhos ✅ — ✔ FEITO
 
 **O problema.** `DrawRectanglePrimitive` não tem campo de raio. O valor sobrevive só como `ClipCornerRadius`
-(`src/Reporting.Layout/Primitives/LayoutPrimitive.cs:37-39`), aplicado aos **filhos** do retângulo. Um retângulo
+(`src/Reporting.Document/Primitives/LayoutPrimitive.cs:37-39`), aplicado aos **filhos** do retângulo. Um retângulo
 usado como forma arredondada não tem filhos: o SVG exportado é um `<rect>` sem `rx`. Também fixado em
 `RenderGapCharacterizationTests`.
 

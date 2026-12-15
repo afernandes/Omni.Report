@@ -37,3 +37,5 @@ using System.Runtime.CompilerServices;
 [assembly: TypeForwardedTo(typeof(Reporting.Styling.HorizontalAlignment))]
 [assembly: TypeForwardedTo(typeof(Reporting.Styling.ReportPalette))]
 [assembly: TypeForwardedTo(typeof(Reporting.Styling.VerticalAlignment))]
+[assembly: TypeForwardedTo(typeof(Reporting.Diagnostics.ReportOperation))]
+[assembly: TypeForwardedTo(typeof(Reporting.Diagnostics.ReportTelemetry))]

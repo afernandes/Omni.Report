@@ -82,9 +82,9 @@ internal static partial class DisplayList
         var s = page.PageSetup;
         sb.Append(Inv($"page {page.PageNumber}  {s.Paper.Name} {s.Orientation} {s.PageWidth}×{s.PageHeight}"));
         sb.Append(Inv($"  margins {s.Margins.Left}/{s.Margins.Top}/{s.Margins.Right}/{s.Margins.Bottom}"));
-        if (s.Columns > 1)
+        if (s is Reporting.Paper.PageSetup { Columns: > 1 } flow)
         {
-            sb.Append(Inv($"  columns {s.Columns} gap {s.ColumnSpacing}"));
+            sb.Append(Inv($"  columns {flow.Columns} gap {flow.ColumnSpacing}"));
         }
         sb.Append(Inv($"  [{page.Primitives.Count}]")).AppendLine();
     }

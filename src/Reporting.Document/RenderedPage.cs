@@ -7,5 +7,5 @@ namespace Reporting.Layout;
 /// <summary>One physical page of a rendered report — a flat list of positioned primitives.</summary>
 public sealed record RenderedPage(
     int PageNumber,
-    PageSetup PageSetup,
+    PhysicalPageSetup PageSetup,
     EquatableArray<LayoutPrimitive> Primitives);

@@ -13,6 +13,36 @@ namespace Reporting.Layout.Tests;
 public sealed class RecordedCanvasTests
 {
     [Fact]
+    public void BeginPage_ReportSheet_PreservesFlowSettingsWhenRecorded()
+    {
+        var setup = PageSetup.A4Portrait with
+        {
+            Columns = 3,
+            ColumnSpacing = 4.Mm(),
+            Labels = new LabelLayout(30.Mm(), 2.Mm())
+        };
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+
+        recorder.BeginPage(setup);
+        recorder.EndPage();
+
+        var page = Assert.Single(recorder.Pages);
+        Assert.Equal(setup, page.PageSetup);
+
+        using var prepared = new PreparedReport("Labels", new PreparedReportOptions());
+        prepared.Append(page);
+        Assert.Equal(setup, Assert.Single(prepared.ToRenderedReport().Pages).PageSetup);
+
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(recorder.ToRenderedReport(), stream);
+        stream.Position = 0;
+        var portable = Assert.Single(RenderedReportFile.Load(stream).Pages);
+        Assert.IsType<PhysicalPageSetup>(portable.PageSetup);
+        Assert.Equal(setup.PageWidth, portable.PageSetup.PageWidth);
+        Assert.Equal(setup.Margins, portable.PageSetup.Margins);
+    }
+
+    [Fact]
     public void GetPage_CompoundPathAndNestedClips_RoundTripsWithoutReexecutingCallback()
     {
         using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
@@ -114,7 +144,7 @@ public sealed class RecordedCanvasTests
                "ClipBounds":{"X":{"Mils":0},"Y":{"Mils":0},"Width":{"Mils":50},"Height":{"Mils":60}},
                "ClipCornerRadius":{"Mils":3}}]}
             """;
-        var page = JsonSerializer.Deserialize<RenderedPage>(legacyPage, PreparedPageSerializer.Options)!;
+        var page = JsonSerializer.Deserialize<RenderedPage>(legacyPage, PreparedPageCache.Options)!;
         var polygon = Assert.IsType<DrawPolygonPrimitive>(Assert.Single(page.Primitives));
         Assert.False(polygon.Closed);
         Assert.Equal(new Point(new Unit(10), new Unit(20)), Assert.Single(polygon.Points));

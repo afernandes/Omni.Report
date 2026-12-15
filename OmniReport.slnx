@@ -15,6 +15,7 @@
     <Project Path="src/Reporting.Barcode/Reporting.Barcode.csproj" />
     <Project Path="src/Reporting.CodeFirst/Reporting.CodeFirst.csproj" />
     <Project Path="src/Reporting.Core/Reporting.Core.csproj" />
+    <Project Path="src/Reporting.Document/Reporting.Document.csproj" />
     <Project Path="src/Reporting.Drawing/Reporting.Drawing.csproj" />
     <Project Path="src/Reporting.Layout/Reporting.Layout.csproj" />
     <Project Path="src/Reporting.Localization/Reporting.Localization.csproj" />
@@ -85,6 +86,7 @@
     <Project Path="tests/Reporting.Barcode.Tests/Reporting.Barcode.Tests.csproj" />
     <Project Path="tests/Reporting.CodeFirst.Tests/Reporting.CodeFirst.Tests.csproj" />
     <Project Path="tests/Reporting.Core.Tests/Reporting.Core.Tests.csproj" />
+    <Project Path="tests/Reporting.Document.Tests/Reporting.Document.Tests.csproj" />
     <Project Path="tests/Reporting.Layout.Tests/Reporting.Layout.Tests.csproj" />
     <Project Path="tests/Reporting.Serialization.Tests/Reporting.Serialization.Tests.csproj" />
   </Folder>

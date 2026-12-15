@@ -1,0 +1,148 @@
+using System.Text;
+using Reporting.Geometry;
+using Reporting.Layout;
+using Reporting.Layout.Primitives;
+using Reporting.Paper;
+using Reporting.Rendering;
+using Reporting.Styling;
+using Xunit;
+
+namespace Reporting.Document.Tests;
+
+public sealed class RenderedReportFileTests
+{
+    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v1.repdoc");
+
+    [Fact]
+    public void Load_ReferenceDocument_ReplaysContinuousPaperAtContentHeight()
+    {
+        var report = RenderedReportFile.Load(Fixture);
+        Assert.Equal("Receipt", report.Name);
+        Assert.True(Assert.Single(report.Pages).PageSetup.IsContinuous);
+        using var target = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        RenderedReportPlayer.Play(report, target);
+        Assert.Equal(new Unit(120), Assert.Single(target.Pages).PageSetup.PageHeight);
+    }
+
+    [Fact]
+    public void Save_MultiplePhysicalPages_PreservesDrawingWithoutInvokingCallbackAgain()
+    {
+        int calls = 0;
+        var bounds = new Rectangle(1.Mm(), 2.Mm(), 3.Mm(), 4.Mm());
+        var pen = new PenStyle(Color.Red, 1.Pt());
+        var fill = new BrushStyle(Color.Blue);
+        var setup = PhysicalPageSetup.A4Portrait with
+        {
+            Orientation = Orientation.Landscape,
+            Watermark = new PageWatermark { Text = new WatermarkText("Copy") }
+        };
+        using var stream = new MemoryStream();
+        RenderedReport original;
+        using (var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer()))
+        {
+            recorder.BeginPage(setup);
+            recorder.PushClip(bounds, 1.Mm());
+            recorder.PushClip(bounds, Unit.Zero);
+            recorder.DrawPath(path =>
+            {
+                calls++;
+                path.MoveTo(Point.Origin).LineTo(new Point(bounds.X, bounds.Y)).Arc(bounds, 0, 90).Close();
+            }, pen, fill);
+            recorder.DrawText("Receipt", bounds, TextStyle.Default);
+            recorder.DrawLine(Point.Origin, new Point(bounds.X, bounds.Y), pen);
+            recorder.EndPage();
+            recorder.BeginPage(PhysicalPageSetup.A4Portrait);
+            recorder.DrawImage([1, 2, 3], bounds);
+            recorder.DrawRectangle(bounds, pen, fill);
+            recorder.DrawEllipse(bounds, pen, fill);
+            original = recorder.ToRenderedReport() with { Diagnostics = new([new PaginationDiagnostic("D1", "Page", "Test")]) };
+            RenderedReportFile.Save(original, stream);
+        }
+
+        stream.Position = 0;
+        var loaded = RenderedReportFile.Load(stream, (int)stream.Length);
+        Assert.True(stream.CanRead);
+        Assert.Equal(original, loaded);
+        using var target = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        RenderedReportPlayer.Play(loaded, target);
+        Assert.Equal(original.Pages, target.ToRenderedReport().Pages);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void Load_SemanticValuesAndSections_PreservesDecimalAndBookmark()
+    {
+        var text = new DrawTextPrimitive
+        {
+            Text = "2.50",
+            Style = TextStyle.Default,
+            SemanticValue = 2.50m,
+            BookmarkId = "bm-sale",
+            DocMapLabel = "Sale"
+        };
+        var polygon = new DrawPolygonPrimitive { Points = new([Point.Origin, new Point(1.Mm(), 1.Mm())]) };
+        var page = new RenderedPage(1, PhysicalPageSetup.A4Portrait, new([text, polygon]));
+        var report = new RenderedReport("Sales", new([page]));
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(report, stream);
+        stream.Position = 0;
+        var restored = RenderedReportFile.Load(stream);
+        Assert.Equal(report, restored);
+        Assert.Equal("Sale", Assert.Single(restored.GetSections()).Label);
+    }
+
+    [Fact]
+    public void Load_ExecutableFormula_RejectsDocument()
+    {
+        string json = File.ReadAllText(Fixture).Replace("\"$type\": 2",
+            "\"$type\": 0, \"text\": \"Total\", \"spreadsheetFormula\": \"1+1\", " +
+            "\"style\": { \"font\": { \"family\": \"Arial\", \"size\": 10 }, \"foreColor\": {} }", StringComparison.Ordinal);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        Assert.Contains("formula", Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream)).Message);
+    }
+
+    [Theory]
+    [InlineData("Omni.Report.Document", "Other")]
+    [InlineData("version\": 1", "version\": 2")]
+    [InlineData("pageCount\": 1", "pageCount\": 0")]
+    [InlineData("pageNumber\": 1", "pageNumber\": 0")]
+    [InlineData("$type\": 2", "$type\": 700")]
+    [InlineData("3150", "-1")]
+    [InlineData("diagnostics", "unexpected")]
+    [InlineData("[]", "[null]")]
+    public void Load_InvalidDocument_RejectsInput(string token, string replacement)
+    {
+        string json = File.ReadAllText(Fixture).Replace(token, replacement, StringComparison.Ordinal);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream));
+    }
+
+    [Fact]
+    public void Load_TruncatedOrOverLimit_RejectsInput()
+    {
+        using var stream = new MemoryStream(File.ReadAllBytes(Fixture));
+        Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream, 16));
+        Assert.Equal(17, stream.Position);
+        stream.Position = 0;
+        stream.SetLength(stream.Length / 2);
+        Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream));
+    }
+
+    [Fact]
+    public void Save_InvalidReplacement_PreservesExistingFile()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            var report = RenderedReportFile.Load(Fixture);
+            RenderedReportFile.Save(report, path);
+            var invalid = report.Pages[0] with { PageNumber = -1 };
+            Assert.Throws<InvalidDataException>(() => RenderedReportFile.Save(report with { Pages = new([invalid]) }, path));
+            Assert.Equal(report, RenderedReportFile.Load(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}

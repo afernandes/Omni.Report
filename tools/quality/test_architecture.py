@@ -33,6 +33,7 @@ class ArchitectureTests(unittest.TestCase):
             "src/Reporting.Drawing.csproj": set(),
             "src/Reporting.Core.csproj": {"src/Reporting.Drawing.csproj"},
             "src/Reporting.Canvas.csproj": {"src/Reporting.Drawing.csproj"},
+            "src/Reporting.Document.csproj": {"src/Reporting.Canvas.csproj"},
             "src/Reporting.Rendering.Skia.csproj": {"src/Reporting.Canvas.csproj"},
             "src/Reporting.Rendering.Gdi.csproj": {"src/Reporting.Canvas.csproj"},
             "samples/Reporting.Samples.Minimal.csproj": {"src/Reporting.Rendering.Skia.csproj"},
