@@ -63,7 +63,7 @@
                         <CascadingValue Name="ActiveExpressionFilter" TValue="Func<ValueTask>" Value="@(_filter != "all" ? FocusFilterAsync : null)">
                             @if (Selection.Count > 1)
                             {
-                                <MultiSelectionPanel Report="Report" Selection="Selection" EditExpression="OnOpenExpressionEditor" />
+                                <MultiSelectionPanel CellAddress="@(Selected?.CellOwner is null ? null : BandLabel)" Report="Report" Selection="Selection" EditExpression="OnOpenExpressionEditor" />
                             }
                             else
                             {
@@ -84,7 +84,7 @@
         @if (_tab == 1)
         {
             <OutlineTree Report="Report"
-                         SelectedElement="Selected"
+                         SelectedElement="Selected?.CellOwner ?? Selected"
                          ActiveBand="ActiveBand"
                          OnSelect="OnSelect"
                          OnBandActivated="OnBandActivated"

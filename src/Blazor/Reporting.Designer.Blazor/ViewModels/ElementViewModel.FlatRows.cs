@@ -20,11 +20,17 @@ public sealed partial class ElementViewModel
         {
             return false;
         }
+        var heights = table.RowHeights.ToList();
+        if (heights.Count > 0)
+        {
+            heights.Insert(header ? table.HeaderRowCount : heights.Count, FlatTablixTemplate.DefaultHeightMm);
+        }
         Mutate<TablixElement>(t => header ? t with
         {
             HeaderRowCount = t.HeaderRowCount + 1,
+            RowHeights = new(heights),
             Cells = new(t.Cells.Select(c => c.RowIndex < t.HeaderRowCount ? c : c with { RowIndex = c.RowIndex + 1 })),
-        } : t with { DetailRowCount = t.DetailRowCount + 1 });
+        } : t with { DetailRowCount = t.DetailRowCount + 1, RowHeights = new(heights) });
         return true;
     }
 

@@ -2,6 +2,7 @@ using Reporting.Common;
 using System.Globalization;
 using System.Reflection;
 using Reporting.Elements;
+using Reporting.Expressions;
 using Reporting.Geometry;
 using Reporting.Styling;
 
@@ -19,6 +20,30 @@ internal static partial class PropertyPathBinder
 {
 
     private static readonly BoundedCache<(Type Type, string Path), Plan?> Cache = new(1024);
+
+    internal static ReportElement Evaluate(ReportElement element, ExpressionEvaluator evaluator,
+        IReportExpressionContext ctx, bool measuring = false)
+    {
+        var result = element;
+        foreach (var (path, expression) in element.PropertyExpressions)
+        {
+            if (measuring && Reporting.Metadata.ReportPropertyPath.Find(element.GetType(), path)?.Phase == Reporting.Metadata.ReportEvaluationPhase.Drawing)
+            {
+                continue;
+            }
+            object? raw;
+            try
+            {
+                raw = evaluator.Evaluate(expression, ctx);
+            }
+            catch (Exception ex) when (ex is ExpressionParseException or ExpressionEvaluationException)
+            {
+                continue; // graceful: a bad binding skips, keeping the static value — never breaks the render
+            }
+            result = PropertyPathBinder.Apply(result, path, raw, ctx.Culture);
+        }
+        return result;
+    }
 
     public static ReportElement Apply(ReportElement element, string path, object? raw, CultureInfo culture)
     {

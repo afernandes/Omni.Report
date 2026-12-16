@@ -13,7 +13,7 @@
             @T("{0} elements selected", Selection.Count)
         </div>
         <div style="font-size:10px;color:var(--text-tertiary);font-family:var(--font-mono);">
-            @KindsBreakdown()
+            @(CellAddress ?? KindsBreakdown())
         </div>
     </div>
     <span style="font-family:var(--font-mono);font-size:10px;color:var(--accent);padding:1px 5px;border:1px solid var(--accent);border-radius:2px;">@Selection.Count</span>
@@ -24,54 +24,62 @@
 {
     <p class="expression-filter-empty" role="status">@T("No matching properties.")</p>
 }
-<PropertyCategory Title="Arrange">
-    <div class="prop-row">
-        <div class="p-label">@T("Align")</div>
-        <div class="p-editor">
-            <span class="align-row" aria-label="@T("Align position")">
-                <button type="button" title="@T("Align left edges")" aria-label="@T("Align left")"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignLeft))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="@T("Center horizontally")" aria-label="@T("Center horizontally")"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignHCenter))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="@T("Align right edges")" aria-label="@T("Align right")"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignRight))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
-                <button type="button" title="@T("Align top edges")" aria-label="@T("Align top")" style="font-size:11px;font-weight:600;"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">@T("T")</button>
-                <button type="button" title="@T("Center vertically")" aria-label="@T("Center vertically")" style="font-size:11px;font-weight:600;"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">@T("M")</button>
-                <button type="button" title="@T("Align bottom edges")" aria-label="@T("Align bottom")" style="font-size:11px;font-weight:600;"
-                        disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">@T("B")</button>
-            </span>
-        </div>
-    </div>
-    @if (Selection.Count >= 3)
-    {
+@if (Selection.FirstOrDefault()?.CellOwner is null)
+{
+    <PropertyCategory Title="Arrange">
         <div class="prop-row">
-            <div class="p-label">@T("Distribute")</div>
+            <div class="p-label">@T("Align")</div>
             <div class="p-editor">
-                <span class="align-row" aria-label="@T("Distribute")">
-                    <button type="button" title="@T("Distribute horizontal spacing")" aria-label="@T("Distribute horizontally")" style="font-size:12px;"
-                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeH))">↔</button>
-                    <button type="button" title="@T("Distribute vertical spacing")" aria-label="@T("Distribute vertically")" style="font-size:12px;"
-                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeV))">↕</button>
+                <span class="align-row" aria-label="@T("Align position")">
+                    <button type="button" title="@T("Align left edges")" aria-label="@T("Align left")"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignLeft))"><Icon Name="align-left" Size="12" CssClass="icon icon-12" /></button>
+                    <button type="button" title="@T("Center horizontally")" aria-label="@T("Center horizontally")"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignHCenter))"><Icon Name="align-center" Size="12" CssClass="icon icon-12" /></button>
+                    <button type="button" title="@T("Align right edges")" aria-label="@T("Align right")"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignRight))"><Icon Name="align-right" Size="12" CssClass="icon icon-12" /></button>
+                    <button type="button" title="@T("Align top edges")" aria-label="@T("Align top")" style="font-size:11px;font-weight:600;"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignTop))">@T("T")</button>
+                    <button type="button" title="@T("Center vertically")" aria-label="@T("Center vertically")" style="font-size:11px;font-weight:600;"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignVCenter))">@T("M")</button>
+                    <button type="button" title="@T("Align bottom edges")" aria-label="@T("Align bottom")" style="font-size:11px;font-weight:600;"
+                            disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.AlignBottom))">@T("B")</button>
                 </span>
             </div>
         </div>
-    }
-</PropertyCategory>
+        @if (Selection.Count >= 3)
+        {
+            <div class="prop-row">
+                <div class="p-label">@T("Distribute")</div>
+                <div class="p-editor">
+                    <span class="align-row" aria-label="@T("Distribute")">
+                        <button type="button" title="@T("Distribute horizontal spacing")" aria-label="@T("Distribute horizontally")" style="font-size:12px;"
+                                disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeH))">↔</button>
+                        <button type="button" title="@T("Distribute vertical spacing")" aria-label="@T("Distribute vertically")" style="font-size:12px;"
+                                disabled="@(!CanArrange)" @onclick="@(() => ApplyArrange(Arrange.Op.DistributeV))">↕</button>
+                    </span>
+                </div>
+            </div>
+        }
+    </PropertyCategory>
+}
+
 
 @if (_warning)
 {
     <p role="alert">@T("Check the value or remove the expression before changing it.")</p>
 }
-<PropertyCategory Title="Designer">
-    <div class="prop-row @(View?.Matches("IsLocked", Selection.Any(e => e.IsLocked), false) == true ? "is-match" : null)" data-search-property="IsLocked">
-        <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
-        <div class="p-editor">
-            <button type="button" class="icon-btn" @onclick="LockSelection">@T("Lock")</button>
+@if (Selection.FirstOrDefault()?.CellOwner is null)
+{
+    <PropertyCategory Title="Designer">
+        <div class="prop-row @(View?.Matches("IsLocked", Selection.Any(e => e.IsLocked), false) == true ? "is-match" : null)" data-search-property="IsLocked">
+            <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
+            <div class="p-editor">
+                <button type="button" class="icon-btn" @onclick="LockSelection">@T("Lock")</button>
+            </div>
         </div>
-    </div>
-</PropertyCategory>
+    </PropertyCategory>
+}
+
 @{ var properties = _properties; }
 @foreach (var group in properties.CommonProperties().GroupBy(p => p.Category))
 {

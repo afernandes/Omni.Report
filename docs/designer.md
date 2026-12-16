@@ -75,6 +75,236 @@ Em produção, autorize a consulta no catálogo do usuário e retorne `null` par
 
 Abra o filho, volte ao pai e repita o duplo clique. A guia do filho é reutilizada e mantém seu próprio histórico. **A edição da guia não atualiza automaticamente o catálogo nem a definição incorporada no pai.** A aplicação controla a persistência. A prévia do pai consulta o catálogo para as referências diretas e não utiliza rascunhos de outras guias.
 
+## Editar células do Tablix
+
+Selecione a tabela na banda. Se houver espaço, a grade aparece no próprio controle. Use **Editar células** na barra de formatação para ampliar a edição sem mudar o tamanho do relatório. Em bandas baixas, o próprio controle selecionado oferece esse botão. Para voltar ao Tablix, use o canto superior esquerdo da grade ou **Tabela**.
+
+| Ação | Como fazer |
+|---|---|
+| Selecionar | Clique na célula, na letra da coluna ou no número da linha. Use Tab para entrar na grade e as setas para navegar. |
+| Selecionar um intervalo | Arraste entre duas células ou use Shift com as setas. A seleção inclui a área inteira de cada mesclagem que interceptar. |
+| Selecionar células separadas | Use Ctrl e clique nas células que deseja incluir ou retirar. |
+| Usar o toque | Abra **Editar células**, toque na primeira célula, em **Intervalo** e na última célula. Toque em **Propriedades** para editar os valores comuns. |
+| Editar texto ou expressão | Dê dois cliques ou pressione F2. Enter confirma, Esc descarta o rascunho. Use **fx** no painel para editar uma expressão. |
+| Formatar em conjunto | Selecione as células e altere uma propriedade comum no painel ou na barra de formatação. Ctrl+Z desfaz a operação inteira e Ctrl+Y a refaz. |
+| Limpar | Delete limpa o conteúdo de uma seleção de rótulos e caixas de texto. Para remover o controle inteiro, volte à seleção do Tablix antes de excluir. |
+
+No exemplo **13 · Tablix**, altere o título de uma coluna e confira a expressão de detalhe. No **21 · Order schedule**, selecione o cabeçalho *Schedule*. O endereço B1:C1 identifica uma única célula mesclada. No **20 · Sales matrix**, escolha *Revenue*. A expressão pertence ao modelo da medida e vale para todas as repetições. Os títulos de eixos gerados servem de referência. Edite os agrupamentos nas propriedades do Tablix.
+
+A seleção e o rascunho ficam no Designer. Os formatos `.omnireport` e `.omnireport.json` guardam a definição confirmada. A grade não consulta registros para selecionar uma célula. Use a prévia para conferir os dados e a paginação.
+
+### Inserir ou excluir linhas e colunas
+
+Selecione uma tabela simples ou multilinha e abra **Editar células**. No exemplo **13 · Tablix**, clique na letra B e abra **Coluna B**. Use **Inserir coluna antes** ou **Inserir coluna depois**. A nova coluna fica selecionada. Para removê-la, abra o mesmo menu e escolha **Excluir coluna**. O painel **Propriedades** e a barra de formatação continuam disponíveis.
+
+Clique no número da linha para abrir as ações de linha. **Inserir linha acima** e **Inserir linha abaixo** mantêm o bloco da linha de referência. Uma linha acrescentada ao detalhe se repete por registro. A última linha de detalhe e a última coluna ficam protegidas. Se excluir o último cabeçalho, use **Adicionar linha de cabeçalho** no menu de linha para recriá-lo.
+
+No exemplo **21 · Order schedule**, insira uma coluna entre B e C. O cabeçalho *Schedule* passa a ocupar três colunas. A exclusão de uma delas reduz a mesclagem e preserva o conteúdo da âncora. Para atuar em uma única posição de uma mesclagem, selecione a letra ou o número desejado. Excluir uma linha ou coluna remove o conteúdo que pertence exclusivamente a ela. Ctrl+Z desfaz a operação inteira.
+
+### Fonte de dados e repetição por registro
+
+Em **Editar células**, confira o conjunto de dados da tabela. Escolha uma fonte explícita ou use a padrão. Quando o detalhe do relatório tem uma fonte, ela é a padrão. O Designer também mostra o nome quando existe uma única fonte cadastrada. O host pode definir a fonte principal na execução. Se a fonte estiver vinculada por expressão, altere-a pelo painel de propriedades.
+
+Use **Adicionar linha de cabeçalho** ou **Adicionar linha de detalhe** para acrescentar uma linha ao final do bloco indicado. O cabeçalho pode se repetir nas páginas de continuação. Todas as linhas de detalhe usam o mesmo registro antes de avançar para o próximo.
+
+No exemplo **21 · Order schedule**, as linhas 1 e 2 formam o cabeçalho. As linhas 3 e 4 mostram a separação e o envio de um pedido. Com cinco pedidos, a prévia contém dez linhas de detalhe. A célula A3:A4 exibe o número do pedido no espaço das duas linhas. Em uma quebra de página, o valor pode reaparecer na continuação do mesmo pedido.
+
+Para listar todos os registros uma vez, coloque a tabela no cabeçalho do relatório ou em um detalhe sem fonte própria. Se a banda de detalhe e a tabela usarem a mesma fonte, dez registros podem produzir dez tabelas de dez registros. O aviso `TABLE004` sinaliza esse risco sem impedir a prévia. A análise considera fontes estáticas e dispensa o aviso quando há relação mestre configurada.
+
+### Mesclar e desmesclar células
+
+1. Selecione a primeira célula e use Shift e clique na última. No toque, use **Intervalo**. Selecione um retângulo completo dentro do cabeçalho ou dentro do detalhe.
+2. Clique em **Mesclar células**. Se só uma célula tiver conteúdo ou formatação própria, ela será preservada. Quando houver várias, escolha pelo endereço e conteúdo e confirme. Esc ou **Cancelar** preserva a seleção original.
+3. A célula escolhida ocupa o canto superior esquerdo e mantém sua expressão e seu estilo. **Desmesclar célula** conserva esse conteúdo e cria vizinhas vazias. Para recuperar todo o conteúdo anterior à mesclagem, use Ctrl+Z.
+
+A mesclagem de detalhe vale separadamente para cada registro. Não une valores iguais de pedidos consecutivos. A grade protege seleções com lacunas, mesclagens entre blocos e operações acima de 16.384 posições. Matrizes com dois eixos dinâmicos continuam com edição de modelos, sem esses comandos estruturais.
+
+No Code First, o exemplo abaixo usa a definição `table` do exemplo 21 para separar e reunir A3:A4. Os índices começam em zero. Cada operação devolve uma nova definição.
+
+```csharp
+var order = table.Cells.Single(c => c.RowIndex == 2 && c.ColumnIndex == 0);
+var split = new FlatTablixEditor(table).PlanMerge([order]).Split();
+var selection = split.Cells.Where(c => c.ColumnIndex == 0 && c.RowIndex is 2 or 3);
+var plan = new FlatTablixEditor(split).PlanMerge(selection);
+var merged = plan.Merge();
+```
+
+Confira `plan.Problem` para obter o motivo de uma seleção inválida. Se houver mais de uma candidata, passe a célula escolhida de `plan.Candidates` para `Merge`. O método recusa uma escolha ambígua.
+
+### Arrastar campos e copiar intervalos no Tablix
+
+Selecione o Tablix, clique em **Editar células** e abra a guia **Dados**. A grade ampliada permite arrastar um campo da fonte da tabela até uma célula. O contorno indica o destino. Ao soltar, a caixa de texto recebe `Fields.NomeDoCampo`. Um rótulo de cabeçalho recebe o nome do campo. Um rótulo de detalhe recebe o campo entre chaves. Para substituir o campo sem arrastar, selecione a célula e use **Inserir campo**.
+
+Em matrizes, solte o campo em **Linhas**, **Colunas** ou **Valores** para adicionar um nível ou medida. As listas ao lado desses títulos oferecem a mesma operação por teclado ou toque. Soltar sobre uma medida existente substitui sua expressão e título. Campos numéricos e monetários usam soma, os demais usam contagem. Em **Dados da matriz**, também é possível arrastar a partir da lista interna de campos e ajustar a agregação antes de aplicar.
+
+O arraste exige uma fonte identificável e compatível com a tabela. Para uma tabela sem fonte explícita, a grade usa a fonte do detalhe ou a única fonte disponível. Se houver ambiguidade, escolha a fonte antes. Uma fonte definida dinamicamente por expressão não expõe uma lista estática de campos.
+
+#### Exemplo de cópia com o relatório 21
+
+1. Selecione B3 e estenda a seleção até C3 com **Shift + →**. No celular, toque em B3, depois em **Intervalo** e em C3.
+2. Pressione **Ctrl+C** ou use **Ações da célula → Copiar intervalo**.
+3. Selecione B4 e pressione **Ctrl+V** ou escolha **Colar intervalo**. B4 e C4 passam a exibir os mesmos campos e a mesma formatação de B3 e C3.
+4. Use **Ctrl+Z** para restaurar o conteúdo anterior em uma única operação.
+
+A cópia é interna à instância do Designer. O início do destino é o canto superior esquerdo da seleção. A colagem substitui as células cobertas sem alterar a largura das colunas ou a altura das linhas. Cada elemento recebe um novo identificador e perde o nome opcional original para evitar duplicação. Expressões são copiadas literalmente. Só é possível copiar retângulos completos de tabelas simples, sem lacunas nem elementos aninhados. Uma mesclagem deve caber inteira, sem atravessar a divisão entre cabeçalho e detalhe. A operação é recusada se cortar outra mesclagem ou exceder os limites. Na matriz, edite o modelo da medida para alterar suas repetições.
+
+| Comando | Ação |
+|---|---|
+| Botão direito, **Shift+F10** ou **Ações da célula** | Abrir ações da seleção. As setas percorrem os comandos habilitados e Esc fecha o menu. |
+| Setas, Home e End | Navegar pelas âncoras ou ir ao início e ao fim da linha. Com Shift, estender o intervalo. |
+| Ctrl+A | Selecionar as células da grade em foco. |
+| F2 ou Enter | Editar o texto de uma célula. |
+| Delete | Limpar conteúdo de texto editável. Para remover linhas ou colunas, use o comando estrutural correspondente. |
+
+#### Cópia no Code First
+
+Em `TemplateRows`, informe as células do modelo e depois use `CopyRange` com índices iniciados em zero. O exemplo abaixo reproduz a cópia de B3:C3 para B4:C4 em um modelo com duas linhas de cabeçalho, duas de detalhe e pelo menos três colunas.
+
+```csharp
+.Tablix(t => t.DataSet("Orders")
+    .TemplateRows(2, 2, cells)
+    .CopyRange(row: 2, column: 1, rows: 1, columns: 2,
+        targetRow: 3, targetColumn: 1))
+```
+
+O construtor executa as cópias na ordem declarada após aplicar os estilos. Para copiar entre duas tabelas já construídas, use `FlatTablixRange.Copy(source, 2, 1, 1, 2)`, confira `range.CanPaste(destination, 3, 1)` e guarde o resultado de `range.Paste(destination, 3, 1)`. A tabela original permanece inalterada.
+
+### Configurar os dados da matriz
+
+Selecione o Tablix e abra **Dados da matriz** na barra contextual. O editor prepara um rascunho. **Cancelar** descarta as alterações e **Aplicar** cria uma única operação que pode ser desfeita com Ctrl+Z. Ao converter uma tabela simples, confira a amostra e confirme a substituição das células e dimensões antes de aplicar.
+
+1. Escolha a fonte da matriz. Em **Campos**, use **+ Linhas**, **+ Colunas** ou **+ Valores**. Se a fonte não expõe campos, adicione o grupo ou a medida e digite a expressão.
+2. Para agrupar por loja e depois por categoria, adicione `Fields.Store` e `Fields.Category` às linhas, nessa ordem. Nas colunas use `Fields.Month`. As setas movem o nível junto com sua ordenação. Em **Ordenar por**, informe uma expressão, como `Fields.MonthNumber`, e escolha a direção. Em branco, vale a ordem dos dados.
+3. Adicione uma soma de `Fields.Amount` com formato `C2`. Para contar registros, adicione outra medida com **Contagem** e expressão `1`. A contagem de um campo considera apenas valores não nulos. Em **Expressão**, uma expressão escalar usa soma implícita. Não aninhe agregações.
+4. Ative os subtotais e o total geral de cada eixo desejado. Use `{0}` no rótulo de subtotal para inserir o nome do grupo. Informe também a mensagem para uma matriz sem dados.
+5. Use **Prévia de até 50 registros** para conferir os cruzamentos. **Cancelar prévia** interrompe a leitura sem descartar as edições. Abrir o editor não consulta os registros.
+
+A prévia local usa os primeiros 50 registros da fonte antes do filtro por mestre. O resultado pode estar incompleto ou vazio mesmo quando há correspondências mais adiante. A grade mostra até 30 linhas e 30 colunas. A amostra aceita até oito níveis por eixo e 16 medidas, respeitando os limites de execução do host. Ela usa dimensões próprias e as configurações literais da matriz. Confira paginação, propriedades dinâmicas e totais definitivos na **Prévia** do relatório.
+
+#### Uma matriz por mestre
+
+No exemplo 23, o detalhe percorre `Stores` e a matriz usa `Sales`. Selecione a relação existente `StoreSales` entre `Stores.Id` e `Sales.StoreId`. **Registro mestre** escolhe apenas o registro usado na amostra, de 1 a 50. Confira os registros 1, 2 e 3 para ver 20,00, 31,50 e a mensagem de ausência de vendas. **Todos os registros** mostra o consolidado de 51,50, repetido para cada loja se o detalhe continuar vinculado a `Stores`. Para exibir o consolidado uma vez, use um detalhe sem fonte.
+
+#### Equivalente em Code First
+
+Com `Reporting.CodeFirst` e `Reporting.Elements`, configure os mesmos níveis, ordenação, medidas e totais. Neste exemplo, `sales` contém os campos referenciados e o detalhe é impresso uma vez.
+
+```csharp
+var report = ReportBuilder.Create("Sales")
+    .DataSource("Sales", sales)
+    .Detail(d => d.Height(12).Tablix(t => t.DataSet("Sales")
+        .RowGroup("Fields.Store", "Fields.Store", descending: true)
+        .RowGroup("Fields.Category")
+        .ColumnGroup("Fields.Month", "Fields.MonthNumber")
+        .Measure("Revenue", "Fields.Amount", style: s => s with { Format = "C2" })
+        .Measure("Orders", "1", TablixAggregation.Count)
+        .RowSubtotals().ColumnSubtotals()
+        .TotalLabels("Total {0}", "Total").NoRowsMessage("No sales"))
+        .At(0, 0).Size(180, 12))
+    .Build();
+```
+
+Para repetir por loja, registre também `.DataSource("Stores", stores)`, `.Relation("StoreSales", "Stores", "Id", "Sales", "StoreId")` e `.DetailDataSet("Stores")` no relatório. Na matriz, encadeie `.MasterRelation("StoreSales")` após `.DataSet("Sales")`. Remova o nível de loja se o próprio detalhe já a identifica.
+
+### Formatar células do Tablix
+
+No exemplo **21 · Order schedule**, selecione a tabela e abra **Editar células**. A grade de autoria mostra as propriedades literais e as expressões de conteúdo. Abra **Prévia** para avaliar cores e outros valores dependentes dos registros.
+
+1. Selecione B3 e, com Shift pressionado, clique em C3. Ative **Negrito** na barra de formatação. A alteração vale para as duas células em cada pedido. Ctrl+Z desfaz a operação inteira.
+2. Selecione B3. Em **Propriedades → Borda**, abra **Todos os lados**. Escolha **Grade padrão** para voltar às linhas automáticas ou **Nenhuma** para retirar a borda da célula. Expanda a propriedade para ajustar o estilo, a espessura e a cor de um lado específico.
+3. Selecione A3:A4. A célula mesclada exibe o pedido. Em **Cor de fundo**, use **fx** com a expressão abaixo. Na prévia, o segundo pedido fica amarelo e os demais ficam em azul-claro.
+
+```text
+IIf(Fields.Order = 'Order2', '#FEF3C7', '#CFFAFE')
+```
+
+**Como uma divisória é escolhida**
+
+| Configuração | Resultado |
+|---|---|
+| Nenhum dos dois lados definiu borda | Grade automática |
+| Um lado definiu ausência de linha ou espessura zero e o vizinho usa a grade automática | Sem linha |
+| Um lado definiu uma borda visível e o outro definiu ausência de linha | A borda explícita visível permanece |
+| Duas linhas visíveis | Prevalece a mais espessa. Em empate, vale a célula superior ou esquerda |
+| Interior de uma mesclagem | Sem divisória |
+
+Para remover uma linha que continua visível, confira também o lado correspondente da célula vizinha. Uma borda externa do próprio Tablix é independente das bordas das células.
+
+**Code First**
+
+Use `StyleCell` para o estilo literal e `BindCell` para expressões de estilo. As coordenadas começam em zero e incluem as linhas de cabeçalho. Informe a âncora superior esquerda de uma mesclagem. A chamada abaixo equivale à formatação do pedido no exemplo 21, aplicada depois de `TemplateRows`.
+
+```csharp
+.StyleCell(2, 0, new Style(
+    Font: new Font("Arial", 9, FontStyle.Bold),
+    ForeColor: Color.FromHex("#164E63"),
+    Border: Border.None with
+    {
+        Right = new BorderSide(BorderLineStyle.Solid, Unit.FromPoint(1.5), Color.FromHex("#0E7490"))
+    },
+    Padding: Thickness.Symmetric(Unit.FromMm(3), Unit.Zero),
+    VerticalAlignment: VerticalAlignment.Middle))
+.BindCell(2, 0, "Style.BackgroundColor", "IIf(Fields.Order = 'Order2', '#FEF3C7', '#CFFAFE')")
+```
+
+O estilo literal fica disponível quando a expressão é removida. Para voltar à grade automática, use `Border = null`. Para desligar todos os lados, use `Border.None`. O espaçamento interno reduz a área de texto e participa da medição de `CanGrow`.
+
+Em uma matriz, a expressão de aparência de uma medida pode consultar o agregado da interseção com `Value`. Por exemplo, `.BindCell(1, 1, "Style.ForeColor", "IIf(Value < 0, '#B91C1C', '#164E63')")` altera a primeira medida. Totais gerados pelo motor conservam seu estilo de total.
+
+**Viewer, PDF e Excel**
+
+Viewer e PDF usam a mesma geometria paginada. O XLSX preserva o texto e os valores, a fonte, as cores sólidas, o alinhamento e as bordas por lado. A exportação usa a posição da célula antes do espaçamento interno para localizar a coluna. As mesclagens são limitadas ao fragmento da página e a áreas sem outros valores. O Excel usa espessuras discretas e recuo horizontal aproximado. Se uma borda mesclada contiver segmentos diferentes, a planilha usa o segmento mais forte para o lado inteiro. Gradientes e espaçamentos verticais não têm reprodução exata na planilha.
+
+### Altura das linhas
+
+Em **Editar células**, arraste a divisória inferior do número da linha. A prévia do arraste é local. Soltar grava uma única alteração e Esc cancela. Com a divisória em foco, as setas para cima e para baixo ajustam 0,5 mm por vez e Home restaura 6,5 mm. Para informar a medida exata, selecione o número da linha e edite **Altura (mm)**. Ctrl+Z desfaz a alteração.
+
+Cada linha guarda uma altura mínima em milímetros. As demais mantêm suas próprias medidas. O editor ampliado reserva ao menos 24 pixels para facilitar a seleção, mesmo para linhas muito baixas. Confira o tamanho impresso na prévia. Uma linha nova começa com 6,5 mm.
+
+No exemplo **21 · Order schedule**, o cabeçalho usa 7 e 6 mm, e o detalhe também usa 7 e 6 mm. A célula do pedido ocupa os 13 mm do detalhe. Altere a linha 3 para 11,5 mm e abra **Prévia**. Cada pedido passa a ocupar 17,5 mm e os cinco pedidos aparecem em cinco páginas.
+
+No Code First, aplique `RowHeights` na ordem das linhas do modelo, começando pelo cabeçalho. Este exemplo usa uma linha de cabeçalho e duas de detalhe.
+
+```csharp
+.Tablix(t => t.DataSet("Orders")
+    .TemplateRows(1, 2,
+        new(0, 0, new LabelElement { Text = "Order" }, ColumnSpan: 2),
+        new(1, 0, new TextBoxElement { Expression = "Fields.Order", CanGrow = true }, RowSpan: 2),
+        new(1, 1, new TextBoxElement { Expression = "Fields.Pick" }),
+        new(2, 1, new TextBoxElement { Expression = "Fields.Ship" }))
+    .RowHeights(7, 11.5, 6))
+```
+
+Com `CanGrow`, o motor mede o texto na largura útil da célula para cada registro. Uma mesclagem vertical usa a soma das alturas e acrescenta o espaço que faltar à última linha. As próximas ocorrências recomeçam com as alturas do modelo. O paginador divide o bloco entre linhas e repete o cabeçalho quando sobra espaço para uma linha de detalhe. Uma linha individual mais alta que a área útil de uma página fica limitada à área disponível e pode ter conteúdo cortado.
+
+A edição de altura vale para tabelas simples e multilinha. Matrizes dinâmicas continuam com as alturas do próprio motor. Nos formatos nativos, `rowHeights` guarda as medidas em milímetros. Em RDL, o exportador usa a altura de cada `TablixRow` nas tabelas estáticas.
+
+### Redimensionar e distribuir
+
+Arraste a divisória entre duas letras. A coluna à direita compensa o movimento da esquerda. A largura da tabela na banda permanece igual. Esc cancela antes de soltar. No editor ampliado, também é possível focar a divisória com Tab e usar as setas esquerda e direita. Cada passo corresponde a 2% da largura conjunta.
+
+O arraste reserva pelo menos 5 mm para cada vizinha. Quando o par mede 10 mm ou menos, a divisória fica indisponível. A regra vale para essa interação. O relatório continua armazenando pesos relativos. **Distribuir todas as colunas** iguala os pesos. Para atuar em parte da tabela, selecione um intervalo contínuo com duas ou mais colunas e use **Distribuir colunas selecionadas**.
+
+Os comandos estruturais atuam em tabelas de colunas físicas. Na matriz dinâmica, use grupos e medidas. Quando uma expressão controla `ColumnWidths`, retire a expressão para voltar a ajustar as larguras manualmente.
+
+### Larguras no Code First
+
+Em um bloco de autoria com `Tablix`, defina os pesos na ordem das colunas. O exemplo reserva um terço da largura para o código e dois terços para a descrição. A fonte `Products` deve expor `Code` e `Description`.
+
+```csharp
+.Tablix(t => t.DataSet("Products")
+    .TemplateRows(2, 1,
+        new(0, 0, new LabelElement { Text = "Products" }, ColumnSpan: 2),
+        new(1, 0, new LabelElement { Text = "Code" }),
+        new(1, 1, new LabelElement { Text = "Description" }),
+        new(2, 0, new TextBoxElement { Expression = "Fields.Code" }),
+        new(2, 1, new TextBoxElement { Expression = "Fields.Description" }))
+    .ColumnWidths(1, 2))
+.At(0, 0).Size(150, 20)
+```
+
+Para alterar uma definição existente, `FlatTablixEditor` devolve um novo `TablixElement` a cada operação. Os índices começam em zero. Em `InsertRow`, o índice é relativo ao bloco escolhido. Em `RemoveRow`, o índice conta a partir da primeira linha da tabela.
+
 ## Editar texto diretamente na página
 
 Dê dois cliques em um **Rótulo** ou em uma **Caixa de texto** desbloqueada. A área de edição acompanha o elemento e pode crescer temporariamente para acomodar várias linhas, sem alterar as dimensões impressas.

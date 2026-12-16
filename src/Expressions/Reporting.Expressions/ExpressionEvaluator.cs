@@ -60,7 +60,8 @@ public sealed partial class ExpressionEvaluator
     }
 
     // Read the parsed call so commas in scalar functions or quoted strings do not split the operand.
-    internal (TablixAggregation Aggregation, string Operand, bool IsSupported) ParseMeasureExpression(string expression)
+    /// <summary>Parse a scalar, Sum or Count measure using the same grammar as the matrix engine.</summary>
+    public (TablixAggregation Aggregation, string Operand, bool IsSupported) ParseMeasureExpression(string expression)
     {
         try
         {

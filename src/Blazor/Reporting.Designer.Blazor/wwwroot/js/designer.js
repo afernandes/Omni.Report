@@ -145,6 +145,18 @@
             const index = rows.findIndex(row => row.dataset.outlineId === id);
             if (index >= 0) rows[index + offset]?.querySelector(".outline-label")?.focus();
         },
+        openCellActions(menu, anchor, x, y) {
+            if (!menu?.isConnected) return;
+            menu.showPopover();
+            const rect = document.getElementById(anchor)?.getBoundingClientRect();
+            menu.style.left = Math.max(4, Math.min(x ?? rect?.left ?? 4, innerWidth - menu.offsetWidth - 4)) + "px";
+            menu.style.top = Math.max(4, Math.min(y ?? rect?.bottom ?? 4, innerHeight - menu.offsetHeight - 4)) + "px";
+            menu.querySelector("button:enabled")?.focus();
+        },
+        closeCellActions(menu) { menu?.hidePopover(); },
+        revealGridCell(grid, id) {
+            grid.querySelector("#" + CSS.escape(id))?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        },
         revealOutline(tree, id) {
             const row = tree.querySelector('[data-outline-id="' + CSS.escape(id) + '"]');
             row?.scrollIntoView({ block: "nearest", inline: "nearest" });

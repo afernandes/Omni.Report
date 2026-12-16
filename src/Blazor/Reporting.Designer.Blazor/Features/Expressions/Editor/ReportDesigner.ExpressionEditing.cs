@@ -40,7 +40,7 @@ public partial class ReportDesigner
     {
         if (_bindingBand is not null && _bindingPath is not null)
             return _bindingBand.PropertyExpressions.GetValueOrDefault(_bindingPath) ?? string.Empty;
-        if ((_componentEdit?.Draft ?? State.SelectedElement) is not { } el)
+        if ((_componentEdit?.Draft ?? PropertyTarget) is not { } el)
         {
             return string.Empty;
         }
@@ -67,6 +67,15 @@ public partial class ReportDesigner
             if (_measureIndex is int measure) draft.SetMatrixMeasure(measure, expression: expression);
             else if (_bindingPath is { } binding) draft.SetPropertyExpression(binding, expression);
             else draft.Expression = expression;
+        }
+        else if (ActiveGrid is { Targets.Count: > 0 } grid)
+        {
+            Features.Formatting.SelectionEdit.Apply(grid.Targets, State.History, "Edit cell expression", item =>
+            {
+                if (_bindingPath is { } path) item.SetPropertyExpression(path, expression);
+                else if (item.Kind == DesignerElementKind.Label) item.Text = expression;
+                else if (item.Kind == DesignerElementKind.TextBox) item.Expression = expression;
+            });
         }
         else if (State.SelectedElements.Count > 1 && _bindingPath is { } commonPath)
         {

@@ -59,6 +59,10 @@ internal static class RepJsonTablixWriter
         {
             o["detailRowCount"] = tablix.DetailRowCount;
         }
+        if (tablix.RowHeights.Count > 0)
+        {
+            o["rowHeights"] = new JsonArray(tablix.RowHeights.Select(wt => (JsonNode?)wt).ToArray());
+        }
         if (tablix.ColumnWidths.Count > 0)
         {
             o["columnWidths"] = new JsonArray(tablix.ColumnWidths.Select(wt => (JsonNode?)wt).ToArray());

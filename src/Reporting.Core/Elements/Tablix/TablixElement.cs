@@ -17,6 +17,12 @@ namespace Reporting.Elements;
 /// </remarks>
 public sealed record TablixElement : ReportElement
 {
+    /// <summary>Indicates a data region that may enumerate the entire detail source for each detail record.</summary>
+    public bool MayRepeatDetailSource(string? detailSource) =>
+        !string.IsNullOrWhiteSpace(detailSource) && string.IsNullOrWhiteSpace(MasterRelation) &&
+        !PropertyExpressions.ContainsKey(nameof(DataSetName)) &&
+        (string.IsNullOrWhiteSpace(DataSetName) || string.Equals(DataSetName, detailSource, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A matrix groups both axes. Static rows or columns alone form a flat grid.</summary>
     public bool IsMatrix()
         => RowGroups.Any(group => !string.IsNullOrWhiteSpace(group.GroupExpression))
@@ -98,6 +104,9 @@ public sealed record TablixElement : ReportElement
         }
         return orderedCells;
     }
+
+    /// <summary>Minimum heights in millimeters, in header then detail order. Empty uses the default.</summary>
+    public EquatableArray<double> RowHeights { get; init; } = EquatableArray<double>.Empty;
 
     /// <summary>Optional relative column widths (weights). Empty → every column is equal. When
     /// set, each entry is a positive weight and the renderer distributes the element's width

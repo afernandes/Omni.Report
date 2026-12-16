@@ -83,9 +83,16 @@
                              title="@(outside ? T("Outside the editable area. Move or resize this object.") : exprError ?? OverflowTitle(el))">
                             @* Content wrapper enforces the WYSIWYG clip — text that doesn't fit
                                the designer bounds is hidden, matching Crystal Reports / SSRS / FastReport. *@
-                            <div class="el-content">
-                                @ElementInner(el)
-                            </div>
+                            @if (Grid is { Expanded: false, Cells.Count: > 0 } grid && grid.Owner == el)
+                            {
+                                <Reporting.Designer.Blazor.Features.Tablix.TablixSurface />
+                            }
+                            else
+                            {
+                                <div class="el-content">
+                                    @ElementInner(el)
+                                </div>
+                            }
                             @* Container-rectangle children: rendered read-only-positioned and selectable
                                (PR1). They carry no data-element-id / @ref, so the JS drag/resize/marquee
                                never sees them — nested drag is a follow-up. *@

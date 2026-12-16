@@ -25,6 +25,7 @@ internal static class RepJsonTablixReader
                 MeasureTitle = (string?)co["measureTitle"] ?? (string?)co["tituloMedida"],
             };
         });
+        var rowHeights = ReadArray(o, "rowHeights", n => (double?)n ?? 0d);
         var columnWidths = ReadArray(o, "columnWidths", n => (double?)n ?? 0d);
         return new TablixElement
         {
@@ -36,6 +37,7 @@ internal static class RepJsonTablixReader
             Cells = new EquatableArray<TablixCell>(cells),
             HeaderRowCount = (int?)o["headerRowCount"] ?? 1,
             DetailRowCount = (int?)o["detailRowCount"] ?? 1,
+            RowHeights = new EquatableArray<double>(rowHeights),
             ColumnWidths = new EquatableArray<double>(columnWidths),
             RowSubtotals = (bool?)o["rowSubtotals"] ?? false,
             ColumnSubtotals = (bool?)o["columnSubtotals"] ?? false,

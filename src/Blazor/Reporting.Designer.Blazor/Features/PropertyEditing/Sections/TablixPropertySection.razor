@@ -125,19 +125,20 @@
             @if (element.FlatRowTemplate is null)
             {
                 <div style="padding:6px 10px;">
-                    @foreach (var (col, i) in element.TablixColumns.Select((c, i) => (c, i)).ToArray())
+                    @{ var columns = element.TablixColumns; }
+                    @foreach (var (col, i) in columns.Select((c, i) => (c, i)).ToArray())
                     {
                         <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
                             <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
                                 <span style="flex:1;font-size:10.5px;color:var(--text-tertiary);">@T("Column {0}", i + 1)</span>
                                 <button class="icon-btn" type="button" title="@T("Remove")"
-                                        @onclick="@(() => element.RemoveTablixColumn(i))"
+                                        disabled="@(columns.Count <= 1)" @onclick="@(() => element.RemoveTablixColumn(i))"
                                         style="width:18px;height:18px;color:var(--danger);">×</button>
                             </div>
-                            <input type="text" value="@col.Header" placeholder="@T("Header")"
+                            <input type="text" disabled="@(!col.CanEditHeader)" value="@col.Header" placeholder="@T("Header")"
                                    @onchange="@(e => element.SetTablixColumn(i, header: e.Value?.ToString()))"
                                    style="width:100%;font-size:11px;margin-bottom:4px;" />
-                            <input type="text" list="@_fieldsId" value="@col.Expression" placeholder="Fields.X"
+                            <input type="text" list="@_fieldsId" disabled="@(!col.CanEditExpression)" value="@col.Expression" placeholder="Fields.X"
                                    @onchange="@(e => element.SetTablixColumn(i, expression: e.Value?.ToString()))"
                                    style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
 
@@ -150,7 +151,7 @@
             <FlatTableRowEditor Element="element" />
         </ElementPropertyRow>
     }
-    @if (!element.TablixIsMatrix && element.FlatRowTemplate is null)
+    @if (!element.TablixIsMatrix)
     {
         <ElementPropertyRow Element="element" Model="model" Path="ColumnWidths" Label="Column widths" Expanded="true" OnEditExpression="Context.OnEditExpression">
             @foreach (var (column, index) in element.TablixColumns.Select((column, index) => (column, index)))

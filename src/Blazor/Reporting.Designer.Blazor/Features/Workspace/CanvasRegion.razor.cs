@@ -18,6 +18,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class CanvasRegion
 {
+    [Parameter] public bool HideCanvas { get; set; }
     [Parameter] public bool Mobile { get; set; }
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public Reporting.Layout.PreparedReport? Prepared { get; set; }

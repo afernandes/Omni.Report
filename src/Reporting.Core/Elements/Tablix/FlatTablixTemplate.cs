@@ -1,8 +1,20 @@
+using Reporting.Common;
+
 namespace Reporting.Elements;
 
 /// <summary>Resolves non-overlapping cell anchors within the header and detail blocks of a flat table.</summary>
 public sealed class FlatTablixTemplate
 {
+    /// <summary>Default physical height of each flat table row in millimeters.</summary>
+    public const double DefaultHeightMm = 6.5;
+
+    /// <summary>Resolve a minimum row height, including definitions without explicit heights.</summary>
+    public static double HeightMm(TablixElement table, int index) =>
+        index >= 0 && index < table.RowHeights.Count && IsHeight(table.RowHeights[index])
+            ? table.RowHeights[index] : DefaultHeightMm;
+
+    internal static bool IsHeight(double value) => value is >= 0.1 and <= 10000;
+
     /// <summary>Static rows in the normalized header.</summary>
     public int HeaderRows { get; }
     /// <summary>Rows per record in the normalized detail block.</summary>
@@ -63,4 +75,28 @@ public sealed class FlatTablixTemplate
 
     /// <summary>Counts rows before any headers are repeated for pagination.</summary>
     public int PhysicalRows(int records) => checked(HeaderRows + DetailRows * records);
+
+    /// <summary>Resolves partial column weights for both the design surface and pagination.</summary>
+    public static double[] ResolveWeights(EquatableArray<double> widths, int columns)
+    {
+        var weights = new double[columns];
+        double sum = 0;
+        for (int i = 0; i < Math.Min(columns, widths.Count); i++)
+        {
+            if (widths[i] > 0 && double.IsFinite(widths[i]))
+            {
+                weights[i] = widths[i];
+                sum += widths[i];
+            }
+        }
+        double fallback = sum > 0 ? sum / columns : 1;
+        for (int i = 0; i < columns; i++)
+        {
+            if (weights[i] == 0)
+            {
+                weights[i] = fallback;
+            }
+        }
+        return weights;
+    }
 }

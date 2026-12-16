@@ -24,7 +24,7 @@ internal static partial class TablixRenderer
     private static readonly Color GridColor = Color.FromHex("#CBD5E1");  // slate-300
     private static readonly Color HeaderText = Color.FromHex("#0F172A"); // slate-900
     private static readonly Color BodyText = Color.FromHex("#1F2937");   // gray-800
-    internal const double RowHeightMm = 6.5;
+    internal const double RowHeightMm = FlatTablixTemplate.DefaultHeightMm;
     private const double PadMm = 1.0;
 
     public static List<LayoutPrimitive> Render(
@@ -36,7 +36,7 @@ internal static partial class TablixRenderer
         IReportExpressionContext baseCtx,
         IReadOnlyDictionary<string, Style>? namedStyles,
         out Unit actualHeight,
-        MatrixPlan? matrixPlan = null)
+        MatrixPlan? matrixPlan = null, ITextMeasurer? measurer = null)
     {
         var list = new List<LayoutPrimitive>();
         actualHeight = bounds.Height;
@@ -72,7 +72,7 @@ internal static partial class TablixRenderer
         // delegates to the windowing core with sliceStart < 0 (draw every row) — RenderFlatSlice reuses the same
         // core to paginate a table taller than a page by row (mirrors the matrix path).
         return RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight);
+            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight, measurer);
     }
 
     /// <summary>Renders a vertical SLICE of a FLAT table beginning at detail-row <paramref name="startRow"/> that
@@ -92,9 +92,9 @@ internal static partial class TablixRenderer
         Unit maxHeight,
         out int consumedRows,
         out int nextRow,
-        out Unit sliceHeight)
+        out Unit sliceHeight, ITextMeasurer? measurer = null)
         => RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight);
+            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight, measurer);
 
     /// <summary>Flat-table renderer with row windowing. <paramref name="sliceStart"/> &lt; 0 draws every row (the
     /// classic full render); otherwise it draws <c>rows[windowStart..windowEnd]</c> — the rows that fit
@@ -113,17 +113,17 @@ internal static partial class TablixRenderer
         double sliceMaxHeightMm,
         out int consumedRows,
         out int nextRow,
-        out Unit actualHeight)
+        out Unit actualHeight, ITextMeasurer? measurer)
     {
         var list = new List<LayoutPrimitive>();
         consumedRows = 0;
         nextRow = -1;
         actualHeight = Unit.Zero;
 
-        if (tablix.HasCustomFlatRows)
+        if (UsesTemplate(tablix))
         {
             return RenderTemplateSlice(tablix, bounds, rows, ev, templates, baseCtx, namedStyles, sliceStart,
-                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight);
+                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight, measurer);
         }
 
         // Split cells into the header template (row 0) and the detail template (row 1), indexed by column.
@@ -302,12 +302,36 @@ internal static partial class TablixRenderer
         int windowEnd = Math.Min(windowStart + windowCount, plan.Count);
         int visibleRows = windowEnd - windowStart;
 
+        var cornerStyle = corner is null ? Style.Default :
+            StyleResolver.Resolve(PropertyPathBinder.Evaluate(corner, ev, baseCtx), ev, baseCtx, namedStyles);
+        var edgeWriter = cornerStyle.Border is not null || measures.Any(m => m.Style.Border is not null ||
+            m.Template is { ConditionalFormats.Count: > 0 } or { PropertyExpressions.Count: > 0 })
+            ? new TablixEdgeWriter(list, Enumerable.Range(0, tileCols + 1).Select(c => x0 + c * colW).ToArray(), tablix.Id)
+            : null;
+        var owners = new int[tileCols];
         // Header band (corner + column-header rows). Reprinted at the top of each slice when enabled. Only the
         // windowed value columns [colStart, colEnd) are drawn, shifted to sit right after the row headers (Vx).
         if (renderHeader)
         {
             list.Add(Fill(x0, y0, tileW, headerH, HeaderBg, tablix.Id));
-            list.Add(CellText(cornerText, x0, y0, colW, bold: true, HeaderText, tablix.Id));
+            if (StyleResolver.BackgroundBrush(cornerStyle) is { } cornerBrush)
+            {
+                list.Add(FillBrush(x0, y0, colW, RowHeightMm, cornerBrush, tablix.Id));
+            }
+            int cornerIndex = list.Count;
+            list.Add(cornerStyle == Style.Default
+                ? CellText(cornerText, x0, y0, colW, bold: true, HeaderText, tablix.Id)
+                : StyledText(cornerText, Rect(x0, y0, colW, RowHeightMm), true, tablix.Id, cornerStyle));
+            if (edgeWriter is not null)
+            {
+                edgeWriter.Register(cornerIndex, cornerStyle.Border);
+                Array.Fill(owners, -1);
+                for (int r = 0; r < headerRows; r++)
+                {
+                    owners[0] = r == 0 ? cornerIndex : -1;
+                    edgeWriter.Row(owners, y0 + r * RowHeightMm, y0 + (r + 1) * RowHeightMm);
+                }
+            }
 
             // Column headers: leaf columns get each level's value spanning the columns it covers (true span,
             // clamped to the window); a subtotal/grand column gets one label.
@@ -358,6 +382,7 @@ internal static partial class TablixRenderer
         int sharedLevels = 0;
         for (int k = windowStart; k < windowEnd; k++)
         {
+            if (edgeWriter is not null) Array.Fill(owners, -1);
             var rowPlan = plan[k];
             if (rowPlan.IsTotal)
             {
@@ -395,9 +420,12 @@ internal static partial class TablixRenderer
                     // fill amber. No CF → the static template style/fill (cheap path). Subtotals keep the header look.
                     var cellStyle = measure.Style;
                     var cellBrush = measure.Background;
-                    if (!sub && measure.Template is { ConditionalFormats.Count: > 0 } template)
+                    if (!sub && measure.Template is { } template &&
+                        (template.ConditionalFormats.Count > 0 || template.PropertyExpressions.Count > 0))
                     {
-                        cellStyle = StyleResolver.Resolve(template, ev, new ValueScopedContext(baseCtx, cellVal), namedStyles);
+                        var valueContext = new ValueScopedContext(baseCtx, cellVal);
+                        var resolved = PropertyPathBinder.Evaluate(template, ev, valueContext);
+                        cellStyle = StyleResolver.Resolve(resolved, ev, valueContext, namedStyles);
                         cellBrush = StyleResolver.BackgroundBrush(cellStyle);
                     }
                     // FILL (solid or 2-colour gradient) drawn first so the value sits on top.
@@ -405,26 +433,44 @@ internal static partial class TablixRenderer
                     {
                         list.Add(FillBrush(cellX, y, colW, RowHeightMm, cellBrush, tablix.Id));
                     }
-                    list.Add(CellText(FormatNumber(cellVal, cellStyle.Format ?? measure.Format, baseCtx.Culture),
-                        cellX, y, colW, bold: sub, sub ? HeaderText : BodyText, tablix.Id,
-                        cellStyle: sub ? null : cellStyle) with { SemanticValue = cellVal, Drillthrough = matrix.DetailAt(i, vIdx) });
+                    string value = FormatNumber(cellVal, cellStyle.Format ?? measure.Format, baseCtx.Culture);
+                    if (edgeWriter is not null && !sub)
+                    {
+                        owners[nRowLevels + vIdx - colStart] = list.Count;
+                        edgeWriter.Register(list.Count, cellStyle.Border);
+                    }
+                    // A numeric format alone must not change the baseline relative to row labels.
+                    bool formatOnly = cellStyle == Style.Default || cellStyle with { Format = null } == Style.Default;
+                    var text = sub || formatOnly && edgeWriter is null
+                        ? CellText(value, cellX, y, colW, sub, sub ? HeaderText : BodyText, tablix.Id)
+                        : StyledText(value, Rect(cellX, y, colW, RowHeightMm), false, tablix.Id,
+                            formatOnly ? Style.Default : cellStyle);
+                    list.Add(text with { SemanticValue = cellVal, Drillthrough = matrix.DetailAt(i, vIdx) });
                 }
             }
+            edgeWriter?.Row(owners, y, y + RowHeightMm);
             y += RowHeightMm;
         }
 
         double sliceH = effHeaderH + visibleRows * RowHeightMm;
-        var pen = new PenStyle(GridColor, Unit.FromPoint(0.5));
-        int gridRows = (renderHeader ? headerRows : 0) + visibleRows;
-        for (int r = 0; r <= gridRows; r++)
+        if (edgeWriter is not null)
         {
-            double ly = y0 + r * RowHeightMm;
-            list.Add(Line(x0, ly, x0 + tileW, ly, pen, tablix.Id));
+            edgeWriter.Finish(y);
         }
-        for (int c = 0; c <= tileCols; c++)
+        else
         {
-            double lx = x0 + c * colW;
-            list.Add(Line(lx, y0, lx, y0 + sliceH, pen, tablix.Id));
+            var pen = new PenStyle(GridColor, Unit.FromPoint(0.5));
+            int gridRows = (renderHeader ? headerRows : 0) + visibleRows;
+            for (int r = 0; r <= gridRows; r++)
+            {
+                double ly = y0 + r * RowHeightMm;
+                list.Add(Line(x0, ly, x0 + tileW, ly, pen, tablix.Id));
+            }
+            for (int c = 0; c <= tileCols; c++)
+            {
+                double lx = x0 + c * colW;
+                list.Add(Line(lx, y0, lx, y0 + sliceH, pen, tablix.Id));
+            }
         }
 
         nextRow = windowEnd < plan.Count ? windowEnd : -1;
@@ -516,30 +562,8 @@ internal static partial class TablixRenderer
         Reporting.Common.EquatableArray<double> weights, int colCount, double x0, double totalW)
     {
         var edges = new double[colCount + 1];
-        var w = new double[colCount];
-        double sum = 0;
-        for (int c = 0; c < colCount; c++)
-        {
-            double wt = c < weights.Count && weights[c] > 0 ? weights[c] : 0;
-            w[c] = wt;
-            sum += wt;
-        }
-        if (sum <= 0)
-        {
-            for (int c = 0; c <= colCount; c++)
-            {
-                edges[c] = x0 + totalW * c / colCount;
-            }
-            return edges;
-        }
-        // Backfill any unset columns with the average of the specified weights, then normalise.
-        double avg = sum / colCount;
-        double total = 0;
-        for (int c = 0; c < colCount; c++)
-        {
-            if (w[c] <= 0) w[c] = avg;
-            total += w[c];
-        }
+        var w = FlatTablixTemplate.ResolveWeights(weights, colCount);
+        double total = w.Sum();
         double acc = 0;
         edges[0] = x0;
         for (int c = 0; c < colCount; c++)
@@ -619,7 +643,7 @@ internal static partial class TablixRenderer
             SourceElementId = id,
         };
 
-    private static DrawLinePrimitive Line(double x1, double y1, double x2, double y2, PenStyle pen, string? id)
+    internal static DrawLinePrimitive Line(double x1, double y1, double x2, double y2, PenStyle pen, string? id)
         => new()
         {
             From = new Point(Unit.FromMm(x1), Unit.FromMm(y1)),
@@ -669,7 +693,7 @@ internal static partial class TablixRenderer
         }
         var font = s?.Font ?? new Font("Arial", 8.5, defaultBold ? FontStyle.Bold : FontStyle.Regular);
         var align = s?.HorizontalAlignment ?? HorizontalAlignment.Left;
-        var style = new TextStyle(font, s?.ForeColor ?? defaultColor, align, VerticalAlignment.Middle, WordWrap: false);
+        var style = new TextStyle(font, s?.ForeColor ?? defaultColor, align, VerticalAlignment.Middle, WordWrap: content is TextBoxElement { CanGrow: true });
         list.Add(new DrawTextPrimitive
         {
             Text = text ?? string.Empty,

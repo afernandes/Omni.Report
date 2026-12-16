@@ -10,12 +10,30 @@ namespace Reporting.CodeFirst;
 /// adds a header label (cell row 0) and a per-row detail cell (cell row 1); the renderer draws
 /// the header once and repeats the detail row for every record of the bound data source.
 /// </summary>
-public sealed class TablixBuilder
+public sealed partial class TablixBuilder
 {
     private readonly List<(string Header, string Expression, double Width)> _columns = [];
     private string? _dataSet;
     private string? _masterRelation;
     private TablixElement? _flatTemplate;
+    private double[]? _weights;
+    private double[]? _heights;
+
+    /// <summary>Set minimum row heights in millimeters, header rows first and then repeating detail rows.</summary>
+    public TablixBuilder RowHeights(params double[] heights)
+    {
+        ArgumentNullException.ThrowIfNull(heights);
+        _heights = heights.ToArray();
+        return this;
+    }
+
+    /// <summary>Sets one positive relative width per column of a flat table, including multi-row templates.</summary>
+    public TablixBuilder ColumnWidths(params double[] weights)
+    {
+        ArgumentNullException.ThrowIfNull(weights);
+        _weights = weights.ToArray();
+        return this;
+    }
 
     /// <summary>Defines the static header and repeating detail rows. Cell coordinates are zero-based
     /// across both blocks. Each span must fit entirely inside one block.</summary>
@@ -192,7 +210,25 @@ public sealed class TablixBuilder
     /// <summary>Sets a minimum width per column as a <see cref="Unit"/>; see <see cref="MinColumnWidth(double)"/>.</summary>
     public TablixBuilder MinColumnWidth(Unit width) { _minColumnWidth = width; return this; }
 
+    private readonly List<Func<TablixElement, TablixElement>> _copies = [];
+
+    /// <summary>Copy a rectangle after styling, in call order. All coordinates are zero-based.</summary>
+    public TablixBuilder CopyRange(int row, int column, int rows, int columns, int targetRow, int targetColumn)
+    {
+        _copies.Add(table => FlatTablixRange.Copy(table, row, column, rows, columns)
+            .Paste(table, targetRow, targetColumn));
+        return this;
+    }
+
     internal TablixElement Build()
+    {
+        var table = ApplyCellChanges(BuildTable());
+        foreach (var copy in _copies) table = copy(table);
+        if (_heights is not null) table = new FlatTablixEditor(table).WithRowHeights(_heights);
+        return _weights is null ? table : new FlatTablixEditor(table).WithWidths(_weights);
+    }
+
+    private TablixElement BuildTable()
     {
         if (_masterRelation is not null && (_rowGroups.Count == 0 || _columnGroups.Count == 0))
         {

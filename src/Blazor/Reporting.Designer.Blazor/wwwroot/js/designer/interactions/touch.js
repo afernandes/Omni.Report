@@ -67,7 +67,7 @@ export function createMobileWorkspace({
             sizeZoomBox();
         }
         listen(root, "pointerdown", e => {
-            if (!host.contains(e.target) || e.button !== 0 || e.target.closest(".inline-frame,input,textarea,button")) return;
+            if (!host.contains(e.target) || e.button !== 0 || e.target.closest(".inline-frame,.tablix-surface,input,textarea,button")) return;
             const hand = root.classList.contains("pan-mode");
             if (!hand && e.pointerType !== "touch") return;
             clearTimeout(hold);

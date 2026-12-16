@@ -21,7 +21,12 @@ public partial class ReportDesigner
     private DesignerCommandService CreateCommandService()
     {
         var bindings = new DesignerCommandBindings();
-        bindings.BindSelection(State, _selection, FlushCodeAsync);
+        bindings.BindSelection(State, _selection, FlushCodeAsync, () =>
+        {
+            if (ActiveGrid is not { Focus: not null } grid) return false;
+            grid.ReplaceText(State.History, "");
+            return true;
+        });
         bindings.BindToolbox(OnInsert);
         BindFileCommands(bindings);
         BindViewCommands(bindings);
@@ -30,7 +35,10 @@ public partial class ReportDesigner
         return new DesignerCommandService(State,
             DesignerCommandCatalog.Build(_output.Exporters, key => T(key), _documents.HasLibrary),
             Services.GetServices<IDesignerAction>(), key => T(key), bindings, () => _output.IsBusy,
-            id => _alert = new("Unknown command", T("The command '{0}' is unavailable in this designer.", id)));
+            id => _alert = new("Unknown command", T("The command '{0}' is unavailable in this designer.", id)))
+        {
+            HasCellSelection = () => ActiveGrid?.Focus is not null
+        };
     }
 
     private void BindFileCommands(DesignerCommandBindings bindings)
@@ -90,7 +98,15 @@ public partial class ReportDesigner
     private void BindEditingCommands(DesignerCommandBindings bindings)
     {
         bindings.BindAsync("edit.component", EditSelectionAsync);
-        bindings.BindAsync("edit.expression", () => OpenExpressionEditor());
+        bindings.BindAsync("edit.expression", () =>
+        {
+            if (ActiveGrid is { Focus: not null } grid &&
+                (grid.Targets.Count != 1 || grid.Targets[0].Kind is not (DesignerElementKind.Label or DesignerElementKind.TextBox)))
+            {
+                return Task.CompletedTask;
+            }
+            return OpenExpressionEditor();
+        });
         bindings.Bind("edit.visibility", _selection.ToggleVisibility);
         bindings.Bind("edit.lock", _selection.ToggleLock);
         bindings.BindAsync("report.parameters", async () =>

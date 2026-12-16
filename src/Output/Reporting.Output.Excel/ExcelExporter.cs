@@ -84,6 +84,7 @@ public sealed class ExcelExporter : IReportExporter
                 ws.Cell(row + 1, column + 1).Style.Fill.BackgroundColor = XLColor.FromArgb(color.R, color.G, color.B);
             }
         }
+        ExcelTableAppearance.Apply(ws, grid, cancellationToken);
         ws.Columns().AdjustToContents();
         wb.SaveAs(output);
     }

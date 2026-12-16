@@ -1,0 +1,201 @@
+@inherits LocalizedDesignerComponent
+
+<DesignerModal Visible="true" Title="@T("Matrix data")" OnClose="OnClose">
+    <ChildContent>
+        @if (Unsupported)
+        {
+            <p role="alert">@T("This matrix contains custom measure spans. Edit it in the cell grid.")</p>
+        }
+        else
+        {
+            <div class="matrix-editor" @onchange="Invalidate" data-table-source="@_draft.Source">
+                <input type="hidden" class="field-receiver" @onchange="DropField" />
+                <div class="matrix-source">
+                    <label>@T("Data source")
+                        <select value="@_draft.Source" @onchange="ChangeSource" disabled="@(Bound("DataSetName") || Bound("MasterRelation"))">
+                            <option value="">@T("Select a data source.")</option>
+                            @foreach (var name in State.DataSources.Select(s => s.Name).Append(_draft.Source).Where(s => s.Length > 0).Distinct())
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    </label>
+                    <label>@T("Master relation")
+                        <select @bind="_draft.Relation" disabled="@(Bound("MasterRelation") || (!Relations.Any() && _draft.Relation.Length == 0))">
+                            <option value="">@T("All records")</option>
+                            @if (_draft.Relation.Length > 0 && !Relations.Any(r => r.Name == _draft.Relation))
+                            {
+                                <option value="@_draft.Relation">@_draft.Relation · @T("Unavailable")</option>
+                            }
+                            @foreach (var link in Relations)
+                            {
+                                <option value="@link.Name">@link.Name · @link.ParentSource.@link.ParentField → @link.ChildSource.@link.ChildField</option>
+                            }
+                        </select>
+                    </label>
+                    @if (_draft.Relation.Length > 0)
+                    {
+                        <label>@T("Master record")
+                            <input type="number" min="1" max="50" @bind="_master" />
+                        </label>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(MasterSource) && _draft.Relation.Length == 0)
+                {
+                    <p class="notice">@T("All records will be repeated for each master. Select a relation to filter by master.")</p>
+                }
+                @if (_draft.Converting)
+                {
+                    <label class="notice"><input type="checkbox" @bind="_draft.ConfirmReplacement" />
+                        @T("Replace the current table cells and dimensions with this matrix when applying.")</label>
+                }
+                <datalist id="@_fieldsId">
+                    @foreach (var field in Fields)
+                    {
+                        <option value="@($"Fields.{field.Name}")"></option>
+                    }
+                </datalist>
+                <div class="matrix-workspace">
+                    <aside>
+                        <h4>@T("Fields")</h4>
+                        @foreach (var field in Fields)
+                        {
+                            <div class="field is-field" @key="field" draggable="true" data-source-name="@_draft.Source" data-field-name="@field.Name">
+                                <strong>@field.Name</strong>
+                                @foreach (var target in new[] { "row", "column", "value" })
+                                {
+                                    var name = T(target == "row" ? "Rows" : target == "column" ? "Columns" : "Values");
+                                    <button type="button" data-target="@target" aria-label="@($"{field.Name} · {name}")"
+                                            @onclick="() => AddField(field, target)">+ @name</button>
+                                }
+                            </div>
+                        }
+                        @if (!Fields.Any())
+                        {
+                            <p>@T("No fields available. Enter expressions manually.")</p>
+                        }
+                    </aside>
+                    <div class="matrix-axes">
+                        @foreach (bool row in new[] { true, false })
+                        {
+                            var groups = row ? _draft.Rows : _draft.Columns;
+                            <section data-field-target="@(row ? "row" : "column")" data-axis="@(row ? "row" : "column")">
+                                <h4>@T(row ? "Rows" : "Columns")
+                                    <button type="button" @onclick='() => { _draft.AddGroup(row, ""); Invalidate(); }'>+ @T("Group")</button>
+                                </h4>
+                                @for (int i = 0; i < groups.Count; i++)
+                                {
+                                    int index = i;
+                                    var group = groups[index];
+                                    <div class="group line">
+                                        <label>@T("Level {0}", index + 1)
+                                            <input type="text" list="@_fieldsId" value="@group.GroupExpression" placeholder="Fields.…"
+                                                   @onchange="e => groups[index] = group with { GroupExpression = e.Value?.ToString() }" />
+                                        </label>
+                                        <label>@T("Sort by")
+                                            <input type="text" list="@_fieldsId" value="@group.SortExpression" placeholder="@T("Data order")"
+                                                   @onchange="e => groups[index] = group with { SortExpression = string.IsNullOrWhiteSpace(e.Value?.ToString()) ? null : e.Value.ToString() }" />
+                                        </label>
+                                        <select aria-label="@T("Sort direction")" disabled="@string.IsNullOrWhiteSpace(group.SortExpression)"
+                                                value="@(group.SortDescending ? "desc" : "asc")"
+                                                @onchange='e => groups[index] = group with { SortDescending = e.Value?.ToString() == "desc" }'>
+                                            <option value="asc">@T("Ascending")</option>
+                                            <option value="desc">@T("Descending")</option>
+                                        </select>
+                                        <div class="moves">
+                                            <button type="button" title="@T("Move up")" disabled="@(index == 0)" @onclick="() => { MatrixDraft.Move(groups, index, -1); Invalidate(); }">↑</button>
+                                            <button type="button" title="@T("Move down")" disabled="@(index == groups.Count - 1)" @onclick="() => { MatrixDraft.Move(groups, index, 1); Invalidate(); }">↓</button>
+                                            <button type="button" title="@T("Remove")" @onclick="() => { groups.RemoveAt(index); Invalidate(); }"><Icon Name="trash-2" Size="13" /></button>
+                                        </div>
+                                    </div>
+                                }
+                                @if (groups.Count == 0)
+                                {
+                                    <p>@T("Choose a field or add a group expression.")</p>
+                                }
+                            </section>
+                        }
+                        <section data-field-target="value" data-axis="value">
+                            <h4>@T("Values")
+                                <button type="button" @onclick='() => { _draft.AddValue("", true); Invalidate(); }'>+ @T("Measure")</button>
+                            </h4>
+                            @for (int i = 0; i < _draft.Values.Count; i++)
+                            {
+                                int index = i;
+                                var value = _draft.Values[index];
+                                <div class="measure line" @key="value">
+                                    <label>@T("Title")<input type="text" @bind="value.Title" /></label>
+                                    <label>@T("Aggregation")
+                                        <select @bind="value.Aggregation">
+                                            <option value="Sum">@T("Sum")</option>
+                                            <option value="Count">@T("Count")</option>
+                                            <option value="">@T("Expression")</option>
+                                        </select>
+                                    </label>
+                                    <label>@T("Expression")<input type="text" list="@_fieldsId" @bind="value.Operand" /></label>
+                                    <label>@T("Format")<input type="text" placeholder="N2" @bind="value.Format" /></label>
+                                    <div class="moves">
+                                        <button type="button" title="@T("Move up")" disabled="@(index == 0)" @onclick="() => { MatrixDraft.Move(_draft.Values, index, -1); Invalidate(); }">↑</button>
+                                        <button type="button" title="@T("Move down")" disabled="@(index == _draft.Values.Count - 1)" @onclick="() => { MatrixDraft.Move(_draft.Values, index, 1); Invalidate(); }">↓</button>
+                                        <button type="button" title="@T("Remove")" @onclick="() => { _draft.Values.RemoveAt(index); Invalidate(); }"><Icon Name="trash-2" Size="13" /></button>
+                                    </div>
+                                </div>
+                            }
+                            @if (_draft.Values.Count == 0)
+                            {
+                                <p>@T("Choose a field or add a measure.")</p>
+                            }
+                        </section>
+                        <section>
+                            <h4>@T("Totals and labels")</h4>
+                            <div class="totals">
+                                <label><input type="checkbox" @bind="_draft.RowTotals" disabled='@Bound("RowSubtotals")' /> @T("Row subtotals and grand total")</label>
+                                <label><input type="checkbox" @bind="_draft.ColumnTotals" disabled='@Bound("ColumnSubtotals")' /> @T("Column subtotals and grand total")</label>
+                            </div>
+                            <div class="labels">
+                                <label>@T("Corner")<input type="text" @bind="_draft.Corner" /></label>
+                                <label>@T("Subtotal")<input type="text" @bind="_draft.Subtotal" disabled='@Bound("SubtotalLabel")' placeholder="… {0}" /></label>
+                                <label>@T("Grand total")<input type="text" @bind="_draft.GrandTotal" disabled='@Bound("GrandTotalLabel")' /></label>
+                                <label>@T("No rows message")<input type="text" @bind="_draft.EmptyMessage" disabled='@Bound("NoRowsMessage")' /></label>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+            @if (_sample is { } sample)
+            {
+                <div @ref="_result" class="matrix-sample" tabindex="0" role="region" aria-label="@T("Sample results")">
+                    <table>
+                        <caption>@T("Sample totals use only the first 50 source records.")</caption>
+                        <tbody>
+                            @foreach (var line in sample.Rows.Take(30))
+                            {
+                                <tr>
+                                    @for (int i = 0; i < Math.Min(sample.ColumnCount, 30); i++)
+                                    {
+                                        <td>@line.Cells.GetValueOrDefault(i)</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @if (sample.Rows.Count == 0) { <p>@T("No records")</p> }
+                    @if (sample.Rows.Count > 30 || sample.ColumnCount > 30) { <p>@T("Showing up to 30 rows and 30 columns.")</p> }
+                </div>
+            }
+        }
+    </ChildContent>
+    <Footer>
+        @if (_error is not null) { <span class="matrix-error" role="alert">@T(_error)</span> }
+        @if (_run is null)
+        {
+            <button type="button" class="btn matrix-preview" disabled="@Unsupported" @onclick="LoadSample">@T("Preview 50 records")</button>
+        }
+        else
+        {
+            <button type="button" class="btn" @onclick="Cancel">@T("Cancel preview")</button>
+        }
+        <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+        <button type="button" class="btn primary matrix-apply" disabled="@(Unsupported || _run is not null)" @onclick="Apply">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

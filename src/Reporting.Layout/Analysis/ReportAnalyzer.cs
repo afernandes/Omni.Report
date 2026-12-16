@@ -62,9 +62,9 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (items, area) in Regions())
+        foreach (var (items, area, inDetail) in Regions())
         {
-            foreach (var issue in CheckElements(items, area)) yield return issue;
+            foreach (var issue in CheckElements(items, area, inDetail)) yield return issue;
         }
         foreach (var diagnostic in new LayoutExpressionValidator(report, new Dictionary<string, object?>(), new ExpressionCompiler()).Validate())
         {
@@ -73,25 +73,25 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 "Review the expression and its dependencies.", owners.GetValueOrDefault(owner), diagnostic.Property);
         }
 
-        IEnumerable<(IEnumerable<ReportElement>, Unit)> Regions()
+        IEnumerable<(IEnumerable<ReportElement>, Unit, bool)> Regions()
         {
             foreach (var band in new[] { report.PageHeader, report.ReportHeader, report.ReportFooter, report.PageFooter })
-                if (band is not null) yield return (band.Elements, page.ContentWidth);
+                if (band is not null) yield return (band.Elements, page.ContentWidth, false);
             foreach (var group in report.Groups)
             {
-                if (group.Header is not null) yield return (group.Header.Elements, width);
-                if (group.Footer is not null) yield return (group.Footer.Elements, width);
+                if (group.Header is not null) yield return (group.Header.Elements, width, false);
+                if (group.Footer is not null) yield return (group.Footer.Elements, width, false);
             }
-            yield return (report.Detail.Elements, width);
+            yield return (report.Detail.Elements, width, true);
             foreach (var child in report.Detail.SubDetails)
             {
-                if (child.Header is not null) yield return (child.Header.Elements, width);
-                yield return (child.Elements, width);
-                if (child.Footer is not null) yield return (child.Footer.Elements, width);
+                if (child.Header is not null) yield return (child.Header.Elements, width, false);
+                yield return (child.Elements, width, false);
+                if (child.Footer is not null) yield return (child.Footer.Elements, width, false);
             }
         }
 
-        IEnumerable<ReportIssue> CheckElements(IEnumerable<ReportElement> elements, Unit area)
+        IEnumerable<ReportIssue> CheckElements(IEnumerable<ReportElement> elements, Unit area, bool inDetail)
         {
             var text = new List<Rectangle>();
             foreach (var item in elements.OrderBy(e => e.Bounds.Y.Mils))
@@ -118,7 +118,7 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 }
                 if (item is IElementContainer rectangle)
                 {
-                    foreach (var issue in CheckElements(rectangle.Children, bounds.Width)) yield return issue;
+                    foreach (var issue in CheckElements(rectangle.Children, bounds.Width, inDetail)) yield return issue;
                 }
                 if (item is ImageElement image && image.Source switch
                 {
@@ -131,6 +131,12 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 }
                 if (item is TablixElement table)
                 {
+                    if (inDetail && table.MayRepeatDetailSource(report.Detail.DataSetName))
+                    {
+                        yield return new("TABLE004", IssueSeverity.Warning, "Tablix",
+                            "The table may repeat the entire data source for each detail record.",
+                            "Review the detail source or move the table to the report header.", item.Id, "DataSetName");
+                    }
                     if (table.Cells.Count == 0 || (table.ColumnGroups.Count > 0 && table.GetMeasureCells().Count == 0))
                     {
                         yield return new("TABLE001", IssueSeverity.Error, "Tablix", "No cells or measures.", "Add a column or measure.", item.Id);

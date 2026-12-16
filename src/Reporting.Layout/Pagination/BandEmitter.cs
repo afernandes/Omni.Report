@@ -345,6 +345,13 @@ internal sealed class BandEmitter(
             cancellationToken.ThrowIfCancellationRequested();
             int visibleHeaders = startRow == 0 || tablix.RepeatColumnHeaders ? headerRows : 0;
             var minSlice = Unit.FromMm((visibleHeaders + 1) * Internal.TablixRenderer.RowHeightMm);
+            if (!tablix.IsMatrix() && tablix.RowHeights.Count > 0)
+            {
+                double headers = Enumerable.Range(0, visibleHeaders)
+                    .Sum(i => Elements.FlatTablixTemplate.HeightMm(tablix, i));
+                int detail = headerRows + Math.Max(0, startRow - headerRows) % Math.Max(1, tablix.DetailRowCount);
+                minSlice = Unit.FromMm(headers + Elements.FlatTablixTemplate.HeightMm(tablix, detail));
+            }
             if (page.RemainingInColumn <= Unit.Zero || (!page.AtColumnTop && page.RemainingInColumn < minSlice))
             {
                 flow.BreakOrAdvance();

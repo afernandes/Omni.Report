@@ -16,14 +16,17 @@ internal sealed class DesignerCommandBindings
         return Task.CompletedTask;
     });
 
-    public void BindSelection(DesignerState state, SelectionCommands selection, Func<Task<bool>> flushCode)
+    public void BindSelection(DesignerState state, SelectionCommands selection, Func<Task<bool>> flushCode, Func<bool>? clearCells = null)
     {
         BindAsync("edit.undo", () => ChangeHistoryAsync(undo: true));
         BindAsync("edit.redo", () => ChangeHistoryAsync(undo: false));
         Bind("edit.cut", () => selection.Delete(cut: true));
         Bind("edit.copy", selection.Copy);
         Bind("edit.paste", () => selection.Paste());
-        Bind("edit.delete", () => selection.Delete());
+        Bind("edit.delete", () =>
+        {
+            if (clearCells?.Invoke() != true) selection.Delete();
+        });
         Bind("edit.duplicate", () => selection.Paste(duplicate: true));
         Bind("edit.selectall", () =>
         {

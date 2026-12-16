@@ -3,7 +3,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<section class="canvas-region" aria-label="@T("Canvas")">
+<section style="@(HideCanvas ? "display:none" : null)" class="canvas-region" aria-label="@T("Canvas")">
     @* 2×2 grid — [corner | régua-h] sobre [régua-v | canvas]. O grid garante que a célula do
        canvas (1fr × 1fr) preencha TODO o espaço vertical/horizontal restante, sem depender do
        "stretch" de flexbox (que era frágil com o <canvas> da régua-v ao lado). *@

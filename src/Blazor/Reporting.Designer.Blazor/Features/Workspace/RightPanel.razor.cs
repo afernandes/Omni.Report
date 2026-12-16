@@ -70,10 +70,10 @@ public partial class RightPanel
         StateHasChanged();
     }
 
-    internal void ShowProperties()
+    internal void ShowProperties(bool resetFilter = true)
     {
         _tab = 0;
-        _filter = "all";
+        if (resetFilter) _filter = "all";
         StateHasChanged();
     }
 
@@ -115,7 +115,7 @@ public partial class RightPanel
     {
         get
         {
-            var root = Selected;
+            var root = Selected?.CellOwner ?? Selected;
             while (root?.ParentElement is not null) root = root.ParentElement;
             var detail = Report.FindBand(DesignerBandKind.Detail);
             return root is not null && detail?.Elements.Contains(root) == true ? detail.DataSetName : null;

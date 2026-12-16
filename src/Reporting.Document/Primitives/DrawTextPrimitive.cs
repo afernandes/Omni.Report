@@ -9,6 +9,10 @@ public sealed record DrawTextPrimitive : LayoutPrimitive
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ReportDrillthrough? Drillthrough { get; init; }
 
+    /// <summary>Optional table geometry independent of the position of the text inside the cell.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public TableCellLayout? TableCell { get; init; }
+
     /// <summary>The literal text to draw. Already resolved — expressions and formatting ran during layout,
     /// so a backend never evaluates anything.</summary>
     public required string Text { get; init; }

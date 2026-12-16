@@ -78,10 +78,20 @@ public partial class ReportDesigner
                 }
             }
         }
-        if (_bindingBand is null && path is not null && (_componentEdit?.Draft ?? State.SelectedElement) is { } element &&
+        if (_bindingBand is null && path is not null && (_componentEdit?.Draft ?? PropertyTarget) is { } element &&
             element.Bindings.FindConflict(path) is { } conflict)
         {
             return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, conflict);
+        }
+        if (_bindingBand is null && _componentEdit is null && ActiveGrid is { Targets.Count: > 0 } grid)
+        {
+            foreach (var cell in grid.Targets)
+            {
+                if (path is not null && cell.Bindings.FindConflict(path) is { } other)
+                    return T("The binding for {0} conflicts with {1}. Remove the existing binding first.", path, other);
+            }
+            return ExpressionValidator.Validate(expression, State.DataSources, State.Parameters,
+                T, true, SourceFor(grid.Owner, true), ActiveFunctions);
         }
         var definition = State.BuildDefinition();
         // A named text box can be referenced by another box. Check the graph with the draft value installed.
@@ -166,6 +176,14 @@ public partial class ReportDesigner
     {
         var registry = BuildRuntimeRegistry();
         var copy = ReportDefinitionViewModel.FromDefinition(State.BuildDefinition());
+        var cell = _bindingBand is null && _componentEdit is null && PropertyTarget?.CellOwner is not null
+            ? PropertyTarget : null;
+        var measureIndex = _measureIndex;
+        if (cell?.CellOwner is { TablixIsMatrix: true } matrix && _bindingPath is null)
+        {
+            int index = matrix.MatrixMeasures.ToList().FindIndex(c => ReferenceEquals(c.Content, cell.CellSource));
+            if (index >= 0) measureIndex = index;
+        }
         bool testHeight = _bindingBand?.Kind == DesignerBandKind.Detail && _bindingPath == nameof(Reporting.Bands.DetailBand.Height);
         ElementViewModel? target = null;
         if (_bindingBand is { } band)
@@ -189,9 +207,14 @@ public partial class ReportDesigner
             var selected = State.SelectedElement ?? throw new InvalidOperationException(T("Select an element to test its expression."));
             target = copy.AllElements().Single(e => e.Id == selected.Id);
             if (_componentEdit is not null) target.LoadFrom(_componentEdit.Draft.ToElement());
-            if (_measureIndex is int measure)
+            if (measureIndex is int measure)
             {
                 target.SetMatrixMeasure(measure, expression: expression);
+            }
+            else if (cell is not null)
+            {
+                // Keep cell bindings off the table during a test run.
+                target = ElementViewModel.FromElement(cell.ToElement());
             }
             else if (_bindingPath == nameof(ReportElement.Visible))
             {
@@ -213,11 +236,11 @@ public partial class ReportDesigner
         }
         var definition = copy.Build(State.DataSources, State.Relations, State.Parameters, State.Variables);
         var parameters = CoerceParameterValues();
-        var source = _bindingBand is not null ? SourceForBand(_bindingBand) : SourceFor(_measureIndex.HasValue ? target : State.SelectedElement, _measureIndex.HasValue);
-        bool template = _bindingPath is null && !_measureIndex.HasValue &&
+        var source = _bindingBand is not null ? SourceForBand(_bindingBand) : SourceFor(measureIndex.HasValue ? target : State.SelectedElement, measureIndex.HasValue || cell is not null);
+        bool template = _bindingPath is null && !measureIndex.HasValue &&
             ExpressionValidator.IsTextTemplate(expression);
         bool unavailable = source is not null && !registry.TryGet(source, out _);
-        if (_measureIndex.HasValue && target is { TablixMasterRelation.Length: > 0 } &&
+        if (measureIndex.HasValue && target is { TablixMasterRelation.Length: > 0 } &&
             definition.Detail.DataSetName is { } master && !registry.TryGet(master, out _))
         {
             unavailable = true;
@@ -233,7 +256,7 @@ public partial class ReportDesigner
             {
                 return new ExpressionTestResult([source ?? ""], expression, false, false) { IsSimulated = true };
             }
-            bool requiresLayout = _measureIndex.HasValue;
+            bool requiresLayout = measureIndex.HasValue;
             if (template)
             {
                 TemplateRenderer.VisitExpressions(expression, (start, length) =>
@@ -290,8 +313,8 @@ public partial class ReportDesigner
             MapShapes = Services.GetService(typeof(Reporting.Maps.MapShapeCatalog)) as Reporting.Maps.MapShapeCatalog
         };
         if (testHeight) return await paginator.TestDetailHeightAsync(request, record, cancellationToken);
-        return await paginator.TestExpressionAsync(request, target!.Id, expression, record,
-            template, _measureIndex, cancellationToken, useElementFormat: _bindingPath is null);
+        return await paginator.TestExpressionAsync(request, cell?.CellOwner?.Id ?? target!.Id, expression, record,
+            template, measureIndex, cancellationToken, useElementFormat: _bindingPath is null);
     }
 
     private static object? SampleValue(DesignerField field)

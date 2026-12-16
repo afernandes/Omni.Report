@@ -18,7 +18,7 @@ A ordem abaixo orienta o desenvolvimento após a estabilização. A coluna de pr
 
 | Ordem | Item | Critério de aceite |
 |---|---|---|
-| 1 | P1.1 · Editor visual do Tablix | Editar e mesclar células, redimensionar, configurar bordas e grade, grupos e medidas. Preservar desfazer, serialização, prévia, PDF e XLSX. |
+| 1 | P1.1 · [Editor visual do Tablix](docs/plano-p1-1-tablix.md) | A.1, A.2, B.1, B.2, B.2.1, B.3, B.4, C, D e E implementadas. [Edição de células e estrutura](docs/designer.md#editar-células-do-tablix), com fonte, repetição por registro, inserção, exclusão, larguras, distribuição, mesclagem segura e [alturas individuais](docs/designer.md#altura-das-linhas). [Formatação por célula](docs/designer.md#formatar-células-do-tablix) com bordas compartilhadas e expressões. [Dados da matriz](docs/designer.md#configurar-os-dados-da-matriz) com grupos, medidas, totais e amostra por mestre. [Produtividade](docs/designer.md#arrastar-campos-e-copiar-intervalos-no-tablix) com arraste de campos, cópia de intervalos, ações contextuais, teclado e toque. |
 | 2 | P1.2 · ReportViewer | Pesquisar e destacar texto inclusive em páginas ainda não exibidas. Navegar pela árvore de seções e miniaturas sob demanda. Validar a abertura de `.repdoc` no CanvasViewer sem repetir o desenho. |
 | 3 | P1.3 · Texto formatado | Editar trechos com fontes, cores e expressões. Conferir quebra, crescimento, redução e reprodução do documento. |
 | 4 | P1.4 · Assistente de criação | Gerar definições editáveis de listagem, grupo, mestre e detalhe, matriz, etiquetas e comprovante. Aceitar modelos do host. |

@@ -1,3 +1,4 @@
+import { bindTablixResize } from "./interactions/tablixResize.js";
 import { bindZoom } from "./canvas/zoom.js";
 import { bindKeyboard } from "./interactions/keyboard.js";
 import { bindOutline } from "./workspace/outline.js";
@@ -15,6 +16,7 @@ import { bindSections } from "./workspace/sections.js";
 export function createInstance(root, anchorZoom) {
     let registered = false;
     const lifetime = new AbortController();
+    bindTablixResize(root, lifetime.signal);
     const observers = new Map();
     const elementLifetimes = new Map();
     const elementOptions = new WeakMap();
@@ -131,7 +133,7 @@ export function createInstance(root, anchorZoom) {
             if (!element.dataset.omniMoveBound) {
                 element.dataset.omniMoveBound = "1";
                 listen(element, "pointerdown", ev => {
-                    if (ev.target.closest?.(".inline-frame, .handle")) return;
+                    if (ev.target.closest?.(".inline-frame, .tablix-surface, .handle")) return;
                     if (ev.button !== 0) return;
                     // Shift- or Ctrl/Cmd-click toggles multi-selection (industry standard).
                     // Both keys delegate to the same .NET method — selection semantics are

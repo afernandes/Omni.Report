@@ -6,6 +6,11 @@ namespace Reporting.Designer.Blazor.PropertyEditing.Editors;
 
 public partial class BorderPropertyEditor
 {
+    [Microsoft.AspNetCore.Components.CascadingParameter]
+    private Features.Tablix.TablixSelection? Grid { get; set; }
+
+    private bool IsTableCell => Grid?.Targets.Count > 0;
+
     private static BorderSide? FirstVisibleSide(Border? b)
     {
         if (b is null)
@@ -23,14 +28,14 @@ public partial class BorderPropertyEditor
     }
 
     // ── Border / Padding: edit the box uniformly (all four sides the same), matching the previous
-    //    hand-coded editors. A "None" style clears the border; a non-positive padding clears it.
+    //    hand-coded editors. Cells distinguish no border from the default grid.
     //    The base side is the SAME first-visible side the editor displays — using current.Top instead
     //    would, on a non-uniform border whose Top is None, rebuild every side as None and ERASE the border.
-    private static Border? WithBorderStyle(Border? current, string? styleName)
+    private Border? WithBorderStyle(Border? current, string? styleName)
     {
         if (string.IsNullOrEmpty(styleName) || !Enum.TryParse<BorderLineStyle>(styleName, out var style) || style == BorderLineStyle.None)
         {
-            return null;
+            return IsTableCell && styleName == "None" ? Border.None : null;
         }
         var visible = FirstVisibleSide(current);
         var side = visible is { IsVisible: true } ? visible with { Style = style }
