@@ -45,7 +45,7 @@ public partial class ReportViewerTests
         ActivitySource.AddActivityListener(listener);
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, rendered)
             .Add(v => v.PreparedReport, usePrepared ? prepared : null)
-            .Add(v => v.Options, new ReportViewerOptions { PageFormat = format }));
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = format, UseCompactSectionPicker = true }));
         string Source() => format == ReportViewerPageFormat.Svg
             ? cut.Find(".page-svg svg").TextContent : cut.Find(".page-image").GetAttribute("src")!;
         void Jump(int number) => cut.Find(".page-input").Change(number.ToString());
@@ -106,7 +106,8 @@ public partial class ReportViewerTests
             DataSources = sample.DataSources,
         });
         var original = BuildSampleReport();
-        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, original).Add(v => v.PreparedReport, prepared));
+        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, original).Add(v => v.PreparedReport, prepared)
+            .Add(v => v.Options, new ReportViewerOptions { UseCompactSectionPicker = true }));
         cut.Find(".section-select").Change("8");
         cut.Find(".page-input").GetAttribute("value").Should().Be("81");
 
@@ -164,7 +165,7 @@ public partial class ReportViewerTests
         };
         var report = new RenderedReport("Routes", new([new RenderedPage(1, PageSetup.A4Portrait, new([first, second]))]));
         var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report)
-            .Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png }));
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = ReportViewerPageFormat.Png, UseCompactSectionPicker = true }));
         string? image = cut.Find(".page-image").GetAttribute("src");
         cut.Find(".section-select").Change("1");
         var target = cut.Find(".section-target");

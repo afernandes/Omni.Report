@@ -1,0 +1,29 @@
+@namespace Reporting.Viewer.Blazor
+
+<nav class="section-map" aria-label="@T("Document map")" @ref="_map">
+    @foreach (var index in VisibleSections())
+    {
+        int current = index;
+        var section = Sections[current];
+        bool active = Selected == current;
+        bool expanded = !Collapsed.Contains(current);
+        <div class="section-row @(active ? "current" : "")" @key="current"
+             data-index="@current" data-parent="@_parents[current]" style="--level:@Math.Min(6, _levels[current])">
+            @if (_branches.Contains(current))
+            {
+                var action = T(expanded ? "Collapse {0}" : "Expand {0}", section.Label);
+                <button type="button" class="branch-toggle" title="@action" aria-label="@action"
+                        aria-expanded="@(expanded ? "true" : "false")" @onclick="() => Toggle(current)">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                        <path d="M6 3l5 5-5 5" />
+                    </svg>
+                </button>
+            }
+            <button type="button" class="section-link" aria-current="@(active ? "location" : null)"
+                    title="@section.Label" @onclick="() => Navigate.InvokeAsync(current)">
+                <span>@section.Label</span>
+                <span class="section-page" aria-label="@T("Page {0}", section.PageIndex + 1)">@(section.PageIndex + 1)</span>
+            </button>
+        </div>
+    }
+</nav>

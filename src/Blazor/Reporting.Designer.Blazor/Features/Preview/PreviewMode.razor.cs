@@ -77,7 +77,6 @@ public partial class PreviewMode
             ? ReportViewerPageFormat.Png : ReportViewerPageFormat.Svg
     };
 
-    private Task NavigateAsync(int index) => _viewer?.GoToPageAsync(index) ?? Task.CompletedTask;
     private int PageCount => Prepared?.PageCount ?? Pages?.Count ?? 0;
     private bool ExportDisabled => PageCount == 0 || IsBusy;
 

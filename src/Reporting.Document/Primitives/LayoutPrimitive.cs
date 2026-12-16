@@ -28,6 +28,14 @@ public abstract record LayoutPrimitive
     /// <see cref="BookmarkId"/>. Null = not a document-map entry.</summary>
     public string? DocMapLabel { get; init; }
 
+    /// <summary>Document-local target shared by the primitives and reprints of a group header.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SectionOccurrenceId { get; init; }
+
+    /// <summary>Nearest named enclosing header, when known by the paginator.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? ParentSectionOccurrenceId { get; init; }
+
     /// <summary>Clip rectangle (absolute page coords) this primitive is constrained to — set by the layout
     /// engine for the children of a container <c>Rectangle</c> so overflow is cut to the container. Null = no
     /// clip. Backends that support clipping (Skia raster/PDF/PNG/SVG, GDI) honour it; the HTML overlay inherits

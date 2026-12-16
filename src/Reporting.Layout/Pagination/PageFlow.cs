@@ -17,6 +17,8 @@ internal sealed class PageFlow(
 {
     private readonly List<GroupBand> _repeatHeaders = [];
 
+    internal GroupSectionTracker Sections { get; } = new();
+
     private Unit _sectionTop;
 
     internal void Initialize()
@@ -117,7 +119,7 @@ internal sealed class PageFlow(
             using var selection = ctx.UseGroup(depth);
             if (!isVisible(group, ctx) || !isVisible(group.Header, ctx)) continue;
             var layout = renderer.Render(group.Header, page.Origin, ctx, width: page.ColumnWidth);
-            page.Emit(layout.Primitives, layout.Height);
+            page.Emit(Sections.Header(layout.Primitives, depth, continuation: true), layout.Height);
         }
         page.MarkColumnTop(); // snake columns on the new page begin below its page header
     }

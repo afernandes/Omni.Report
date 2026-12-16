@@ -81,6 +81,7 @@ public partial class ReportViewer
     private async Task<bool> ExecuteAsync(Func<CancellationToken, Task<PreparedReport>> prepare, bool openDetail)
     {
         if (InteractionBusy || _disposed) return false;
+        _search.Cancel();
         using var request = new CancellationTokenSource();
         _execution = request;
         _lastError = null;
@@ -94,7 +95,7 @@ public partial class ReportViewer
             }
             if (openDetail)
             {
-                _history.Push(new ViewerNavigationEntry(_ownedDocument, _currentPageIndex, _selectedSection, _zoomMode, _zoomPercent));
+                _history.Push(new ViewerNavigationEntry(_ownedDocument, _currentPageIndex, _selectedSection, _zoomMode, _zoomPercent, _search));
                 _focusNavigation = true;
             }
             else
@@ -157,6 +158,11 @@ public partial class ReportViewer
             if (right <= left || bottom <= top) return null;
             b = new Rectangle(left, top, right - left, bottom - top);
         }
+        return BlockPosition(b);
+    }
+
+    private string BlockPosition(Rectangle b)
+    {
         double x = 100d / _displayWidth;
         double y = x * _pageAspectRatio;
         return FormattableString.Invariant($"left:{b.X.ToPixels(_renderDpi) * x}%;top:{b.Y.ToPixels(_renderDpi) * y}%;width:{b.Width.ToPixels(_renderDpi) * x}%;height:{b.Height.ToPixels(_renderDpi) * y}%");

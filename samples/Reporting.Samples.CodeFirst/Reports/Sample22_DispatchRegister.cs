@@ -6,14 +6,18 @@ namespace Reporting.Samples.CodeFirst.Reports;
 /// <summary>One dispatch per page, grouped into ten routes through document-map labels.</summary>
 public static class Sample22_DispatchRegister
 {
-    public static Report Build()
+    public static Report Build() => Build(10);
+
+    public static Report BuildLarge() => Build(100);
+
+    private static Report Build(int stopsPerRoute)
     {
         string[] routes = ["North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest", "Central", "Uptown"];
-        var dispatches = Enumerable.Range(0, 100).Select(i => new
+        var dispatches = Enumerable.Range(0, routes.Length * stopsPerRoute).Select(i => new
         {
-            Route = routes[i / 10],
+            Route = routes[i / stopsPerRoute],
             Reference = $"DS-{i + 1:D4}",
-            Stop = $"{i % 10 + 1} of 10",
+            Stop = $"{i % stopsPerRoute + 1} of {stopsPerRoute}",
         });
         return ReportBuilder.Create("Dispatch register")
             .Page(p => p.CustomPaper("Dispatch slip", 160, 85).Margins(8))

@@ -1,0 +1,34 @@
+.page-thumbnails {
+    flex: 1;
+    min-height: 96px;
+    max-height: 3400px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+    background: #f4f2ec;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+.thumbnail-track { position: relative; }
+.thumbnail-row { position: absolute; inset-inline: 0; padding: 4px 8px; box-sizing: border-box; }
+.thumbnail, .thumbnail-failure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    border: 1px solid transparent;
+    background: transparent;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+.thumbnail:hover { background: #ffffffa8; border-color: var(--line); }
+.thumbnail[aria-current] { border-color: var(--focus); color: var(--focus); background: var(--hover); font-weight: 600; }
+.thumbnail img { max-height: 124px; max-width: min(160px, 94%); box-shadow: 0 1px 4px #0003; background: white; }
+.thumbnail-label { font-size: 12px; font-variant-numeric: tabular-nums; }
+.thumbnail-loading { font-size: 12px; }
+.thumbnail-failure button { padding: 6px 12px; border: 1px solid var(--line); background: white; border-radius: 4px; }
+button:focus-visible, .page-thumbnails:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

@@ -1,6 +1,6 @@
 @namespace Reporting.Viewer.Blazor
 
-<div class="omni-viewer" data-testid="omni-viewer">
+<div @ref="_root" class="omni-viewer" data-testid="omni-viewer">
 
     @{ bool showParameterButton = Source is not null && _history.Count == 0 && (HasVisibleParameters || (_source is null && _lastError is not null)); }
     @if (_parametersOpen && Source is not null)
@@ -31,6 +31,37 @@
             }
             @if (ResolvedOptions.ShowToolbar)
             {
+                @if (SearchEnabled)
+                {
+                    <button class="tb-btn search-trigger" type="button" @onclick="OpenSearch"
+                            aria-pressed="@(_search.Open && _search.ShowingSearch ? "true" : "false")" title="@Text("Find in report")"
+                            aria-label="@Text("Find in report")" aria-keyshortcuts="Control+f Meta+f">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+                        </svg>
+                    </button>
+                }
+                @if (MapEnabled)
+                {
+                    <button type="button" class="tb-btn map-trigger" @onclick="OpenMap"
+                            aria-pressed="@(_search.Open && _search.ShowingSections ? "true" : "false")"
+                            title="@Text("Document map")" aria-label="@Text("Document map")">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <path d="M3 4h6v5H3zM6 9v10h5M6 13h5M13 5h8M13 13h8M13 19h8" />
+                        </svg>
+                    </button>
+                }
+                @if (ThumbnailsEnabled)
+                {
+                    <button type="button" class="tb-btn pages-trigger" @onclick="OpenPages"
+                            aria-pressed="@(_search.Open && _search.Mode == ViewerNavigationMode.Pages ? "true" : "false")"
+                            title="@Text("Thumbnails")" aria-label="@Text("Thumbnails")">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="1" />
+                            <path d="M11 3v18M5 7h4M5 12h4M5 17h4" />
+                        </svg>
+                    </button>
+                }
                 <div class="tb-group nav">
                     <button class="tb-btn" type="button" @onclick="FirstPageAsync"
                             disabled="@(_currentPageIndex == 0)" title="@Text("First page")" aria-label="@Text("First page")">⏮</button>
@@ -55,7 +86,7 @@
 
                 <div class="tb-sep"></div>
 
-                @if (_sections.Count > 0)
+                @if (_sections.Count > 0 && ResolvedOptions.UseCompactSectionPicker)
                 {
                     <label class="section-picker">
                         <span>@Text("Section")</span>
@@ -117,55 +148,83 @@
     }
 
     <span class="page-status" role="status" aria-atomic="true">@PageDescription</span>
-    <div @ref="_readingArea" class="omni-viewer-stage" role="region" aria-label="@Text("Report pages")" tabindex="0" @onkeydown="OnKeyDown">
-        @if (_pageError is not null)
+    <div class="viewer-body">
+        @if (_search.Open && CanOpen(_search.Mode))
         {
-            <div class="omni-viewer-error" role="alert">@_pageError</div>
-            @if (PageCount > 0)
+            <CascadingValue Value="_search">
+                <ViewerSearchPanel ThumbnailsEnabled="ThumbnailsEnabled" OpenPages="OpenPages"
+                                   Sections="@(MapEnabled ? _sections : null)" SelectedSection="_selectedSection"
+                                   OpenMap="OpenMap" OpenSearch="OpenSearch" SearchEnabled="SearchEnabled" Navigate="GoToSectionAsync"
+                                   PageCount="PageCount" Run="SearchAsync" Changed="StateHasChanged"
+                                   Select="index => SelectMatchAsync(index)" Close="CloseSearch" Return="ReturnFromSearch">
+                    <ViewerThumbnails @key="_search" Count="PageCount" Current="_currentPageIndex"
+                                      Load="GetThumbnail" Invalidate="index => _thumbnails?.Remove(index)" Choose="ChoosePageAsync" />
+                </ViewerSearchPanel>
+            </CascadingValue>
+        }
+        <div @ref="_readingArea" class="omni-viewer-stage" role="region" aria-label="@Text("Report pages")" tabindex="0" @onkeydown="OnKeyDown">
+            @if (_pageError is not null)
             {
-                <button class="tb-btn" type="button" @onclick="LoadPage" @onkeydown:stopPropagation>@Text("Retry page")</button>
+                <div class="omni-viewer-error" role="alert">@_pageError</div>
+                @if (PageCount > 0)
+                {
+                    <button class="tb-btn" type="button" @onclick="LoadPage" @onkeydown:stopPropagation>@Text("Retry page")</button>
+                }
             }
-        }
-        else if (_pageImage is null)
-        {
-            <div class="omni-viewer-empty">@(_source is not null ? Text("This report has no pages.") :
-                HasEditableParameters ? Text("Select Run report to choose parameters.") :
-                Source is not null ? Text("No report available yet.") : Text("No report loaded."))</div>
-        }
-        else
-        {
-            var pageStyle = FormattableString.Invariant($"--manual-width:{_displayWidth * _zoomPercent / 100.0}px;--page-ratio:{_pageAspectRatio}");
-            <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" data-format="@_pageFormat" style="@pageStyle">
-                @if (_pageFormat == ReportViewerPageFormat.Svg)
-                {
-                    <div class="page-svg" role="group" aria-label="@PageDescription">
-                        @((MarkupString)_pageImage)
-                    </div>
-                }
-                else
-                {
-                    <img class="page-image" src="@_pageImage" width="@_displayWidth" alt="@PageDescription" />
-                }
-                @if (OpenDetailAsync is not null)
-                {
-                    @foreach (var cell in _detailCells)
+            else if (_pageImage is null)
+            {
+                <div class="omni-viewer-empty">@(_source is not null ? Text("This report has no pages.") :
+                    HasEditableParameters ? Text("Select Run report to choose parameters.") :
+                    Source is not null ? Text("No report available yet.") : Text("No report loaded."))</div>
+            }
+            else
+            {
+                var pageStyle = FormattableString.Invariant($"--manual-width:{_displayWidth * _zoomPercent / 100.0}px;--page-ratio:{_pageAspectRatio}");
+                <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" data-format="@_pageFormat" style="@pageStyle">
+                    @if (_pageFormat == ReportViewerPageFormat.Svg)
                     {
-                        if (CellPosition(cell) is { } position && cell.Drillthrough is { } target)
+                        <div class="page-svg" role="group" aria-label="@PageDescription">
+                            @((MarkupString)_pageImage)
+                        </div>
+                    }
+                    else
+                    {
+                        <img class="page-image" src="@_pageImage" width="@_displayWidth" alt="@PageDescription" />
+                    }
+                    @if (_search.Open && SearchEnabled && _search.ShowingSearch)
+                    {
+                        @foreach (var hit in _search.Matches.Where(m => m.PageIndex == _currentPageIndex).DistinctBy(m => m.PrimitiveIndex))
                         {
-                            var label = Text("Open {0}: {1} ({2})", target.ReportName, cell.Text, string.Join(", ", target.Parameters.Values));
-                            <button type="button" class="detail-cell" style="@position" aria-label="@label" title="@label"
-                                    disabled="@InteractionBusy" @onkeydown:stopPropagation @onclick="() => OpenCellAsync(target)"></button>
+                            var active = _search.Current is { } current && current.PageIndex == hit.PageIndex && current.PrimitiveIndex == hit.PrimitiveIndex;
+                            <span class="search-block @(active ? "active" : "")" style="@BlockPosition(hit.Bounds)" aria-hidden="true"></span>
+                        }
+                        @if (_search.Current is { } selected && selected.PageIndex == _currentPageIndex && _pageFormat == ReportViewerPageFormat.Svg)
+                        {
+                            <span @key="selected" class="search-fragment" aria-hidden="true" data-start="@selected.Start" data-found="@selected.Found"></span>
                         }
                     }
-                }
-                @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
-                {
-                    var target = _sections[_selectedSection];
-                    <span @ref="_sectionTarget" class="section-target" tabindex="-1"
-                          role="group" aria-label="@target.Label" style="@SectionPosition(target)"></span>
-                }
-            </div>
-        }
+                    @if (OpenDetailAsync is not null)
+                    {
+                        @foreach (var cell in _detailCells)
+                        {
+                            if (CellPosition(cell) is { } position && cell.Drillthrough is { } target)
+                            {
+                                var label = Text("Open {0}: {1} ({2})", target.ReportName, cell.Text, string.Join(", ", target.Parameters.Values));
+                                <button type="button" class="detail-cell" style="@position" aria-label="@label" title="@label"
+                                        disabled="@InteractionBusy" @onkeydown:stopPropagation @onclick="() => OpenCellAsync(target)"></button>
+                            }
+                        }
+                    }
+                    @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
+                    {
+                        var target = _sections[_selectedSection];
+                        <span @ref="_sectionTarget" class="section-target" tabindex="-1"
+                              role="group" aria-label="@target.Label" style="@SectionPosition(target)"></span>
+                    }
+                </div>
+            }
+        </div>
+
     </div>
 
     @if ((_lastError is not null && !_parametersOpen) || _zoomMeasurementFailed)

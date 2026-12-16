@@ -17,7 +17,7 @@ public sealed class ReportDefinitionViewModel : Notifying
         Bands = new ObservableCollection<BandViewModel>();
         // Seed a minimal set of bands; users can add/remove later via the band strip.
         AddBand(new BandViewModel(DesignerBandKind.PageHeader, Unit.FromMm(8)));
-        AddBand(new BandViewModel(DesignerBandKind.Detail,     Unit.FromMm(8)));
+        AddBand(new BandViewModel(DesignerBandKind.Detail, Unit.FromMm(8)));
         AddBand(new BandViewModel(DesignerBandKind.PageFooter, Unit.FromMm(8)));
     }
 
@@ -246,18 +246,18 @@ public sealed class ReportDefinitionViewModel : Notifying
         {
             Parameters = paramArray,
             ReportHeader = FindBand(DesignerBandKind.ReportHeader)?.BuildReportBand(BandKind.ReportHeader),
-            PageHeader   = FindBand(DesignerBandKind.PageHeader)?.BuildReportBand(BandKind.PageHeader),
-            Groups       = groups,
-            PageFooter   = FindBand(DesignerBandKind.PageFooter)?.BuildReportBand(BandKind.PageFooter),
+            PageHeader = FindBand(DesignerBandKind.PageHeader)?.BuildReportBand(BandKind.PageHeader),
+            Groups = groups,
+            PageFooter = FindBand(DesignerBandKind.PageFooter)?.BuildReportBand(BandKind.PageFooter),
             ReportFooter = FindBand(DesignerBandKind.ReportFooter)?.BuildReportBand(BandKind.ReportFooter),
-            DataSources  = dsArray,
-            Variables    = variables is null
+            DataSources = dsArray,
+            Variables = variables is null
                 ? EquatableArray<Reporting.Parameters.ReportVariable>.Empty
                 : new EquatableArray<Reporting.Parameters.ReportVariable>(variables.Select(v => v.ToVariable()).ToArray()),
-            Extensions   = _extensions,
-            Metadata     = _metadata,
+            Extensions = _extensions,
+            Metadata = _metadata,
             Scripts = Scripts,
-            NamedStyles  = this.NamedStyles,
+            NamedStyles = this.NamedStyles,
         };
     }
 
@@ -326,6 +326,7 @@ public sealed class ReportDefinitionViewModel : Notifying
         return new GroupBand(name, expr,
             Header: header?.BuildReportBand(BandKind.GroupHeader),
             Footer: footer?.BuildReportBand(BandKind.GroupFooter),
+            RepeatHeaderOnNewPage: settings?.RepeatHeaderOnNewPage ?? false,
             PageBreak: settings?.PageBreak ?? Reporting.Bands.PageBreak.None,
             FilterExpression: string.IsNullOrWhiteSpace(settings?.FilterExpression) ? null : settings!.FilterExpression,
             SortExpressions: sorts,
@@ -361,6 +362,7 @@ public sealed class ReportDefinitionViewModel : Notifying
                 var gvm = BandViewModel.FromReportBand(gh, DesignerBandKind.GroupHeader);
                 gvm.GroupName = grp.Name;
                 gvm.GroupExpression = grp.GroupExpression;
+                gvm.RepeatHeaderOnNewPage = grp.RepeatHeaderOnNewPage;
                 // Group-level RDL settings (PageBreak/Filter/Sort/Variables) live on the
                 // GroupHeader VM so the PropertyGrid surfaces them when GH is selected.
                 gvm.PageBreak = grp.PageBreak == Reporting.Bands.PageBreak.None
@@ -392,6 +394,7 @@ public sealed class ReportDefinitionViewModel : Notifying
                 var gvm = BandViewModel.FromReportBand(gf, DesignerBandKind.GroupFooter);
                 gvm.GroupName = grp.Name;
                 gvm.GroupExpression = grp.GroupExpression;
+                gvm.RepeatHeaderOnNewPage = grp.RepeatHeaderOnNewPage;
                 vm.AddBand(gvm);
             }
         }

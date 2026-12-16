@@ -1,0 +1,53 @@
+.canvas-host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: #242321;
+    background: #f4f2ec;
+    font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+header, .document-info, .document-actions, .notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+header, .notice {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: white;
+    border-bottom: 1px solid #dedbd3;
+}
+.document-info { min-width: 0; flex: 1 1 220px; gap: 14px; }
+strong { white-space: nowrap; }
+.document-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #655e54; }
+.document-actions { flex-wrap: wrap; }
+button, .open-document {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: white;
+    color: inherit;
+    border: 1px solid #d9d5cd;
+    border-radius: 4px;
+    padding: 6px 11px;
+    font: inherit;
+    cursor: pointer;
+}
+button:hover { background: #f5f3ee; }
+.open-document { background: #201f1d; color: white; border-color: #201f1d; overflow: hidden; }
+.open-document:hover { background: #403c36; }
+.open-document ::deep input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.open-document:focus-within, button:focus-visible { outline: 2px solid #b7470c; outline-offset: 2px; }
+.open-document:has(input:disabled), button:disabled { opacity: .55; cursor: default; }
+.error { color: #922719; background: #fff1ec; }
+.reader { flex: 1; min-height: 0; min-width: 0; }
+.empty { margin: auto; text-align: center; max-width: 46ch; padding: 22px; }
+.empty h1 { font-size: 22px; margin: 0; }
+.empty p, .empty small { color: #635f56; }
+@media (max-width: 620px) {
+    header { padding: 8px; }
+    .document-actions { gap: 5px; }
+    button, .open-document { min-height: 40px; box-sizing: border-box; font-size: 13px; padding-inline: 8px; }
+}

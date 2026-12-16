@@ -1,0 +1,90 @@
+@namespace Reporting.Viewer.Blazor
+
+<aside class="report-search @(State.Reading ? "reading" : "")" aria-label="@T("Report navigation")" @onkeydown:stopPropagation>
+    <div class="search-heading">
+        <div class="navigation-modes">
+            @if (SearchEnabled)
+            {
+                <button type="button" aria-pressed="@(State.ShowingSearch ? "true" : "false")" @onclick="OpenSearch">@T("Search")</button>
+            }
+            @if (Sections is not null)
+            {
+                <button type="button" class="sections-tab" aria-pressed="@(State.ShowingSections ? "true" : "false")" @onclick="OpenMap">@T("Sections")</button>
+            }
+            @if (ThumbnailsEnabled)
+            {
+                <button type="button" class="pages-tab" aria-pressed="@(State.Mode == ViewerNavigationMode.Pages ? "true" : "false")" @onclick="OpenPages">@T("Pages")</button>
+            }
+        </div>
+        <button type="button" class="close-search" aria-label="@T(State.ShowingSearch ? "Close search" : "Close navigation")" title="@T(State.ShowingSearch ? "Close search" : "Close navigation")" @onclick="Close">×</button>
+    </div>
+    @if (State.Mode == ViewerNavigationMode.Pages)
+    {
+        @ChildContent
+    }
+    else if (State.ShowingSections && Sections is not null)
+    {
+        <ViewerSectionMap Sections="Sections" Selected="SelectedSection" Collapsed="State.CollapsedSections" Navigate="Navigate" />
+    }
+    else
+    {
+        <div class="search-controls">
+            <div class="search-query">
+                <input type="search" maxlength="256" placeholder="@T("Find text")" aria-label="@T("Find text")"
+                       autocomplete="off" value="@State.Query" @oninput="ChangeQuery" @onkeydown="OnKey" />
+                <button type="button" class="run-search" disabled="@(!State.Running && string.IsNullOrWhiteSpace(State.Query))"
+                        @onclick="RunOrCancel">@(State.Running ? T("Stop") : T("Search"))</button>
+            </div>
+            <div class="search-options">
+                <label><input type="checkbox" checked="@State.MatchCase" @onchange="ChangeCase" />@T("Match case")</label>
+                <label><input type="checkbox" checked="@State.WholeWord" @onchange="ChangeWord" />@T("Whole words")</label>
+            </div>
+            @if (State.Started)
+            {
+                <div class="search-nav">
+                    <span role="status" aria-live="polite">@Summary</span>
+                    <button type="button" class="previous-hit" disabled="@(State.Matches.Count == 0)"
+                            aria-label="@T("Previous match")" title="@T("Previous match")" @onclick="() => Step(-1)">↑</button>
+                    <button type="button" class="next-hit" disabled="@(State.Matches.Count == 0)"
+                            aria-label="@T("Find next")" title="@T("Find next")" @onclick="() => Step(1)">↓</button>
+                </div>
+                @if (State.Running)
+                {
+                    <progress max="@PageCount" value="@State.Scanned" aria-label="@T("Searching…")"></progress>
+                }
+                @if (State.Failed || State.Incomplete)
+                {
+                    <span role="status">@T(State.Failed ? "Search failed. Try again." : "Search stopped. Results are incomplete.")</span>
+                }
+            }
+        </div>
+        <div class="search-results" role="group" aria-label="@T("Search results")">
+            @if (State.Matches.Count > 0)
+            {
+                @if (First > 0)
+                {
+                    <button type="button" class="search-window" @onclick="() => Select.InvokeAsync(First - 1)">↑ @(State.Offset + First - Size + 1) – @(State.Offset + First)</button>
+                }
+                @for (int i = First; i < Math.Min(First + Size, State.Matches.Count); i++)
+                {
+                    int index = i;
+                    var hit = State.Matches[index];
+                    <button type="button" class="search-hit" aria-current="@(State.Index == index ? "true" : "false")"
+                            @onclick="() => Select.InvokeAsync(index)">
+                        <span>@T("Page {0}", hit.PageIndex + 1)</span>
+                        <span>@hit.Before<mark>@hit.Found</mark>@hit.After</span>
+                    </button>
+                }
+                @if (First + Size < State.Matches.Count)
+                {
+                    <button type="button" class="search-window" @onclick="() => Select.InvokeAsync(First + Size)">↓ @(State.Offset + First + Size + 1) – @(State.Offset + Math.Min(First + 2 * Size, State.Matches.Count))</button>
+                }
+            }
+        </div>
+        @if (State.More)
+        {
+            <button type="button" class="continue-search" @onclick="() => Run.InvokeAsync(true)">@T("Continue with next results")</button>
+        }
+    }
+    <button type="button" class="return-search" @onclick="Return">@T("Return to page {0}", State.Origin + 1)</button>
+</aside>

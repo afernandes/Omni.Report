@@ -51,4 +51,4 @@ Para imprimir uma página em um contexto GDI, chame `RenderedReportPlayer.PlayPa
 
 ## Exemplos existentes
 
-O [Minimal](../samples/Reporting.Samples.Minimal/README.md) desenha diretamente no PDF ou na impressora. O [CanvasViewer](../samples/Reporting.Samples.CanvasViewer/README.md) mostra como gravar o desenho em memória e apresentá-lo no Viewer. Os exemplos de gravação e leitura acima demonstram a persistência em arquivo.
+O [Minimal](../samples/Reporting.Samples.Minimal/README.md) desenha diretamente no PDF ou na impressora. O [CanvasViewer](../samples/Reporting.Samples.CanvasViewer/README.md) permite gerar, salvar e reabrir as páginas de um arquivo `.repdoc`, inclusive em outro processo, para imprimir ou exportar em PDF sem repetir a rotina de desenho.

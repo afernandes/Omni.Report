@@ -62,6 +62,7 @@ public partial class DesignerPage
                 "tablix" => Sample13_TabelaProdutos.Build(),
                 "mapa" => Sample14_MapaFiliais.Build(),
                 "sales-matrix" => Sample20_SalesMatrix.Build(),
+                "store-directory" => Sample31_StoreDirectory.Build(),
                 "store-sales-matrix" => Sample23_StoreSalesMatrix.Build(),
                 "order-schedule" => Sample21_OrderSchedule.Build(),
                 "inventory-labels" => Sample27_InventoryLabels.Build(),

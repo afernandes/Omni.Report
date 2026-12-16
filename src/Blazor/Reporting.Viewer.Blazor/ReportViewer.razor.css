@@ -229,3 +229,20 @@
     .page-input { font-size: 16px; }
     .section-picker { max-width: 76%; }
 }
+
+.viewer-body { position: relative; display: flex; min-height: 0; min-width: 0; flex: 1 1 auto; }
+.search-trigger, .pages-trigger, .map-trigger { display: inline-flex; align-items: center; }
+.search-trigger[aria-pressed=true], .pages-trigger[aria-pressed=true], .map-trigger[aria-pressed=true] { color: #9a3412; background: #ffedd5; border-color: #c2410c; }
+.search-block, .search-fragment {
+    position: absolute;
+    pointer-events: none;
+    user-select: none;
+    background: rgb(250 204 21 / 26%);
+    outline: 1px solid #b7790866;
+    outline-offset: -1px;
+}
+.search-block.active { background: rgb(251 146 60 / 28%); outline: 2px solid #b45309; }
+.search-fragment { background: rgb(250 204 21 / 55%); outline: none; mix-blend-mode: multiply; }
+@media print {
+    .search-block, .search-fragment, .search-trigger, .pages-trigger, .map-trigger, .viewer-body ::deep .report-search { display: none; }
+}

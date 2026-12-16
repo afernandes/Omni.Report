@@ -1,0 +1,15 @@
+@page "/report/store-directory"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Store directory · OmniReport</PageTitle>
+<h1>Store directory</h1>
+@if (_document is null)
+{
+    <p role="status">Preparing directory…</p>
+}
+else
+{
+    <div class="viewer-host">
+        <ReportViewer PreparedReport="_document" />
+    </div>
+}

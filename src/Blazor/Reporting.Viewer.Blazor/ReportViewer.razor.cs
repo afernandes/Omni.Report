@@ -124,6 +124,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _inputSource = Source;
         }
         RefreshDocument();
+        if (_search.Open && !CanOpen(_search.Mode)) CloseSearch();
         if (changed && input is null && Source is not null && !HasEditableParameters)
         {
             await ApplyAsync(Source.StartingValues());
@@ -138,6 +139,12 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
         if (changed)
         {
+            _thumbnails = null;
+            _search.Cancel();
+            _search = restore?.Search ?? new();
+            _focusSearch = _returnToPage = false;
+            _restoreScroll = null;
+            _revealMatch = _search.ShowingSearch && _search.Current is not null;
             _source = source;
             _zoomMeasurementFailed = false;
             _currentPageIndex = restore?.PageIndex ?? 0;
@@ -208,7 +215,10 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         if (index >= 0 && index < _sections.Count)
         {
-            await GoToPageAsync(_sections[index].PageIndex);
+            var sections = _sections;
+            await GoToPageAsync(sections[index].PageIndex);
+            if (!ReferenceEquals(sections, _sections)) return;
+            if (_search.ShowingSections) _search.Reading = true;
             _selectedSection = index;
             _focusSection = true;
         }
@@ -216,6 +226,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        await UpdateSearchAsync();
         if (!_svgInteractionInitialized && _pageFormat == ReportViewerPageFormat.Svg
             && OpenDetailAsync is not null && _detailCells.Length > 0)
         {
@@ -539,6 +550,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             var image = _pages.GetImage(_currentPageIndex);
             _displayWidth = image.DisplayWidth;
             _pageAspectRatio = image.AspectRatio;
+            _revealMatch = _search.ShowingSearch && _search.Current?.PageIndex == _currentPageIndex;
             _detailCells = image.DetailCells;
             _pageImage = image.SvgMarkup ?? "data:image/png;base64," + Convert.ToBase64String(image.Png!);
         }
@@ -552,9 +564,11 @@ public partial class ReportViewer : ComponentBase, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _search.Cancel();
         ResetExecution();
         _pages = null;
         _sections = [];
+        _thumbnails = null;
         _source = null;
         _pageImage = null;
     }
