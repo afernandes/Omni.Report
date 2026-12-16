@@ -9,7 +9,7 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class PreviewNavigatorTests : BunitContext
 {
     [Fact]
-    public async Task Navigate_PreparedPage_ReportsPageIndexAndSourceElementId()
+    public async Task Navigate_PreparedPage_ShowsSourceWithoutRenderingThumbnails()
     {
         var report = ReportBuilder.Create("Sales")
             .Detail(b => b.Height(12).Label("Order summary").Id("order-title").At(0, 0).Size(45, 8))
@@ -19,18 +19,12 @@ public sealed class PreviewNavigatorTests : BunitContext
             Definition = report.Definition,
             DataSources = report.DataSources
         });
-        int? page = null;
         string? source = null;
         var navigator = Render<PreviewNavigator>(p => p
             .Add(c => c.Document, document)
-            .Add(c => c.Navigate, index => page = index)
             .Add(c => c.Source, id => source = id));
 
-        var thumbnail = navigator.Find(".thumbnails button[aria-current='page']");
-        Assert.Equal("1", thumbnail.TextContent.Trim());
-        thumbnail.Click();
-        Assert.Equal(0, page);
-
+        Assert.Empty(navigator.FindAll("img"));
         var option = navigator.Find("select option[value='order-title']");
         Assert.Contains("Order summary", option.TextContent);
         navigator.Find("select").Change(option.GetAttribute("value"));

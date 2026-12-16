@@ -1,0 +1,36 @@
+@namespace Reporting.Viewer.Blazor
+
+<div class="page-thumbnails" @ref="_list" role="group" aria-label="@T("Thumbnails")" tabindex="0">
+    <div class="thumbnail-track" style="height:@((long)Count * RowHeight)px">
+        @for (int i = _start; i < _end; i++)
+        {
+            int index = i;
+            var label = T("Page {0}", index + 1);
+            <div @key="index" class="thumbnail-row" data-page="@(index + 1)"
+                 style="top:@((long)index * RowHeight)px;height:@(RowHeight)px">
+                @if (_failed.Contains(index))
+                {
+                    <div class="thumbnail-failure">
+                        <span role="status">@T("Could not load thumbnail {0}.", index + 1)</span>
+                        <button type="button" @onclick="() => Retry(index)">@T("Retry")</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="thumbnail" aria-label="@label" aria-busy="@(_images.ContainsKey(index) ? "false" : "true")"
+                            aria-current="@(index == Current ? "page" : null)" @onclick="() => Choose.InvokeAsync(index)">
+                        @if (_images.TryGetValue(index, out var source))
+                        {
+                            <img src="@source" alt="" decoding="async" @onerror="() => ImageFailed(index)" />
+                        }
+                        else
+                        {
+                            <span class="thumbnail-loading">@T("Loading thumbnail…")</span>
+                        }
+                        <span class="thumbnail-label">@label</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</div>

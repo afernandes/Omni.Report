@@ -209,6 +209,7 @@ public partial class ReportViewerTests
         };
         var origin = rendered with { Pages = new([rendered.Pages[0], bookmarked]) };
         var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, origin)
+            .Add(v => v.Options, new ReportViewerOptions { UseCompactSectionPicker = true })
             .Add(v => v.OpenDetailAsync, (target, token) =>
                 PrepareSalesAsync(Sample25_InteractiveSales.BuildDetail(), target.Parameters, token)));
         viewer.Find(".section-select").Change("1");

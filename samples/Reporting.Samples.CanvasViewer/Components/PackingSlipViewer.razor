@@ -1,3 +1,54 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
 @using Reporting.Viewer.Blazor
 
-<ReportViewer Report="_report" Options="Options" />
+<section class="canvas-host" data-generation-count="@Factory.GenerationCount">
+    <header>
+        <div class="document-info">
+            <strong>Canvas Viewer</strong>
+            @if (_report is not null)
+            {
+                <span class="document-name" title="@_name">@_name</span>
+            }
+        </div>
+        <div class="document-actions">
+            <label class="open-document">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <path d="M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8Z" />
+                </svg>
+                @T("Open .repdoc")
+                <InputFile @key="_fileKey" accept=".repdoc" disabled="@Busy" OnChange="OpenAsync" aria-label="@T("Open .repdoc")" />
+            </label>
+            <button type="button" class="generate" disabled="@Busy" @onclick="Generate">@T("Generate sample")</button>
+            @if (_report is not null)
+            {
+                <button type="button" class="save-document" disabled="@Busy" @onclick="SaveAsync">@T("Save .repdoc")</button>
+            }
+        </div>
+    </header>
+    @if (_opening is not null)
+    {
+        <div class="notice" role="status">
+            @T("Opening document…")
+            <button type="button" class="cancel" @onclick="Cancel">@T("Cancel")</button>
+        </div>
+    }
+    @if (_error is not null)
+    {
+        <div class="notice error" role="alert">@_error</div>
+    }
+    @if (_report is null)
+    {
+        <div class="empty">
+            <h1>@T("Open a saved report")</h1>
+            <p>@T("Choose a .repdoc file to view, print or export it as PDF. You can also generate two sample packing slips.")</p>
+            <small>@T("File limit: {0:N0} bytes", Limit)</small>
+        </div>
+    }
+    else
+    {
+        <div class="reader">
+            <ReportViewer Report="_report" Options="Options" />
+        </div>
+    }
+</section>

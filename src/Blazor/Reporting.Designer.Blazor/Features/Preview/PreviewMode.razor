@@ -53,7 +53,7 @@
             {
                 <button type="button" class="tb-btn" disabled="@IsBusy" @onclick="OnParameters">@T("Parameters…")</button>
             }
-            <button type="button" class="tb-btn" aria-expanded="@(_browse ? "true" : "false")" @onclick="() => { _browse = !_browse; _more = false; }">@T("Find and navigate")</button>
+            <button type="button" class="tb-btn" aria-expanded="@(_browse ? "true" : "false")" @onclick="() => { _browse = !_browse; _more = false; }">@T("Go to source")</button>
             <button type="button" class="tb-btn preview-format" title="@T("Switch page format")" @onclick="SwitchFormat">@_options.PageFormat</button>
         }
         <div class="preview-actions">
@@ -93,7 +93,7 @@
     {
         @if (_browse)
         {
-            <PreviewNavigator Document="Prepared" Index="CurrentPage" Navigate="NavigateAsync" Source="OnSource" />
+            <PreviewNavigator Document="Prepared" Index="CurrentPage" Source="OnSource" />
         }
         <div class="preview-viewer" data-omni-zoom-host>
             <ReportViewer @ref="_viewer" PreparedReport="Prepared" Options="@(_options with { RasterScale = RasterScale })" PageIndexChanged="OnPageChanged" />

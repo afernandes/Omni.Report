@@ -26,6 +26,15 @@ public sealed record ReportViewerOptions
     /// <summary>Show the toolbar (navigation, zoom, export, print). Default true.</summary>
     public bool ShowToolbar { get; init; } = true;
 
+    /// <summary>Enable document text search and the scoped find shortcut.</summary>
+    public bool ShowSearch { get; init; } = true;
+
+    /// <summary>Offer on-demand page thumbnails for multi-page documents.</summary>
+    public bool ShowThumbnails { get; init; } = true;
+
+    /// <summary>Use the compact section selector instead of the navigation panel.</summary>
+    public bool UseCompactSectionPicker { get; init; }
+
     /// <summary>Show the page selector input. Default true.</summary>
     public bool ShowPageSelector { get; init; } = true;
 

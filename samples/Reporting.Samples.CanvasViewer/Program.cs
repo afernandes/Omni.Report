@@ -1,11 +1,20 @@
+using Reporting.Samples.CanvasViewer;
 using Reporting.Samples.CanvasViewer.Components;
 using Reporting.Viewer.Blazor;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddOmniReportViewer();
+builder.Services.AddTransient<PackingSlipReport>();
+builder.Services.AddOptions<DocumentOpenOptions>()
+    .BindConfiguration("CanvasViewer")
+    .Validate(options => options.MaxBytes > 0, "CanvasViewer:MaxBytes must be positive.")
+    .ValidateOnStart();
 
 var app = builder.Build();
+app.UseRequestLocalization(options => options.SetDefaultCulture("en")
+    .AddSupportedCultures("en", "en-US", "pt-BR")
+    .AddSupportedUICultures("en", "en-US", "pt-BR"));
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

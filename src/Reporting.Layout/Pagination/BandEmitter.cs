@@ -99,7 +99,10 @@ internal sealed class BandEmitter(
         }
         using var selection = ctx.UseGroup(depth);
         if (!isVisible(group, ctx) || !isVisible(group.Header, ctx)) return;
-        EmitWhole(group.Header);
+        var height = renderer.MeasureAndPrepareMatrices(group.Header, ctx, out var plans);
+        flow.EnsureRoom(height);
+        var layout = renderer.Render(group.Header, page.Origin, ctx, plans, width: page.ColumnWidth);
+        page.Emit(flow.Sections.Header(layout.Primitives, depth, continuation: false), layout.Height);
         // Register AFTER the first emission (so the EnsureRoom above can't reprint a not-yet-emitted header).
         flow.RegisterHeader(group);
     }
@@ -109,11 +112,14 @@ internal sealed class BandEmitter(
         // The group is closing — stop reprinting its header (regardless of whether it has a footer).
         flow.UnregisterHeader(group);
         using var selection = ctx.UseGroup(depth);
-        if (!isVisible(group, ctx)) return;
-        if (group.Footer is not null && isVisible(group.Footer, ctx))
+        bool visible = isVisible(group, ctx);
+        if (visible && group.Footer is not null && isVisible(group.Footer, ctx))
         {
             EmitWhole(group.Footer);
         }
+
+        flow.Sections.Close(depth);
+        if (!visible) return;
 
         // RDL PageBreak End/StartAndEnd/Between → break after this group instance closes.
         var brk = group.EffectivePageBreak();
@@ -123,13 +129,16 @@ internal sealed class BandEmitter(
         }
     }
 
+    private void EmitContent(IEnumerable<LayoutPrimitive> primitives, Unit height, bool isLabel = false)
+        => page.Emit(flow.Sections.Content(primitives), height, isLabel);
+
     internal void EmitLabel(DetailBand detail, Reporting.Paper.LabelLayout labels)
     {
         var gap = flow.ReserveLabel(labels.Height, labels.RowSpacing);
         var origin = new Point(page.Origin.X, page.CurrentY + gap);
         var cell = new Rectangle(origin.X, origin.Y, page.ColumnWidth, labels.Height);
         var layout = renderer.Render(detail, origin, ctx, width: page.ColumnWidth);
-        page.Emit(layout.Primitives.Select(p => ClipToLabel(p, cell)), labels.Height + gap, isLabel: true);
+        EmitContent(layout.Primitives.Select(p => ClipToLabel(p, cell)), labels.Height + gap, isLabel: true);
     }
 
     private static LayoutPrimitive ClipToLabel(LayoutPrimitive primitive, Rectangle cell)
@@ -165,7 +174,7 @@ internal sealed class BandEmitter(
     {
         flow.EnsureRoom(height);
         var layout = renderer.Render(band, page.Origin, ctx, plans, width: page.ColumnWidth);
-        page.Emit(layout.Primitives, layout.Height);
+        EmitContent(layout.Primitives, layout.Height);
     }
 
     private static bool RequiresColumnTiling(EquatableArray<ReportElement> elements)
@@ -248,7 +257,7 @@ internal sealed class BandEmitter(
                     var loneOrigin = new Point(page.Origin.X, page.CurrentY - sliceTop);
                     var elementFragmentHeight = renderer.EffectiveElementBottom(lone, ctx, matrixPlans) - sliceTop;
                     var elementFragment = renderer.RenderElements([lone], loneOrigin, ctx, matrixPlans);
-                    page.Emit(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, elementFragmentHeight, ctx, elementFragment), elementFragmentHeight);
+                    EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, elementFragmentHeight, ctx, elementFragment), elementFragmentHeight);
                     emitted = true;
                 }
 
@@ -276,7 +285,7 @@ internal sealed class BandEmitter(
             var origin = new Point(page.Origin.X, page.CurrentY - sliceTop);
             var fragmentHeight = sliceBottom - sliceTop;
             var fragment = renderer.RenderElements(slice, origin, ctx, matrixPlans);
-            page.Emit(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, fragmentHeight, ctx, fragment), fragmentHeight);
+            EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, fragmentHeight, ctx, fragment), fragmentHeight);
             reached = sliceBottom;
 
             foreach (var el in slice)
@@ -312,10 +321,10 @@ internal sealed class BandEmitter(
             }
             if (trailing <= available)
             {
-                page.Emit(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, trailing, ctx, []), trailing);
+                EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, trailing, ctx, []), trailing);
                 break;
             }
-            page.Emit(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, available, ctx, []), available);
+            EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, available, ctx, []), available);
             trailing -= available;
             flow.BreakOrAdvance();
         }
@@ -367,7 +376,7 @@ internal sealed class BandEmitter(
                 var origin = new Point(page.Origin.X, page.CurrentY - tablix.Bounds.Y);
                 var (prims, height, nextRow, nextCol) =
                     renderer.RenderTablixTile(tablix, origin, ctx, startRow, startCol, bandHeight, page.ColumnWidth, matrixPlans);
-                page.Emit(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, height, ctx, prims), height);
+                EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, height, ctx, prims), height);
                 nextRowOfBand = nextRow;
                 if (nextCol < 0)
                 {

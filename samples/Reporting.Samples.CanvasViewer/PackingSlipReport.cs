@@ -8,10 +8,13 @@ using Reporting.Styling;
 
 namespace Reporting.Samples.CanvasViewer;
 
-internal static class PackingSlipReport
+public sealed class PackingSlipReport
 {
-    public static RenderedReport Create()
+    public int GenerationCount { get; private set; }
+
+    public RenderedReport Create()
     {
+        GenerationCount++;
         using var canvas = new RecordingRenderingContext(new AverageWidthTextMeasurer());
         DrawSlip(canvas, "PS-1042", "Central warehouse", ("Shipping labels", 12), ("Packing tape", 6));
         DrawSlip(canvas, "PS-1043", "West warehouse", ("Archive boxes", 24), ("Document sleeves", 10));

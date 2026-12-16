@@ -36,6 +36,13 @@ public sealed class BandViewModel : Notifying
     private string? _groupExpression;
     public string? GroupExpression { get => _groupExpression; set => Set(ref _groupExpression, value); }
 
+    private bool _repeatHeaderOnNewPage;
+    public bool RepeatHeaderOnNewPage
+    {
+        get => _repeatHeaderOnNewPage;
+        set => Set(ref _repeatHeaderOnNewPage, value);
+    }
+
     /// <summary>For <see cref="DesignerBandKind.SubDetail"/>: the relation name (master-detail)
     /// or registered data source name this sub-band iterates. The paginator resolves the name
     /// against the parent's <c>DataSourceDefinition.Relations</c> first, then falls back to

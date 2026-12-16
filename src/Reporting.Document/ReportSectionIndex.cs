@@ -3,7 +3,9 @@ namespace Reporting.Layout.Internal;
 internal sealed class ReportSectionIndex
 {
     private readonly List<ReportSection> _sections = [];
-    private readonly HashSet<(string? Anchor, string Label, int UnanchoredPage)> _seen = [];
+    private readonly HashSet<(string? Anchor, string Label, int UnanchoredPage, int? Parent)> _seen = [];
+
+    private readonly HashSet<int> _occurrences = [];
 
     public IReadOnlyList<ReportSection> Sections { get; }
 
@@ -20,12 +22,24 @@ internal sealed class ReportSectionIndex
                 if (anchor is null) continue;
                 label = anchor.StartsWith("bm-", StringComparison.Ordinal) && anchor.Length > 3 ? anchor[3..] : anchor;
             }
-            // One element may emit many primitives or repeat as a page header. A group expression
-            // can also produce different labels from the same element id on successive pages.
-            if (_seen.Add((anchor, label, anchor is null ? pageIndex : -1)))
+            // Only earlier targets may be parents. Missing, forward and cyclic references
+            // cannot create loops. The first physical occurrence wins over a reprint.
+            int? parent = primitive.ParentSectionOccurrenceId is > 0 and int ancestor && _occurrences.Contains(ancestor)
+                ? ancestor : null;
+            int? id = primitive.SectionOccurrenceId is > 0 ? primitive.SectionOccurrenceId : null;
+            if (id is int target)
             {
-                _sections.Add(new ReportSection(label, anchor, pageIndex, new(primitive.Bounds.X, primitive.Bounds.Y)));
+                if (!_occurrences.Add(target)) continue;
             }
+            else if (!_seen.Add((anchor, label, anchor is null ? pageIndex : -1, parent)))
+            {
+                continue;
+            }
+            _sections.Add(new ReportSection(label, anchor, pageIndex, new(primitive.Bounds.X, primitive.Bounds.Y))
+            {
+                OccurrenceId = id,
+                ParentOccurrenceId = parent
+            });
         }
     }
 
@@ -33,5 +47,6 @@ internal sealed class ReportSectionIndex
     {
         _sections.Clear();
         _seen.Clear();
+        _occurrences.Clear();
     }
 }
