@@ -23,6 +23,7 @@ public partial class BandCanvas
     [CascadingParameter(Name = "ExpressionDiagnostic")]
     private Func<ElementViewModel, string?>? ExpressionDiagnostic { get; set; }
 
+    [CascadingParameter] internal Features.Tablix.TablixSelection? Grid { get; set; }
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;
     [Parameter] public ElementViewModel? SelectedElement { get; set; }
     [Parameter] public EventCallback<ElementViewModel?> SelectedElementChanged { get; set; }

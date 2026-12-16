@@ -42,6 +42,7 @@ internal sealed class BandRenderer
     private readonly IReadOnlyDictionary<string, Style>? _namedStyles;
 
     // Flat tables depend only on the number of dataset rows. Matrix plans belong to individual band occurrences.
+    private readonly ITextMeasurer _measurer;
     private readonly Dictionary<ReportElement, Unit> _flatGridHeights = new(ReferenceEqualityComparer.Instance);
 
     public BandRenderer(
@@ -61,6 +62,7 @@ internal sealed class BandRenderer
         _images = new ImageDataResolver(evaluator);
         _cancellationToken = cancellationToken;
         _templates = templates;
+        _measurer = measurer;
         _text = new TextElementRenderer(evaluator, templates, measurer);
         _navigation = new ElementNavigation(_text, templates);
         _dataSources = dataSources ?? new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>();
@@ -193,7 +195,7 @@ internal sealed class BandRenderer
         else
         {
             prims = TablixRenderer.RenderFlatSlice(template, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
-                startRow, maxHeight, out _, out nextRow, out height);
+                startRow, maxHeight, out _, out nextRow, out height, _measurer);
         }
         // Same Style.Border the whole-table path draws in RenderElement, around each page slice / column tile, so a
         // bordered table keeps its outline once it starts paginating.
@@ -254,13 +256,13 @@ internal sealed class BandRenderer
                 var plan = GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans);
                 gridHeight = plan?.GridHeight(tablix.Bounds.Height) ?? tablix.Bounds.Height;
             }
-            else if (!_flatGridHeights.TryGetValue(rawElement, out gridHeight))
+            else if (TablixRenderer.CanGrow(tablix) || !_flatGridHeights.TryGetValue(rawElement, out gridHeight))
             {
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
-                if (template.HasCustomFlatRows && (rows.Count > 0 || string.IsNullOrEmpty(template.NoRowsMessage)))
+                if (TablixRenderer.UsesTemplate(template) && (rows.Count > 0 || string.IsNullOrEmpty(template.NoRowsMessage)))
                 {
-                    var flat = new FlatTablixTemplate(template);
-                    gridHeight = flat.Columns == 0 ? Unit.Zero : Unit.FromMm(flat.PhysicalRows(rows.Count) * TablixRenderer.RowHeightMm);
+                    gridHeight = TablixRenderer.MeasureTemplate(template, tablix.Bounds, rows,
+                        _evaluator, _templates, ctx, _namedStyles, _measurer);
                 }
                 else
                 {
@@ -301,10 +303,17 @@ internal sealed class BandRenderer
             throw new InvalidOperationException($"Component '{component.GetType().Name}' must return a native visual.");
         return visual with
         {
-            Id = element.Id, Name = element.Name, Bounds = element.Bounds, Style = element.Style,
-            Visible = element.Visible, ConditionalFormats = element.ConditionalFormats,
-            Bookmark = element.Bookmark, DocumentMapLabel = element.DocumentMapLabel, Action = element.Action,
-            ToggleItemId = element.ToggleItemId, InitiallyHidden = element.InitiallyHidden
+            Id = element.Id,
+            Name = element.Name,
+            Bounds = element.Bounds,
+            Style = element.Style,
+            Visible = element.Visible,
+            ConditionalFormats = element.ConditionalFormats,
+            Bookmark = element.Bookmark,
+            DocumentMapLabel = element.DocumentMapLabel,
+            Action = element.Action,
+            ToggleItemId = element.ToggleItemId,
+            InitiallyHidden = element.InitiallyHidden
         };
     }
 
@@ -539,7 +548,7 @@ internal sealed class BandRenderer
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var matrix = template.IsMatrix() ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
                 var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
-                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix);
+                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix, _measurer);
                 foreach (var p in tablixPrims)
                 {
                     primitives.Add(p);
@@ -612,27 +621,7 @@ internal sealed class BandRenderer
     /// row context and overlays the results onto a copy. A binding whose expression fails to evaluate
     /// is skipped (the property keeps its static value) — a bad binding never breaks the render.</summary>
     internal ReportElement ApplyPropertyExpressions(ReportElement element, IReportExpressionContext ctx, bool measuring = false)
-    {
-        var result = element;
-        foreach (var (path, expression) in element.PropertyExpressions)
-        {
-            if (measuring && Reporting.Metadata.ReportPropertyPath.Find(element.GetType(), path)?.Phase == Reporting.Metadata.ReportEvaluationPhase.Drawing)
-            {
-                continue;
-            }
-            object? raw;
-            try
-            {
-                raw = _evaluator.Evaluate(expression, ctx);
-            }
-            catch (Exception ex) when (ex is ExpressionParseException or ExpressionEvaluationException)
-            {
-                continue; // graceful: a bad binding skips, keeping the static value — never breaks the render
-            }
-            result = PropertyPathBinder.Apply(result, path, raw, ctx.Culture);
-        }
-        return result;
-    }
+        => PropertyPathBinder.Evaluate(element, _evaluator, ctx, measuring);
 
     // Publishes a named element's rendered text so ReportItems!Name.Value resolves in later-rendered bands
     // (e.g. a page footer echoing a body text box). Unnamed elements are skipped.

@@ -22,6 +22,11 @@ internal static class RepxTablixWriter
         if (t.MinColumnWidth > Unit.Zero) content.Add(new XElement("MinColumnWidth", Formats.FormatUnit(t.MinColumnWidth))); // default 0 (no column tiling)
         if (t.HeaderRowCount != 1) content.Add(new XElement("HeaderRowCount", t.HeaderRowCount));
         if (t.DetailRowCount != 1) content.Add(new XElement("DetailRowCount", t.DetailRowCount));
+        if (t.RowHeights.Count > 0)
+        {
+            content.Add(new XElement("RowHeights",
+                t.RowHeights.Select(wt => new XElement("H", wt.ToString(InvariantCulture)))));
+        }
         if (t.ColumnWidths.Count > 0)
         {
             content.Add(new XElement("ColumnWidths",
@@ -70,8 +75,8 @@ internal static class RepxTablixWriter
     {
         var ge = new XElement("Group", new XAttribute("Name", g.Name));
         if (g.GroupExpression is not null) ge.SetAttributeValue("GroupExpression", g.GroupExpression);
-        if (g.SortExpression is not null)  ge.SetAttributeValue("SortExpression", g.SortExpression);
-        if (g.SortDescending)              ge.SetAttributeValue("SortDescending", true);
+        if (g.SortExpression is not null) ge.SetAttributeValue("SortExpression", g.SortExpression);
+        if (g.SortDescending) ge.SetAttributeValue("SortDescending", true);
         return ge;
     }
 }

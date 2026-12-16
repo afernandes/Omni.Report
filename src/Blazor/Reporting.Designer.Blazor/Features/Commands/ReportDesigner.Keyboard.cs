@@ -38,6 +38,12 @@ public partial class ReportDesigner
         {
             if (_drawer is not null) { _drawer = null; _focusRootPending = true; return; }
             if (State.IsPreviewing || _preview.IsPreparing) { ClosePreview(); return; }
+            if (ActiveGrid is { } grid && (grid.Focus is not null || grid.Expanded))
+            {
+                grid.Clear();
+                grid.Expanded = false;
+                return;
+            }
             State.SelectedElement = null;
             return;
         }
@@ -61,6 +67,7 @@ public partial class ReportDesigner
         }
 
         if (State.IsPreviewing) return;
+        if (ActiveGrid?.Focus is not null) return;
         var step = e.ShiftKey ? 10.0 : 1.0;
         switch (e.Key)
         {

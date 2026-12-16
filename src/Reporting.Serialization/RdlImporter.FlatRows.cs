@@ -23,8 +23,25 @@ public sealed partial class RdlImporter
         detailRows = rowCount - headerRows;
         var detailGroup = groups.ElementAtOrDefault(headerRows);
         return detailGroup is not null && leaves.Length == rowCount && detailRows > 0 &&
-            (rowCount > 2 || detailRows > 1 || Val(table, "RepeatColumnHeaders") is not null && headerRows == 0) &&
+            (rowCount > 2 || detailRows > 1 || Val(table, "RepeatColumnHeaders") is not null &&
+                (headerRows == 0 || leaves.Take(headerRows).Any(m => Val(m, "RepeatOnNewPage") is not null))) &&
             groups.Skip(headerRows).All(g => g == detailGroup);
+    }
+
+    private static EquatableArray<double> ReadRowHeights(List<XElement> rows)
+    {
+        var values = rows.Select(row =>
+        {
+            string? raw = Val(row, "Height");
+            if (raw?.EndsWith("mm", StringComparison.OrdinalIgnoreCase) == true &&
+                double.TryParse(raw[..^2], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var mm) && mm is >= 0.1 and <= 10000)
+            {
+                return mm;
+            }
+            return ParseSize(raw)?.ToMm() ?? FlatTablixTemplate.DefaultHeightMm;
+        }).ToArray();
+        return values.All(h => h == FlatTablixTemplate.DefaultHeightMm) ? default : new(values);
     }
 
     private TablixElement ReadCompoundTable(XElement table, Rectangle bounds, List<XElement> rows,
@@ -71,6 +88,7 @@ public sealed partial class RdlImporter
             HeaderRowCount = headerRows,
             DetailRowCount = detailRows,
             DataSetName = Val(table, "DataSetName"),
+            RowHeights = ReadRowHeights(rows),
             ColumnWidths = new EquatableArray<double>(widths),
             Cells = new EquatableArray<TablixCell>(cells),
             RepeatColumnHeaders = !string.Equals(repeat, "false", StringComparison.OrdinalIgnoreCase),

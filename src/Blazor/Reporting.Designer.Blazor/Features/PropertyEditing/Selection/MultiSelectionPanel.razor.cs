@@ -7,6 +7,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class MultiSelectionPanel
 {
+    [Parameter] public string? CellAddress { get; set; }
     [Parameter] public ReportDefinitionViewModel? Report { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<ElementViewModel> Selection { get; set; } = [];
 

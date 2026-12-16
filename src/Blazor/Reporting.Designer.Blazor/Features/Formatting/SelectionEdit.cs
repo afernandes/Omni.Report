@@ -14,6 +14,17 @@ internal static class SelectionEdit
         if (items.Any(item => SelectionCommands.IsProtected(item) || paths.Any(path => IsBound(item, path))))
             return false;
 
+        if (items.FirstOrDefault()?.CellOwner is { } table)
+        {
+            if (items.Any(item => item.CellOwner != table)) return false;
+            var original = table.ToElement();
+            table.ApplyCellChanges(items, update);
+            var result = table.ToElement();
+            if (original != result)
+                history?.RecordExecuted(new ElementSnapshotCommand(table, original, result));
+            return true;
+        }
+
         var commands = new List<IDesignerCommand>();
         foreach (var item in items)
         {

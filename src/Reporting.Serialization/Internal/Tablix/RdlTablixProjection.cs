@@ -13,7 +13,7 @@ internal readonly record struct RdlTablixProjection(
         {
             warnings.Add($"RDL_MATRIX_RELATION: Matrix '{tx.Name ?? tx.Id}': RDL export cannot preserve the master relation '{tx.MasterRelation}'.");
         }
-        if (tx.HasCustomFlatRows && tx.RowGroups.Count == 0 && tx.ColumnGroups.Count == 0)
+        if ((tx.HasCustomFlatRows || tx.RowHeights.Count > 0) && tx.RowGroups.Count == 0 && tx.ColumnGroups.Count == 0)
         {
             return new(RdlTablixKind.CompoundTable, []);
         }

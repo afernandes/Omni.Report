@@ -9,7 +9,7 @@ public abstract class DesignerEditComponent : LocalizedDesignerComponent, IHandl
     protected abstract ElementViewModel? EditedElement { get; }
     async Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
     {
-        var element = EditedElement;
+        var element = EditedElement?.CellOwner ?? EditedElement;
         var history = EditHistory;
         var revision = history?.Revision;
         var before = element?.ToElement();

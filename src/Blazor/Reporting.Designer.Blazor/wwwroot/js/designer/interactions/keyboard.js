@@ -56,6 +56,24 @@ export function bindKeyboard({ root, listen, later, state }) {
         }
     }, { capture: true });
 
+    listen(root, "keydown", ev => {
+        const actions = ev.target?.closest?.(".tablix-surface .cell-actions");
+        if (actions && ["ArrowDown", "ArrowUp", "Home", "End"].includes(ev.key)) {
+            const buttons = Array.from(actions.querySelectorAll("button:enabled"));
+            if (!buttons.length) return;
+            ev.preventDefault();
+            const step = ev.key === "ArrowDown" ? 1 : -1;
+            const next = (buttons.indexOf(ev.target) + step + buttons.length) % buttons.length;
+            buttons[ev.key === "Home" ? 0 : ev.key === "End" ? buttons.length - 1 : next].focus();
+            return;
+        }
+        if (ev.target?.closest?.(".tablix-surface [role=grid]") && !ev.target.matches("input") &&
+            (((ev.ctrlKey || ev.metaKey) && ["y", "z", "a", "c", "v"].includes(ev.key.toLowerCase())) ||
+             ev.key.startsWith("Arrow") || ["Home", "End", "ContextMenu", "F2", "Enter", "Delete"].includes(ev.key) || (ev.shiftKey && ev.key === "F10"))) {
+            ev.preventDefault();
+        }
+    });
+
     // ───── Text fields keep their keys ──────────────────────────────────────────
     // A key typed in a text field belongs to the field: Backspace erases a character, arrows move the caret, Ctrl+Z
     // undoes typing. The root's .NET keyboard handler cannot see the event target, so it is told when focus enters

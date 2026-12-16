@@ -1,0 +1,273 @@
+@inherits LocalizedDesignerComponent
+@using System.Globalization
+
+<section style="--scale:@Zoom.ToString(CultureInfo.InvariantCulture)" class="tablix-surface @(Expanded && !Grid.Matrix ? "flat" : "") @(Expanded ? "expanded" : "embedded")" @onclick:stopPropagation @ondblclick:stopPropagation
+         data-table-source="@Grid.SourceName" @oncontextmenu:stopPropagation @onkeydown:stopPropagation aria-label="@T("Edit cells")">
+    <input type="hidden" class="field-receiver" @onchange="DropField" />
+    <div class="cell-actions" popover="auto" @ref="_actions" role="group" aria-label="@T("Cell actions")">
+        <button type="button" disabled="@(!Editable)" @onclick="() => RunAction(StartEdit)">@T("Edit") <kbd>F2</kbd></button>
+        @if (!Grid.Matrix)
+        {
+            <button type="button" disabled="@(!Grid.CanCopy)" @onclick="() => RunAction(Grid.Copy)">@T("Copy range") <kbd>Ctrl+C</kbd></button>
+            <button type="button" disabled="@(!Grid.CanPaste)" @onclick="() => RunAction(() => Grid.Paste(History))">@T("Paste range") <kbd>Ctrl+V</kbd></button>
+            @if (Expanded)
+            {
+                <button type="button" disabled="@(Grid.MergePlan is not { Problem: null })"
+                        @onclick="() => RunAction(RequestMerge)">@T(Grid.MergePlan?.IsSplit == true ? "Split cell" : "Merge cells")</button>
+                <button type="button" disabled="@(!Grid.CanChangeHeights || Grid.Span(true) is null || Grid.Rows >= FlatTablixEditor.MaximumAxisLength)"
+                        @onclick='() => RunAction(() => Grid.ChangeAxis(History, true, "after"))'>@T("Insert row below")</button>
+                <button type="button" disabled="@(Grid.Owner.Bindings.IsBound(nameof(TablixElement.ColumnWidths)) || Grid.Span(false) is null || Grid.Columns >= FlatTablixEditor.MaximumAxisLength)"
+                        @onclick='() => RunAction(() => Grid.ChangeAxis(History, false, "after"))'>@T("Insert column after")</button>
+                <button type="button" disabled="@(!Grid.CanChangeHeights || !Grid.CanRemove(true))"
+                        @onclick='() => RunAction(() => Grid.ChangeAxis(History, true, "remove"))'>@T("Delete row")</button>
+                <button type="button" disabled="@(!Grid.CanRemove(false))"
+                        @onclick='() => RunAction(() => Grid.ChangeAxis(History, false, "remove"))'>@T("Delete column")</button>
+            }
+        }
+        <button type="button" disabled="@(Grid.Targets.Count == 0)" @onclick="() => RunAction(() => Grid.ShowPanel?.Invoke())">@T("Properties")</button>
+        @if (!Expanded)
+        {
+            <button type="button" @onclick="() => RunAction(Expand)">@T("Edit cells")</button>
+        }
+    </div>
+    @if (Expanded)
+    {
+        <div class="cell-tools">
+            <button type="button" @onclick="Exit">← @T("Table")</button>
+            <strong role="status">@Grid.Address</strong>
+            <button type="button" class="more-actions" disabled="@(Grid.Focus is null)" @onclick="() => OpenActions()">@T("Cell actions") ▾</button>
+            @if (Grid.Fields.Any())
+            {
+                <select @key="_fieldRevision" aria-label="@T("Insert field")" disabled="@(Current is not { } active || !Grid.CanAssign(active))"
+                        @onchange='e => Assign(Grid.Focus.ToString() ?? "", e.Value?.ToString() ?? "")'>
+                    <option selected disabled value="">@T("Insert field")</option>
+                    @foreach (var field in Grid.Fields)
+                    {
+                        <option value="@field.Name">@field.Name</option>
+                    }
+                </select>
+            }
+            @if (Grid.Message is { } message) { <span role="status">@T(message)</span> }
+            <button type="button" aria-pressed="@(Grid.ExtendNext ? "true" : "false")" disabled="@(Grid.Focus is null)"
+                    @onclick="() => Grid.ExtendNext = !Grid.ExtendNext">@T("Range")</button>
+            <button type="button" disabled="@(!Editable)" @onclick="StartEdit">@T("Edit")</button>
+            <button type="button" disabled="@(Grid.Targets.Count == 0)" @onclick="() => Grid.ShowPanel?.Invoke()">@T("Properties")</button>
+        </div>
+        @if (!Grid.Matrix && !Grid.Invalid && Grid.Columns > 0)
+        {
+            var plan = Grid.MergePlan;
+            bool bound = Grid.Owner.Bindings.IsBound(nameof(TablixElement.DataSetName));
+            <div class="scope">
+                <label>@T("Table dataset")
+                    <select value="@(bound ? "" : Grid.Owner.TablixDataSet)" disabled="@bound" @onchange="ChangeSource">
+                        <option value="">@(bound ? T("Expression") : DefaultSource)</option>
+                        @foreach (var source in Sources.Append(Grid.Owner.TablixDataSet).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct())
+                        {
+                            <option value="@source">@source</option>
+                        }
+                    </select>
+                </label>
+                <span class="repeat">@Repetition</span>
+                @if (InDetail && Grid.Owner.Table.MayRepeatDetailSource(DetailSource))
+                {
+                    <span role="status">@T("The table may repeat the entire data source for each detail record.")</span>
+                }
+            </div>
+            <div class="structure-tools">
+                @foreach (bool row in new[] { true, false })
+                {
+                    var span = Grid.Span(row);
+                    bool enabled = span.HasValue && (row || !Grid.Owner.Bindings.IsBound(nameof(TablixElement.ColumnWidths)));
+                    bool full = (row ? Grid.Rows : Grid.Columns) >= FlatTablixEditor.MaximumAxisLength;
+                    <select @key="(row, _revision)" aria-label="@T(row ? "Row actions" : "Column actions")"
+                            disabled="@(row ? !Grid.CanChangeHeights : !enabled)"
+                            @onchange="e => ChangeAxis(row, e)">
+                        <option value="" selected disabled>@AxisTitle(row, span)</option>
+                        @if (row)
+                        {
+                            <option value="header" disabled="@full">@T("Add header row")</option>
+                            <option value="detail" disabled="@full">@T("Add detail row")</option>
+                        }
+                        <option value="before" disabled="@(!enabled || full)">@T(row ? "Insert row above" : "Insert column before")</option>
+                        <option value="after" disabled="@(!enabled || full)">@T(row ? "Insert row below" : "Insert column after")</option>
+                        <option value="remove" disabled="@(!Grid.CanRemove(row))">@T(row ? "Delete row" : "Delete column")</option>
+                    </select>
+                }
+                @if (Grid.CanChangeHeights && Grid.Span(true) is { } single && single.First == single.Last)
+                {
+                    <label class="height-editor">@T("Height (mm)")
+                        <input type="number" min="0.1" max="10000" step="any" @key="(single.First, _revision)"
+                               value="@FlatTablixTemplate.HeightMm(Grid.Owner.Table, single.First).ToString(CultureInfo.InvariantCulture)"
+                               @onchange="e => ResizeRow(single.First, e)" />
+                    </label>
+                }
+                <button type="button" disabled="@(!Grid.CanChangeWidths)" @onclick="() => Grid.Distribute(History)">
+                    @T(Grid.Span(false) is { } range && range.Last > range.First ? "Distribute selected columns" : "Distribute all columns")
+                </button>
+                @if (_pending is not null && ReferenceEquals(_pending, plan))
+                {
+                    <div class="confirm" @onkeydown='e => { if (e.Key == "Escape") CancelMerge(); }'>
+                        <span>@T("Other cells will lose their content and formatting.")</span>
+                        <select @ref="_choice" aria-label="@T("Keep cell")" @bind="_keep">
+                            <option value="-1" disabled>@T("Choose a cell to keep")</option>
+                            @for (int i = 0; i < _pending.Candidates.Count; i++)
+                            {
+                                var candidate = _pending.Candidates[i];
+                                <option value="@i">@CellRange.Of(candidate) · @Caption(candidate)</option>
+                            }
+                        </select>
+                        <button type="button" disabled="@(_keep < 0)" @onclick="ConfirmMerge">@T("Merge cells")</button>
+                        <button type="button" @onclick="CancelMerge">@T("Cancel")</button>
+                    </div>
+                }
+                else
+                {
+                    <button type="button" class="merge" disabled="@(plan is not { Problem: null })"
+                            title="@(plan?.Problem is { } reason ? T(reason) : null)" @onclick="RequestMerge">
+                        @T(plan?.IsSplit == true ? "Split cell" : "Merge cells")
+                    </button>
+                    @if (plan?.Problem is { } problem && Grid.Selected.Skip(1).Any())
+                    {
+                        <span role="status">@T(problem)</span>
+                    }
+                }
+            </div>
+        }
+        @if (Grid.Matrix)
+        {
+            <div class="scope">
+                @if (Grid.Owner.CanEditMatrixMeasures)
+                {
+                    @foreach (string axis in new[] { "row", "column", "value" })
+                    {
+                        string title = T(axis == "row" ? "Rows" : axis == "column" ? "Columns" : "Values");
+                        <label class="axis-drop" data-field-target="@axis">
+                            @title
+                            <select @key="(axis, _fieldRevision)" aria-label="@title" @onchange='e => Assign(axis, e.Value?.ToString() ?? "")'>
+                                <option selected disabled value="">+ @T("Insert field")</option>
+                                @foreach (var field in Grid.Fields)
+                                {
+                                    <option value="@field.Name">@field.Name</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                }
+                @Grid.Owner.TablixRowGroupsText × @Grid.Owner.TablixColumnGroupsText
+                · @T("Changes apply to every repetition of the selected template.")</div>
+        }
+    }
+    @if (!Expanded && Compact)
+    {
+        <button class="open-grid" type="button" @onclick="Expand" title="@T("Edit cells")">
+            <Icon Name="table" Size="12" /> @T("Edit cells")
+        </button>
+    }
+    else if (Grid.Cells.Count == 0)
+    {
+        <p role="status">@T(Grid.Invalid ? "Check the table dimensions and merged cells." : "Add columns in the Properties panel.")</p>
+    }
+    else
+    {
+        <div class="scroll">
+            <div class="cells" role="grid" tabindex="0" @ref="_surface" aria-label="@T("Table")" aria-multiselectable="true"
+                 aria-activedescendant="@ActiveId" style="@Tracks" @onkeydown="KeyDown" @onfocus="EnterGrid">
+                <div role="row">
+                    <button type="button" role="columnheader" tabindex="-1" aria-label="@T("Select table")" title="@T("Select table")"
+                            class="axis corner" @onclick="Exit">◩</button>
+                    @{ var weights = FlatTablixTemplate.ResolveWeights(Grid.Owner.Table.ColumnWidths, Grid.Columns);
+                       double total = weights.Sum(); }
+                    @for (int i = 0; i < Grid.Columns; i++)
+                    {
+                        int column = i;
+                        <button type="button" role="columnheader" tabindex="-1" class="axis column" aria-label="@T("Column {0}", column + 1)"
+                                style="grid-row:1;grid-column:@(column + 2)" @onclick="() => Axis(column, false)">@CellRange.Column(column)</button>
+                        @if (Grid.CanChangeWidths && column + 1 < Grid.Columns)
+                        {
+                            double pair = weights[column] + weights[column + 1];
+                            double minimum = TablixSelection.MinimumShare(Grid.Owner.Width.ToMm(), pair, total);
+                            double fraction = weights[column] / pair;
+                            @if (minimum < 0.5)
+                            {
+                                <div class="column-divider" role="separator" aria-orientation="vertical" tabindex="@(Expanded ? 0 : -1)"
+                                     aria-label="@T("Resize column {0}", CellRange.Column(column))"
+                                     title="@T("Resize column {0}", CellRange.Column(column))"
+                                     aria-valuenow="@Math.Round(100 * fraction)" data-left="@column"
+                                     data-min="@minimum.ToString(CultureInfo.InvariantCulture)"
+                                     style="grid-row:1;grid-column:@(column + 2)"
+                                     @onkeydown:stopPropagation @onkeydown="e => ResizeKey(e, column, fraction)">
+                                    <input type="hidden" @onchange="e => Resize(column, e)" />
+                                </div>
+                            }
+                        }
+                    }
+                </div>
+                @{ var rows = Grid.Cells.ToLookup(cell => cell.RowIndex);
+                   var appearance = new TablixCellCss(Grid.Cells); }
+                @for (int i = 0; i < Grid.Rows; i++)
+                {
+                    int row = i;
+                    bool header = row < Grid.Owner.Table.HeaderRowCount;
+                    string block = Expanded && !Grid.Matrix ? T(header ? "Header" : "Detail") : "";
+                    <div role="row">
+                        <button type="button" role="rowheader" tabindex="-1" class="axis @(header ? "header" : "detail")"
+                                aria-label="@T("Row {0}", row + 1) @block"
+                                style="grid-column:1;grid-row:@(row + 2)" @onclick="() => Axis(row, true)">
+                            @if (block.Length > 0)
+                            {
+                                <span>@block</span>
+                            }
+                            @(row + 1)
+                        </button>
+                        @if (Expanded && Grid.CanChangeHeights)
+                        {
+                            double height = FlatTablixTemplate.HeightMm(Grid.Owner.Table, row);
+                            <div class="row-divider" role="separator" aria-orientation="horizontal" tabindex="0"
+                                 aria-label="@T("Resize row {0}", row + 1)" aria-valuemin="0.1" aria-valuemax="10000"
+                                 aria-valuenow="@height.ToString(CultureInfo.InvariantCulture)" aria-valuetext="@($"{height} mm")"
+                                 title="@($"{T("Resize row {0}", row + 1)} · {height} mm")"
+                                 data-row="@row" data-scale="@PixelsPerMm.ToString(CultureInfo.InvariantCulture)"
+                                 style="grid-column:1;grid-row:@(row + 2)"
+                                 @onkeydown:stopPropagation @onkeydown="e => ResizeRowKey(e, row, height)">
+                                <input type="hidden" @onchange="e => ResizeRow(row, e)" />
+                            </div>
+                        }
+                        @if (Grid.Matrix && row == 0 && Grid.Columns > 1 && !rows[row].Any(c => c.ColumnIndex + c.ColumnSpan > 1))
+                        {
+                            <div class="cell heading" role="gridcell" aria-readonly="true"
+                                 style="grid-row:2;grid-column:3 / span @(Grid.Columns - 1)">@Grid.Owner.TablixColumnGroupsText</div>
+                        }
+                        @if (Grid.Matrix && row == 1 && !rows[row].Any(c => c.ColumnIndex == 0))
+                        {
+                            <div class="cell heading" role="gridcell" aria-readonly="true" style="grid-row:3;grid-column:2">@Grid.Owner.TablixRowGroupsText</div>
+                        }
+                        @foreach (var cell in rows[row])
+                        {
+                            var area = CellRange.Of(cell);
+                            var caption = Caption(cell);
+                            <div role="gridcell" @key="area" id="@CellId(area)" class="cell @(Grid.Focus == area ? "current" : "") @(row < Grid.Owner.Table.HeaderRowCount ? "heading" : "")"
+                                 aria-selected="@(Grid.Contains(cell) ? "true" : "false")" aria-label="@($"{area} {caption}")"
+                                 aria-rowspan="@cell.RowSpan" aria-colspan="@cell.ColumnSpan" title="@caption"
+                                 style="grid-column:@(area.Left + 2) / span @cell.ColumnSpan;grid-row:@(area.Top + 2) / span @cell.RowSpan;@appearance.For(cell)"
+                                 data-field-target="@(Grid.CanAssign(cell) ? area.ToString() : null)"
+                                 @oncontextmenu:preventDefault @oncontextmenu="e => OpenActions(cell, e)"
+                                 @onpointerdown="e => Press(cell, e)" @onpointerenter="e => Drag(cell, e)"
+                                 @ondblclick="StartEdit">
+                                @if (_editing == area)
+                                {
+                                    <input @ref="_input" aria-label="@T("Edit cell {0}", area)" @bind="_draft" @bind:event="oninput"
+                                           @oncontextmenu:stopPropagation @onpointerdown:stopPropagation @ondblclick:stopPropagation @onkeydown:stopPropagation
+                                           @onkeydown="EditKey" @onblur="CancelEdit" />
+                                }
+                                else
+                                {
+                                    @caption
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</section>

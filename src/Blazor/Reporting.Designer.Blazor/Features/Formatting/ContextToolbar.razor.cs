@@ -13,9 +13,12 @@ public partial class ContextToolbar
     [Parameter] public IReadOnlyList<DesignerCommand> Commands { get; set; } = [];
     [Parameter] public EventCallback<string> Run { get; set; }
     [Parameter] public EventCallback<string?> EditExpression { get; set; }
+    [Parameter] public EventCallback OpenMatrix { get; set; }
+    [Parameter] public EventCallback OpenGrid { get; set; }
     [Parameter] public EventCallback EditComponent { get; set; }
     [Inject] private IEnumerable<IDesignerToolbarProvider> Providers { get; set; } = [];
-    private IReadOnlyList<ElementViewModel> Items => State.SelectedElements;
+    [Parameter] public IReadOnlyList<ElementViewModel>? Targets { get; set; }
+    private IReadOnlyList<ElementViewModel> Items => Targets ?? State.SelectedElements;
     private ElementViewModel First => Items[0];
     private bool Locked => Items.Any(SelectionCommands.IsProtected);
     private Style? _brush;
@@ -112,26 +115,6 @@ public partial class ContextToolbar
             item.BackgroundGradient = fill.Direction;
             item.BackgroundGradientAngle = fill.Angle;
         }, FillPaths);
-    }
-
-    private void AddMeasure(ChangeEventArgs args)
-    {
-        if (args.Value?.ToString() is not { Length: > 0 } field || !First.CanEditMatrixMeasures) return;
-        Change("Cells", draft =>
-        {
-            var index = draft.MatrixMeasures.Count;
-            draft.AddMatrixMeasure();
-            draft.SetMatrixMeasure(index, field, $"Sum(Fields.{field})");
-        });
-    }
-
-    private void ChangeAxis(ChangeEventArgs args, bool rows)
-    {
-        if (args.Value?.ToString() is not { Length: > 0 } text) return;
-        var axis = string.Join("\n", text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-        if (axis.Length == 0) return;
-        if (rows) Change("RowGroups", draft => draft.TablixRowGroupsText = axis);
-        else Change("ColumnGroups", draft => draft.TablixColumnGroupsText = axis);
     }
 
     private void PasteStyle(Style style)

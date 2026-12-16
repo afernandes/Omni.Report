@@ -12,7 +12,11 @@
     <div>
         <select style="flex:1;font-size:11.5px;"
                 @onchange="@(e => Context.SetValueAsync(WithBorderStyle(border, e.Value?.ToString())))">
-            <option value="None" selected="@(bside is null || bside.Style == BorderLineStyle.None)">@T("— None —")</option>
+            @if (IsTableCell)
+            {
+                <option value="Default" selected="@(border is null)">@T("Default grid")</option>
+            }
+            <option value="None" selected="@(bside?.Style == BorderLineStyle.None || (!IsTableCell && border is null))">@T("— None —")</option>
             @foreach (var style in Enum.GetValues<BorderLineStyle>().Where(style => style != BorderLineStyle.None))
             {
                 <option value="@style" selected="@(style == bside?.Style)">@T(EnumOptionLabel.For(style))</option>

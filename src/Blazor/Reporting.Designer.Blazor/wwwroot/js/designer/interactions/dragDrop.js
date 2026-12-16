@@ -31,6 +31,17 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
         if (item) item.classList.remove("is-drag-source");
     });
 
+    let sourceField;
+    let destination;
+    function clearTarget() {
+        destination?.classList.remove("field-over");
+        destination = null;
+    }
+    listen(document, "dragend", () => {
+        clearTarget();
+        sourceField = null;
+    });
+
     // Delegated dragstart for fields in DataSourcesTree. Reads data-field-name + companion
     // data-source-name/data-ambiguous from the DOM each drag so renames take effect without
     // a re-attach. The qualified form "Source.Field" only flies when ambiguous; otherwise
@@ -38,6 +49,7 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
     listen(document, "dragstart", ev => {
         const item = ev.target?.closest?.('.is-field[draggable="true"][data-field-name]');
         if (!item) return;
+        sourceField = root.contains(item) ? item : null;
         const fieldName = item.dataset.fieldName;
         const sourceName = item.dataset.sourceName || "";
         const ambiguous = item.dataset.ambiguous === "1";
@@ -52,6 +64,32 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
 
     // Blazor can reuse a band node for a different band when the report changes.
     // Resolve the live target for each event, including drops over child elements.
+    function tableDrop(ev, commit) {
+        if (!ev.dataTransfer?.types.includes("application/x-omni-field")) return false;
+        const host = ev.target.closest?.(".tablix-surface, .matrix-editor");
+        const target = ev.target.closest?.("[data-field-target]");
+        if (target !== destination) clearTarget();
+        if (!host) return false;
+        ev.preventDefault();
+        host.closest(".band-content")?.classList.remove("is-drop-target");
+        const allowed = target && sourceField && host.dataset.tableSource &&
+            host.dataset.tableSource.toLowerCase() === sourceField.dataset.sourceName?.toLowerCase();
+        ev.dataTransfer.dropEffect = allowed ? "copy" : "none";
+        if (allowed && !commit) {
+            destination = target;
+            target.classList.add("field-over");
+        }
+        if (commit) {
+            clearTarget();
+            const receiver = host.querySelector(".field-receiver");
+            if (allowed && receiver) {
+                receiver.value = target.dataset.fieldTarget + "|" + sourceField.dataset.fieldName;
+                receiver.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+        }
+        return true;
+    }
+
     function dropZone(ev) {
         const types = ev.dataTransfer?.types;
         if (!types?.includes("application/x-omni-toolbox-kind") && !types?.includes("application/x-omni-field")) return null;
@@ -59,6 +97,7 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
     }
 
     listen(root, "dragover", ev => {
+        if (tableDrop(ev, false)) return;
         const band = dropZone(ev);
         if (!band) return;
         ev.preventDefault();
@@ -67,11 +106,13 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
     });
 
     listen(root, "dragleave", ev => {
+        if (destination && !destination.contains(ev.relatedTarget)) clearTarget();
         const band = ev.target.closest?.(".band-content.is-drop-target");
         if (band && !band.contains(ev.relatedTarget)) band.classList.remove("is-drop-target");
     });
 
     listen(root, "drop", ev => {
+        if (tableDrop(ev, true)) return;
         const band = dropZone(ev);
         if (!band) return;
         ev.preventDefault();

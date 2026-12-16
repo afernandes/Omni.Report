@@ -40,6 +40,8 @@ internal sealed class DesignerCommandService
         }).ToArray();
     }
 
+    public Func<bool>? HasCellSelection { get; init; }
+
     public bool CanExecute(string id) => (_handlers.ContainsKey(id) || _extensions.ContainsKey(id)) && Reason(id) is null;
 
     public string? Reason(string id)
@@ -55,6 +57,11 @@ internal sealed class DesignerCommandService
 
         var selection = _state.SelectedElements;
         var arrange = id.StartsWith("arrange.", StringComparison.Ordinal);
+        if ((arrange || id is "edit.cut" or "edit.copy" or "edit.duplicate" or "edit.lock" or "edit.visibility") &&
+            HasCellSelection?.Invoke() == true)
+        {
+            return "Select table";
+        }
         var needsSelection = arrange || id is "edit.component" or "edit.expression" or "edit.lock" or "edit.visibility" or "view.fitselection" or "edit.delete" or "edit.cut" or "edit.copy" or "edit.duplicate";
         if (_state.IsPreviewing && (needsSelection || id.StartsWith("edit.", StringComparison.Ordinal)
             || id.StartsWith("insert.", StringComparison.Ordinal)))

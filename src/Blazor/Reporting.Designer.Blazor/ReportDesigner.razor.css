@@ -733,3 +733,9 @@
 .mobile-list button, .mobile-list ::deep .dropdown-item { min-height: 44px; padding: 8px; text-align: left; overflow-wrap: anywhere; }
 .document-row { display: grid; grid-template-columns: minmax(0,1fr) 44px; }
 .document-row [aria-current=true] { color: var(--accent); background: var(--accent-soft); }
+
+::deep .dlg-modal:has(.matrix-editor) {
+    width: min(1000px, 96vw);
+    min-width: 0;
+}
+::deep .dlg-modal:has(.matrix-editor) .dlg-foot { flex-wrap: wrap; }

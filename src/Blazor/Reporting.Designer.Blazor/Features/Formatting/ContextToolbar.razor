@@ -13,7 +13,15 @@
     {
         var text = Items.All(item => item.IsTextStyled);
         <div class="actions @(_expanded ? "expanded" : "")">
-            @if (Items.Count == 1)
+            @if (State.SelectedElement?.Kind == DesignerElementKind.Tablix && OpenGrid.HasDelegate)
+            {
+                <button type="button" @onclick="OpenGrid"><Icon Name="table" Size="14" />@T("Edit cells")</button>
+                @if (OpenMatrix.HasDelegate)
+                {
+                    <button type="button" class="open-matrix" @onclick="OpenMatrix"><Icon Name="database" Size="14" />@T("Matrix data")</button>
+                }
+            }
+            @if (Items.Count == 1 && First.CellOwner is null)
             {
                 <button type="button" title="@T("Edit component")" @onclick="() => EditComponent.InvokeAsync()"><Icon Name="pencil" Size="14" />@T("Edit")</button>
             }
@@ -85,15 +93,6 @@
                 <input aria-label="@T("Data source")" value="@First.TablixDataSet" @onchange='e => Change("DataSetName", i => i.TablixDataSet = e.Value?.ToString() ?? "")' />
                 @if (First.TablixIsMatrix)
                 {
-                    <input aria-label="@T("Row group")" value="@First.TablixRowGroupsText.Replace("\n", "; ")" @onchange="e => ChangeAxis(e, true)" />
-                    <input aria-label="@T("Column group")" value="@First.TablixColumnGroupsText.Replace("\n", "; ")" @onchange="e => ChangeAxis(e, false)" />
-                    <select aria-label="@T("Add measure")" value="" disabled="@(!First.CanEditMatrixMeasures)" @onchange="AddMeasure">
-                        <option value="" disabled>+ @T("Measure")</option>
-                        @foreach (var field in State.DataSources.FirstOrDefault(source => source.Name == First.TablixDataSet)?.Fields ?? [])
-                        {
-                            <option value="@field.Name">@field.Name</option>
-                        }
-                    </select>
                     <button type="button" aria-pressed="@Pressed(i => i.TablixRowSubtotals)" @onclick='() => Change("RowSubtotals", i => i.TablixRowSubtotals = !i.TablixRowSubtotals)'>@T("Row subtotals")</button>
                     <button type="button" aria-pressed="@Pressed(i => i.TablixColumnSubtotals)" @onclick='() => Change("ColumnSubtotals", i => i.TablixColumnSubtotals = !i.TablixColumnSubtotals)'>@T("Column subtotals")</button>
                 }

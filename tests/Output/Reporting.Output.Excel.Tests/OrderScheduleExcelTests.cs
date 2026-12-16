@@ -14,6 +14,16 @@ public sealed class OrderScheduleExcelTests
         var report = await Sample21_OrderSchedule.Build().PaginateAsync();
         using var workbook = new XLWorkbook(new MemoryStream(new ExcelExporter().ExportToBytes(report)));
         var sheet = workbook.Worksheet(1);
+        var title = sheet.Cell("B1");
+        title.IsMerged().Should().BeTrue();
+        title.Style.Fill.BackgroundColor.Color.ToArgb().Should().Be(XLColor.FromHtml("#164E63").Color.ToArgb());
+        title.Style.Alignment.Horizontal.Should().Be(XLAlignmentHorizontalValues.Center);
+        title.Style.Font.Bold.Should().BeTrue();
+        var first = sheet.Cell("A3");
+        first.IsMerged().Should().BeTrue();
+        first.Style.Border.RightBorder.Should().Be(XLBorderStyleValues.Medium);
+        first.Style.Border.LeftBorder.Should().Be(XLBorderStyleValues.None);
+        first.Style.Alignment.Indent.Should().BePositive();
         var actions = new List<string>();
         string order = string.Empty;
         foreach (var row in sheet.RowsUsed())
@@ -32,7 +42,12 @@ public sealed class OrderScheduleExcelTests
             }
             else
             {
-                if (label.Length > 0) order = label;
+                if (label.Length > 0)
+                {
+                    order = label;
+                    var expected = order == "Order2" ? "#FEF3C7" : "#CFFAFE";
+                    row.Cell(1).Style.Fill.BackgroundColor.Color.ToArgb().Should().Be(XLColor.FromHtml(expected).Color.ToArgb());
+                }
                 string number = (actions.Count / 2 + 1).ToString();
                 order.Should().Be("Order" + number);
                 time.Should().Be((actions.Count % 2 == 0 ? "Start" : "End") + number);

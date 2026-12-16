@@ -30,6 +30,9 @@ internal static class RepxTablixReader
                 MeasureTitle = (string?)c.Attribute("MeasureTitle") ?? (string?)c.Attribute("TituloMedida"),
             };
         }).ToArray() ?? Array.Empty<TablixCell>();
+        var rowHeights = el.Element("RowHeights")?.Elements("H")
+            .Select(wt => double.TryParse(wt.Value, System.Globalization.NumberStyles.Any, InvariantCulture, out var d) ? d : 0d)
+            .ToArray() ?? Array.Empty<double>();
         var columnWidths = el.Element("ColumnWidths")?.Elements("W")
             .Select(wt => double.TryParse(wt.Value, System.Globalization.NumberStyles.Any, InvariantCulture, out var d) ? d : 0d)
             .ToArray() ?? Array.Empty<double>();
@@ -43,6 +46,7 @@ internal static class RepxTablixReader
             Cells = new EquatableArray<TablixCell>(cells),
             HeaderRowCount = (int?)el.Element("HeaderRowCount") ?? 1,
             DetailRowCount = (int?)el.Element("DetailRowCount") ?? 1,
+            RowHeights = new EquatableArray<double>(rowHeights),
             ColumnWidths = new EquatableArray<double>(columnWidths),
             RowSubtotals = string.Equals(el.Element("RowSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),
             ColumnSubtotals = string.Equals(el.Element("ColumnSubtotals")?.Value, "true", StringComparison.OrdinalIgnoreCase),

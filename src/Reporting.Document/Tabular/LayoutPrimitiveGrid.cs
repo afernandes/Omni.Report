@@ -79,11 +79,12 @@ public sealed partial class LayoutPrimitiveGrid
                     grid._dropped[name] = grid._dropped.TryGetValue(name, out var n) ? n + 1 : 1;
                     continue;
                 }
-                if (string.IsNullOrWhiteSpace(text.Text))
+                if (string.IsNullOrWhiteSpace(text.Text) && text.TableCell is null)
                 {
                     continue;
                 }
-                entries.Add((pageIndex, text.Bounds.Y + pageOffset, text.Bounds.X, text.Text, text));
+                var box = text.TableCell?.Bounds ?? text.Bounds;
+                entries.Add((pageIndex, box.Y + pageOffset, box.X, text.Text, text));
             }
             pageOffset += page.PageSetup.PageHeight;
         }

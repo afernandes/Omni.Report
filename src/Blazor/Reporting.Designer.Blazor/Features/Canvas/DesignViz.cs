@@ -1,6 +1,7 @@
 using System.Globalization;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
+using Reporting.Designer.Blazor.Features.Tablix;
 
 namespace Reporting.Designer.Blazor.Components;
 
@@ -94,22 +95,50 @@ internal static class DesignViz
 
         if (e.TablixIsMatrix)
         {
+            var matrix = e.Table;
+            var cells = matrix.Cells.ToArray();
+            var matrixCss = new TablixCellCss(cells);
+            string Appearance(TablixCell? cell) => cell is null ? "" : matrixCss.For(cell);
             string Cell(string s, string st) => $"<td style=\"{st}\">{Esc(s)}</td>";
             return $"<table style=\"{t}\">" +
-                $"<tr>{Cell(e.TablixCorner, th)}{Cell(GroupLabel(e.TablixColumnGroup, translate), th)}{Cell("…", faded)}</tr>" +
-                $"<tr>{Cell(GroupLabel(e.TablixRowGroup, translate), th)}{Cell(e.TablixCellExpr, td)}{Cell("…", faded)}</tr>" +
+                $"<tr>{Cell(e.TablixCorner, th + Appearance(cells.FirstOrDefault(c => c.RowIndex == 0 && c.ColumnIndex == 0)))}{Cell(GroupLabel(e.TablixColumnGroup, translate), th)}{Cell("…", faded)}</tr>" +
+                $"<tr>{Cell(GroupLabel(e.TablixRowGroup, translate), th)}{Cell(e.TablixCellExpr, td + Appearance(matrix.GetMeasureCells().FirstOrDefault()))}{Cell("…", faded)}</tr>" +
                 $"<tr>{Cell("…", faded)}{Cell("…", faded)}{Cell("…", faded)}</tr></table>";
         }
 
-        var cols = e.TablixColumns;
-        if (cols.Count == 0)
+        var table = e.Table;
+        var grid = new FlatTablixTemplate(table);
+        long rows = (long)grid.HeaderRows + grid.DetailRows;
+        if (grid.Columns is 0 or > FlatTablixEditor.MaximumAxisLength || rows > FlatTablixEditor.MaximumAxisLength)
         {
             return $"<table style=\"{t}\"><tr><th style=\"{th}\">{Esc(translate("Column"))}</th></tr><tr><td style=\"{td}\">Fields.Value</td></tr></table>";
         }
-        var head = string.Concat(cols.Select(c => $"<th style=\"{th}\">{Esc(string.IsNullOrWhiteSpace(c.Header) ? c.Expression : c.Header)}</th>"));
-        var detail = string.Concat(cols.Select(c => $"<td style=\"{td}\">{Esc(c.Expression)}</td>"));
-        var dots = string.Concat(cols.Select(_ => $"<td style=\"{faded}\">…</td>"));
-        return $"<table style=\"{t}\"><thead><tr>{head}</tr></thead><tbody><tr>{detail}</tr><tr>{dots}</tr></tbody></table>";
+
+        // Use explicit tracks so sparse rows and merged cells keep their logical positions.
+        var weights = FlatTablixTemplate.ResolveWeights(table.ColumnWidths, grid.Columns);
+        double minimum = weights.Min();
+        var tracks = string.Join(" ", weights.Select(w => $"minmax(0,{(w / minimum).ToString(CultureInfo.InvariantCulture)}fr)"));
+        var rowTracks = table.RowHeights.Count == 0
+            ? $"repeat({rows},minmax(0,1fr))"
+            : string.Join(" ", Enumerable.Range(0, (int)rows).Select(i =>
+                FormattableString.Invariant($"minmax(0,{FlatTablixTemplate.HeightMm(table, i)}fr)")));
+        var appearance = new TablixCellCss(grid.Cells);
+        string Anchor(TablixCell cell)
+        {
+            bool header = cell.RowIndex < grid.HeaderRows;
+            string tag = header ? "th" : "td";
+            string text = cell.Content switch
+            {
+                LabelElement label => label.Text,
+                TextBoxElement box => box.Expression,
+                null => "",
+                _ => cell.Content.Name ?? cell.Content.GetType().Name,
+            };
+            string position = $"grid-row:{cell.RowIndex + 1}/span {cell.RowSpan};grid-column:{cell.ColumnIndex + 1}/span {cell.ColumnSpan};";
+            return $"<{tag} style=\"{(header ? th : td)}{position}{appearance.For(cell)}\">{Esc(text)}</{tag}>";
+        }
+        return $"<table style=\"{t}display:grid;grid-template-columns:{tracks};grid-template-rows:{rowTracks};\">" +
+            $"<tbody style=\"display:contents\"><tr style=\"display:contents\">{string.Concat(grid.Cells.Select(Anchor))}</tr></tbody></table>";
     }
 
     private static string GroupLabel(string expression, Func<string, string> translate) =>

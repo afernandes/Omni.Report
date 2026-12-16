@@ -44,7 +44,7 @@ internal static partial class RdlWriter
                 }
                 cells.Add(item);
             }
-            rows.Add(new XElement(Rdl + "TablixRow", new XElement(Rdl + "Height", "6.5mm"), cells));
+            rows.Add(new XElement(Rdl + "TablixRow", new XElement(Rdl + "Height", FormattableString.Invariant($"{FlatTablixTemplate.HeightMm(table, row)}mm")), cells));
         }
         var rowMembers = new XElement(Rdl + "TablixMembers");
         for (int i = 0; i < template.HeaderRows; i++)

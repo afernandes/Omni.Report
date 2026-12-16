@@ -30,7 +30,10 @@ internal sealed class PropertySelection
         var shared = PropertyGridDescriptors.For(owners[0])
             .Where(d => owners.Skip(1).All(type => PropertyGridDescriptors.For(type)
                 .Any(other => other.Path == d.Path && other.Type == d.Type)));
-        return shared.Concat(new[] { "Bounds.X", "Bounds.Y", "Bounds.Width", "Bounds.Height", "Visible" }
+        string[] paths = _items.FirstOrDefault()?.CellOwner is null
+            ? ["Bounds.X", "Bounds.Y", "Bounds.Width", "Bounds.Height", "Visible"]
+            : ["Visible"];
+        return shared.Concat(paths
             .Select(path => PropertyGridDescriptors.ForPath(owners[0], path) with
             {
                 Category = path == "Visible" ? "Behavior" : "Layout"

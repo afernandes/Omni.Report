@@ -742,6 +742,13 @@ public sealed partial class RdlImporter
                 }
                 return sr;
             case TablixElement tx:
+                if (props.TryGetValue("omni:RowHeights", out var heights))
+                {
+                    var values = heights.Split(',').Select(value =>
+                        double.TryParse(value, NumberStyles.Float, Inv, out var mm) && double.IsFinite(mm)
+                            ? mm : FlatTablixTemplate.DefaultHeightMm);
+                    tx = tx with { RowHeights = new(values) };
+                }
                 if (props.TryGetValue("omni:HeaderRowCount", out var headerRows) &&
                     int.TryParse(headerRows, NumberStyles.Integer, Inv, out int headers) && headers >= 0)
                 {

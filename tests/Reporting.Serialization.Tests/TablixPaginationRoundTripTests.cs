@@ -40,6 +40,7 @@ public class TablixPaginationRoundTripTests
         var table = new TablixElement
         {
             HeaderRowCount = 2,
+            RowHeights = EquatableArray.Create(7d, 6.25, 12d, 8.5),
             DetailRowCount = 2,
             RepeatColumnHeaders = false,
             Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(100), Unit.FromMm(6)),
@@ -60,6 +61,7 @@ public class TablixPaginationRoundTripTests
         json.LoadFromBytes(json.SaveToBytes(definition)).Should().Be(definition);
         var rdl = new RdlExporter();
         var imported = rdl.LoadFromBytes(rdl.SaveToBytes(definition)).ReportHeader!.Elements.OfType<TablixElement>().Single();
+        imported.RowHeights.Should().Equal(table.RowHeights);
         imported.HeaderRowCount.Should().Be(2);
         imported.DetailRowCount.Should().Be(2);
         imported.RepeatColumnHeaders.Should().BeFalse();

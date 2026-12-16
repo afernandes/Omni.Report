@@ -36,24 +36,28 @@ else
     {
         <p class="expression-filter-empty" role="status">@T(View?.Filter == "bound" ? "No properties on this element use an expression." : "No matching properties.")</p>
     }
-    <PropertyCategory Title="Layout">
-        @if (element.ParentElement is not null)
-        {
-            <div style="font-size:10px;color:var(--text-tertiary);padding:2px 12px 4px;">
-                @T("↳ X/Y relative to the parent rectangle")
-            </div>
-        }
-        @foreach (var (name, dimension) in new[] { (nameof(element.X), element.X), (nameof(element.Y), element.Y),
-            (nameof(element.Width), element.Width), (nameof(element.Height), element.Height) })
-        {
-            var path = $"Bounds.{name}";
-            <ElementPropertyRow Element="element" Model="model" Path="@path" Label="@name" OnEditExpression="OnOpenExpressionEditor">
-                <input type="number" step="@Preferences.Step" value="@Preferences.Display(dimension)" aria-label="@T(name)"
-                       @onchange="e => SetDimension(name, e.Value?.ToString())" />
-                <span class="p-unit">@Preferences.PropertyUnit</span>
-            </ElementPropertyRow>
-        }
-    </PropertyCategory>
+    @if (element.CellOwner is null)
+    {
+        <PropertyCategory Title="Layout">
+            @if (element.ParentElement is not null)
+            {
+                <div style="font-size:10px;color:var(--text-tertiary);padding:2px 12px 4px;">
+                    @T("↳ X/Y relative to the parent rectangle")
+                </div>
+            }
+            @foreach (var (name, dimension) in new[] { (nameof(element.X), element.X), (nameof(element.Y), element.Y),
+                (nameof(element.Width), element.Width), (nameof(element.Height), element.Height) })
+            {
+                var path = $"Bounds.{name}";
+                <ElementPropertyRow Element="element" Model="model" Path="@path" Label="@name" OnEditExpression="OnOpenExpressionEditor">
+                    <input type="number" step="@Preferences.Step" value="@Preferences.Display(dimension)" aria-label="@T(name)"
+                           @onchange="e => SetDimension(name, e.Value?.ToString())" />
+                    <span class="p-unit">@Preferences.PropertyUnit</span>
+                </ElementPropertyRow>
+            }
+        </PropertyCategory>
+    }
+
 
     @* Named styles: "Salvar como estilo nomeado" captures this element's style as a reusable one (so OTHER
        elements can inherit it via the BasedOn picker below). The picker shows once the report has named styles.
@@ -139,23 +143,27 @@ else
         </PropertyCategory>
     }
 
-    <PropertyCategory Title="Designer">
-        <div class="prop-row @(View?.Matches("IsLocked", element.IsLocked, false) == true ? "is-match" : null)" data-search-property="IsLocked">
-            <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
-            <div class="p-editor">
-                <span class="editor-toggle">
-                    <button class="@(element.IsLocked ? "is-on" : null)" type="button"
-                            title="@T("Lock dragging and resizing")" @onclick="@(() => element.IsLocked = true)">@T("On")</button>
-                    <button class="@(!element.IsLocked ? "is-on" : null)" type="button"
-                            @onclick="@(() => element.IsLocked = false)">@T("Off")</button>
-                </span>
-                @if (element.IsLocked)
-                {
-                    <Icon Name="lock" Size="12" CssClass="icon icon-12" />
-                }
+    @if (element.CellOwner is null)
+    {
+        <PropertyCategory Title="Designer">
+            <div class="prop-row @(View?.Matches("IsLocked", element.IsLocked, false) == true ? "is-match" : null)" data-search-property="IsLocked">
+                <div class="p-label"><PropertyFavorite Path="IsLocked" Label="@T("Locked")" />@T("Locked")</div>
+                <div class="p-editor">
+                    <span class="editor-toggle">
+                        <button class="@(element.IsLocked ? "is-on" : null)" type="button"
+                                title="@T("Lock dragging and resizing")" @onclick="@(() => element.IsLocked = true)">@T("On")</button>
+                        <button class="@(!element.IsLocked ? "is-on" : null)" type="button"
+                                @onclick="@(() => element.IsLocked = false)">@T("Off")</button>
+                    </span>
+                    @if (element.IsLocked)
+                    {
+                        <Icon Name="lock" Size="12" CssClass="icon icon-12" />
+                    }
+                </div>
             </div>
-        </div>
-    </PropertyCategory>
+        </PropertyCategory>
+    }
+
 
     @* ── Metadata-driven properties (Line orientation, Shape fill/corner, …) ──────
          Replaces the hand-coded Line/Shape sections: each [PropertyGrid]-annotated property
