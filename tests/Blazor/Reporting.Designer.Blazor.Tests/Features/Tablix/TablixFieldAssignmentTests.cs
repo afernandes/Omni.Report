@@ -34,6 +34,15 @@ public sealed class TablixFieldAssignmentTests
             ])
         });
         var history = new CommandHistory();
+        var columns = grid.Owner.TablixColumns;
+        var (header, expression, width) = columns[0];
+        Assert.Equal("Header", header);
+        Assert.Equal("", expression);
+        Assert.Equal(0d, width);
+        Assert.True(columns[0].CanEditHeader);
+        Assert.False(columns[0].CanEditExpression);
+        Assert.False(columns[1].CanEditHeader);
+        Assert.True(columns[1].CanEditExpression);
         Assert.Equal("Sales", grid.SourceName);
         grid.Assign(history, "A1:B1", "Store");
         grid.Assign(history, "A2", "Store");

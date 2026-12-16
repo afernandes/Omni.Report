@@ -27,8 +27,11 @@ public sealed partial class ElementViewModel
                 var header = anchors.GetValueOrDefault((0, i))?.Content as LabelElement;
                 var detail = anchors.GetValueOrDefault((grid.HeaderRows, i))?.Content as TextBoxElement;
                 columns[i] = new(header?.Text ?? "", detail?.Expression ?? "",
-                    i < table.ColumnWidths.Count ? table.ColumnWidths[i] : 0,
-                    header is not null, detail is not null);
+                    i < table.ColumnWidths.Count ? table.ColumnWidths[i] : 0)
+                {
+                    CanEditHeader = header is not null,
+                    CanEditExpression = detail is not null
+                };
             }
             return columns;
         }
