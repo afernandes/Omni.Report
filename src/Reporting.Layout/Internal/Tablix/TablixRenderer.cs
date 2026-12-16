@@ -393,7 +393,8 @@ internal static partial class TablixRenderer
                     var value = matrix.GetValue(rowPlan.Start, rowPlan.End, vIdx);
                     var format = measures[vIdx % measures.Length].Format;
                     list.Add(CellText(FormatNumber(value, format, baseCtx.Culture), Vx(vIdx), y, colW,
-                        bold: true, HeaderText, tablix.Id) with { SemanticValue = value });
+                        bold: true, HeaderText, tablix.Id) with
+                    { SemanticValue = value });
                 }
                 sharedLevels = Math.Min(sharedLevels, rowPlan.ResetLevel);
             }

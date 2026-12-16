@@ -303,10 +303,17 @@ internal sealed class BandRenderer
             throw new InvalidOperationException($"Component '{component.GetType().Name}' must return a native visual.");
         return visual with
         {
-            Id = element.Id, Name = element.Name, Bounds = element.Bounds, Style = element.Style,
-            Visible = element.Visible, ConditionalFormats = element.ConditionalFormats,
-            Bookmark = element.Bookmark, DocumentMapLabel = element.DocumentMapLabel, Action = element.Action,
-            ToggleItemId = element.ToggleItemId, InitiallyHidden = element.InitiallyHidden
+            Id = element.Id,
+            Name = element.Name,
+            Bounds = element.Bounds,
+            Style = element.Style,
+            Visible = element.Visible,
+            ConditionalFormats = element.ConditionalFormats,
+            Bookmark = element.Bookmark,
+            DocumentMapLabel = element.DocumentMapLabel,
+            Action = element.Action,
+            ToggleItemId = element.ToggleItemId,
+            InitiallyHidden = element.InitiallyHidden
         };
     }
 

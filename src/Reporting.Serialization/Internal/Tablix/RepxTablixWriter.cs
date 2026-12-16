@@ -75,8 +75,8 @@ internal static class RepxTablixWriter
     {
         var ge = new XElement("Group", new XAttribute("Name", g.Name));
         if (g.GroupExpression is not null) ge.SetAttributeValue("GroupExpression", g.GroupExpression);
-        if (g.SortExpression is not null)  ge.SetAttributeValue("SortExpression", g.SortExpression);
-        if (g.SortDescending)              ge.SetAttributeValue("SortDescending", true);
+        if (g.SortExpression is not null) ge.SetAttributeValue("SortExpression", g.SortExpression);
+        if (g.SortDescending) ge.SetAttributeValue("SortDescending", true);
         return ge;
     }
 }

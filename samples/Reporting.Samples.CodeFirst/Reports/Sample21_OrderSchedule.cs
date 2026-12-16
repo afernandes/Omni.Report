@@ -11,8 +11,11 @@ public static class Sample21_OrderSchedule
     {
         var orders = Enumerable.Range(1, 5).Select(i => new
         {
-            Order = $"Order{i}", Pick = $"Pick{i}", Ship = $"Ship{i}",
-            Start = $"Start{i}", End = $"End{i}",
+            Order = $"Order{i}",
+            Pick = $"Pick{i}",
+            Ship = $"Ship{i}",
+            Start = $"Start{i}",
+            End = $"End{i}",
         }).ToArray();
 
         return ReportBuilder.Create("Order schedule")

@@ -33,7 +33,8 @@ public sealed partial class TablixBuilder
                 throw new ArgumentException($"The binding for '{propertyPath}' conflicts with '{conflict}'.", nameof(propertyPath));
             }
             return content with { PropertyExpressions = content.PropertyExpressions.SetItem(propertyPath, expression) };
-        }));
+        }
+        ));
         return this;
     }
 
