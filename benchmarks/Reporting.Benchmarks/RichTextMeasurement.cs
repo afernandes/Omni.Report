@@ -78,8 +78,18 @@ internal static class RichTextMeasurement
         var pdf = Write(stream => new SkiaPdfExporter().Export(document, stream));
         var xlsx = Write(stream => new ExcelExporter().Export(document, stream));
         using var process = Process.GetCurrentProcess();
-        return new { mode, rows, pages = document.PageCount, paginationMs, paginationBytes,
-            repdoc, pdf, xlsx, peakWorkingSetBytes = process.PeakWorkingSet64 };
+        return new
+        {
+            mode,
+            rows,
+            pages = document.PageCount,
+            paginationMs,
+            paginationBytes,
+            repdoc,
+            pdf,
+            xlsx,
+            peakWorkingSetBytes = process.PeakWorkingSet64
+        };
     }
 
     private static object Write(Action<Stream> write)
