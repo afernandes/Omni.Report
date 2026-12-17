@@ -114,4 +114,25 @@ public sealed class RichTextEditorTests : BunitContext
         _state.History.Redo();
         Assert.Equal(edited, _item.ToElement());
     }
+
+    [Fact]
+    public void Render_StyledParagraph_ShowsMarkerFieldFormatAndCombinedDecorations()
+    {
+        var style = new Style(Font: new Font("DejaVu Sans", 15,
+            FontStyle.Bold | FontStyle.Italic | FontStyle.Underline | FontStyle.Strikeout),
+            ForeColor: Color.Red, BackgroundColor: Color.White, Format: "C2");
+        var field = new TextRun("Fields.Total", style) { Kind = TextRunKind.Expression };
+        _item.Content.Expression = "";
+        _item.Content.Paragraphs = new([new TextParagraph(new([field]), HorizontalAlignment.Right, ListMarker: "•")]);
+
+        var preview = Render<RichTextPreview>(p => p.Add(c => c.Item, _item));
+        var spans = preview.FindAll("span");
+        Assert.Equal("•", spans[0].TextContent.Trim());
+        Assert.Equal("{Fields.Total:C2}", spans[1].TextContent);
+        var css = spans[1].GetAttribute("style");
+        Assert.Contains("DejaVu Sans", css);
+        Assert.Contains("font-weight:bold", css);
+        Assert.Contains("font-style:italic", css);
+        Assert.Contains("underline line-through", css);
+    }
 }
