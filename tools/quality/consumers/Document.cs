@@ -1,8 +1,35 @@
+using Reporting.Layout.Primitives;
 using Reporting.Layout;
+using Reporting.Paper;
+using Reporting.Rendering.Fluent;
 using Reporting.Rendering;
 using Reporting.Samples.Minimal;
+using Reporting.Styling;
 
 using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
 DispatchNote.Draw(recorder);
 StockCountSheet.Draw(recorder);
 RenderedReportFile.Save(recorder.ToRenderedReport("Inventory"), args[0]);
+
+using var rich = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+foreach (var id in new[] { "101", "102" })
+{
+    rich.DrawPage(PhysicalPageSetup.A4Portrait, page =>
+    {
+        var block = page.MeasureFormattedText(text =>
+            text.At(10, 15).Width(120).Literal("Order ").Literal(id, run => run.Bold().Color(Color.Blue)));
+        block.Draw(page.Context);
+    });
+}
+var original = rich.ToRenderedReport("Orders");
+RenderedReportFile.Save(original, args[1]);
+using var package = RenderedReportFile.OpenPackage(args[1], new RepDocLimits { MaxMaterializedBytes = 1 });
+package.Validate();
+using var pages = package.OpenPages([1, 0, 1]);
+if (package.CanMaterialize(0, 2) || pages.Count != 3 ||
+    pages[0] != original.Pages[1] || pages[1] != original.Pages[0] || pages[2] != original.Pages[1] ||
+    pages[0].Primitives.OfType<DrawTextPrimitive>().Single().Lines.Single().Fragments.Count < 2 ||
+    new ReportTextSearch("Order 102").Find(package).SelectMany(batch => batch.Matches).Single().PageIndex != 1)
+{
+    throw new InvalidDataException("Indexed rich text did not round-trip.");
+}

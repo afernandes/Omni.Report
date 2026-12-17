@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/PackageMutation.cs" Link="PackageMutation.cs" />
     <ProjectReference Include="..\..\src\Reporting.Layout\Reporting.Layout.csproj" />
   </ItemGroup>
 

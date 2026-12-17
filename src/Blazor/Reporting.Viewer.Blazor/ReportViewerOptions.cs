@@ -45,5 +45,8 @@ public sealed record ReportViewerOptions
     /// the viewer opens the browser print dialog.</summary>
     public bool ShowPrint { get; init; } = true;
 
+    /// <summary>Offer all pages, current page and a custom range for built-in output actions.</summary>
+    public bool ShowOutputPageSelector { get; init; }
+
     public static readonly ReportViewerOptions Default = new();
 }

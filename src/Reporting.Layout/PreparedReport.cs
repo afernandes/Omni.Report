@@ -6,7 +6,7 @@ namespace Reporting.Layout;
 
 /// <summary>A paginated document backed by private temporary storage. Only the index and a requested
 /// page need remain in managed memory. Dispose to close and delete the owned temporary file.</summary>
-public sealed class PreparedReport : IDisposable, IPreparedPageSource
+public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSectionSource
 {
     private readonly FileStream _storage;
     private readonly long _maxBytes;

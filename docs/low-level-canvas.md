@@ -230,7 +230,7 @@ new ExcelExporter().Export(recorder.ToRenderedReport("sample-05"), spreadsheet);
 
 ## Exibir o desenho gravado no Viewer e no PDF
 
-O pacote `AndersonN.Omni.Report.Document` contém o gravador e o reprodutor no namespace `Reporting.Layout`. Para armazenar uma segunda via e reabri-la em outra execução, consulte o [guia do .repdoc v1](plano-documento-canvas.md).
+O pacote `AndersonN.Omni.Report.Document` contém o gravador e o reprodutor no namespace `Reporting.Layout`. Para armazenar uma segunda via e reabri-la em outra execução, consulte o [guia do .repdoc v3](plano-documento-canvas.md).
 
 O `RecordingRenderingContext` grava os comandos recebidos por `page.Path` e por
 `page.Context.DrawPath`, incluindo curvas de Bézier, arcos, subcaminhos e fechamento.

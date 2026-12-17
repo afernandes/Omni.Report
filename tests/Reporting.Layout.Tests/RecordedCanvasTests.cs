@@ -31,6 +31,12 @@ public sealed class RecordedCanvasTests
 
         using var prepared = new PreparedReport("Labels", new PreparedReportOptions());
         prepared.Append(page);
+        using var output = new MemoryStream();
+        RenderedReportFile.SavePackage(prepared, output);
+        output.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(output);
+        Assert.Equal("Labels", package.Name);
+        Assert.Equal(setup.PageWidth, package.GetPage(0).PageSetup.PageWidth);
         Assert.Equal(setup, Assert.Single(prepared.ToRenderedReport().Pages).PageSetup);
 
         using var stream = new MemoryStream();

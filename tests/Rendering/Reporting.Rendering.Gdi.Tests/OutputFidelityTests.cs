@@ -24,13 +24,22 @@ public sealed class OutputFidelityTests
     private static void Check(RenderedReport report, double widthMm, double heightMm)
     {
         Assert.Empty(report.Diagnostics);
-        var page = Assert.Single(report.Pages);
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(report, stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream);
+        var page = package.GetPage(0);
+        using var direct = new SkiaRenderingContext(Dpi);
+        RenderedReportPlayer.Play(report, direct);
+        report = package.Materialize();
+        Assert.Single(report.Pages);
         using var gdi = new GdiRenderingContext(Dpi);
         using var skia = new SkiaRenderingContext(Dpi);
         RenderedReportPlayer.Play(report, gdi);
         RenderedReportPlayer.Play(report, skia);
         var bitmap = Assert.Single(gdi.Pages);
         var png = skia.GetPagePng(0);
+        Assert.Equal(direct.GetPagePng(0), png);
         var svg = new SvgExporter().RenderPage(page);
         if (Environment.GetEnvironmentVariable("OMNIREPORT_FIDELITY_DIR") is { Length: > 0 } directory)
         {

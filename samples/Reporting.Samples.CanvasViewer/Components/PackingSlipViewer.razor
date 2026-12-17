@@ -6,7 +6,7 @@
     <header>
         <div class="document-info">
             <strong>Canvas Viewer</strong>
-            @if (_report is not null)
+            @if (HasDocument)
             {
                 <span class="document-name" title="@_name">@_name</span>
             }
@@ -20,7 +20,7 @@
                 <InputFile @key="_fileKey" accept=".repdoc" disabled="@Busy" OnChange="OpenAsync" aria-label="@T("Open .repdoc")" />
             </label>
             <button type="button" class="generate" disabled="@Busy" @onclick="Generate">@T("Generate sample")</button>
-            @if (_report is not null)
+            @if (HasDocument)
             {
                 <button type="button" class="save-document" disabled="@Busy" @onclick="SaveAsync">@T("Save .repdoc")</button>
             }
@@ -37,7 +37,7 @@
     {
         <div class="notice error" role="alert">@_error</div>
     }
-    @if (_report is null)
+    @if (!HasDocument)
     {
         <div class="empty">
             <h1>@T("Open a saved report")</h1>
@@ -48,7 +48,7 @@
     else
     {
         <div class="reader">
-            <ReportViewer Report="_report" Options="Options" />
+            <ReportViewer Report="_report" PreparedReport="_package" Options="Options" />
         </div>
     }
 </section>

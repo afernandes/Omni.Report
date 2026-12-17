@@ -20,7 +20,7 @@ internal sealed class ViewerPageCache
         _getPage = index => report.Pages[index];
     }
     /// <summary>Creates a cache over borrowed prepared storage. The owner disposes the document.</summary>
-    public ViewerPageCache(PreparedReport report, float baseDpi, ReportViewerPageFormat format,
+    public ViewerPageCache(IPreparedPageSource report, float baseDpi, ReportViewerPageFormat format,
         IPagePreviewRenderer? renderer = null)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -28,8 +28,14 @@ internal sealed class ViewerPageCache
         _baseDpi = ValidateDpi(baseDpi);
         _format = format;
         Count = report.PageCount;
-        _getPage = index => report.GetPage(index);
+        _getPage = index =>
+        {
+            using var pages = report.OpenPages([index]);
+            return pages[0];
+        };
     }
+    internal RenderedPage ReadPage(int index) => _getPage(index);
+
     private readonly float _baseDpi;
     private readonly ReportViewerPageFormat _format;
     private readonly string _svgIdPrefix = $"report-{Guid.NewGuid():N}-";

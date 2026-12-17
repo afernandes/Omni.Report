@@ -3,7 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/PackageMutation.cs" Link="PackageMutation.cs" />
     <ProjectReference Include="..\..\src\Reporting.Document\Reporting.Document.csproj" />
-    <None Include="..\Fixtures\Document\receipt-v1.repdoc" Link="receipt-v1.repdoc" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Fixtures\Document\receipt-v3.repdoc" Link="receipt-v3.repdoc" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

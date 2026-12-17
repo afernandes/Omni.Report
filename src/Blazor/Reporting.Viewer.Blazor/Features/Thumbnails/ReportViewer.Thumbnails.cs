@@ -12,12 +12,9 @@ public partial class ReportViewer
 
     private string GetThumbnail(int index)
     {
-        _thumbnails ??= new ViewerThumbnailCache(_source switch
-        {
-            PreparedReport prepared => i => prepared.GetPage(i),
-            RenderedReport rendered => i => rendered.Pages[i],
-            _ => throw new InvalidOperationException("No active document.")
-        }, PreviewRenderer ?? BrowserReportOutput.Default);
+        _thumbnails ??= new ViewerThumbnailCache(
+            (_pages ?? throw new InvalidOperationException("No active document.")).ReadPage,
+            PreviewRenderer ?? BrowserReportOutput.Default);
         return _thumbnails.Get(index);
     }
 

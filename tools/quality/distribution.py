@@ -21,6 +21,8 @@ SKIA = CANVAS | {"Rendering.Skia"}
 OUTPUT = DOCUMENT | {"Output"}
 PRINTING = DOCUMENT | {"Printing"}
 PDF = OUTPUT | SKIA | {"Output.Pdf"}
+VIEWER = PDF | PRINTING | {"Viewer.Blazor", "Output.Svg", "Localization", "Core", "Layout",
+                           "Barcode", "DataSources", "Expressions"}
 ALL = PDF | {"Output." + name for name in "All Csv Docx Excel Html Image Json Markdown Svg Xml".split()}
 
 
@@ -110,6 +112,8 @@ def build(root, version, name, expected, target="net10.0", minimal=False):
     for key, value in settings.items():
         ET.SubElement(properties, key).text = value
     items = ET.SubElement(project, "ItemGroup")
+    if name == "Viewer.Blazor":
+        ET.SubElement(items, "FrameworkReference", Include="Microsoft.AspNetCore.App")
     packages = [name]
     if minimal and target.endswith("-windows"):
         packages.append("Rendering.Gdi")
@@ -171,14 +175,22 @@ def verify_consumers(root, version, android, print_pdf):
         return build(root, version, name, expected, target, minimal)
 
     document = root / "inventory.repdoc"
-    run(root, consumer("Document", DOCUMENT), document)
+    orders = root / "orders.repdoc"
+    run(root, consumer("Document", DOCUMENT), document, orders)
+    with ZipFile(orders) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        if (manifest["format"], manifest["version"], manifest["pageCount"]) != ("Omni.Report.Document", 3, 2):
+            raise ValueError("Expected a two-page REPDOC v3 package")
+    run(root, consumer("Viewer.Blazor", VIEWER), orders)
     for name, expected in [("Output.Json", OUTPUT | {"Output.Json"}), ("Output.Pdf", PDF),
                            ("Printing.EscPos", PRINTING | SKIA | {"Printing.EscPos"}), ("Output.All", ALL)]:
         program = consumer(name, expected)
         pdf = root / "export.pdf"
-        run(root, program, document, *([pdf] if name == "Output.Pdf" else []))
+        selected = root / "selected.pdf"
+        run(root, program, document, *([pdf, selected] if name == "Output.Pdf" else []))
         if name == "Output.Pdf":
             verify_pdf(pdf, 2)
+            verify_pdf(selected, 1)
     modes = [("net10.0", SKIA)]
     if os.name == "nt":
         modes.append(("net10.0-windows", SKIA | {"Rendering.Gdi"}))

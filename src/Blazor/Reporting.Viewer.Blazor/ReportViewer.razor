@@ -124,22 +124,39 @@
                 @if (ResolvedOptions.ShowExport || ResolvedOptions.ShowPrint)
                 {
                     <div class="tb-sep"></div>
+                    @if (ShowOutputSelector)
+                    {
+                        <div class="tb-group output-pages">
+                            <select class="output-mode" @bind="_outputMode" @bind:after="ClearOutputError" disabled="@InteractionBusy"
+                                    aria-label="@Text("Pages to export or print")" title="@Text("Pages to export or print")">
+                                <option value="all">@Text("All pages")</option>
+                                <option value="current">@Text("Current page")</option>
+                                <option value="range">@Text("Page range")</option>
+                            </select>
+                            @if (_outputMode == "range")
+                            {
+                                <input class="output-range" @bind="_outputRange" @bind:event="oninput" @bind:after="ClearOutputError" disabled="@InteractionBusy"
+                                       aria-label="@Text("Page range")" aria-invalid="@(InvalidOutputRange ? "true" : "false")"
+                                       maxlength="20" placeholder="1-@PageCount" />
+                            }
+                        </div>
+                    }
                     <div class="tb-group export" role="group" aria-label="@Text("Export and print")"
                          aria-busy="@(_busy ? "true" : "false")">
                         @if (ResolvedOptions.ShowExport)
                         {
                             <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
+                                    disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
                             @if (XlsxExporter is not null)
                             {
                                 <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
-                                        disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
+                                        disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
                             }
                         }
                         @if (ResolvedOptions.ShowPrint)
                         {
                             <button class="tb-btn" type="button" @onclick="PrintAsync"
-                                    disabled="@(InteractionBusy || PageCount == 0)" title="@Text("Print")">@Text("Print")</button>
+                                    disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Print")">@Text("Print")</button>
                         }
                     </div>
                 }

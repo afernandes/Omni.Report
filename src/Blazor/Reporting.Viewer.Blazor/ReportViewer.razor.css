@@ -224,7 +224,7 @@
     .omni-viewer-toolbar { padding: 4px; gap: 4px; justify-content: center; }
     .tb-sep { display: none; }
     .tb-group { gap: 2px; min-width: 0; }
-    .tb-btn, .zoom-select, .page-input, .section-select { min-height: 38px; }
+    .tb-btn, .zoom-select, .page-input, .section-select, .output-pages select, .output-pages input { min-height: 38px; }
     .tb-btn { min-width: 36px; padding-inline: 5px; }
     .page-input { font-size: 16px; }
     .section-picker { max-width: 76%; }
@@ -250,3 +250,18 @@
 .search-region { position: absolute; pointer-events: none; user-select: none; }
 .search-region .search-fragment { inset: 0; }
 .page-wrap:has(.search-region) .search-block.active { background: transparent; outline: none; }
+
+.output-pages select, .output-pages input {
+    height: 28px;
+    box-sizing: border-box;
+    padding: 0 6px;
+    border: 1px solid #c7c2b3;
+    border-radius: 3px;
+    background: white;
+    color: inherit;
+    font: inherit;
+}
+
+.output-range { width: 8em; }
+.output-range[aria-invalid="true"] { border-color: #ab311b; }
+.output-pages :focus-visible { outline: 2px solid #b7470c; outline-offset: 1px; }

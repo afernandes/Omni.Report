@@ -1,4 +1,8 @@
 {
+  "Pages to export or print": "Pages to export or print",
+  "All pages": "All pages",
+  "Page range": "Page range",
+  "Too many pages to load at once. Select a smaller range.": "Too many pages to load at once. Select a smaller range.",
   "Enter an action target or bind an expression.": "Enter an action target or bind an expression.",
   "This hyperlink is not allowed.": "This hyperlink is not allowed.",
   "Provide unique parameter names and a value expression for each parameter.": "Provide unique parameter names and a value expression for each parameter.",
@@ -1599,7 +1603,7 @@
   "File limit: {0:N0} bytes": "File limit: {0:N0} bytes",
   "This file exceeds the limit of {0:N0} bytes.": "This file exceeds the limit of {0:N0} bytes.",
   "Choose a .repdoc file.": "Choose a .repdoc file.",
-  "Invalid .repdoc file or unsupported version. Choose a version 1 document.": "Invalid .repdoc file or unsupported version. Choose a version 1 document.",
+  "Invalid .repdoc file or unsupported version. Choose a version 3 document within the size limits.": "Invalid .repdoc file or unsupported version. Choose a version 3 document within the size limits.",
   "Could not open the document. Try again.": "Could not open the document. Try again.",
   "Could not save the document. Try again.": "Could not save the document. Try again."
 }

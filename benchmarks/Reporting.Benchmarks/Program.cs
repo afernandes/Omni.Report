@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--repdoc", "plain" or "rich" or "mixed" or "receipt", var packageSize, .. var output] && output.Length <= 1 && int.TryParse(packageSize, out int size))
+{
+    await Reporting.Benchmarks.RepDocMeasurement.RunAsync(args[1], size, output.FirstOrDefault());
+    return;
+}
+
 if (args is ["--rich-text", "plain" or "rich", var rowCount] && int.TryParse(rowCount, out int rows))
 {
     await Reporting.Benchmarks.RichTextMeasurement.RunAsync(args[1], rows);

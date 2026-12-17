@@ -2,4 +2,9 @@ using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
 
-new SkiaPdfExporter().ExportToFile(RenderedReportFile.Load(args[0]), args[1]);
+using var package = RenderedReportFile.OpenPackage(args[0]);
+var exporter = new SkiaPdfExporter();
+using var output = File.Create(args[1]);
+await exporter.ExportAsync(package, output);
+using var selection = File.Create(args[2]);
+await exporter.ExportAsync(package, selection, PageRange.Single(2));
