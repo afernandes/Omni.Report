@@ -313,6 +313,18 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                 CanGrow = (bool?)o["canGrow"] ?? false,
                 CanShrink = (bool?)o["canShrink"] ?? false,
                 TextRuns = ReadTextRuns(o),
+                CanBreak = (bool?)o["canBreak"] ?? false,
+                Paragraphs = new EquatableArray<TextParagraph>(ReadArray(o, "paragraphs", node =>
+                {
+                    var p = node.AsObject();
+                    return new TextParagraph(ReadTextRuns(p),
+                    Enum.TryParse<HorizontalAlignment>((string?)p["alignment"], out var alignment) ? alignment : null,
+                    new Unit((int?)p["firstLineIndent"] ?? 0),
+                    new Unit((int?)p["spaceBefore"] ?? 0),
+                    new Unit((int?)p["spaceAfter"] ?? 0),
+                    new Unit((int?)p["lineSpacing"] ?? 0),
+                    (string?)p["listMarker"]);
+                })),
             },
             "Line" => ReadLine(o, bounds),
             "Rectangle" => new RectangleElement
@@ -419,7 +431,14 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             var ro = n.AsObject();
             var style = ro["style"] is JsonObject so ? ReadStyle(so) : (Style?)null;
             var act = ro["action"] is JsonObject ao ? ReadAction(ao) : null;
-            return new TextRun((string?)ro["value"] ?? "", style, act);
+            return new TextRun((string?)ro["value"] ?? "", style, act)
+            {
+                Bookmark = (string?)ro["bookmark"],
+                PropertyExpressions = ReadPropertyExpressions(ro),
+                Kind = Enum.TryParse<TextRunKind>((string?)ro["kind"], out var kind) ? kind : default,
+                AddStyle = Enum.TryParse<FontStyle>((string?)ro["addStyle"], out var addStyle) ? addStyle : default,
+                RemoveStyle = Enum.TryParse<FontStyle>((string?)ro["removeStyle"], out var removeStyle) ? removeStyle : default,
+            };
         });
         return new EquatableArray<TextRun>(runs);
     }

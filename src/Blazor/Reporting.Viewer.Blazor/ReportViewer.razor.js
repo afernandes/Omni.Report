@@ -7,6 +7,7 @@ export function getZoomPercent(page, baseWidth) {
 export function enableSvgInteraction(stage) {
     if (!stage || stage.hasAttribute("data-selectable-details")) return;
     stage.setAttribute("data-selectable-details", "");
+    stage.addEventListener("copy", copyFormattedSelection);
     let start;
     stage.addEventListener("pointerdown", event => {
         const selection = stage.ownerDocument.getSelection();
@@ -62,4 +63,41 @@ function detailAt(page, event) {
             && event.clientY >= bounds.top && event.clientY < bounds.bottom) return buttons[i];
     }
     return null;
+}
+
+// Skia emits separate SVG text nodes for each style. Native copy inserts a newline
+// between them. Reconstruct only unambiguous selections inside one clipped block.
+function copyFormattedSelection(event) {
+    const selection = event.currentTarget.ownerDocument.getSelection();
+    if (!event.clipboardData || !selection || selection.isCollapsed || selection.rangeCount !== 1) return;
+    const range = selection.getRangeAt(0);
+    const group = range.startContainer.parentElement?.closest("g[clip-path]");
+    const layout = group?.closest(".page-svg")?.dataset.copyLayout;
+    if (!layout || !group.contains(range.endContainer)) return;
+
+    const nodes = Array.from(group.querySelectorAll("text"));
+    const candidates = JSON.parse(layout).filter(({lengths}) =>
+        lengths.length === nodes.length && nodes.every((node, i) => node.textContent.length === lengths[i]));
+    if (!candidates.length || candidates.some(c => String(c.breaks) !== String(candidates[0].breaks))) return;
+
+    const breaks = new Set(candidates[0].breaks);
+    let value = "", offset = 0, previous = 0;
+    for (const node of nodes) {
+        while (breaks.has(offset)) offset++;
+        const text = node.textContent;
+        if (range.intersectsNode(node)) {
+            const from = node.contains(range.startContainer) ? range.startOffset : 0;
+            const to = node.contains(range.endContainer) ? range.endOffset : text.length;
+            if (to > from) {
+                if (value) value += "\n".repeat(offset - previous);
+                value += text.slice(from, to);
+                previous = offset + text.length;
+            }
+        }
+        offset += text.length;
+    }
+    if (value) {
+        event.clipboardData.setData("text/plain", value);
+        event.preventDefault();
+    }
 }

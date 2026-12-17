@@ -117,6 +117,12 @@ public sealed class PropertyEditorRegistry
             if (_options.TryGetValue((current, path), out var provider)) return provider(context);
         }
         if (editorOverride) return null;
+        // A single field picker cannot represent a structured text document.
+        if (path == nameof(TextBoxElement.Expression) &&
+            context.Model is TextBoxElement { Paragraphs.Count: > 0 } or TextBoxElement { TextRuns.Count: > 0 })
+        {
+            return null;
+        }
         for (Type? current = context.Model.GetType(); current is not null; current = current.BaseType)
         {
             if (DefaultOptions.TryGetValue((current, path), out var provider)) return provider(context);

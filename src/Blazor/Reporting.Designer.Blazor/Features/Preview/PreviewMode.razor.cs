@@ -21,6 +21,11 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PreviewMode
 {
+    /// <summary>Optional host authorization and preparation callback for preview detail reports.</summary>
+    [Parameter] public Func<Reporting.Layout.ReportDrillthrough, CancellationToken, Task<Reporting.Layout.PreparedReport>>? OpenDetailAsync { get; set; }
+    /// <summary>Optional restriction for hyperlinks in the preview.</summary>
+    [Parameter] public Func<string, bool>? AllowHyperlink { get; set; }
+
     [Parameter] public Reporting.Layout.PreparedReport? Prepared { get; set; }
     [Parameter] public EventCallback OnRefresh { get; set; }
     [Parameter] public bool ShowParameters { get; set; }
@@ -54,6 +59,7 @@ public partial class PreviewMode
     [Parameter] public double RasterScale { get; set; } = 1;
     public Task ZoomByAsync(int step) => _viewer?.AdjustZoomAsync(step) ?? Task.CompletedTask;
     private ReportViewer? _viewer;
+    private bool _detailActive;
     private bool _browse;
     [Parameter] public bool Mobile { get; set; }
     private bool _more;

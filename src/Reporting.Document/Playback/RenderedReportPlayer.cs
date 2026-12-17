@@ -78,12 +78,53 @@ public static class RenderedReportPlayer
                     pushClip(clip.Bounds, clip.CornerRadius);
                     active.Add(clip);
                 }
-                draw(primitive);
+                if (primitive is DrawTextPrimitive { Lines.Count: > 0 } block)
+                {
+                    pushClip(block.Bounds, Unit.Zero);
+                    try
+                    {
+                        DrawLines(block, draw);
+                    }
+                    finally
+                    {
+                        popClip();
+                    }
+                }
+                else
+                {
+                    draw(primitive);
+                }
             }
         }
         finally
         {
             RestoreTo(0);
+        }
+    }
+
+    private static void DrawLines(DrawTextPrimitive block, Action<LayoutPrimitive> draw)
+    {
+        foreach (var line in block.Lines)
+        {
+            foreach (var fragment in line.Fragments)
+            {
+                var bounds = fragment.Bounds with
+                {
+                    X = block.Bounds.X + fragment.Bounds.X,
+                    Y = block.Bounds.Y + fragment.Bounds.Y
+                };
+                if (fragment.BackgroundColor is { } color)
+                {
+                    draw(new DrawRectanglePrimitive { Bounds = bounds, Fill = new BrushStyle(color) });
+                }
+                draw(block with
+                {
+                    Lines = default,
+                    Bounds = bounds,
+                    Text = block.Text.Substring(fragment.Start, fragment.Length),
+                    Style = fragment.Style
+                });
+            }
         }
     }
 

@@ -487,11 +487,21 @@ public static partial class SkiaPrimitiveRenderer
     {
         ArgumentNullException.ThrowIfNull(style);
         using var font = CreateFont(style.Font, dpi);
+        return MeasureText(text, style, maxWidth, dpi, font);
+    }
+
+    internal static Size MeasureText(string text, TextStyle style, Unit? maxWidth, float dpi, SKFont font)
+    {
         var metrics = font.Metrics;
         float lineHeightPx = metrics.Descent - metrics.Ascent + metrics.Leading;
         if (string.IsNullOrEmpty(text))
         {
             return new Size(Unit.Zero, Unit.FromPixels(lineHeightPx, dpi));
+        }
+        if ((!style.WordWrap || maxWidth is null) && !text.Contains('\n'))
+        {
+            float width = font.MeasureText(text.TrimEnd('\r'));
+            return new Size(Unit.FromPixels(width, dpi), Unit.FromPixels(lineHeightPx, dpi));
         }
         var maxWidthPx = maxWidth?.Px(dpi);
         var lines = WrapLines(text, font, maxWidthPx ?? float.PositiveInfinity, style.WordWrap);

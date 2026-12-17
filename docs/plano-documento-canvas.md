@@ -1,4 +1,6 @@
-# Documento físico do Canvas e arquivo .repdoc v1
+# Documento físico do Canvas e arquivo .repdoc
+
+O leitor reconhece v1 e v2. A descrição abaixo usa o caso básico v1. O gravador seleciona v2 somente quando ao menos uma caixa contém linhas compostas. Cada linha guarda posição, altura e intervalo no texto lógico. Cada fragmento identifica seu intervalo, retângulo relativo, estilo e fundo opcional. A validação rejeita intervalos ausentes, sobrepostos ou fora do texto e versões incompatíveis com o conteúdo. Para reproduzir, o leitor usa as posições gravadas e o recorte da caixa. A disponibilidade das fontes ainda influencia o desenho dos glifos. Consulte [texto formatado](plano-p1-3-texto-formatado.md).
 
 A R10C permite gravar o resultado do desenho uma vez e gerar a segunda via em outra execução. O arquivo contém as páginas prontas. Para editar bandas, expressões ou fontes de dados, guarde a definição `.omnireport` separadamente.
 

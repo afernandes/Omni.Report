@@ -80,7 +80,7 @@ internal static partial class RdlWriter
         var textbox = content switch
         {
             LabelElement l => Textbox(TextRunValue(l.Text ?? string.Empty)),
-            TextBoxElement t => Textbox(TextRunValue(ValueOf(t.Expression))),
+            TextBoxElement t => WriteTextBox(t, warnings),
             _ => Textbox(TextRunValue(string.Empty)),
         };
         // A cell's <Textbox> also requires @Name (XSD). Use the content's name, else synthesize (importer strips it).

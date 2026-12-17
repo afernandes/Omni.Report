@@ -76,3 +76,5 @@
     .preview-region .preview-toolbar ::deep .tb-btn { min-height: 38px; min-width: 36px; padding: 4px 6px; }
     .preview-toolbar .preview-actions .preview-print { font-size: 0; gap: 0; }
 }
+
+.preview-actions[hidden] { display: none; }

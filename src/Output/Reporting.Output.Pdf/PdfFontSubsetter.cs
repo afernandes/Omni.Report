@@ -81,6 +81,20 @@ internal sealed class PdfFontSubsetter : IDisposable
             {
                 if (primitive is DrawTextPrimitive text)
                 {
+                    if (text.Lines.Count > 0)
+                    {
+                        foreach (var line in text.Lines)
+                        {
+                            foreach (var fragment in line.Fragments)
+                            {
+                                var font = fragment.Style.Font;
+                                size = (float)font.Size * dpi / 72f;
+                                SkiaPrimitiveRenderer.CollectTypefaceUsage(
+                                    text.Text.Substring(fragment.Start, fragment.Length), font, use);
+                            }
+                        }
+                        continue;
+                    }
                     // Same expression SkiaPrimitiveRenderer sizes its SKFont with — fallback fonts inherit it.
                     size = (float)text.Style.Font.Size * dpi / 72f;
                     SkiaPrimitiveRenderer.CollectTypefaceUsage(text.Text, text.Style.Font, use);

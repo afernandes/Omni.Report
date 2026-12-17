@@ -122,9 +122,9 @@ public sealed partial class RdlImporter
             foreach (var hcell in RowCells(headerRow))
             {
                 int span = ColSpanOf(hcell);
-                if (TextboxValue(FirstTextbox(hcell)) is { Length: > 0 } v)
+                if (ReadCellText(FirstTextbox(hcell), Rectangle.Empty) is { } header)
                 {
-                    cells.Add(new TablixCell(0, col, new LabelElement { Text = v, Bounds = Rectangle.Empty }, ColumnSpan: span, RowSpan: RowSpanOf(hcell)));
+                    cells.Add(new TablixCell(0, col, header, ColumnSpan: span, RowSpan: RowSpanOf(hcell)));
                 }
                 col += span;
             }
@@ -135,15 +135,9 @@ public sealed partial class RdlImporter
             foreach (var dcell in RowCells(detailRow))
             {
                 int span = ColSpanOf(dcell);
-                var tb = FirstTextbox(dcell);
-                if (TextboxValue(tb) is { Length: > 0 } v)
+                if (ReadCellText(FirstTextbox(dcell), Rectangle.Empty) is { } detail)
                 {
-                    cells.Add(new TablixCell(1, col, new TextBoxElement
-                    {
-                        Expression = RdlExpression.Convert(v),
-                        Bounds = Rectangle.Empty,
-                        Style = tb is null ? Style.Default : ReadStyle(tb) ?? Style.Default,
-                    }, ColumnSpan: span, RowSpan: RowSpanOf(dcell)));
+                    cells.Add(new TablixCell(1, col, detail, ColumnSpan: span, RowSpan: RowSpanOf(dcell)));
                 }
                 col += span;
             }
@@ -255,16 +249,8 @@ public sealed partial class RdlImporter
                     break;
                 }
                 int span = Math.Clamp(ColSpanOf(hcell), 1, colWidths.Count - col);
-                var tb = FirstTextbox(hcell);
-                if (TextboxValue(tb) is { Length: > 0 } v)
-                {
-                    hels.Add(new LabelElement
-                    {
-                        Text = v,
-                        Bounds = new Rectangle(edges[col], Unit.Zero, SpanW(col, span), hHeight),
-                        Style = tb is null ? Style.Default : ReadStyle(tb) ?? Style.Default,
-                    });
-                }
+                var bounds = new Rectangle(edges[col], Unit.Zero, SpanW(col, span), hHeight);
+                if (ReadCellText(FirstTextbox(hcell), bounds) is { } header) hels.Add(header);
                 col += span;
             }
             if (hels.Count > 0)
@@ -283,16 +269,8 @@ public sealed partial class RdlImporter
                 break;
             }
             int span = Math.Clamp(ColSpanOf(dcell), 1, colWidths.Count - dcol);
-            var tb = FirstTextbox(dcell);
-            if (TextboxValue(tb) is { Length: > 0 } v)
-            {
-                dels.Add(new TextBoxElement
-                {
-                    Expression = RdlExpression.Convert(v),
-                    Bounds = new Rectangle(edges[dcol], Unit.Zero, SpanW(dcol, span), dHeight),
-                    Style = tb is null ? Style.Default : ReadStyle(tb) ?? Style.Default,
-                });
-            }
+            var bounds = new Rectangle(edges[dcol], Unit.Zero, SpanW(dcol, span), dHeight);
+            if (ReadCellText(FirstTextbox(dcell), bounds) is { } cell) dels.Add(cell);
             dcol += span;
         }
         if (dels.Count == 0)

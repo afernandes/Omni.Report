@@ -23,6 +23,28 @@ internal sealed class BandRenderer
     private readonly CancellationToken _cancellationToken;
     private readonly TemplateRenderer _templates;
     private readonly TextElementRenderer _text;
+    private readonly Dictionary<string, (TextBoxElement Box, TextStyle Style, int Page, string? Format, DrawTextPrimitive Block)> _measuredText = new();
+
+    private DrawTextPrimitive FormattedBlock(TextBoxElement box, Rectangle bounds, TextStyle style,
+        IReportExpressionContext context, string? format, bool measuring)
+    {
+        if (_measuredText.TryGetValue(box.Id, out var entry) && entry.Box == box && entry.Style == style &&
+            entry.Page == context.PageNumber && entry.Format == format && entry.Block.Bounds.Width == bounds.Width)
+        {
+            if (!measuring) _measuredText.Remove(box.Id);
+            return entry.Block with { Bounds = bounds with { Height = entry.Block.Bounds.Height } };
+        }
+        var block = _text.Compose(box, new DrawTextPrimitive
+        {
+            Text = string.Empty,
+            Style = style,
+            Bounds = bounds,
+            SourceElementId = box.Id
+        }, context, format, resize: true);
+        if (measuring) _measuredText[box.Id] = (box, style, context.PageNumber, format, block);
+        return block;
+    }
+
     private readonly ElementNavigation _navigation;
     private readonly IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> _dataSources;
     private readonly string? _primarySource;
@@ -184,7 +206,7 @@ internal sealed class BandRenderer
             else
             {
                 prims = TablixRenderer.RenderMatrixTile(template, plan, bounds, _evaluator, ctx, _namedStyles,
-                    startRow, maxHeight, startCol, out nextRow, out nextCol, out height);
+                    startRow, maxHeight, startCol, out nextRow, out nextCol, out height, _measurer);
             }
         }
         else if (rows.Count == 0 && !string.IsNullOrEmpty(template.NoRowsMessage))
@@ -195,7 +217,7 @@ internal sealed class BandRenderer
         else
         {
             prims = TablixRenderer.RenderFlatSlice(template, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
-                startRow, maxHeight, out _, out nextRow, out height, _measurer);
+                startRow, maxHeight, out _, out nextRow, out height, _measurer, _text);
         }
         // Same Style.Border the whole-table path draws in RenderElement, around each page slice / column tile, so a
         // bordered table keeps its outline once it starts paginating.
@@ -239,7 +261,12 @@ internal sealed class BandRenderer
         {
             var effectiveStyle = ResolveEffectiveStyle(element, ctx);
             var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
-            var text = _text.ResolveTextBoxText(tb, ctx, effectiveStyle.Format);
+            if (TextElementRenderer.IsFormatted(tb))
+            {
+                var measured = FormattedBlock(tb, element.Bounds, style, ctx, effectiveStyle.Format, true);
+                return element.Bounds.Y + measured.Bounds.Height;
+            }
+            var text = _text.ResolveText(tb.Expression, ctx, effectiveStyle.Format);
             return element.Bounds.Y + _text.MeasureHeight(text, element.Bounds, style, tb.CanGrow, tb.CanShrink);
         }
         // A paginating Tablix (matrix OR flat) grows to its grid height; measure that true extent (not the
@@ -262,7 +289,7 @@ internal sealed class BandRenderer
                 if (TablixRenderer.UsesTemplate(template) && (rows.Count > 0 || string.IsNullOrEmpty(template.NoRowsMessage)))
                 {
                     gridHeight = TablixRenderer.MeasureTemplate(template, tablix.Bounds, rows,
-                        _evaluator, _templates, ctx, _namedStyles, _measurer);
+                        _evaluator, _templates, ctx, _namedStyles, _measurer, _text);
                 }
                 else
                 {
@@ -324,7 +351,7 @@ internal sealed class BandRenderer
     /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. No clipping
     /// — children that overflow the rectangle overflow (parity with the legacy flattened behaviour).</summary>
     private Unit RenderElement(ReportElement rawElement, Point parentOffset, Point bandOrigin,
-        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe)
+        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe, DrawTextPrimitive? continuation = null)
     {
         // Apply per-property expression bindings first, so visibility/bounds/style overrides take
         // effect before everything below. No bindings → zero cost, same instance.
@@ -404,9 +431,21 @@ internal sealed class BandRenderer
                 break;
 
             case TextBoxElement tb:
-                var resolved = _text.ResolveTextBoxValue(tb, ctx, effectiveStyle.Format);
-                var text = resolved.Text;
-                var rendered = _text.EmitText(text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink) with { SemanticValue = resolved.Value is string or char or bool or byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid ? resolved.Value : null };
+                DrawTextPrimitive rendered;
+                if (TextElementRenderer.IsFormatted(tb))
+                {
+                    rendered = continuation ?? FormattedBlock(tb, elementBounds, style, ctx, effectiveStyle.Format, false);
+                }
+                else
+                {
+                    var resolved = _text.ResolveTextBoxValue(tb, ctx, effectiveStyle.Format);
+                    rendered = _text.EmitText(resolved.Text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink) with
+                    {
+                        SemanticValue = resolved.Value is string or char or bool or byte or sbyte or short or ushort or int
+                            or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid ? resolved.Value : null
+                    };
+                }
+                var text = rendered.Text;
                 primitives.Add(rendered);
                 // Grow/shrink the background fill to the textbox's final height so it never clips.
                 if (bgIndex >= 0 && rendered.Bounds.Height != elementBounds.Height)
@@ -548,7 +587,7 @@ internal sealed class BandRenderer
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var matrix = template.IsMatrix() ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
                 var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
-                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix, _measurer);
+                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix, _measurer, _text);
                 foreach (var p in tablixPrims)
                 {
                     primitives.Add(p);
@@ -586,12 +625,27 @@ internal sealed class BandRenderer
         return actualHeight;
     }
 
-    /// <summary>Estimates the height of a band without producing primitives — used for KeepTogether
-    /// checks and page-fit pre-checks.</summary>
+    /// <summary>Consumes the measured block before slicing it into physical pages.</summary>
+    internal DrawTextPrimitive PrepareContinuation(TextBoxElement box, IReportExpressionContext context)
+    {
+        var style = ResolveEffectiveStyle(box, context);
+        return FormattedBlock(box, box.Bounds, TextElementRenderer.BuildTextStyle(style), context, style.Format, false);
+    }
+
+    internal IReadOnlyList<LayoutPrimitive> RenderContinuation(TextBoxElement box, Point origin,
+        IReportExpressionContext context, DrawTextPrimitive part)
+    {
+        var primitives = new List<LayoutPrimitive>();
+        RenderElement(box, origin, origin, primitives, context, Unit.Zero, null, out _, part);
+        return primitives;
+    }
+
     public Unit Measure(IBand band, IReportExpressionContext ctx) => MeasureAndPrepareMatrices(band, ctx, out _);
 
     public Unit MeasureAndPrepareMatrices(IBand band, IReportExpressionContext ctx, out MatrixPlans? matrixPlans)
     {
+        _measuredText.Clear();
+        _text.BeginBand();
         matrixPlans = null;
         // Mirror Render's height computation EXACTLY (both apply EffectiveBandHeight): the per-element bottom
         // comes from the shared EffectiveElementBottom, which resolves the SAME effective element + style as

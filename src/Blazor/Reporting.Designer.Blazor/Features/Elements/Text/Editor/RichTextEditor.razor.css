@@ -1,0 +1,79 @@
+.rich-shell[hidden] { display: none; }
+.rich-shell ::deep .dlg-modal { width: min(920px, 96vw); }
+.rich-shell ::deep .dlg-modal:has(.wide) { width: 100%; height: 100%; }
+.rich-shell ::deep .dlg-body { padding: 0; display: flex; flex-direction: column; }
+.rich-editor {
+    display: flex; flex-direction: column; container-type: inline-size;
+    font-size: var(--fs-sm); flex: 1; min-width: 0;
+}
+.rich-tools, .rich-options, .rich-settings {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px;
+    padding: 7px 12px; border-bottom: 1px solid var(--border);
+}
+.rich-tools.secondary { padding-block: 5px; }
+.rich-tools button, aside button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    color: inherit; background: transparent; font: inherit; cursor: pointer;
+    border: 1px solid transparent; border-radius: var(--r-4); min-height: 29px; padding: 3px 6px;
+}
+.rich-tools button:disabled { opacity: .42; cursor: default; }
+.rich-tools button:hover:not(:disabled), .rich-tools button[aria-pressed=true],
+.rich-tools button[aria-expanded=true], aside button:hover { background: var(--accent-soft); border-color: var(--accent); }
+.rich-tools .rich-expand, .rich-tools .rich-data { margin-left: auto; }
+.rich-tools .rich-fx { border-color: var(--border); }
+.rich-fx b { font: italic bold 13px Georgia, serif; color: var(--accent); }
+.rich-tools input { width: 85px; }
+.rich-tools select { max-width: 156px; }
+.rich-tools ::deep .font-picker { max-width: 140px; }
+.rich-tools ::deep .font-size-picker { max-width: 80px; }
+.rich-settings { align-items: end; gap: 10px; }
+.rich-settings label { display: grid; gap: 3px; color: var(--text-secondary); }
+.rich-settings input { width: 98px; }
+.rich-main { display: flex; min-height: 185px; height: min(43dvh, 400px); flex: 1 0 auto; }
+aside { width: 190px; box-sizing: border-box; padding: 10px; overflow: auto; border-right: 1px solid var(--border); }
+aside input { width: 100%; background: var(--bg-surface); color: inherit; font: inherit; border: 1px solid var(--border); padding: 6px; border-radius: var(--r-4); }
+aside strong { display: block; padding: 12px 6px 4px; overflow-wrap: anywhere; }
+aside button { display: flex; justify-content: flex-start; width: 100%; cursor: grab; overflow-wrap: anywhere; text-align: left; }
+.rich-paper { flex: 1; min-width: 0; overflow: auto; background: var(--bg-panel); padding: 14px; }
+.rich-paper ::deep .ProseMirror {
+    box-sizing: border-box; min-height: 100%; padding: 22px; border: 1px solid var(--border);
+    position: relative; white-space: pre-wrap; white-space: break-spaces; overflow-wrap: anywhere;
+    font-variant-ligatures: none; cursor: text; outline: none; color-scheme: light;
+}
+.rich-paper ::deep .ProseMirror:focus { border-color: var(--accent); }
+.rich-paper ::deep p { margin: 0; }
+.rich-paper ::deep p[data-marker]::before { content: attr(data-marker) " "; }
+.rich-paper ::deep .rich-field {
+    padding: 1px 3px; border-radius: 3px; box-decoration-break: clone; cursor: pointer;
+    background: #1182861a; box-shadow: inset 0 -1px #11828688;
+}
+.rich-paper ::deep .ProseMirror-selectednode { outline: 2px solid var(--accent); background: #ef9c3133; }
+.rich-options { gap: 5px 16px; border-bottom: 0; border-top: 1px solid var(--border); }
+.rich-options label { display: flex; align-items: center; gap: 5px; min-height: 24px; }
+.rich-hint { margin-right: auto; font-size: 11px; color: var(--text-secondary); }
+.rich-editor [role=alert] { color: var(--danger, #b53020); padding: 8px; }
+@container (max-width: 610px) {
+    .rich-main { flex-direction: column; min-height: 240px; height: 43dvh; }
+    aside { width: 100%; max-height: 96px; border-bottom: 1px solid var(--border); border-right: 0; padding: 4px; }
+    aside input { width: 125px; }
+    aside strong, aside button { display: inline-flex; width: auto; padding: 5px; }
+    .rich-paper { padding: 6px; }
+    .rich-paper ::deep .ProseMirror { padding: 12px; }
+    .rich-tools, .rich-options, .rich-settings { padding: 5px 8px; gap: 4px; }
+    .rich-tools button, .rich-tools ::deep .font-styles button { min-height: 32px; }
+    .rich-tools .rich-expand { display: none; }
+}
+@media (max-width: 700px) { .rich-hint { display: none; } }
+
+.rich-bindings { padding: 8px 12px; border-bottom: 1px solid var(--border); display: grid; gap: 7px; }
+.rich-bindings > div { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; }
+.rich-bindings label { display: grid; gap: 3px; min-width: 0; flex: 1 1 145px; color: var(--text-secondary); }
+.rich-bindings .grow { flex: 3 1 180px; }
+.rich-bindings input, .rich-bindings select {
+    width: 100%; min-width: 0; box-sizing: border-box; font: inherit; color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: var(--r-4); background: var(--bg-surface); padding: 5px;
+}
+.rich-bindings .btn { min-height: 28px; justify-self: start; }
+.rich-paper ::deep .rich-bound { border-bottom: 1px dashed var(--accent); }
+.rich-paper ::deep .rich-action { box-shadow: inset 0 -2px #2874b5; }
+.rich-paper ::deep .rich-anchor { border-inline-start: 2px solid #118286; }

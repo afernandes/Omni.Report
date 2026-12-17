@@ -11,7 +11,8 @@ public static class RenderedReportFile
     public const int DefaultMaxBytes = 32 * 1024 * 1024;
 
     private const string Format = "Omni.Report.Document";
-    private const int Version = 1;
+    private static int VersionOf(RenderedReport report) =>
+        report.Pages.Any(page => page.Primitives.Any(p => p is Primitives.DrawTextPrimitive { Lines.Count: > 0 })) ? 2 : 1;
     private static readonly JsonSerializerOptions Options = CreateOptions();
 
     /// <summary>Writes a document at the current position and leaves the destination open.</summary>
@@ -20,7 +21,7 @@ public static class RenderedReportFile
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         DocumentValidator.Validate(report);
-        var envelope = new DocumentEnvelope(Format, Version, report.Name, report.PageCount, report.Pages, report.Diagnostics);
+        var envelope = new DocumentEnvelope(Format, VersionOf(report), report.Name, report.PageCount, report.Pages, report.Diagnostics);
         JsonSerializer.Serialize(destination, envelope, Options);
     }
 
@@ -67,7 +68,7 @@ public static class RenderedReportFile
         {
             var envelope = JsonSerializer.Deserialize<DocumentEnvelope>(
                 input.GetBuffer().AsSpan(0, (int)input.Length), Options);
-            if (envelope is not { Format: Format, Version: Version })
+            if (envelope is not { Format: Format, Version: 1 or 2 })
             {
                 throw new InvalidDataException("Unknown document format or version.");
             }
@@ -78,6 +79,10 @@ public static class RenderedReportFile
 
             var report = new RenderedReport(envelope.Name, envelope.Pages) { Diagnostics = envelope.Diagnostics };
             DocumentValidator.Validate(report);
+            if (VersionOf(report) != envelope.Version)
+            {
+                throw new InvalidDataException("Document version does not match its drawing operations.");
+            }
             return report;
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or FormatException

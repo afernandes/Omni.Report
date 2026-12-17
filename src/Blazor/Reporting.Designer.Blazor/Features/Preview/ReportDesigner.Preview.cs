@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Layout;
@@ -150,9 +151,12 @@ public partial class ReportDesigner
         token.ThrowIfCancellationRequested();
         using var scripts = OpenScriptRun(report, token);
         using var palette = _resources.Palette?.Use();
+        // Release transient native font resources after pagination instead of retaining them for the circuit.
+        await using var scope = Services.CreateAsyncScope();
         return await new Reporting.Layout.ReportPaginator().PrepareAsync(new Reporting.Layout.PaginationRequest
         {
             Definition = report,
+            Measurer = scope.ServiceProvider.GetService<Rendering.ITextMeasurer>(),
             Functions = ActiveFunctions,
             ReportScriptResolver = ScriptResolver(report, scripts),
             Limits = PreviewLimits,

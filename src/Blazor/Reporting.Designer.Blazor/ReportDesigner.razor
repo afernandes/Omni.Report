@@ -232,7 +232,7 @@
                                DetailSource="@State.Report.FindBand(DesignerBandKind.Detail)?.DataSetName"
                                InDetail="@(BandFor(State.SelectedElement)?.Kind == DesignerBandKind.Detail)" />
             }
-            <CanvasRegion HideCanvas="@(ActiveGrid?.Expanded == true && !State.IsPreviewing)" Mobile="_phone" RasterScale="_preview.PixelRatio" RulerUnit="@_preferences.Unit" RulerUnitChanged="value => ApplyWorkspaceAsync(_preferences with { Unit = value })" @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
+            <CanvasRegion OpenDetailAsync="OpenDetailAsync" AllowHyperlink="AllowHyperlink" HideCanvas="@(ActiveGrid?.Expanded == true && !State.IsPreviewing)" Mobile="_phone" RasterScale="_preview.PixelRatio" RulerUnit="@_preferences.Unit" RulerUnitChanged="value => ApplyWorkspaceAsync(_preferences with { Unit = value })" @ref="_canvasRegion" Report="State.Report" OnEditComponent="EditComponentAsync"
                           EditExpression="OpenInlineExpression"
                           Selected="State.SelectedElement"
                           SelectionChanged="OnSelectionChanged"
@@ -378,7 +378,12 @@
                          OnClosed="() => _output.ClosePrint(job)" />
         }
 
-        @if (_componentEdit is { } session)
+        @if (_componentEdit is { } textSession && textSession.Editor == typeof(RichTextEditor))
+        {
+            <RichTextEditor @key="textSession" @ref="_richEditor" Session="textSession" State="State"
+                            Suspended="_expressionEditorOpen" OnExpression="OpenInlineExpression" OnClose="CloseComponentEditor" />
+        }
+        else if (_componentEdit is { } session)
         {
             <ComponentEditorDialog @key="session" Session="session" State="State" Visible="@(!_expressionEditorOpen)"
                                    DataSet="@SourceFor(State.SelectedElement, false)"
@@ -389,7 +394,7 @@
         <ExpressionEditorDialog OnGoToDefinition="GoToScriptAsync" ReportFunctions="_reportFunctions" Visible="_expressionEditorOpen"
                                 InitialExpression="@(_expressionEditorOpen ? (_expressionDraft ?? CurrentEditedExpression()) : string.Empty)"
                                 CurrentSource="@(_expressionEditorOpen ? (_bindingBand is null ? SourceFor(_measureIndex.HasValue ? _componentEdit?.Draft ?? State.SelectedElement : State.SelectedElement, _measureIndex.HasValue || ActiveGrid?.Focus is not null) : SourceForBand(_bindingBand)) : null)"
-                                IsFormula="@(_bindingPath is not null || _measureIndex.HasValue)"
+                                IsFormula="@(_bindingPath is not null || _measureIndex.HasValue || _richEditor?.EditingFormula == true)"
                                 LiteralText="@(PropertyTarget?.Kind == DesignerElementKind.Label && _bindingPath is null)"
                                 Functions="ActiveFunctions"
                                 TestExpression="TestEditedExpressionAsync"

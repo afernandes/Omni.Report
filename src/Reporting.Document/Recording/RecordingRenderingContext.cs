@@ -28,7 +28,7 @@ namespace Reporting.Layout;
 /// <para>Paths retain their original commands. Each primitive captures the active clip stack
 /// in page coordinates, so it can be replayed independently.</para>
 /// </remarks>
-public sealed class RecordingRenderingContext : IClippingRenderingContext, ITextMeasurer
+public sealed class RecordingRenderingContext : IClippingRenderingContext, ITextMeasurer, IComposedTextContext
 {
     private readonly ITextMeasurer _measurer;
     private readonly List<RenderedPage> _pages = [];
@@ -99,6 +99,23 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
             Bounds = bounds,
             Text = text,
             Style = style,
+        });
+    }
+
+    /// <inheritdoc />
+    public Unit MeasureAscent(TextStyle style) => _measurer.MeasureAscent(style);
+
+    /// <inheritdoc />
+    public void DrawFormattedText(CanvasTextBlock block)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+        EnsurePage();
+        Record(new DrawTextPrimitive
+        {
+            Bounds = block.Bounds,
+            Text = block.Content.Text,
+            Lines = block.Content.Lines,
+            Style = block.Style
         });
     }
 

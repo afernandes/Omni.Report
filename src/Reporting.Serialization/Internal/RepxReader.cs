@@ -354,10 +354,10 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             "Subreport" => ReadSubreportElement(el, bounds),
             "Table" => ReadTableElement(el, bounds),
             // ── RDL F2 advanced elements (scaffold) ──────────────────────────────
-            "Tablix"    => RepxTablixReader.Read(el, bounds, ReadElement),
-            "Map"       => ReadMapElement(el, bounds),
-            "Gauge"     => ReadGaugeElement(el, bounds),
-            "DataBar"   => ReadDataBarElement(el, bounds),
+            "Tablix" => RepxTablixReader.Read(el, bounds, ReadElement),
+            "Map" => ReadMapElement(el, bounds),
+            "Gauge" => ReadGaugeElement(el, bounds),
+            "DataBar" => ReadDataBarElement(el, bounds),
             "Sparkline" => ReadSparklineElement(el, bounds),
             "Indicator" => ReadIndicatorElement(el, bounds),
             // Convention-based fallback: a tag with no explicit arm resolves to a registered all-scalar type.
@@ -517,6 +517,16 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             CanGrow = bool.Parse(Attr(el, "CanGrow") ?? "false"),
             CanShrink = bool.Parse(Attr(el, "CanShrink") ?? "false"),
             TextRuns = new EquatableArray<TextRun>(runs),
+            CanBreak = (bool?)el.Attribute("CanBreak") ?? false,
+            Paragraphs = new EquatableArray<TextParagraph>((el.Element("Paragraphs")?.Elements("Paragraph") ?? [])
+                .Select(p => new TextParagraph(
+                    new EquatableArray<TextRun>(p.Elements("TextRun").Select(ReadTextRun)),
+                    Enum.TryParse<HorizontalAlignment>((string?)p.Attribute("Alignment"), out var alignment) ? alignment : null,
+                    new Unit((int?)p.Attribute("FirstLineIndent") ?? 0),
+                    new Unit((int?)p.Attribute("SpaceBefore") ?? 0),
+                    new Unit((int?)p.Attribute("SpaceAfter") ?? 0),
+                    new Unit((int?)p.Attribute("LineSpacing") ?? 0),
+                    (string?)p.Attribute("ListMarker")))),
         };
     }
 
@@ -525,7 +535,14 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         var value = r.Element("Value")?.Value ?? string.Empty;
         var style = r.Element("Style") is { } sty ? ReadStyle(sty) : (Style?)null;
         var action = ReadAction(r.Element("Action"));
-        return new TextRun(value, style, action);
+        return new TextRun(value, style, action)
+        {
+            Bookmark = (string?)r.Attribute("Bookmark"),
+            PropertyExpressions = ReadPropertyExpressions(r),
+            Kind = Enum.TryParse<TextRunKind>((string?)r.Attribute("Kind"), out var kind) ? kind : default,
+            AddStyle = Enum.TryParse<FontStyle>((string?)r.Attribute("AddStyle"), out var addStyle) ? addStyle : default,
+            RemoveStyle = Enum.TryParse<FontStyle>((string?)r.Attribute("RemoveStyle"), out var removeStyle) ? removeStyle : default,
+        };
     }
 
     // ── RDL F2 advanced elements — round-trip readers ──────────────────────────

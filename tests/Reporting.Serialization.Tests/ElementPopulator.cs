@@ -113,6 +113,11 @@ internal static class ElementPopulator
             return Activator.CreateInstance(u, dict);
         }
 
+        // A paragraph reaches the recursion bound before its required run value.
+        if (u == typeof(TextRun) && depth >= 5)
+        {
+            return new TextRun("{Fields.Amount}") { Kind = TextRunKind.Template, AddStyle = FontStyle.Bold };
+        }
         if (u == typeof(ReportDefinition))
         {
             return null; // InlineDefinition handled by exclusion; don't synthesise a whole report

@@ -36,7 +36,7 @@
 
     @if (IsPreviewing)
     {
-        <PreviewMode Mobile="Mobile" @ref="_preview" RasterScale="RasterScale" @key="Prepared" Pages="PreviewPages" Prepared="Prepared" OnRefresh="OnRefresh"
+        <PreviewMode OpenDetailAsync="OpenDetailAsync" AllowHyperlink="AllowHyperlink" Mobile="Mobile" @ref="_preview" RasterScale="RasterScale" @key="Prepared" Pages="PreviewPages" Prepared="Prepared" OnRefresh="OnRefresh"
                      ShowParameters="ShowParameters" OnParameters="OnParameters" OnSource="OnSource"
                      CurrentPage="PreviewCurrentPage"
                      PaperWidthMm="@Report.PageSetup.PageWidth.ToMm()"

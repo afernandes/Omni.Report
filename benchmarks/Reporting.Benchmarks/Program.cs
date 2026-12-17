@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--rich-text", "plain" or "rich", var rowCount] && int.TryParse(rowCount, out int rows))
+{
+    await Reporting.Benchmarks.RichTextMeasurement.RunAsync(args[1], rows);
+    return;
+}
+
 // Entry point for the benchmark harness. Run from the repo root:
 //
 //   dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --filter "*Pagination*"

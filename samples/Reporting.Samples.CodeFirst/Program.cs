@@ -17,12 +17,19 @@ using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
 using Reporting.Samples.CodeFirst.Reports.OrderScripts;
 using Reporting.Serialization;
+using Reporting.Samples.CodeFirst.Reports.RichText;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
 CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
 
 // Register the bundled vector map shapes so Sample14's Map can resolve ShapeSet("brazil").
 Reporting.Maps.MapShapes.RegisterBuiltIns();
+
+if (args is ["--sample", "rich-text" or "32" or "33" or "34", ..] && args.Length <= 3)
+{
+    await RichTextExample.RunAsync(args.Length == 3 ? args[2] : "out", args[1]);
+    return;
+}
 
 if (args is ["--sample", "28"] or ["--sample", "28", _])
 {
@@ -33,6 +40,7 @@ if (args is ["--sample", "28"] or ["--sample", "28", _])
 var outputDir = args.Length > 0 ? args[0] : "out";
 Directory.CreateDirectory(outputDir);
 await OrderScriptExample.RunAsync(outputDir);
+await RichTextExample.RunAsync(outputDir);
 
 Console.WriteLine($"OmniReport · gerando samples em: {Path.GetFullPath(outputDir)}");
 Console.WriteLine();

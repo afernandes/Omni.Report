@@ -11,7 +11,7 @@ using MatrixPlans = System.Collections.Generic.Dictionary<Reporting.Elements.Rep
 namespace Reporting.Layout.Pagination;
 
 /// <summary>Emits measured bands and their fragments into the active pass.</summary>
-internal sealed class BandEmitter(
+internal sealed partial class BandEmitter(
     PageAccumulator page,
     BandRenderer renderer,
     ReportExpressionContext ctx,
@@ -195,8 +195,8 @@ internal sealed class BandEmitter(
         => el is Elements.TablixElement t && t.MinColumnWidth > Unit.Zero && BandRenderer.CanPaginateTablix(t);
 
     /// <summary>Emits a band taller than a full column by splitting it ELEMENT-BY-ELEMENT across pages/columns:
-    /// each element is placed whole on the page where it fits (never cut mid-element — text is not line-split in
-    /// this static engine, which keeps VerticalAlignment well-defined). Elements are cut on a clean horizontal
+    /// Breakable flow text continues by line and tables by row. Other elements are placed whole
+    /// on the page where they fit. Elements are cut on a clean horizontal
     /// line (top-to-bottom order). A single element taller than a whole column is emitted alone on its own page
     /// so pagination always makes progress and terminates.</summary>
     private void EmitBandSplit(IBand band, Unit bandTarget, MatrixPlans? matrixPlans)
@@ -244,10 +244,33 @@ internal sealed class BandEmitter(
                 // Nothing fits whole in the room left. A Tablix (matrix or flat) too tall to place whole paginates
                 // BY ROW — filling the remaining space and reprinting its header on each continuation page (SSRS /
                 // XtraReports) — instead of overflowing. Any OTHER lone element that can't fit overflows alone only
-                // at the column top (text isn't line-split here); otherwise we break to a fresh column and retry.
+                // at the column top; otherwise we break to a fresh column and retry.
                 var lone = remaining[0];
                 var emitted = false;
-                if (BandRenderer.CanPaginateTablix(lone))
+                Unit? textBottom = null;
+                if (lone is TextBoxElement box && TextElementRenderer.IsFormatted(box))
+                {
+                    var block = renderer.PrepareContinuation(box, ctx);
+                    textBottom = box.Bounds.Y + block.Bounds.Height;
+                    if (textBottom - sliceTop <= page.FullColumnHeight && !page.AtColumnTop)
+                    {
+                        flow.BreakOrAdvance();
+                        continue;
+                    }
+                    if (!box.CanBreak || !box.CanGrow)
+                    {
+                        throw new InvalidOperationException($"Formatted text box '{box.Id}' exceeds a full column. Enable CanGrow and CanBreak.");
+                    }
+                    if (remaining.Skip(1).Any(other => other.Bounds.Y < textBottom &&
+                        other.Bounds.X < box.Bounds.X + box.Bounds.Width &&
+                        other.Bounds.X + other.Bounds.Width > box.Bounds.X))
+                    {
+                        throw new InvalidOperationException($"Text box '{box.Id}' cannot continue across overlapping elements.");
+                    }
+                    EmitTextSlices(band, box, block, sliceTop);
+                    emitted = true;
+                }
+                else if (BandRenderer.CanPaginateTablix(lone))
                 {
                     EmitTablixSliced(band, (Elements.TablixElement)lone, matrixPlans);
                     emitted = true;
@@ -263,7 +286,7 @@ internal sealed class BandEmitter(
 
                 if (emitted)
                 {
-                    reached = renderer.EffectiveElementBottom(lone, ctx, matrixPlans);
+                    reached = textBottom ?? renderer.EffectiveElementBottom(lone, ctx, matrixPlans);
                     remaining.RemoveAt(0);
                     if (remaining.Count > 0)
                     {
@@ -333,8 +356,7 @@ internal sealed class BandEmitter(
     /// <summary>Paginates a Tablix (matrix OR flat) too big for one page, emitting it one page-tile at a time. A
     /// tall Tablix splits by ROW; a matrix with <see cref="Elements.TablixElement.MinColumnWidth"/> set that is also
     /// too WIDE splits by COLUMN as well — the column tiles of a row-band are emitted first, then the next row-band
-    /// (SSRS "Across then Down"), with the headers reprinted on every tile. Always emits ≥1 row (and ≥1 column) per
-    /// tile, so it terminates.</summary>
+    /// (SSRS "Across then Down"), with the headers reprinted on every tile. An indivisible anchor can move once to a fresh column.</summary>
     private void EmitTablixSliced(IBand band, Elements.TablixElement tablix, MatrixPlans? matrixPlans)
     {
         // Smallest worthwhile slice: the header band + one data row. If less than that is left (and we're not
@@ -376,6 +398,15 @@ internal sealed class BandEmitter(
                 var origin = new Point(page.Origin.X, page.CurrentY - tablix.Bounds.Y);
                 var (prims, height, nextRow, nextCol) =
                     renderer.RenderTablixTile(tablix, origin, ctx, startRow, startCol, bandHeight, page.ColumnWidth, matrixPlans);
+                if (height == Unit.Zero && nextRow == startRow)
+                {
+                    if (page.AtColumnTop)
+                    {
+                        throw new InvalidOperationException($"Tablix '{tablix.Id}' cannot fit the formatted cell at row {startRow + 1} in a full column.");
+                    }
+                    nextRowOfBand = startRow;
+                    break;
+                }
                 EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, height, ctx, prims), height);
                 nextRowOfBand = nextRow;
                 if (nextCol < 0)

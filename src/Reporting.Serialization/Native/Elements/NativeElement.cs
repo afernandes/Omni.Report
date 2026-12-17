@@ -68,7 +68,8 @@ internal sealed class NativeElement(ReportComponentCatalog catalog) : JsonConver
         }
         NativeExtensions.Transform(node, writing: false);
         NativeBindings.Read(node);
-        bool runsOnly = kind == "textBox" && node["textRuns"] is JsonArray { Count: > 0 } && !node.ContainsKey("expression");
+        bool runsOnly = kind == "textBox" &&
+            (node["textRuns"] is JsonArray { Count: > 0 } || node["paragraphs"] is JsonArray { Count: > 0 }) && !node.ContainsKey("expression");
         if (runsOnly)
         {
             node["expression"] = new JsonObject { ["$expr"] = "" };
@@ -109,7 +110,7 @@ internal sealed class NativeElement(ReportComponentCatalog catalog) : JsonConver
         }
         foreach (var key in node.Select(p => p.Key).Where(Common.Contains).ToArray())
             result.Add(key, node.Take(key));
-        if (value is TextBoxElement { Expression.Length: 0, TextRuns.Count: > 0 })
+        if (value is TextBoxElement { Expression.Length: 0 } box && (box.TextRuns.Count > 0 || box.Paragraphs.Count > 0))
         {
             node.Remove("expression");
         }

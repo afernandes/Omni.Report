@@ -64,7 +64,7 @@ public sealed class ReportTextSearch
                     section = primitive.SectionOccurrenceId;
                 }
                 if (i < start || primitive is not DrawTextPrimitive text) continue;
-                if (VisibleBounds(text) is not { } bounds) continue;
+                if (text.VisibleBounds() is not { } bounds) continue;
 
                 int offset = p == first && i == start && after is not null ? checked(after.Start + after.Length) : 0;
                 string value = text.Text;
@@ -97,28 +97,6 @@ public sealed class ReportTextSearch
                 matches = [];
             }
         }
-    }
-
-    private static Rectangle? VisibleBounds(DrawTextPrimitive text)
-    {
-        Rectangle? bounds = text.Bounds;
-        if (text.ClipBounds is { } outer) bounds = Intersect(text.Bounds, outer);
-        foreach (var clip in text.AdditionalClips)
-        {
-            if (bounds is not { } current) return null;
-            bounds = Intersect(current, clip.Bounds);
-        }
-        return bounds;
-    }
-
-    private static Rectangle? Intersect(Rectangle bounds, Rectangle clip)
-    {
-        var left = bounds.X > clip.X ? bounds.X : clip.X;
-        var top = bounds.Y > clip.Y ? bounds.Y : clip.Y;
-        var right = bounds.Right < clip.Right ? bounds.Right : clip.Right;
-        var bottom = bounds.Bottom < clip.Bottom ? bounds.Bottom : clip.Bottom;
-        if (right <= left || bottom <= top) return null;
-        return new Rectangle(left, top, right - left, bottom - top);
     }
 
     private static bool IsWord(string value, int index)

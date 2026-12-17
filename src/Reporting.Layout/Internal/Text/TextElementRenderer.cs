@@ -8,7 +8,7 @@ using Reporting.Styling;
 
 namespace Reporting.Layout.Internal;
 
-internal sealed class TextElementRenderer(ExpressionEvaluator evaluator, TemplateRenderer templates, ITextMeasurer measurer)
+internal sealed partial class TextElementRenderer(ExpressionEvaluator evaluator, TemplateRenderer templates, ITextMeasurer measurer)
 {
     private readonly ConcurrentDictionary<string, bool> _knownLiteral = new(StringComparer.Ordinal);
 
@@ -59,20 +59,8 @@ internal sealed class TextElementRenderer(ExpressionEvaluator evaluator, Templat
         }
     }
 
-    /// <summary>Resolves a TextBox's display text. Multi-run (RDL F1.8): resolve each run's value and
-    /// concatenate, drawn with the TextBox's Style (per-run style/action round-trips in the model but the
-    /// mixed-font drawing path is a follow-up — single-style for now). Format's single-expression shortcut
-    /// doesn't apply to a concatenation, so runs resolve without it. Empty runs → the legacy single
-    /// <see cref="TextBoxElement.Expression"/> path. Used by both render and measurement so the two
-    /// never diverge (a divergence would crash on / mis-measure a multi-run textbox).</summary>
-    internal string ResolveTextBoxText(TextBoxElement tb, IReportExpressionContext ctx, string? elementFormat)
-        => tb.TextRuns.Count > 0
-            ? string.Concat(tb.TextRuns.Select(r => ResolveText(r.Value, ctx)))
-            : ResolveText(tb.Expression, ctx, elementFormat);
-
     internal (string Text, object? Value) ResolveTextBoxValue(TextBoxElement box, IReportExpressionContext ctx, string? format)
     {
-        if (box.TextRuns.Count > 0) return (ResolveTextBoxText(box, ctx, format), null);
         var expression = box.Expression;
         if (TemplateRenderer.TryGetSingleValue(expression, out var single, out var inlineFormat))
         {
@@ -88,7 +76,7 @@ internal sealed class TextElementRenderer(ExpressionEvaluator evaluator, Templat
             }
             catch (ExpressionParseException) { return (expression, expression); }
         }
-        return (ResolveTextBoxText(box, ctx, format), null);
+        return (ResolveText(expression, ctx, format), null);
     }
 
     internal static TextStyle BuildTextStyle(Style style)

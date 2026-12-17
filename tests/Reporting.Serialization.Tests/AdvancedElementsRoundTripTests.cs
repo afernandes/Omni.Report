@@ -43,6 +43,30 @@ public class AdvancedElementsRoundTripTests
     }
 
     [Fact]
+    public void Serialize_FormattedParagraphs_PreservesLayoutAndOverrides()
+    {
+        var box = new TextBoxElement
+        {
+            Expression = "",
+            Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(60), Unit.FromMm(6)),
+            CanBreak = true,
+            CanGrow = true,
+            Paragraphs = new([
+                new TextParagraph(new([
+                    new TextRun("{Amount}") { Kind = TextRunKind.Literal, RemoveStyle = FontStyle.Bold },
+                    new TextRun("Fields.Total", new Style(Format: "C"))
+                    {
+                        Kind = TextRunKind.Expression,
+                        AddStyle = FontStyle.Bold | FontStyle.Italic
+                    }
+                ]), HorizontalAlignment.Right, new Unit(10), new Unit(20), new Unit(30), new Unit(40), "1."),
+                new TextParagraph(new([new TextRun("Approved")]))
+            ])
+        };
+        AssertRoundTrip(Wrap(box));
+    }
+
+    [Fact]
     public void TextRun_with_style_and_action_round_trips()
     {
         var tb = new TextBoxElement
@@ -188,8 +212,8 @@ public class AdvancedElementsRoundTripTests
             MinimumExpression = "0",
             MaximumExpression = "180",
             Ranges = EquatableArray.Create(
-                new GaugeRange("0",   "60",  "#22c55e"),
-                new GaugeRange("60",  "120", "#eab308"),
+                new GaugeRange("0", "60", "#22c55e"),
+                new GaugeRange("60", "120", "#eab308"),
                 new GaugeRange("120", "180", "#dc2626")),
         };
         AssertRoundTrip(Wrap(gauge));
@@ -232,9 +256,9 @@ public class AdvancedElementsRoundTripTests
             Kind = IndicatorKind.Shape,
             ValueExpression = "Fields.MetaAtingida",
             States = EquatableArray.Create(
-                new IndicatorState("0",   "33",  "circle-red"),
-                new IndicatorState("33",  "66",  "circle-yellow"),
-                new IndicatorState("66",  "100", "circle-green")),
+                new IndicatorState("0", "33", "circle-red"),
+                new IndicatorState("33", "66", "circle-yellow"),
+                new IndicatorState("66", "100", "circle-green")),
         };
         AssertRoundTrip(Wrap(ind));
     }

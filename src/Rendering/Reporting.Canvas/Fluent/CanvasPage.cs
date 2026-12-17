@@ -45,6 +45,19 @@ public sealed class CanvasPage
         Context.DrawText(text, builder.DrawingBounds, builder.TextStyle);
     }
 
+    /// <summary>Composes the text without painting. The returned block can be drawn on any page.</summary>
+    public CanvasTextBlock MeasureFormattedText(Action<CanvasFormattedTextBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasFormattedTextBuilder();
+        configure(builder);
+        return builder.Compose(Context as ITextMeasurer ?? new ContextTextMeasurer(Context));
+    }
+
+    /// <summary>Draws a single block in absolute coordinates. The caller controls page breaks.</summary>
+    public void FormattedText(Action<CanvasFormattedTextBuilder> configure)
+        => MeasureFormattedText(configure).Draw(Context);
+
     /// <summary>Draws a line between the configured absolute points, using the default pen if omitted.</summary>
     public void Line(Action<CanvasLineBuilder> configure, PenStyle? pen = null)
     {

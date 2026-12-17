@@ -75,6 +75,7 @@ public sealed class SkiaPdfExporter : IReportExporter
             throw new InvalidOperationException("Failed to create a PDF document — Skia returned null.");
         }
 
+        var navigation = new PdfNavigation(report);
         foreach (var page in report.Pages)
         {
             cancellationToken.ThrowIfCancellationRequested(); // abort between pages, not mid-page
@@ -90,6 +91,7 @@ public sealed class SkiaPdfExporter : IReportExporter
                 primitive => Replay(canvas, primitive, substituteTypeface));
             SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
                 Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface);
+            navigation.Annotate(canvas, page);
             document.EndPage();
         }
         document.Close();

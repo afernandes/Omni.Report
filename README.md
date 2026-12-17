@@ -74,6 +74,8 @@ Omita a faixa para exportar o documento inteiro. O paginador lê a fonte durante
 
 ## Galeria
 
+[Texto formatado nos exemplos 32 a 34](docs/exemplos-texto-formatado.md) · Recibo, contrato paginado e Tablix com navegação por registro.
+
 ### Designer visual (Blazor)
 
 <picture>

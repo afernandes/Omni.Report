@@ -50,7 +50,7 @@ public sealed class RepxSerializer : IReportSerializer
     public ReportDefinition Load(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        var document = XDocument.Load(stream, LoadOptions.None);
+        var document = XDocument.Load(stream, LoadOptions.PreserveWhitespace);
         ApplyMigrations(document);
         return _reader.Read(document, out _);
     }
@@ -59,7 +59,7 @@ public sealed class RepxSerializer : IReportSerializer
     public (ReportDefinition Definition, SchemaVersion Version) LoadWithVersion(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        var document = XDocument.Load(stream, LoadOptions.None);
+        var document = XDocument.Load(stream, LoadOptions.PreserveWhitespace);
         ApplyMigrations(document);
         var definition = _reader.Read(document, out var version);
         return (definition, version);

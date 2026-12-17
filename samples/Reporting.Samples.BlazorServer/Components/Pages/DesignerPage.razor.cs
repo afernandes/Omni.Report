@@ -1,4 +1,5 @@
 using Reporting.Components;
+using Reporting.Samples.CodeFirst.Reports.RichText;
 using Reporting.Samples.ExpiryBadge;
 using Microsoft.AspNetCore.Components;
 using System.Net.Http;
@@ -28,7 +29,9 @@ public partial class DesignerPage
         ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
             ? Sample28_OrderScripts.Build().DataSources
             : definition.Name == "Vendas por Cliente" && definition.DataSources.Any(source => source.Name == "Vendas")
-                ? Sample01_VendasPorCliente.Build().DataSources : null
+                ? Sample01_VendasPorCliente.Build().DataSources
+                : RichTextExample.All.FirstOrDefault(e => definition.DataSources.Any(s => s.Name == e.Source))
+                    ?.Build().DataSources
     };
     private ReportDesigner? _designer;
     private string _status = "Pronto. Escolha um sample acima ou comece em branco.";
@@ -72,7 +75,7 @@ public partial class DesignerPage
                 "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
-                _ => Sample01_VendasPorCliente.Build(),
+                _ => RichTextExample.All.FirstOrDefault(e => e.Slug == name)?.Build() ?? Sample01_VendasPorCliente.Build(),
             };
             _state.LoadDefinition(report.Definition);
             var vm = _state.Report;
