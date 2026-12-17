@@ -12,7 +12,7 @@ namespace Reporting.Output.Pdf.Tests;
 public sealed class RecordedCanvasPdfTests
 {
     [Fact]
-    public void Export_CurveWithinNestedRoundedClips_MatchesDirectPdfDrawingOperations()
+    public async Task Export_CurveWithinNestedRoundedClips_MatchesDirectPdfDrawingOperations()
     {
         var outer = new Rectangle(10.Mm(), 10.Mm(), 32.Mm(), 36.Mm());
         var inner = new Rectangle(18.Mm(), 5.Mm(), 30.Mm(), 28.Mm());
@@ -40,7 +40,16 @@ public sealed class RecordedCanvasPdfTests
         using var recordedBytes = new MemoryStream();
         new SkiaPdfExporter().Export(recorder.ToRenderedReport(), recordedBytes);
 
-        Assert.Equal(ReadDrawingOperations(directBytes), ReadDrawingOperations(recordedBytes));
+        using var file = new MemoryStream();
+        RenderedReportFile.Save(recorder.ToRenderedReport(), file);
+        file.Position = 0;
+        using var source = RenderedReportFile.OpenPackage(file, new() { MaxMaterializedBytes = 1 });
+        using var indexed = new MemoryStream();
+        await new SkiaPdfExporter().ExportAsync(source, indexed);
+
+        var expected = ReadDrawingOperations(directBytes);
+        Assert.Equal(expected, ReadDrawingOperations(recordedBytes));
+        Assert.Equal(expected, ReadDrawingOperations(indexed));
     }
 
     private static byte[] ReadDrawingOperations(MemoryStream bytes)

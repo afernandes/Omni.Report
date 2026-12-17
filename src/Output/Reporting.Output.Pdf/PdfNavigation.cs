@@ -10,23 +10,20 @@ internal sealed class PdfNavigation
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
     private readonly HashSet<string> _written = new(StringComparer.Ordinal);
 
-    internal PdfNavigation(RenderedReport report)
-    {
-        foreach (var section in report.GetSections())
-        {
-            if (section.BookmarkId is { } id) _names.TryAdd(id, $"dest{_names.Count}");
-        }
-    }
+    internal void Collect(RenderedPage page) => Visit(page, null);
 
-    internal void Annotate(SKCanvas canvas, RenderedPage page)
+    internal void Annotate(SKCanvas canvas, RenderedPage page) => Visit(page, canvas);
+
+    private void Visit(RenderedPage page, SKCanvas? canvas)
     {
         foreach (var primitive in page.Primitives)
         {
             Mark(canvas, primitive.BookmarkId, primitive.Bounds);
             if (primitive is not DrawTextPrimitive text) continue;
+            if (canvas is null && text.Navigation.Count == 0) continue;
             if (text.Lines.Count == 0)
             {
-                Link(canvas, text.LinkTarget, text.Bounds);
+                if (canvas is not null) Link(canvas, text.LinkTarget, text.Bounds);
                 continue;
             }
             if (text.Navigation.Count == 0 && text.LinkTarget is null) continue;
@@ -37,15 +34,21 @@ internal sealed class PdfNavigation
                     if (text.VisibleBounds(part) is not { } area) continue;
                     var target = text.ResolveNavigation(part);
                     Mark(canvas, target.BookmarkId, area);
-                    if (!text.Text.AsSpan(part.Start, part.Length).IsWhiteSpace()) Link(canvas, target.LinkTarget, area);
+                    if (canvas is not null && !text.Text.AsSpan(part.Start, part.Length).IsWhiteSpace()) Link(canvas, target.LinkTarget, area);
                 }
             }
         }
     }
 
-    private void Mark(SKCanvas canvas, string? id, Reporting.Geometry.Rectangle area)
+    private void Mark(SKCanvas? canvas, string? id, Reporting.Geometry.Rectangle area)
     {
-        if (id is not null && _names.TryGetValue(id, out var name) && _written.Add(id))
+        if (string.IsNullOrWhiteSpace(id)) return;
+        if (canvas is null)
+        {
+            _names.TryAdd(id, $"dest{_names.Count}");
+            return;
+        }
+        if (_names.TryGetValue(id, out var name) && _written.Add(id))
         {
             canvas.DrawNamedDestinationAnnotation(new SKPoint((float)area.X.ToPoints(), (float)area.Y.ToPoints()), name);
         }

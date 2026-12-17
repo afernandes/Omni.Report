@@ -265,3 +265,20 @@
 .output-range { width: 8em; }
 .output-range[aria-invalid="true"] { border-color: #ab311b; }
 .output-pages :focus-visible { outline: 2px solid #b7470c; outline-offset: 1px; }
+
+.output-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #e5e2d9;
+    font-variant-numeric: tabular-nums;
+}
+
+.output-progress progress {
+    flex: 1;
+    min-width: 16px;
+    width: 0;
+    height: 6px;
+    accent-color: #b45309;
+}

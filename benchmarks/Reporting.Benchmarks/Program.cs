@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--pdf-pages", "materialized" or "indexed", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
+{
+    await Reporting.Benchmarks.PdfPageMeasurement.RunAsync(args[1], inputPath, pdfPath, interval.FirstOrDefault());
+    return;
+}
+
 if (args is ["--repdoc", "plain" or "rich" or "mixed" or "receipt", var packageSize, .. var output] && output.Length <= 1 && int.TryParse(packageSize, out int size))
 {
     await Reporting.Benchmarks.RepDocMeasurement.RunAsync(args[1], size, output.FirstOrDefault());

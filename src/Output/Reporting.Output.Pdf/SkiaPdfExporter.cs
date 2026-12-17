@@ -12,7 +12,7 @@ namespace Reporting.Output.Pdf;
 /// stays selectable and shapes remain vector, unlike <c>SkiaRenderingContext.ToPdfBytes()</c>
 /// which rasterizes each page first.
 /// </summary>
-public sealed class SkiaPdfExporter : IReportExporter
+public sealed class SkiaPdfExporter : IPageReportExporter
 {
     /// <summary>PDFs measure coordinates in PostScript points (1pt = 1/72 inch).</summary>
     public const float PdfDpi = 72f;
@@ -43,19 +43,42 @@ public sealed class SkiaPdfExporter : IReportExporter
 
     private void ExportCore(RenderedReport report, Stream output, CancellationToken cancellationToken)
     {
-        using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export", cancellationToken);
-        WriteReport(report, output, cancellationToken);
-        operation.Complete();
+        ArgumentNullException.ThrowIfNull(report);
+        WriteReport(report.Name, report.Pages, output, cancellationToken);
     }
 
-    private void WriteReport(RenderedReport report, Stream output, CancellationToken cancellationToken)
+    /// <summary>Reads the selection twice, first for font usage and destinations, then for vector drawing.</summary>
+    public Task ExportPagesAsync(string reportName, IReadOnlyList<RenderedPage> pages, Stream output,
+        CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(report);
+        WriteReport(reportName, pages, output, cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    private void WriteReport(string reportName, IReadOnlyList<RenderedPage> pages, Stream output,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(output);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export", cancellationToken);
+
+        var navigation = new PdfNavigation();
+        IEnumerable<RenderedPage> ReadPages()
+        {
+            for (int index = 0; index < pages.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var page = pages[index];
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return page;
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         var metadata = new SKDocumentPdfMetadata
         {
-            Title = _options.Title ?? report.Name,
+            Title = _options.Title ?? reportName,
             Author = _options.Author ?? string.Empty,
             Subject = _options.Subject ?? string.Empty,
             Keywords = _options.Keywords ?? string.Empty,
@@ -65,8 +88,9 @@ public sealed class SkiaPdfExporter : IReportExporter
             Modified = _options.CreationDate ?? DateTimeOffset.UtcNow.UtcDateTime,
         };
 
-        // Declared before the document so it is disposed after it: the subset typefaces must outlive Close().
-        using var fonts = _options.SubsetFonts ? PdfFontSubsetter.Create(report, PdfDpi, cancellationToken) : null;
+        // Subset typefaces must outlive Close().
+        using var fonts = PreparePages(ReadPages(), navigation);
+        cancellationToken.ThrowIfCancellationRequested();
         Func<SKTypeface, SKTypeface>? substituteTypeface = fonts is null ? null : fonts.Substitute;
 
         using var document = SKDocument.CreatePdf(output, metadata);
@@ -75,26 +99,54 @@ public sealed class SkiaPdfExporter : IReportExporter
             throw new InvalidOperationException("Failed to create a PDF document — Skia returned null.");
         }
 
-        var navigation = new PdfNavigation(report);
-        foreach (var page in report.Pages)
+        try
         {
-            cancellationToken.ThrowIfCancellationRequested(); // abort between pages, not mid-page
-            var widthPt = page.PageSetup.PageWidth.ToPoints();
-            var heightPt = page.ResolvePageSetup().PageHeight.ToPoints();
+            foreach (var page in ReadPages())
+            {
+                var widthPt = page.PageSetup.PageWidth.ToPoints();
+                var heightPt = page.ResolvePageSetup().PageHeight.ToPoints();
 
-            using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
-            canvas.Clear(SKColors.White);
-            SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
-                Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface);
-            RenderedReportPlayer.DrawWithClips(page.Primitives,
-                (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, PdfDpi), canvas.Restore,
-                primitive => Replay(canvas, primitive, substituteTypeface));
-            SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
-                Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface);
-            navigation.Annotate(canvas, page);
-            document.EndPage();
+                using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
+                canvas.Clear(SKColors.White);
+                SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
+                    Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface);
+                RenderedReportPlayer.DrawWithClips(page.Primitives,
+                    (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, PdfDpi), canvas.Restore,
+                    primitive => Replay(canvas, primitive, substituteTypeface));
+                SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
+                    Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface);
+                navigation.Annotate(canvas, page);
+                document.EndPage();
+            }
+            document.Close();
         }
-        document.Close();
+        catch
+        {
+            document.Abort();
+            throw;
+        }
+        operation.Complete();
+    }
+
+    private PdfFontSubsetter? PreparePages(IEnumerable<RenderedPage> pages, PdfNavigation navigation)
+    {
+        if (!_options.SubsetFonts)
+        {
+            foreach (var page in pages) navigation.Collect(page);
+            return null;
+        }
+
+        // Share the first pass with font collection, including forward references.
+        return PdfFontSubsetter.Create(CollectDestinations(), PdfDpi);
+
+        IEnumerable<RenderedPage> CollectDestinations()
+        {
+            foreach (var page in pages)
+            {
+                navigation.Collect(page);
+                yield return page;
+            }
+        }
     }
 
     private static void Replay(SKCanvas canvas, LayoutPrimitive primitive, Func<SKTypeface, SKTypeface>? substituteTypeface)

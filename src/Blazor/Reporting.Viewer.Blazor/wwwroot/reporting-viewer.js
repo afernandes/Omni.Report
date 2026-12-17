@@ -2,26 +2,41 @@
 // Loaded automatically by hosts that wire the static-web-asset:
 //   <script src="_content/Reporting.Viewer.Blazor/reporting-viewer.js"></script>
 window.omniViewer = window.omniViewer || {
-    /**
-     * Triggers a browser download from a byte array shipped by the .NET runtime.
-     * @param {string} fileName
-     * @param {string} mimeType
-     * @param {Uint8Array|number[]} bytes
-     */
-    download: function (fileName, mimeType, bytes) {
-        const buffer = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-        const blob = new Blob([buffer], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = fileName;
-        anchor.style.display = "none";
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
-        // Release the object URL after the click; setTimeout gives the browser a tick
-        // to start the download before we revoke.
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60_000);
+    transfers: new Map(),
+    cancelOutput(id) {
+        window.omniViewer.transfers.get(id)?.abort();
+    },
+    async readOutput(source, mimeType, signal) {
+        if (!source.stream) {
+            const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
+            return new Blob([bytes], { type: mimeType });
+        }
+        const stream = await source.stream();
+        const body = stream.pipeThrough(new TransformStream(), { signal });
+        return new Response(body, { headers: { "Content-Type": mimeType } }).blob();
+    },
+    async download(fileName, mimeType, source, id, owner) {
+        const controller = new AbortController();
+        if (id) window.omniViewer.transfers.set(id, controller);
+        try {
+            const blob = await window.omniViewer.readOutput(source, mimeType, controller.signal);
+            controller.signal.throwIfAborted();
+            if (owner && !owner.isConnected) return;
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            try {
+                anchor.href = url;
+                anchor.download = fileName;
+                anchor.style.display = "none";
+                document.body.appendChild(anchor);
+                anchor.click();
+            } finally {
+                anchor.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            }
+        } finally {
+            if (id) window.omniViewer.transfers.delete(id);
+        }
     }
 };
 
