@@ -18,6 +18,11 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class CanvasRegion
 {
+    /// <summary>Optional host authorization and preparation callback for preview detail reports.</summary>
+    [Parameter] public Func<Reporting.Layout.ReportDrillthrough, CancellationToken, Task<Reporting.Layout.PreparedReport>>? OpenDetailAsync { get; set; }
+    /// <summary>Optional restriction for hyperlinks in the preview.</summary>
+    [Parameter] public Func<string, bool>? AllowHyperlink { get; set; }
+
     [Parameter] public bool HideCanvas { get; set; }
     [Parameter] public bool Mobile { get; set; }
     [Parameter, EditorRequired] public ReportDefinitionViewModel Report { get; set; } = default!;

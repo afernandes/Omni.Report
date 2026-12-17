@@ -795,39 +795,6 @@ internal static partial class RdlWriter
     private static XElement TextRunValue(string value)
         => new(Rdl + "TextRun", new XElement(Rdl + "Value", value));
 
-    private static XElement WriteTextBox(TextBoxElement tb, List<string> warnings)
-    {
-        var runs = new XElement(Rdl + "TextRuns");
-        if (tb.TextRuns.Count > 0)
-        {
-            foreach (var run in tb.TextRuns)
-            {
-                var rdlRun = new XElement(Rdl + "TextRun", new XElement(Rdl + "Value", ValueOf(run.Value)));
-                var runStyle = run.Style is null ? null : StyleElement(run.Style, warnings);
-                if (runStyle is not null)
-                {
-                    rdlRun.Add(runStyle);
-                }
-                runs.Add(rdlRun);
-            }
-        }
-        else
-        {
-            runs.Add(new XElement(Rdl + "TextRun", new XElement(Rdl + "Value", ValueOf(tb.Expression))));
-        }
-        var box = new XElement(Rdl + "Textbox",
-            new XElement(Rdl + "Paragraphs", new XElement(Rdl + "Paragraph", runs)));
-        if (tb.CanGrow)
-        {
-            box.Add(new XElement(Rdl + "CanGrow", "true"));
-        }
-        if (tb.CanShrink)
-        {
-            box.Add(new XElement(Rdl + "CanShrink", "true"));
-        }
-        return box;
-    }
-
     private static XElement WriteLine(LineElement line)
     {
         var pen = line.Pen;

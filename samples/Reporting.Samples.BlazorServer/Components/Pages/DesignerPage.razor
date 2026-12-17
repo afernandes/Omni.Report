@@ -1,3 +1,4 @@
+@using Reporting.Samples.CodeFirst.Reports.RichText
 @page "/designer"
 @rendermode InteractiveServer
 @using Reporting.Designer.Blazor
@@ -64,6 +65,11 @@
             @onclick='() => LoadSample("child")'>30 · Subreport</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-store-directory"
             @onclick='() => LoadSample("store-directory")'>31 · Store directory</button>
+    @foreach (var example in RichTextExample.All)
+    {
+        <button type="button" class="sandbox-btn" data-testid="load-sample-@example.Slug"
+                @onclick="() => LoadSample(example.Slug)">@example.Number · @example.Title</button>
+    }
     <button type="button" class="sandbox-btn" data-testid="load-sample-mapa"
             @onclick='() => LoadSample("mapa")'
             title="Map — projeção Web Mercator, contorno do Brasil + graticule.">14 · Mapa</button>
@@ -77,7 +83,8 @@
 </div>
 
 <div class="designer-host" data-testid="designer-host">
-    <ReportDesigner @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync" />
+    <ReportDesigner @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync"
+                    OpenDetailAsync="RichTextPreview.OpenAsync" />
 </div>
 
 <style>

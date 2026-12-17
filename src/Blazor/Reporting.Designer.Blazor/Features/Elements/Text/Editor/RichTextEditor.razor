@@ -1,0 +1,150 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@implements IAsyncDisposable
+@using Reporting.Elements
+
+<div class="rich-shell" hidden="@Suspended">
+    <DesignerModal Visible="true" Title="@T("Formatted text")" HeadIcon="type" OnClose="OnClose">
+        <ChildContent>
+            <section class="rich-editor @(_expanded ? "wide" : "")">
+                <div class="rich-tools" role="group" aria-label="@T("Format selection")">
+                    <button type="button" disabled="@(!_selection.Undo)" title="@T("Undo")" @onclick='() => Command("undo")'><Icon Name="undo-2" Size="15" /></button>
+                    <button type="button" disabled="@(!_selection.Redo)" title="@T("Redo")" @onclick='() => Command("redo")'><Icon Name="redo-2" Size="15" /></button>
+                    <FontPicker Family="@_selection.Family" FamilyChanged='v => Command("family", v)' />
+                    <FontPicker Size="@_selection.Size" SizeChanged='v => Command("size", v)' />
+                    <FontStyleSelector Value="@((FontStyle)_selection.Flags)" Mixed="@((FontStyle)_selection.Mixed)" Toggle='flag => Command("toggle", (int)flag)' />
+                    <ColorPicker Split Target="text" Label="@T("Text color")" Value="@ParseColor(_selection.Fg)" Mixed="@_selection.MixedFg"
+                                 ValueChanged='v => Command("fg", v?.ToDefinition())' />
+                    <ColorPicker Split Clearable Target="background" Label="@T("Background color")" Value="@ParseColor(_selection.Bg)" Mixed="@_selection.MixedBg"
+                                 ValueChanged='v => Command("bg", v?.ToDefinition())' />
+                    <button type="button" title="@T("Clear formatting")" @onclick='() => Command("clear")'>@T("Clear formatting")</button>
+                    <button type="button" class="rich-expand" title="@T("Expand editor")" aria-pressed="@(_expanded ? "true" : "false")"
+                            @onclick="() => _expanded = !_expanded"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
+                </div>
+                <div class="rich-tools secondary">
+                    <button type="button" class="rich-fx" @onclick='() => Command("fx")'><b>fx</b> @T(_selection.Field ? "Edit expression" : "Insert expression")</button>
+                    @if (_selection.Field)
+                    {
+                        <input aria-label="@T("Format")" title="@T("Format")" placeholder="@T("Format")" value="@_selection.Format"
+                               @onchange='e => Command("format", e.Value?.ToString())' />
+                    }
+                    <select aria-label="@T("Alignment")" value="@(_selection.Layout.Align ?? "")" @onchange='e => Command("layout.align", e.Value)'>
+                        <option value="">@T("Inherit alignment")</option>
+                        @foreach (var alignment in Enum.GetNames<HorizontalAlignment>())
+                        {
+                            <option value="@alignment">@T(alignment)</option>
+                        }
+                    </select>
+                    <button type="button" aria-expanded="@(_paragraph ? "true" : "false")" @onclick="() => _paragraph = !_paragraph">@T("Paragraph") <Icon Name="chevron-down" Size="12" /></button>
+                    <button type="button" class="rich-interactions" aria-expanded="@(_interactions ? "true" : "false")"
+                            @onclick="() => _interactions = !_interactions">@T("Bindings and actions") <Icon Name="chevron-down" Size="12" /></button>
+                    <button type="button" class="rich-data" aria-expanded="@(_data ? "true" : "false")" @onclick="() => _data = !_data"><Icon Name="database" Size="14" /> @T("Data")</button>
+                </div>
+                @if (_paragraph)
+                {
+                    <div class="rich-settings">
+                        <label>@T("List marker")<input list="rich-markers" value="@_selection.Layout.Marker" @onchange='e => Command("layout.marker", e.Value)' /></label>
+                        <datalist id="rich-markers"><option value="•"></option><option value="–"></option><option value="1."></option></datalist>
+                        @foreach (var option in Distances())
+                        {
+                            <label>@T(option.Label)<input type="number" step="0.5" min="@(option.Key == "indent" ? -100 : 0)" max="500"
+                                value="@option.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)" @onchange="e => Distance(option.Key, e)" /></label>
+                        }
+                    </div>
+                }
+                @if (_interactions)
+                {
+                    <div class="rich-bindings" role="group" aria-label="@T("Bindings and actions")">
+                        @if (_selection.MixedInline)
+                        {
+                            <small>@T("Multiple settings. Changes affect the entire selection.")</small>
+                        }
+                        <div>
+                            <label>@T("Property")
+                                <select class="rich-path" @bind="_property">
+                                    @foreach (var path in TextRun.BindingPaths)
+                                    {
+                                        <option value="@path" disabled="@(path == "Action.Target" && Action is null)">@PropertyLabel(path)@(Binding(path).Length > 0 ? " · fx" : "")</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="grow">@T("Expression")
+                                <input class="rich-binding" value="@Binding(_property)" @onchange="e => SetBinding(_property, e.Value?.ToString() ?? string.Empty)" />
+                            </label>
+                            <button type="button" class="btn rich-edit-binding" title="@T("Edit expression")" @onclick="() => EditBinding(_property)">fx</button>
+                            <button type="button" class="btn" disabled="@(Binding(_property).Length == 0)" @onclick='() => SetBinding(_property, "")'>@T("Remove expression")</button>
+                        </div>
+                        <div>
+                            <label>@T("Action")
+                                <select class="rich-kind" value="@(Action?.Kind ?? "")" @onchange="ChangeAction">
+                                    <option value="">@T("Inherit action")</option>
+                                    <option value="Hyperlink">@T("Hyperlink")</option>
+                                    <option value="BookmarkLink">@T("Go to bookmark")</option>
+                                    <option value="DrillthroughReport">@T("Open report")</option>
+                                </select>
+                            </label>
+                            @if (Action is { } action)
+                            {
+                                <label class="grow">@T("Action target")
+                                    <input class="rich-target" value="@(Binding("Action.Target").Length > 0 ? Binding("Action.Target") : action.Target)"
+                                           readonly="@(Binding("Action.Target").Length > 0)" @onchange='e => Command("action", action with { Target = e.Value?.ToString() ?? "" })' />
+                                </label>
+                                <button type="button" class="btn" title="@T("Action target")" @onclick='() => EditBinding("Action.Target")'>fx</button>
+                            }
+                            <label>@T("Bookmark")
+                                <input class="rich-bookmark" value="@_selection.Inline?.Bookmark" @onchange='e => Command("bookmark", e.Value)' />
+                            </label>
+                        </div>
+                        @if (Action is { Kind: "DrillthroughReport" } detail)
+                        {
+                            @for (int i = 0; i < detail.Parameters.Length; i++)
+                            {
+                                int index = i;
+                                var item = detail.Parameters[index];
+                                <div>
+                                    <label>@T("Parameter")<input value="@item.Name" @onchange='e => UpdateParameter(index, item with { Name = e.Value?.ToString() ?? "" })' /></label>
+                                    <label class="grow">@T("Expression")<input value="@item.Value" @onchange='e => UpdateParameter(index, item with { Value = e.Value?.ToString() ?? "" })' /></label>
+                                    <button type="button" class="btn" title="@T("Edit expression")" @onclick="() => EditParameter(index)">fx</button>
+                                    <button type="button" class="btn" @onclick="() => UpdateParameter(index, null)">@T("Remove")</button>
+                                </div>
+                            }
+                            <button type="button" class="btn" @onclick='() => UpdateParameter(detail.Parameters.Length, new DrillthroughParameter("", ""))'>@T("Add parameter")</button>
+                        }
+                    </div>
+                }
+                <div class="rich-main">
+                    @if (_data)
+                    {
+                        <aside aria-label="@T("Data")">
+                            <input type="search" aria-label="@T("Search fields")" placeholder="@T("Search fields")" @bind="_search" @bind:event="oninput" />
+                            @foreach (var group in _fields.Where(f => f.Token.Contains(_search, StringComparison.OrdinalIgnoreCase)).GroupBy(f => f.Source))
+                            {
+                                <strong>@group.Key</strong>
+                                @foreach (var field in group)
+                                {
+                                    <button type="button" draggable="true" class="is-field" data-field-name="@field.Token" title="@field.Token"
+                                            @onclick='() => InsertField(field.Token)'><Icon Name="hash" Size="13" /> @field.Name</button>
+                                }
+                            }
+                        </aside>
+                    }
+                    <div class="rich-paper" @ref="_host"></div>
+                </div>
+                <div class="rich-options">
+                    <label><input type="checkbox" @bind="Session.Draft.Content.CanGrow" />@T("Can grow")</label>
+                    <label><input type="checkbox" @bind="Session.Draft.Content.CanShrink" />@T("Can shrink")</label>
+                    <label><input type="checkbox" @bind="Session.Draft.Content.CanBreak" disabled="@(!Session.Draft.Content.CanGrow)" />@T("Allow page breaks")</label>
+                </div>
+                @if (_error is not null)
+                {
+                    <div role="alert">@T(_error)</div>
+                }
+            </section>
+        </ChildContent>
+        <Footer>
+            <span class="rich-hint">@T("Drag fields or click to insert · F8 expression · Ctrl+Enter apply")</span>
+            <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+            <button type="button" class="btn primary rich-apply" disabled="@(_editor is null || _saving)" @onclick="Confirm">@T("Apply")</button>
+        </Footer>
+    </DesignerModal>
+</div>

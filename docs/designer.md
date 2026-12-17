@@ -13,13 +13,99 @@ Veja [como escolher cores, aplicar gradientes e configurar paletas](designer-cor
 
 Veja [como escolher, registrar e validar fontes](designer-fontes.md) no Designer, no Code First e no Canvas.
 
+## Texto formatado
+
+[Abra os exemplos 32, 33 e 34](exemplos-texto-formatado.md) para testar formatação condicional, quebra de parágrafos e navegação por linha no aplicativo de demonstração.
+
+1. No exemplo **01 · Vendas**, selecione uma caixa de texto da banda **Detalhe**. Pressione **F2** ou dê dois cliques. Para experimentar sem alterar o relatório, use **Esc** ao final.
+2. Selecione o conteúdo e escreva `Total ` com um espaço no fim. Em **Dados**, clique em **Total** ou arraste o campo até a posição desejada. Com o campo selecionado, informe `C2` em **Formato**. Use **fx** ou **F8** para editar a expressão do campo.
+3. Selecione só a palavra ou o campo que deseja destacar. Escolha fonte, tamanho, cor, fundo e estilos. Sem seleção, as alterações valem para a próxima digitação. **Limpar formatação** recupera o estilo herdado. Fora do editor, a barra principal altera o padrão da caixa.
+4. **Enter** inicia outro parágrafo e **Shift+Enter** quebra a linha. Em **Parágrafo**, ajuste alinhamento, recuo, espaçamentos e marcador. A numeração de marcadores é manual. Habilite o crescimento da caixa se o texto puder ocupar mais linhas.
+5. **Ctrl+Z** e **Ctrl+Y** atuam no rascunho. Confirme com **Aplicar** ou **Ctrl+Enter**. O Designer registra a edição como uma única operação. Abra a prévia para conferir os valores por registro e a paginação. Salve em `.omnireport` e volte ao conteúdo por **Propriedades → Dados → Texto formatado**.
+
+Campos são unidades inteiras. Digitar chaves no texto cria texto literal. Use o painel de dados ou **fx** para criar valores dinâmicos. Copiar e colar dentro do editor mantém os trechos da última cópia da sessão. Ao colar de outro aplicativo, somente o texto simples entra no relatório. A disponibilidade de campos depende da banda. Para visualizar o valor de cada venda, use o detalhe associado à fonte.
+
+### Expressões e ações por trecho
+
+No exemplo **01 · Vendas**, abra uma caixa da banda **Detalhe**. Digite `Total `, insira o campo **Total** e selecione apenas o campo. Abra **Expressões e ações**.
+
+1. Em **Propriedade**, escolha **Cor do texto** e pressione **fx**. Informe `IIf(Fields.Total > 26, 'Red', 'Blue')`. Use **Testar** em dois registros. O total de 25 aparece em azul e o de 27,40 em vermelho na prévia. A palavra anterior mantém a cor da caixa.
+2. Escolha **Hiperlink** e informe `https://example.org/orders`. Para calcular o endereço por registro, use o **fx** ao lado do destino e informe, por exemplo, `Fields.OrderUrl` em uma fonte que contenha esse campo. Para voltar ao valor fixo, escolha **Destino da ação** e **Remover expressão**.
+3. Para navegação interna, selecione o título e escreva `orders` em **Marcador**. Em outro trecho escolha **Ir para marcador** e informe `orders` no destino. Na prévia, clique no trecho ou use **Tab** e **Enter**. O foco vai até o título. Para destinos repetidos, use identificadores distintos por registro.
+4. Para detalhamento, escolha **Abrir relatório**, informe o identificador permitido pelo host e adicione os parâmetros. O nome pertence ao relatório de destino. O valor é uma expressão no registro de origem. Use **Herdar ação** para retirar a substituição do trecho.
+
+Dentro do editor, um sublinhado azul identifica uma ação, a borda tracejada indica uma expressão e a barra lateral identifica um marcador. A prévia mostra o resultado da avaliação. Se a seleção tiver configurações diferentes, a propriedade editada muda em todos os trechos selecionados.
+
+| Propriedade | Caminho no Code First | Exemplo de expressão |
+|---|---|---|
+| Cor do texto | `Style.ForeColor` | `IIf(Fields.Total > 26, 'Red', 'Blue')` |
+| Fundo | `Style.BackgroundColor` | `IIf(Fields.Total < 0, '#FFF0EF', '#FFFFFF')` |
+| Família | `Style.Font.Family` | `'Arial'` |
+| Tamanho em pontos | `Style.Font.Size` | `IIf(Fields.Total > 100, 14, 10)` |
+| Estilo | `Style.Font.Style` | `IIf(Fields.Total > 100, 'Bold', 'Regular')` |
+| Formato do valor | `Style.Format` | `'C2'` |
+| Destino da ação | `Action.Target` | `Fields.OrderUrl` |
+| Marcador de destino | `Bookmark` | `Concat('order-', Fields.Id)` |
+
+#### Mesmo fluxo no Code First
+
+```csharp
+using Reporting.CodeFirst;
+using Reporting.Elements;
+
+var report = ReportBuilder.Create("Orders")
+    .DataSource("Orders", new[]
+    {
+        new { Id = 42, Total = 25m, OrderUrl = "https://example.org/orders/42" },
+        new { Id = 43, Total = 27.40m, OrderUrl = "https://example.org/orders/43" }
+    })
+    .DetailDataSet("Orders")
+    .Detail(d => d.Height(12).Text(t => t
+        .Literal("Total ", r => r.Bookmark("orders"))
+        .Expression("Fields.Total", r => r.Format("C2")
+            .Bind("Style.ForeColor", "IIf(Fields.Total > 26, 'Red', 'Blue')")
+            .Action(ElementAction.ToUrl("https://example.org/orders"))
+            .Bind("Action.Target", "Fields.OrderUrl"))
+        .Literal("  Details", r => r.Underline().Action(ElementAction.ToDrillthrough(
+            "Invoice", new DrillthroughParameter("Id", "Fields.Id"))))
+        .Literal("  Top", r => r.Action(ElementAction.ToBookmark("orders"))))
+        .At(0, 0).Size(130, 12))
+    .Build();
+
+var document = await report.PaginateAsync();
+```
+
+#### Controle da navegação pelo aplicativo
+
+`ReportViewer` e `ReportDesigner` aceitam `AllowHyperlink` e `OpenDetailAsync`. O primeiro restringe os destinos aceitos pela política interna. O segundo recebe um `ReportDrillthrough` e um `CancellationToken` e devolve um novo `Task<PreparedReport>`. O Viewer assume o descarte do documento aberto. Sem esse callback, o detalhamento fica inativo.
+
+```razor
+<ReportViewer Report="document" AllowHyperlink="AllowOrderUrl" OpenDetailAsync="OpenInvoiceAsync" />
+```
+
+```csharp
+private static bool AllowOrderUrl(string value) =>
+    Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+    uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
+    uri.Host == "example.org" && uri.AbsolutePath.StartsWith("/orders/", StringComparison.Ordinal);
+```
+
+O aplicativo fornece `OpenInvoiceAsync` segundo seu próprio catálogo. Verifique o nome do relatório, o tipo de cada parâmetro e a autorização do usuário para o registro solicitado. Evite interpretar o nome como caminho de arquivo. Destinos dinâmicos inválidos ficam inativos. A ação do trecho prevalece sobre a da caixa mesmo quando bloqueada. O botão **Voltar ao relatório** recupera a navegação anterior.
+
+### Pesquisa, cópia e exportação de texto formatado
+
+Na prévia, abra a pesquisa e digite parte de uma palavra que contenha mais de um estilo. O Viewer encontra a sequência na mesma caixa e destaca os trechos correspondentes. No modo SVG, arraste para selecionar e pressione **Ctrl+C**. Um clique sem arraste abre o link do trecho. Também é possível navegar com **Tab** e ativar o destino com **Enter**.
+
+Para preservar a posição das linhas, prefira PDF ou impressão. Para editar o conteúdo, use Word. No Excel, as mudanças de estilo não criam colunas. Um hiperlink parcial é omitido para evitar que a célula toda se torne clicável. Veja os [limites de cada saída e os avisos do Excel](plano-p1-3-texto-formatado.md#fidelidade-por-saída).
+
 ## Editores de componentes
 
 Selecione um componente e pressione **F2**, dê dois cliques nele ou use **Editar componente** no menu de contexto. **F8** continua abrindo o editor de expressões. O comando de edição atua sobre uma única seleção desbloqueada.
 
 | Componente | Ação principal |
 |---|---|
-| Rótulo e caixa de texto | Editar no local. Em um controle aninhado, abrir o editor de expressões |
+| Rótulo | Editar no local. Em um controle aninhado, abrir o editor de expressões |
+| Caixa de texto da banda | Abrir o editor de texto formatado |
 | Imagem | Escolher arquivo de até 4 MB, caminho, URL ou expressão e ajustar o dimensionamento |
 | Código de barras e QR Code | Editar o conteúdo e a simbologia ou o nível de correção de erros |
 | Gráfico | Alterar tipo, título, legenda e séries. Informar categoria e valor por série |

@@ -9,6 +9,11 @@ namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
 {
+    /// <summary>Optional host authorization and preparation callback for preview detail reports.</summary>
+    [Parameter] public Func<Reporting.Layout.ReportDrillthrough, CancellationToken, Task<Reporting.Layout.PreparedReport>>? OpenDetailAsync { get; set; }
+    /// <summary>Optional restriction for hyperlinks in the preview.</summary>
+    [Parameter] public Func<string, bool>? AllowHyperlink { get; set; }
+
     [Parameter] public DesignerState? InitialState { get; set; }
     /// <summary>Application functions available to expressions in this configuration.</summary>
     [Parameter] public Reporting.Expressions.ExpressionFunctionRegistry? Functions { get; set; }
@@ -142,6 +147,7 @@ public partial class ReportDesigner
 
     private void OnActiveDocumentChanged()
     {
+        _richEditor = null;
         _componentEdit = null;
         _expressionDraft = null;
         _bindingPath = null;

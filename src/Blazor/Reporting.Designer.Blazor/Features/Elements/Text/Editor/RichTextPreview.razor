@@ -1,0 +1,8 @@
+@namespace Reporting.Designer.Blazor.Components
+<div style="white-space:pre-wrap;overflow-wrap:anywhere;width:100%;">
+    @foreach (var paragraph in _blocks)
+    {
+        <div style="@Layout(paragraph)">@if (paragraph.Marker is { Length: > 0 }) {<span>@paragraph.Marker </span>}@foreach (var run in paragraph.Runs)
+            {<span style="@Appearance(run.Style)">@(run.Expression ? "{" + run.Value + (run.Format is null ? "" : ":" + run.Format) + "}" : run.Value)</span>}</div>
+    }
+</div>

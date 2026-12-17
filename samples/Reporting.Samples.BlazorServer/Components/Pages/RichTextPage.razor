@@ -1,0 +1,22 @@
+@page "/report/rich-text/{Example}"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>@_example?.Title · OmniReport</PageTitle>
+@if (_example is null)
+{
+    <p role="alert">Unknown example.</p>
+}
+else
+{
+    <h1>@_example.Title</h1>
+    @if (_document is null)
+    {
+        <p role="status">Preparing report…</p>
+    }
+    else
+    {
+        <div class="viewer-host">
+            <ReportViewer @key="_document" PreparedReport="_document" OpenDetailAsync="RichTextPreview.OpenAsync" />
+        </div>
+    }
+}

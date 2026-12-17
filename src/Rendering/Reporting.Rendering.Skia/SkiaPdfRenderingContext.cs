@@ -200,6 +200,13 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
     public Size MeasureText(string text, TextStyle style, Unit? maxWidth = null)
         => SkiaPrimitiveRenderer.MeasureText(text, style, maxWidth, PdfDpi);
 
+    public Unit MeasureAscent(TextStyle style)
+    {
+        using var font = SkiaPrimitiveRenderer.CreateFont(style.Font, 72f);
+        return Unit.FromPoint(-font.Metrics.Ascent);
+    }
+
+    /// <inheritdoc />
     public Size Measure(string text, TextStyle style, Unit? maxWidth = null)
         => SkiaPrimitiveRenderer.MeasureText(text, style, maxWidth, PdfDpi);
 

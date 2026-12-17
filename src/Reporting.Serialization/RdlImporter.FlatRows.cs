@@ -69,11 +69,10 @@ public sealed partial class RdlImporter
                 if (col < coveredUntil.Length && coveredUntil[col] <= row && (contents is not null || down > 1 || across > 1))
                 {
                     var box = FirstTextbox(item);
-                    string value = TextboxValue(box) ?? string.Empty;
-                    var style = box is null ? Style.Default : ReadStyle(box) ?? Style.Default;
-                    ReportElement? content = box is null ? null : RdlExpression.IsExpression(value)
-                        ? new TextBoxElement { Expression = RdlExpression.Convert(value), Style = style }
-                        : new LabelElement { Text = value, Style = style };
+                    var content = box is null ? null : TextItem(box, Rectangle.Empty) with
+                    {
+                        Style = ReadStyle(box) ?? Style.Default
+                    };
                     cells.Add(new(row, col, content, across, down));
                     Array.Fill(coveredUntil, (int)Math.Min(int.MaxValue, (long)row + down), col, Math.Min(across, widths.Count - col));
                 }

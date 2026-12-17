@@ -1,3 +1,4 @@
+using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
 
@@ -25,6 +26,12 @@ public partial class ReportDesigner
         _expressionOwner = null;
         _measureIndex = null;
         _bindingBand = null;
+        if (_componentEdit is null && bindingPath is null && PropertyTarget is { Content.IsFormatted: true } target &&
+            target.CellOwner is null)
+        {
+            await EditComponentAsync(target);
+            return;
+        }
         _bindingPath = bindingPath;
         await LoadReportFunctionsAsync();
         _expressionEditorOpen = true;
@@ -51,11 +58,15 @@ public partial class ReportDesigner
             : el.Expression;
     }
 
-    private void OnExpressionApplied(string expression)
+    private async Task OnExpressionApplied(string expression)
     {
         _expressionDraft = null;
         _expressionOwner = null;
-        if (_bindingBand is { } band && _bindingPath is { } bandPath)
+        if (_componentEdit?.Editor == typeof(RichTextEditor) && _richEditor is not null)
+        {
+            await _richEditor.ApplyFieldAsync(expression);
+        }
+        else if (_bindingBand is { } band && _bindingPath is { } bandPath)
         {
             State.History.Push(new ChangePropertyCommand<string?>("Edit band expression",
                 () => band.PropertyExpressions.GetValueOrDefault(bandPath),

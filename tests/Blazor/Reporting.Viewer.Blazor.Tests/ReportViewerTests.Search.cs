@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
+using Reporting.CodeFirst;
 using Reporting.Geometry;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
@@ -15,6 +16,27 @@ namespace Reporting.Viewer.Blazor.Tests;
 
 public partial class ReportViewerTests
 {
+    [Theory]
+    [InlineData(ReportViewerPageFormat.Svg)]
+    [InlineData(ReportViewerPageFormat.Png)]
+    public async Task Search_PartialTextAcrossStyles_MapsOneMatchToBothFragments(ReportViewerPageFormat format)
+    {
+        var report = await ReportBuilder.Create("Invoice")
+            .Detail(d => d.Height(10).Text(t => t.Literal("North", r => r.Bold()).Literal("wind", r => r.Italic()))
+                .At(0, 0).Size(90, 10)).Build().PaginateAsync();
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = format }));
+        viewer.Find(".search-trigger").Click();
+        viewer.Find(".search-query input").Input("orthwi");
+        await viewer.Find(".run-search").ClickAsync(new MouseEventArgs());
+        Assert.Single(viewer.FindAll(".search-hit"));
+        var parts = viewer.FindAll(".search-fragment");
+        Assert.Equal(2, parts.Count);
+        Assert.Equal("orth", parts[0].GetAttribute("data-found"));
+        Assert.Equal("1", parts[0].GetAttribute("data-start"));
+        Assert.Equal("wi", parts[1].GetAttribute("data-found"));
+    }
+
     private static RenderedReport SearchDocument(string text, int count = 1)
     {
         var pages = Enumerable.Range(1, count)

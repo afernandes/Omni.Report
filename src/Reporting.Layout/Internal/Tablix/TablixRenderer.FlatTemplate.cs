@@ -14,9 +14,10 @@ internal static partial class TablixRenderer
         TablixElement table, Rectangle bounds, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> records,
         ExpressionEvaluator evaluator, TemplateRenderer templates, IReportExpressionContext context,
         IReadOnlyDictionary<string, Style>? namedStyles, int start, double maxHeightMm,
-        out int consumed, out int next, out Unit height, ITextMeasurer? measurer)
+        out int consumed, out int next, out Unit height, ITextMeasurer? measurer, TextElementRenderer? formatted)
     {
         var result = new List<LayoutPrimitive>();
+        int recordIndex = -1;
         var template = new FlatTablixTemplate(table);
         var heights = BaseHeights(table, template);
         int total = template.PhysicalRows(records.Count);
@@ -34,7 +35,11 @@ internal static partial class TablixRenderer
         var edges = ComputeColumnEdges(table.ColumnWidths, template.Columns, bounds.X.ToMm(), bounds.Width.ToMm());
         var grid = new TablixEdgeWriter(result, edges, table.Id);
         double drawn = 0;
-        GrowRows(heights, growing, true, template.HeaderRows, edges, evaluator, templates, context, namedStyles, measurer);
+        GrowRows(heights, growing, true, template.HeaderRows, edges, evaluator, templates, context, namedStyles, measurer, table.Id, -1, formatted);
+
+        // Keep every formatted anchor intact, including all rows it spans.
+        var anchorsToKeep = template.Cells.Where(c => c.Content is TextBoxElement box &&
+            TextElementRenderer.IsFormatted(box)).OrderByDescending(c => c.RowIndex).ToArray();
 
         // Coordinates are rounded to mils. Only clip a single oversized row on an empty page.
         int Fit(int first, int end, double[] sizes)
@@ -42,7 +47,13 @@ internal static partial class TablixRenderer
             double used = drawn;
             int i = first;
             while (i < end && used + sizes[i] <= limit + 0.0127) used += sizes[i++];
-            return i == first && drawn == 0 ? 1 : i - first;
+            if (i == first && drawn == 0 && !anchorsToKeep.Any(c => c.RowIndex == first)) i++;
+            foreach (var anchor in anchorsToKeep)
+            {
+                if (anchor.RowIndex >= first && anchor.RowIndex < i && anchor.RowIndex + anchor.RowSpan > i)
+                    i = anchor.RowIndex;
+            }
+            return i - first;
         }
 
         // A fragment has its own closed border. On continuation, a clipped cell displays its anchor's
@@ -73,14 +84,22 @@ internal static partial class TablixRenderer
                 double cellHeight = lines[to - first] - y;
                 var content = cell.Content is null ? null : PropertyPathBinder.Evaluate(cell.Content, evaluator, rowContext);
                 var style = content is null ? Style.Default : StyleResolver.Resolve(content, evaluator, rowContext, namedStyles);
-                string value = content is null ? "" : Text(content with { Style = style }, evaluator, templates, rowContext);
+                var rich = content is TextBoxElement boxContent && TextElementRenderer.IsFormatted(boxContent);
+                string value = content is null || rich ? "" : Text(content with { Style = style }, evaluator, templates, rowContext);
                 var box = Rect(edges[col], y, width, cellHeight);
                 if (StyleResolver.BackgroundBrush(style) is { } fill)
                 {
                     result.Add(new DrawRectanglePrimitive { Bounds = box, Fill = fill, Pen = null, SourceElementId = table.Id });
                 }
                 int index = result.Count;
-                result.Add(StyledText(value, box, header, table.Id, style, to - from, cell.ColumnSpan));
+                var target = StyledText(value, box, header, table.Id, style, to - from, cell.ColumnSpan);
+                if (rich && content is TextBoxElement textBox)
+                {
+                    formatted ??= new TextElementRenderer(evaluator, templates, measurer ?? new AverageWidthTextMeasurer());
+                    target = formatted.ComposeCell(table.Id, cell, header ? -1 : recordIndex, textBox,
+                        target, rowContext, style.Format, measuring: false);
+                }
+                result.Add(target);
                 anchors.Add(cell, index);
                 grid.Register(index, style.Border);
             }
@@ -104,6 +123,11 @@ internal static partial class TablixRenderer
         if (cursor < template.HeaderRows)
         {
             int count = Fit(cursor, template.HeaderRows, heights);
+            if (count == 0)
+            {
+                next = cursor;
+                return result;
+            }
             DrawFragment(cursor, count, true, context, heights);
             cursor += count;
         }
@@ -111,20 +135,27 @@ internal static partial class TablixRenderer
         {
             int detail = cursor - template.HeaderRows;
             int first = template.HeaderRows + detail % template.DetailRows;
-            var recordContext = new RowScopedContext(context, records[detail / template.DetailRows]);
+            recordIndex = detail / template.DetailRows;
+            var recordContext = new RowScopedContext(context, records[recordIndex]);
             var sizes = heights;
             if (growing.Length > 0)
             {
                 sizes = (double[])heights.Clone();
                 GrowRows(sizes, growing, false, template.HeaderRows, edges, evaluator, templates,
-                    recordContext, namedStyles, measurer);
-            }
-            if (drawn == 0 && template.HeaderRows > 0 && table.RepeatColumnHeaders &&
-                heights.Take(template.HeaderRows).Sum() + sizes[first] <= limit + 0.0127)
-            {
-                DrawFragment(0, template.HeaderRows, true, context, heights);
+                    recordContext, namedStyles, measurer, table.Id, recordIndex, formatted);
             }
             int count = Fit(first, sizes.Length, sizes);
+            if (drawn == 0 && template.HeaderRows > 0 && table.RepeatColumnHeaders)
+            {
+                drawn = heights.Take(template.HeaderRows).Sum();
+                int withHeader = Fit(first, sizes.Length, sizes);
+                drawn = 0;
+                if (withHeader > 0)
+                {
+                    DrawFragment(0, template.HeaderRows, true, context, heights);
+                    count = withHeader;
+                }
+            }
             if (count == 0) break;
             DrawFragment(first, count, false, recordContext, sizes);
             cursor += count;

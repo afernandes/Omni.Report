@@ -60,6 +60,20 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 "Register the font or choose another family.", id, path);
         }
 
+        IEnumerable<ReportIssue> CheckRunFonts(TextBoxElement box, IReadOnlyList<TextRun> runs,
+            Styling.Font basis, string prefix)
+        {
+            for (int i = 0; i < runs.Count; i++)
+            {
+                var run = runs[i];
+                if (run.PropertyExpressions.ContainsKey("Style.Font.Family")) continue;
+                var font = run.Style?.Font ?? basis;
+                var effective = font.WithStyle((font.Style | run.AddStyle) & ~run.RemoveStyle);
+                if (effective == basis) continue;
+                if (FontProblem(effective, box.Id, $"{prefix}[{i}].Style.Font") is { } issue) yield return issue;
+            }
+        }
+
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (items, area, inDetail) in Regions())
@@ -110,6 +124,21 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 {
                     var font = Internal.StyleResolver.WithNamedBase(item.Style, named).Font;
                     if (FontProblem(font, item.Id, "Style.Font") is { } issue) yield return issue;
+                    if (item is TextBoxElement box)
+                    {
+                        var basis = font ?? Styling.Font.Default;
+                        if (box.Paragraphs.Count == 0)
+                        {
+                            foreach (var problem in CheckRunFonts(box, box.TextRuns, basis, "TextRuns")) yield return problem;
+                        }
+                        for (int i = 0; i < box.Paragraphs.Count; i++)
+                        {
+                            foreach (var problem in CheckRunFonts(box, box.Paragraphs[i].Runs, basis, $"Paragraphs[{i}].Runs"))
+                            {
+                                yield return problem;
+                            }
+                        }
+                    }
                 }
                 var bounds = item.Bounds;
                 if (bounds.X.Mils < 0 || bounds.Y.Mils < 0 || bounds.Right > area)

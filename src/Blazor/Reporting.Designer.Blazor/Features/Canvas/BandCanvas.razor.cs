@@ -314,7 +314,7 @@ public partial class BandCanvas
     }
 
     private static bool IsDataKind(ElementViewModel e)
-        => e.Kind == DesignerElementKind.TextBox && !string.IsNullOrEmpty(e.Expression);
+        => e.Kind == DesignerElementKind.TextBox && (e.Content.IsFormatted || !string.IsNullOrEmpty(e.Expression));
 
     private static string AlignClass(ElementViewModel e) => e.HorizontalAlignment switch
     {
@@ -429,6 +429,13 @@ public partial class BandCanvas
                 break;
 
             case DesignerElementKind.TextBox:
+                if (e.Content.IsFormatted)
+                {
+                    builder.OpenComponent<RichTextPreview>(0);
+                    builder.AddAttribute(1, nameof(RichTextPreview.Item), e);
+                    builder.CloseComponent();
+                    break;
+                }
                 var expr = string.IsNullOrEmpty(e.Expression) ? "{expression}" : e.Expression;
                 builder.OpenElement(0, "span");
                 builder.AddAttribute(1, "style", "color:inherit;font-family:inherit;");

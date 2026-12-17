@@ -26,6 +26,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.Configure<ReportViewerOptions>(builder.Configuration.GetSection("ReportViewer"));
 builder.Services.AddOmniReportViewer();
+builder.Services.AddTransient<Reporting.Rendering.ITextMeasurer>(_ => new Reporting.Rendering.Skia.SkiaRenderingContext());
 builder.Services.AddSingleton<Reporting.Expressions.Scripting.IReportScriptProvider>(
     new Reporting.Expressions.Lua.LuaScriptProvider(builder.Configuration["Reporting:Lua:LanguageServerPath"]));
 // The local development sandbox opts in for each draft. Deployed hosts supply their own authorization policy.

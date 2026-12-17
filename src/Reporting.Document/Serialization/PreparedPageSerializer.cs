@@ -34,6 +34,9 @@ internal static class PreparedPageSerializer
         };
         options.Converters.Add(new PreparedArrayConverter<LayoutPrimitive>());
         options.Converters.Add(new PreparedArrayConverter<Point>());
+        options.Converters.Add(new PreparedArrayConverter<InlineNavigation>());
+        options.Converters.Add(new PreparedArrayConverter<ComposedLine>());
+        options.Converters.Add(new PreparedArrayConverter<TextFragment>());
         options.Converters.Add(new PreparedArrayConverter<PathCommand>());
         options.Converters.Add(new PreparedArrayConverter<CanvasClip>());
         options.Converters.Add(new Reporting.Common.EmbeddedBytesJsonConverter());

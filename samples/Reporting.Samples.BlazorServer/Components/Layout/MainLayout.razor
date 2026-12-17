@@ -1,3 +1,4 @@
+@using Reporting.Samples.CodeFirst.Reports.RichText
 @inherits LayoutComponentBase
 
 <div class="app-shell">
@@ -8,6 +9,11 @@
         </div>
         <ul class="nav-list">
             <li><NavLink href="" Match="NavLinkMatch.All">🏠 Home</NavLink></li>
+            <li class="sidebar-section">Rich Text</li>
+            @foreach (var example in RichTextExample.All)
+            {
+                <li><NavLink href="@($"report/rich-text/{example.Slug}")">@example.Number · @example.Title</NavLink></li>
+            }
             <li><NavLink href="report/vendas">📊 01 · Vendas por Cliente</NavLink></li>
             <li><NavLink href="report/espelho">📋 02 · Espelho de Produtos</NavLink></li>
             <li><NavLink href="report/caixa">💰 03 · Relatório de Caixa</NavLink></li>

@@ -97,7 +97,11 @@ internal static partial class RdlWriter
         var text = (TextBoxElement)cell.Content!;
         // A legacy field cell has implicit Sum semantics. In a grouped RDL textbox a bare field means First.
         var expression = RdlMatrixExpression.Project(text.Expression, dataset);
-        var contents = CellContents(text with { Expression = expression }, warnings);
+        if (text.Paragraphs.Count > 0 || text.TextRuns.Count > 0)
+        {
+            warnings.Add($"Matrix measure '{text.Id}': RDL preserves the aggregate but drops its formatted display template.");
+        }
+        var contents = CellContents(text with { Expression = expression, Paragraphs = default, TextRuns = default }, warnings);
         var textbox = contents.Element(Rdl + "Textbox")!;
         if (!detail)
         {

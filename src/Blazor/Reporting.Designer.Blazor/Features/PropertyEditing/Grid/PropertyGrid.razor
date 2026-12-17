@@ -135,9 +135,16 @@ else
                 <ElementPropertyRow Element="element" Model="model" Path="Expression" Label="Expression" ExpressionButtonTitle="Expression editor (F8)"
                                     HasContentExpression="@(!string.IsNullOrWhiteSpace(element.Expression))"
                                     OnEditExpression="path => OnOpenExpressionEditor.InvokeAsync(element.GetPropertyExpression(path) is null ? null : path)">
-                    <input type="text" value="@element.Expression"
-                           @onchange="e => element.Expression = e.Value?.ToString() ?? string.Empty"
-                           style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                    @if (element.Content.IsFormatted && element.CellOwner is null)
+                    {
+                        <button type="button" class="btn formatted-content" @onclick="() => OnOpenExpressionEditor.InvokeAsync(null)">@T("Formatted text")</button>
+                    }
+                    else
+                    {
+                        <input type="text" value="@element.Expression"
+                               @onchange="e => element.Expression = e.Value?.ToString() ?? string.Empty"
+                               style="flex:1;font-family:var(--font-mono);font-size:11.5px;" />
+                    }
                 </ElementPropertyRow>
             }
         </PropertyCategory>

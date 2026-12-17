@@ -18,6 +18,48 @@ public sealed class FlatTablixTemplateTests
             .Detail(d => d.Height(0)).Build();
 
     [Fact]
+    public async Task PaginateAsync_OversizedFormattedMerge_ReportsTheTableInsteadOfRepeatingTheAnchor()
+    {
+        var box = new TextBoxElement
+        {
+            Expression = "",
+            CanGrow = true,
+            TextRuns = new([new TextRun(new string('\n', 40)) { Kind = TextRunKind.Literal }])
+        };
+        var report = Create(1, 2, true, new TablixCell(0, 0, new LabelElement { Text = "Orders" }),
+            new TablixCell(1, 0, box, RowSpan: 2, ColumnSpan: 2));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => report.PaginateAsync());
+        Assert.Contains("formatted cell", error.Message);
+    }
+
+    [Fact]
+    public async Task PaginateAsync_FormattedMergedCells_GrowPerRecordAndKeepSingleAnchor()
+    {
+        var box = new TextBoxElement
+        {
+            Expression = "unused",
+            CanGrow = true,
+            TextRuns = new([
+                new TextRun("Order: ") { Kind = TextRunKind.Literal },
+                new TextRun("Fields.Code", new Style(Font: new Font("Arial", 44), ForeColor: Color.Red))
+                    { Kind = TextRunKind.Expression }
+            ])
+        };
+        var report = await Create(1, 2, true, new TablixCell(0, 0, new LabelElement { Text = "Orders" }),
+            new TablixCell(1, 0, box, RowSpan: 2, ColumnSpan: 2)).PaginateAsync();
+        var anchors = report.Pages.SelectMany(page => page.Primitives).OfType<DrawTextPrimitive>()
+            .Where(text => text.Lines.Count > 0).ToArray();
+        Assert.True(report.PageCount > 1);
+        Assert.Equal(["Order: First", "Order: Second"], anchors.Select(text => text.Text).ToArray());
+        foreach (var text in anchors)
+        {
+            Assert.Equal(Color.Red, text.Lines[0].Fragments[1].Style.ForeColor);
+            Assert.True(text.Bounds.Height >= text.Lines[0].Height);
+            Assert.Equal(2, text.TableCell!.ColumnSpan);
+        }
+    }
+
+    [Fact]
     public async Task PaginateAsync_MergedDetailTemplate_EvaluatesOncePerRecord()
     {
         var table = new TablixElement

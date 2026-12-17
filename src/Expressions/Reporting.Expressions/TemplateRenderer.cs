@@ -37,6 +37,10 @@ public sealed class TemplateRenderer
     public static void VisitExpressions(string template, Action<int, int> visit)
         => Walk(template, null, (start, length, _) => visit(start, length));
 
+    /// <summary>Visits expression bodies and formats using the renderer's escaping and quoting rules.</summary>
+    public static void VisitPlaceholders(string template, Action<int, int, string?> visit)
+        => Walk(template, null, visit);
+
     private static void Walk(string template, StringBuilder? output, Action<int, int, string?> visit)
     {
         if (ReportFunctionCall.WithTypedArguments(template) is not null)

@@ -19,6 +19,9 @@ internal sealed class ElementTextContent : Notifying
     private bool _canShrink;
     public bool CanShrink { get => _canShrink; set => Set(ref _canShrink, value); }
 
+    internal bool IsFormatted => Paragraphs.Count > 0 || TextRuns.Count > 0;
+    public bool CanBreak { get; set; }
+    public EquatableArray<TextParagraph> Paragraphs { get; set; } = EquatableArray<TextParagraph>.Empty;
     public EquatableArray<TextRun> TextRuns { get; set; } = EquatableArray<TextRun>.Empty;
 
     public void CopyTo(ElementTextContent target)
@@ -27,6 +30,8 @@ internal sealed class ElementTextContent : Notifying
         target.Expression = Expression;
         target.CanGrow = CanGrow;
         target.CanShrink = CanShrink;
+        target.CanBreak = CanBreak;
+        target.Paragraphs = Paragraphs;
         target.TextRuns = TextRuns;
     }
 }

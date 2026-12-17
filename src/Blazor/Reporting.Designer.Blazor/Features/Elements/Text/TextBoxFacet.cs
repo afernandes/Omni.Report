@@ -14,6 +14,8 @@ internal sealed class TextBoxFacet : ElementFacet
         Bounds = vm.Bounds,
         CanGrow = vm.Content.CanGrow,
         CanShrink = vm.Content.CanShrink,
+        CanBreak = vm.Content.CanBreak,
+        Paragraphs = vm.Content.Paragraphs,
         TextRuns = vm.Content.TextRuns,
     };
 
@@ -23,6 +25,8 @@ internal sealed class TextBoxFacet : ElementFacet
         vm.Content.Expression = tb.Expression;
         vm.Content.CanGrow = tb.CanGrow;
         vm.Content.CanShrink = tb.CanShrink;
-        vm.Content.TextRuns = tb.TextRuns; // preserve mixed-style runs across edit→save (no editor yet)
+        vm.Content.CanBreak = tb.CanBreak;
+        vm.Content.Paragraphs = tb.Paragraphs;
+        vm.Content.TextRuns = tb.TextRuns;
     }
 }

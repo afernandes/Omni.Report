@@ -86,7 +86,7 @@ public sealed class DocxExporter : IReportExporter
         var grid = LayoutPrimitiveGrid.Build(gridReport);
         if (grid.Rows.Count > 0)
         {
-            body.AppendChild(BuildTable(grid, cancellationToken));
+            body.AppendChild(BuildTable(grid, new WordTextWriter(main, grid), cancellationToken));
         }
 
         // Inline raster images (logo/photo/signature) — emitted as standalone paragraphs after the table.
@@ -186,7 +186,7 @@ public sealed class DocxExporter : IReportExporter
 
     // ── Table writer ──────────────────────────────────────────────────────────────
 
-    private static Table BuildTable(LayoutPrimitiveGrid grid, CancellationToken cancellationToken)
+    private static Table BuildTable(LayoutPrimitiveGrid grid, WordTextWriter writer, CancellationToken cancellationToken)
     {
         int columnCount = grid.ColumnCount;
 
@@ -219,7 +219,9 @@ public sealed class DocxExporter : IReportExporter
             for (int col = 0; col < columnCount; col++)
             {
                 gridRow.Cells.TryGetValue(col, out var text);
-                tr.AppendChild(BuildCell(text ?? string.Empty, gridRow.Kind));
+                var cell = BuildCell(text ?? string.Empty, gridRow.Kind);
+                if (gridRow.Sources.TryGetValue(col, out var source)) writer.Apply(cell, source);
+                tr.AppendChild(cell);
             }
             table.AppendChild(tr);
         }

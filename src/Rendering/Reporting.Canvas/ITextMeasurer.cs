@@ -11,4 +11,7 @@ public interface ITextMeasurer
     /// <summary>Measures the space <paramref name="text"/> would occupy in <paramref name="style"/>,
     /// wrapping within <paramref name="maxWidth"/> when one is given.</summary>
     Size Measure(string text, TextStyle style, Unit? maxWidth = null);
+
+    /// <summary>Distance from the top of a line to its baseline. Font backends can supply exact metrics.</summary>
+    Unit MeasureAscent(TextStyle style) => Unit.FromPoint(style.Font.Size);
 }

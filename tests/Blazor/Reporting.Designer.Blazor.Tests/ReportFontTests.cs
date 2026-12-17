@@ -18,6 +18,17 @@ namespace Reporting.Designer.Blazor.Tests;
 
 public sealed class ReportFontTests
 {
+    [Fact]
+    public void Analyze_MissingInlineFont_ReportsTheExactRun()
+    {
+        using var scope = ReportFonts.Use(Builder().Build());
+        var report = ReportBuilder.Create("Fonts")
+            .Detail(d => d.Height(12).Text(t => t.Literal("First ").Literal("Second", r => r.Font("Missing-Report-Font-80341", 14)))
+                .At(0, 0).Size(100, 12)).Build();
+        var issues = new ReportAnalyzer().Analyze(report.Definition);
+        Assert.Contains(issues, i => i.Code == "FONT001" && i.Property == "Paragraphs[0].Runs[1].Style.Font");
+    }
+
     private const string Resource = "FontTests.codicon.ttf";
 
     private static ReportFontBuilder Builder(bool web = false) =>

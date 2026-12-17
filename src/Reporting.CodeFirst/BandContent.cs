@@ -117,6 +117,19 @@ public sealed class BandContent
         return this;
     }
 
+    /// <summary>Adds a formatted text box. Values are evaluated in the current band occurrence.</summary>
+    public BandContent Text(Action<FormattedTextBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new FormattedTextBuilder();
+        configure(builder);
+        return Element(builder.Build());
+    }
+
+    /// <summary>Allows the pending growing text box to continue at a line boundary.</summary>
+    public BandContent ElementCanBreak(bool value = true)
+        => MutatePending(e => e is TextBoxElement tb ? tb with { CanBreak = value } : e);
+
     /// <summary>Adds a static label showing the literal <paramref name="text"/>, evaluated once.
     /// Subsequent config calls target it.</summary>
     public BandContent Label(string text)
@@ -264,10 +277,10 @@ public sealed class BandContent
 
     /// <summary>Sets the pending element's solid background colour.</summary>
     public BandContent BackgroundColor(Color color) => MutatePending(element => element with
-        {
-            Style = element.Style with { BackgroundColor = color },
-            PropertyExpressions = element.PropertyExpressions.Remove("Style.BackgroundColor"),
-        });
+    {
+        Style = element.Style with { BackgroundColor = color },
+        PropertyExpressions = element.PropertyExpressions.Remove("Style.BackgroundColor"),
+    });
 
     /// <summary>Binds the selected element's background color.</summary>
     public BandContent BackgroundColor(string expression) => Bind("Style.BackgroundColor", expression);
@@ -325,8 +338,11 @@ public sealed class BandContent
     /// <summary>Adds a conditional format to the pending element: when <paramref name="condition"/>
     /// evaluates truthy, <paramref name="style"/> overrides the element's style. Multiple calls accumulate.</summary>
     public BandContent ConditionalFormat(string condition, Style style)
-        => MutatePending(e => e with { ConditionalFormats = new EquatableArray<ConditionalFormat>(
-            e.ConditionalFormats.Concat(new[] { new ConditionalFormat(condition, style) })) });
+        => MutatePending(e => e with
+        {
+            ConditionalFormats = new EquatableArray<ConditionalFormat>(
+            e.ConditionalFormats.Concat(new[] { new ConditionalFormat(condition, style) }))
+        });
 
     // ── RDL element-level extensions ────────────────────────────────────────────
 
@@ -440,8 +456,11 @@ public sealed class BandContent
     /// (e.g. <c>"Fields.mes"</c>, <c>"Fields.total"</c>); rows that share a category are summed.</summary>
     public BandContent Series(string name, string categoryExpression, string valueExpression, Color? color = null)
         => MutatePending(e => e is ChartElement c
-            ? c with { Series = new EquatableArray<ChartSeries>(
-                c.Series.Append(new ChartSeries(name, categoryExpression, valueExpression, color))) }
+            ? c with
+            {
+                Series = new EquatableArray<ChartSeries>(
+                c.Series.Append(new ChartSeries(name, categoryExpression, valueExpression, color)))
+            }
             : e);
 
     /// <summary>Adds a bubble series — <paramref name="xExpression"/> is the category/X,
@@ -449,16 +468,22 @@ public sealed class BandContent
     /// marker's radius. Use with <see cref="ChartKind.Bubble"/>.</summary>
     public BandContent BubbleSeries(string name, string xExpression, string yExpression, string sizeExpression, Color? color = null)
         => MutatePending(e => e is ChartElement c
-            ? c with { Series = new EquatableArray<ChartSeries>(
-                c.Series.Append(new ChartSeries(name, xExpression, yExpression, color, SizeExpression: sizeExpression))) }
+            ? c with
+            {
+                Series = new EquatableArray<ChartSeries>(
+                c.Series.Append(new ChartSeries(name, xExpression, yExpression, color, SizeExpression: sizeExpression)))
+            }
             : e);
 
     /// <summary>Adds a stock series — a high-low range per category with a close tick at
     /// <paramref name="closeExpression"/>. Use with <see cref="ChartKind.Stock"/>.</summary>
     public BandContent StockSeries(string name, string categoryExpression, string highExpression, string lowExpression, string closeExpression, Color? color = null)
         => MutatePending(e => e is ChartElement c
-            ? c with { Series = new EquatableArray<ChartSeries>(
-                c.Series.Append(new ChartSeries(name, categoryExpression, closeExpression, color, HighExpression: highExpression, LowExpression: lowExpression))) }
+            ? c with
+            {
+                Series = new EquatableArray<ChartSeries>(
+                c.Series.Append(new ChartSeries(name, categoryExpression, closeExpression, color, HighExpression: highExpression, LowExpression: lowExpression)))
+            }
             : e);
 
     /// <summary>Shows or hides the chart legend (shown by default).</summary>
@@ -518,10 +543,13 @@ public sealed class BandContent
     /// <summary>Adds a coloured zone (e.g. red/amber/green band) to the pending gauge.</summary>
     public BandContent GaugeBand(double start, double end, string colorHex)
         => MutatePending(e => e is GaugeElement g
-            ? g with { Ranges = new EquatableArray<GaugeRange>(g.Ranges.Append(new GaugeRange(
+            ? g with
+            {
+                Ranges = new EquatableArray<GaugeRange>(g.Ranges.Append(new GaugeRange(
                 start.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 end.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                colorHex))) }
+                colorHex)))
+            }
             : e);
 
     /// <summary>Starts a sparkline — a compact trend chart (no axes/labels) over the rows of
@@ -558,10 +586,13 @@ public sealed class BandContent
     /// the matched state's position drives the icon direction/colour).</summary>
     public BandContent State(double start, double end, string iconName = "")
         => MutatePending(e => e is IndicatorElement ind
-            ? ind with { States = new EquatableArray<IndicatorState>(ind.States.Append(new IndicatorState(
+            ? ind with
+            {
+                States = new EquatableArray<IndicatorState>(ind.States.Append(new IndicatorState(
                 start.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 end.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                iconName))) }
+                iconName)))
+            }
             : e);
 
     // ── Tablix (banded table) ─────────────────────────────────────────────────────

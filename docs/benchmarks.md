@@ -95,3 +95,77 @@ linha de base publicada ainda; rode com
 - **Pico de memória retida** (working set), que é o que realmente limita um host — `[MemoryDiagnoser]` mede
   churn. Precisaria de um diagnosticador de heap ou medição fora do processo.
 - **Concorrência** — throughput com N paginações simultâneas, agora que o paginador é thread-safe.
+
+
+## Texto formatado
+
+Em 16/12/2026, os exemplos sintéticos simples e mistos produziram o mesmo texto e a mesma quantidade de páginas nas três escalas. Com 100 mil registros, a mediana da paginação passou de 1,84 s para 8,12 s (4,4 vezes). No XLSX, as alocações gerenciadas acumuladas cresceram de 693 para 5.793 MiB (8,4 vezes). As [otimizações G.1 e G.2](#otimizações-g1-e-g2) reduziram esses custos. Use uma expressão simples se precisar de um valor numérico isolado no Excel.
+
+### Reprodução
+
+Execute na raiz com .NET 10 e Arial disponível. Cada chamada inicia um processo. O comando específico usa cronômetro e contadores do .NET, independentemente do BenchmarkDotNet.
+
+```powershell
+$project = "benchmarks/Reporting.Benchmarks"
+dotnet build $project -c Release
+foreach ($iteration in 1..3) {
+    foreach ($rows in 1000, 10000, 100000) {
+        foreach ($mode in "plain", "rich") {
+            dotnet "$project/bin/Release/net10.0/Reporting.Benchmarks.dll" --rich-text $mode $rows
+            if ($LASTEXITCODE -ne 0) { throw "Measurement failed" }
+        }
+    }
+}
+```
+
+A base simples usa o caminho de texto da etapa A na mesma compilação. A caixa mista usa quatro trechos, com identificador em negrito e valor em azul. Cada registro imprime `Order 1 | 1,25` ou o equivalente para seu identificador. Ambos usam cultura pt-BR, A4, margens de 15 mm, Arial 10 pt, detalhe de 6 mm e medição Skia. Após aquecer todas as saídas com 200 linhas, o processo força uma coleta, monta os dados e cronometra a paginação. Confere o texto de cada linha e a quantidade de registros fora do cronômetro. Grava cada saída em arquivo temporário a partir do mesmo documento paginado.
+
+### Resultados anteriores à G.1 e G.2
+
+Medianas de três processos por combinação, Windows, Intel Core i7-12700H, SDK 10.0.405, Release. Os [18 resultados brutos](benchmarks/rich-text.json) estão na ordem das rodadas, agrupados por modo dentro de cada rodada. A máquina tinha outras atividades. Use estes resultados como referência local e repita em ambiente dedicado antes de definir metas de desempenho.
+
+| Registros | Texto | Páginas | Paginação (ms) | REPDOC (ms) | PDF (ms) | XLSX (ms) | Pico do processo (MiB) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1000 | Simples | 23 | 46,3 | 15,4 | 82,8 | 133,5 | 120,3 |
+| 1000 | Misto | 23 | 188,3 | 73,5 | 220,1 | 867,1 | 135,7 |
+| 10000 | Simples | 228 | 383,6 | 199,6 | 577,4 | 993,8 | 154,4 |
+| 10000 | Misto | 228 | 1534,4 | 646,0 | 978,9 | 2284,7 | 229,8 |
+| 100000 | Simples | 2273 | 1838,4 | 862,9 | 3139,3 | 3000,4 | 436,4 |
+| 100000 | Misto | 2273 | 8120,5 | 2067,7 | 9504,7 | 14041,7 | 1067,1 |
+
+O pico é a memória residente máxima do processo, incluindo o aquecimento e todas as saídas. As quatro primeiras medidas de memória abaixo são os bytes gerenciados alocados cumulativamente em cada fase, inclusive objetos já coletados. As três últimas são tamanhos em disco.
+
+| Registros | Texto | Paginação (MiB) | REPDOC (MiB) | PDF (MiB) | XLSX (MiB) | REPDOC (KiB) | PDF (KiB) | XLSX (KiB) |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 1000 | Simples | 5,8 | 2,7 | 1,3 | 6,9 | 585,3 | 39,5 | 18,6 |
+| 1000 | Misto | 13,4 | 11,5 | 6,0 | 60,7 | 2143,9 | 70,9 | 21,8 |
+| 10000 | Simples | 56,0 | 21,9 | 12,5 | 69,0 | 5871,1 | 245,4 | 124,8 |
+| 10000 | Misto | 130,4 | 98,8 | 59,2 | 585,4 | 21465,8 | 441,6 | 155,0 |
+| 100000 | Simples | 556,9 | 189,0 | 125,6 | 693,0 | 58905,8 | 2312,4 | 1176,8 |
+| 100000 | Misto | 1254,2 | 859,7 | 591,3 | 5792,8 | 214861,8 | 4117,6 | 1468,1 |
+
+**Limite de leitura.** Com 100 mil linhas, ambos os arquivos `.repdoc` superaram o limite padrão de 32 MiB de `RenderedReportFile.Load`. O teste mede a gravação. Para reabrir lotes desse porte, planeje a divisão dos relatórios ou defina um limite explícito compatível com a origem e a memória disponível. O teste não altera a política do leitor.
+
+
+### Otimizações G.1 e G.2
+
+A G.1 reutiliza a fonte pronta ao inserir cada trecho no ClosedXML. Alterar várias propriedades depois da inserção fazia a biblioteca reconstruir a cadeia de texto a cada alteração. A exportação mantém até 256 combinações de fonte e cor por planilha, evita materializar outra lista para uma linha única e dispensa a resolução de links em caixas sem navegação.
+
+A G.2 compartilha até 256 estilos imutáveis por renderizador de texto, sempre depois de avaliar as expressões do registro. O Skia mantém até 64 combinações de fonte e DPI por contexto e libera os recursos ao descartá-lo. Quando há um resolvedor de fontes configurado, cada medição consulta sua política. Nenhum texto de registro entra no cache de métricas do Skia. A medição de uma linha sem quebra dispensa a divisão em linhas.
+
+Os [18 resultados após as otimizações](benchmarks/rich-text-optimized.json) seguem o mesmo protocolo da base. Cada par mostra a mediana anterior e a nova. A quantidade de páginas permaneceu em 23, 228 e 2.273, respectivamente.
+
+| Registros | Texto | Paginação (ms) | Alocação na paginação (MiB) | XLSX (ms) | Alocação no XLSX (MiB) | Pico do processo (MiB) |
+|---:|---|---:|---:|---:|---:|---:|
+| 1000 | Simples | 46,3 → 55,6 | 5,8 → 5,8 | 133,5 → 102,1 | 6,9 → 6,9 | 120,3 → 118,8 |
+| 1000 | Misto | 188,3 → 107,3 | 13,4 → 8,9 | 867,1 → 305,6 | 60,7 → 15,1 | 135,7 → 132,7 |
+| 10000 | Simples | 383,6 → 408,8 | 56,0 → 56,0 | 993,8 → 1156,0 | 69,0 → 68,7 | 154,4 → 162,8 |
+| 10000 | Misto | 1534,4 → 831,5 | 130,4 → 86,2 | 2284,7 → 1482,3 | 585,4 → 156,9 | 229,8 → 221,3 |
+| 100000 | Simples | 1838,4 → 1815,6 | 556,9 → 556,6 | 3000,4 → 3195,9 | 693,0 → 690,8 | 436,4 → 432,3 |
+| 100000 | Misto | 8120,5 → 3018,2 | 1254,2 → 844,9 | 14041,7 → 5544,7 | 5792,8 → 1475,0 | 1067,1 → 1025,6 |
+
+Com 100 mil registros mistos, a paginação levou 62,8% menos tempo e a exportação Excel levou 60,5% menos tempo. As alocações acumuladas caíram 32,6% e 74,5%, respectivamente. O pico do processo caiu apenas 3,9%. As medições não isolam o pico de cada fase.
+
+Também houve aumentos. No lote misto de 100 mil, o PDF passou de 9,50 s para 10,35 s e a gravação do REPDOC de 2,07 s para 2,20 s. No lote simples de 10 mil, o XLSX passou de 0,99 s para 1,16 s. Com três rodadas em máquina compartilhada, não é possível atribuir essas variações a uma causa específica. Os tamanhos dos PDFs e REPDOCs se mantiveram. O limite de leitura continua em 32 MiB.
+
+Na comparação dos exemplos 32 a 34 e do recibo Canvas, os PDFs rasterizados a 144 dpi produziram pixels idênticos. As planilhas coincidiram após resolver os índices das strings compartilhadas. Os documentos gravados diferiram apenas nos identificadores gerados para os elementos de origem.

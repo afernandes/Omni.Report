@@ -15,6 +15,24 @@ internal sealed class ReportSectionIndex
     {
         foreach (var primitive in page.Primitives)
         {
+            if (primitive is Primitives.DrawTextPrimitive text && text.Navigation.Count > 0)
+            {
+                foreach (var line in text.Lines)
+                {
+                    foreach (var fragment in line.Fragments)
+                    {
+                        int key = fragment.NavigationId;
+                        if (key <= 0 || key > text.Navigation.Count ||
+                            text.Navigation[key - 1].BookmarkId is not { Length: > 3 } idValue ||
+                            !_seen.Add((idValue, idValue[3..], -1, null)))
+                        {
+                            continue;
+                        }
+                        _sections.Add(new ReportSection(idValue[3..], idValue, pageIndex,
+                            new(text.Bounds.X + fragment.Bounds.X, text.Bounds.Y + fragment.Bounds.Y)));
+                    }
+                }
+            }
             string? anchor = string.IsNullOrWhiteSpace(primitive.BookmarkId) ? null : primitive.BookmarkId;
             string? label = primitive.DocMapLabel;
             if (string.IsNullOrWhiteSpace(label))

@@ -228,7 +228,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         await UpdateSearchAsync();
         if (!_svgInteractionInitialized && _pageFormat == ReportViewerPageFormat.Svg
-            && OpenDetailAsync is not null && _detailCells.Length > 0)
+            && (_detailCells.Length > 0 || _copyLayout is not null))
         {
             try
             {
@@ -539,9 +539,12 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private RenderedReport GetOutputReport() => Report
         ?? throw new InvalidOperationException("No report is available.");
 
+    private string? _copyLayout;
+
     private void LoadPage()
     {
         _detailCells = [];
+        _copyLayout = null;
         _pageImage = null;
         _pageError = null;
         if (_pages is null || _pages.Count == 0) return;
@@ -552,6 +555,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _pageAspectRatio = image.AspectRatio;
             _revealMatch = _search.ShowingSearch && _search.Current?.PageIndex == _currentPageIndex;
             _detailCells = image.DetailCells;
+            _copyLayout = image.CopyLayout;
             _pageImage = image.SvgMarkup ?? "data:image/png;base64," + Convert.ToBase64String(image.Png!);
         }
         catch (Exception ex)

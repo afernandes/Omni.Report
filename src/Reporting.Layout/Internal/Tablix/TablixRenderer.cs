@@ -36,7 +36,7 @@ internal static partial class TablixRenderer
         IReportExpressionContext baseCtx,
         IReadOnlyDictionary<string, Style>? namedStyles,
         out Unit actualHeight,
-        MatrixPlan? matrixPlan = null, ITextMeasurer? measurer = null)
+        MatrixPlan? matrixPlan = null, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null)
     {
         var list = new List<LayoutPrimitive>();
         actualHeight = bounds.Height;
@@ -65,14 +65,14 @@ internal static partial class TablixRenderer
         if (tablix.RowGroups.Count >= 1 && tablix.ColumnGroups.Count >= 1)
         {
             return matrixPlan is null ? list : RenderMatrixTile(tablix, matrixPlan, bounds, ev, baseCtx, namedStyles,
-                startRow: -1, maxHeight: Unit.Zero, startCol: -1, out _, out _, out actualHeight);
+                startRow: -1, maxHeight: Unit.Zero, startCol: -1, out _, out _, out actualHeight, measurer);
         }
 
         // Flat table mode: a header template row (row 0) plus one detail row (row 1) per record. The full render
         // delegates to the windowing core with sliceStart < 0 (draw every row) — RenderFlatSlice reuses the same
         // core to paginate a table taller than a page by row (mirrors the matrix path).
         return RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight, measurer);
+            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight, measurer, formatted);
     }
 
     /// <summary>Renders a vertical SLICE of a FLAT table beginning at detail-row <paramref name="startRow"/> that
@@ -92,9 +92,9 @@ internal static partial class TablixRenderer
         Unit maxHeight,
         out int consumedRows,
         out int nextRow,
-        out Unit sliceHeight, ITextMeasurer? measurer = null)
+        out Unit sliceHeight, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null)
         => RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight, measurer);
+            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight, measurer, formatted);
 
     /// <summary>Flat-table renderer with row windowing. <paramref name="sliceStart"/> &lt; 0 draws every row (the
     /// classic full render); otherwise it draws <c>rows[windowStart..windowEnd]</c> — the rows that fit
@@ -113,7 +113,7 @@ internal static partial class TablixRenderer
         double sliceMaxHeightMm,
         out int consumedRows,
         out int nextRow,
-        out Unit actualHeight, ITextMeasurer? measurer)
+        out Unit actualHeight, ITextMeasurer? measurer, TextElementRenderer? formatted)
     {
         var list = new List<LayoutPrimitive>();
         consumedRows = 0;
@@ -123,7 +123,7 @@ internal static partial class TablixRenderer
         if (UsesTemplate(tablix))
         {
             return RenderTemplateSlice(tablix, bounds, rows, ev, templates, baseCtx, namedStyles, sliceStart,
-                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight, measurer);
+                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight, measurer, formatted);
         }
 
         // Split cells into the header template (row 0) and the detail template (row 1), indexed by column.
@@ -249,8 +249,9 @@ internal static partial class TablixRenderer
     internal static List<LayoutPrimitive> RenderMatrixTile(
         TablixElement tablix, MatrixPlan matrix, Rectangle bounds, ExpressionEvaluator ev,
         IReportExpressionContext baseCtx, IReadOnlyDictionary<string, Style>? namedStyles,
-        int startRow, Unit maxHeight, int startCol, out int nextRow, out int nextCol, out Unit actualHeight)
+        int startRow, Unit maxHeight, int startCol, out int nextRow, out int nextCol, out Unit actualHeight, ITextMeasurer? measurer = null)
     {
+        TextElementRenderer? formatted = null;
         var list = new List<LayoutPrimitive>();
         var measures = matrix.Measures;
         var rowLeaves = matrix.RowLeaves;
@@ -446,7 +447,16 @@ internal static partial class TablixRenderer
                         ? CellText(value, cellX, y, colW, sub, sub ? HeaderText : BodyText, tablix.Id)
                         : StyledText(value, Rect(cellX, y, colW, RowHeightMm), false, tablix.Id,
                             formatOnly ? Style.Default : cellStyle);
-                    list.Add(text with { SemanticValue = cellVal, Drillthrough = matrix.DetailAt(i, vIdx) });
+                    if (!sub && measure.Template is { } box && (box.Paragraphs.Count > 0 || box.TextRuns.Count > 0))
+                    {
+                        formatted ??= new TextElementRenderer(ev, new TemplateRenderer(ev), measurer ?? new AverageWidthTextMeasurer());
+                        text = formatted.Compose(box, text, new ValueScopedContext(baseCtx, cellVal), measure.Format, resize: false);
+                    }
+                    else
+                    {
+                        text = text with { SemanticValue = cellVal };
+                    }
+                    list.Add(text with { Drillthrough = matrix.DetailAt(i, vIdx) });
                 }
             }
             edgeWriter?.Row(owners, y, y + RowHeightMm);

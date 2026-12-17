@@ -85,6 +85,7 @@ public sealed class ExcelExporter : IReportExporter
             }
         }
         ExcelTableAppearance.Apply(ws, grid, cancellationToken);
+        ExcelFormattedText.Apply(ws, grid, _options.OnWarning, cancellationToken);
         ws.Columns().AdjustToContents();
         wb.SaveAs(output);
     }
@@ -163,8 +164,10 @@ public sealed class ExcelExporter : IReportExporter
                 {
                     cell.Value = date;
                 }
-                else
+                else if (source is not { Lines.Count: > 0, SemanticValue: null })
                 {
+                    // Leave rich strings empty until table styles are final. CreateRichText
+                    // would otherwise duplicate an existing value as the first run.
                     cell.Value = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
                 }
 

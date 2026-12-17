@@ -44,7 +44,7 @@
             </button>
         </div>
         }
-        else
+        else if (!_detailActive)
         {
             <button type="button" class="tb-btn preview-more" aria-label="@T("Preview options")"
                     aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">•••</button>
@@ -56,7 +56,7 @@
             <button type="button" class="tb-btn" aria-expanded="@(_browse ? "true" : "false")" @onclick="() => { _browse = !_browse; _more = false; }">@T("Go to source")</button>
             <button type="button" class="tb-btn preview-format" title="@T("Switch page format")" @onclick="SwitchFormat">@_options.PageFormat</button>
         }
-        <div class="preview-actions">
+        <div class="preview-actions" hidden="@_detailActive">
             @if (PrimaryExporter is { } primary)
             {
                 var hasAlternatives = Exporters!.Count > 1;
@@ -91,12 +91,13 @@
 
     @if (Prepared is not null)
     {
-        @if (_browse)
+        @if (_browse && !_detailActive)
         {
             <PreviewNavigator Document="Prepared" Index="CurrentPage" Source="OnSource" />
         }
         <div class="preview-viewer" data-omni-zoom-host>
-            <ReportViewer @ref="_viewer" PreparedReport="Prepared" Options="@(_options with { RasterScale = RasterScale })" PageIndexChanged="OnPageChanged" />
+            <ReportViewer OpenDetailAsync="OpenDetailAsync" AllowHyperlink="AllowHyperlink" @ref="_viewer" PreparedReport="Prepared" Options="@(_options with { RasterScale = RasterScale })" DetailActiveChanged="value => _detailActive = value"
+                          PageIndexChanged="index => _detailActive ? Task.CompletedTask : OnPageChanged.InvokeAsync(index)" />
         </div>
     }
     else

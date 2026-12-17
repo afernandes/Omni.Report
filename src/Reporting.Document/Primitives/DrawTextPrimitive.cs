@@ -1,3 +1,4 @@
+using Reporting.Common;
 using Reporting.Rendering;
 
 namespace Reporting.Layout.Primitives;
@@ -5,6 +6,14 @@ namespace Reporting.Layout.Primitives;
 /// <summary>Draws a run of text within <see cref="LayoutPrimitive.Bounds"/> using the given style.</summary>
 public sealed record DrawTextPrimitive : LayoutPrimitive
 {
+    /// <summary>Positioned line ranges in Text. Empty for conventional single-style drawing.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public EquatableArray<ComposedLine> Lines { get; init; }
+
+    /// <summary>Navigation targets indexed by the fragments in Lines.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public EquatableArray<InlineNavigation> Navigation { get; init; }
+
     /// <summary>Optional detail action resolved for this occurrence of a report cell.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ReportDrillthrough? Drillthrough { get; init; }

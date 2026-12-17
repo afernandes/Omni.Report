@@ -144,8 +144,12 @@ public sealed class LayoutExpressionValidator
         => box.CanGrow || box.CanShrink || box.PropertyExpressions.ContainsKey(nameof(box.CanGrow))
             || box.PropertyExpressions.ContainsKey(nameof(box.CanShrink)) ? ReportEvaluationPhase.Layout : ReportEvaluationPhase.Drawing;
 
-    private static IEnumerable<string> TextValues(TextBoxElement box) => box.TextRuns.Count > 0
-        ? box.TextRuns.Select(run => run.Value) : [box.Expression];
+    private static IEnumerable<string> TextValues(TextBoxElement box)
+    {
+        if (box.Paragraphs.Count == 0 && box.TextRuns.Count == 0) return [box.Expression];
+        var runs = box.Paragraphs.Count > 0 ? box.Paragraphs.SelectMany(p => p.Runs) : box.TextRuns.AsEnumerable();
+        return runs.Where(run => run.Kind != TextRunKind.Literal).Select(run => run.Value);
+    }
 
     private IReadOnlyList<string> TextFormulas(string text)
     {

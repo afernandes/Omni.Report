@@ -246,3 +246,7 @@
 @media print {
     .search-block, .search-fragment, .search-trigger, .pages-trigger, .map-trigger, .viewer-body ::deep .report-search { display: none; }
 }
+
+.search-region { position: absolute; pointer-events: none; user-select: none; }
+.search-region .search-fragment { inset: 0; }
+.page-wrap:has(.search-region) .search-block.active { background: transparent; outline: none; }

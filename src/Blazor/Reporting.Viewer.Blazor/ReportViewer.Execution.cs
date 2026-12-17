@@ -14,6 +14,12 @@ public partial class ReportViewer
     /// <summary>Opens an authorized detail report. The viewer owns each new prepared document returned by the host.</summary>
     [Parameter] public Func<ReportDrillthrough, CancellationToken, Task<PreparedReport>>? OpenDetailAsync { get; set; }
 
+    /// <summary>Optional host restriction, applied after the built-in URL policy.</summary>
+    [Parameter] public Func<string, bool>? AllowHyperlink { get; set; }
+
+    /// <summary>Notifies the host when navigation leaves or returns to the root report.</summary>
+    [Parameter] public EventCallback<bool> DetailActiveChanged { get; set; }
+
     private readonly Stack<ViewerNavigationEntry> _history = new();
     private PreparedReport? _ownedDocument;
     private object? _inputDocument;
@@ -104,6 +110,7 @@ public partial class ReportViewer
             }
             _ownedDocument = document;
             RefreshDocument();
+            if (openDetail && _history.Count == 1) await DetailActiveChanged.InvokeAsync(true);
             return true;
         }
         catch (Exception ex)
@@ -122,7 +129,7 @@ public partial class ReportViewer
         }
     }
 
-    private void GoBack()
+    private async Task GoBack()
     {
         if (InteractionBusy || !_history.TryPop(out var origin)) return;
         _ownedDocument?.Dispose();
@@ -131,6 +138,7 @@ public partial class ReportViewer
         _zoomPercent = origin.ZoomPercent;
         RefreshDocument(origin);
         _focusNavigation = true;
+        if (_history.Count == 0) await DetailActiveChanged.InvokeAsync(false);
     }
 
     private void ResetExecution()
@@ -144,6 +152,15 @@ public partial class ReportViewer
         _focusParameterButton = false;
         _parametersOpen = false;
         _appliedValues = null;
+    }
+
+    private int FindBookmark(string link)
+    {
+        for (int i = 0; i < _sections.Count; i++)
+        {
+            if (link.AsSpan(1).SequenceEqual(_sections[i].BookmarkId)) return i;
+        }
+        return -1;
     }
 
     private string? CellPosition(DrawTextPrimitive cell)

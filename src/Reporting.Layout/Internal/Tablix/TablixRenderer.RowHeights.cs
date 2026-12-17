@@ -13,31 +13,31 @@ internal static partial class TablixRenderer
 
     internal static bool UsesTemplate(TablixElement table) =>
         table.HasCustomFlatRows || table.RowHeights.Count > 0 || table.Cells.Any(c =>
-            c.Content is TextBoxElement { CanGrow: true } ||
+            c.Content is TextBoxElement box && (box.CanGrow || TextElementRenderer.IsFormatted(box)) ||
             c.Content is { } content && (content.Style != Style.Default ||
                 content.PropertyExpressions.Count > 0 || content.ConditionalFormats.Count > 0));
 
     internal static Unit MeasureTemplate(TablixElement table, Rectangle bounds,
         IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> records, ExpressionEvaluator evaluator,
         TemplateRenderer templates, IReportExpressionContext context,
-        IReadOnlyDictionary<string, Style>? namedStyles, ITextMeasurer measurer)
+        IReadOnlyDictionary<string, Style>? namedStyles, ITextMeasurer measurer, TextElementRenderer formatted)
     {
         var grid = new FlatTablixTemplate(table);
         if (grid.Columns == 0) return Unit.Zero;
         var edges = ComputeColumnEdges(table.ColumnWidths, grid.Columns, bounds.X.ToMm(), bounds.Width.ToMm());
         var heights = BaseHeights(table, grid);
         var growing = GrowingCells(grid);
-        GrowRows(heights, growing, true, grid.HeaderRows, edges, evaluator, templates, context, namedStyles, measurer);
+        GrowRows(heights, growing, true, grid.HeaderRows, edges, evaluator, templates, context, namedStyles, measurer, table.Id, -1, formatted);
         double total = heights.Take(grid.HeaderRows).Sum();
         if (!growing.Any(c => c.RowIndex >= grid.HeaderRows))
         {
             return Unit.FromMm(total + records.Count * heights.Skip(grid.HeaderRows).Sum());
         }
-        foreach (var record in records)
+        for (int index = 0; index < records.Count; index++)
         {
             var current = (double[])heights.Clone();
             GrowRows(current, growing, false, grid.HeaderRows, edges, evaluator, templates,
-                new RowScopedContext(context, record), namedStyles, measurer);
+                new RowScopedContext(context, records[index]), namedStyles, measurer, table.Id, index, formatted);
             total += current.Skip(grid.HeaderRows).Sum();
         }
         return Unit.FromMm(total);
@@ -58,7 +58,8 @@ internal static partial class TablixRenderer
 
     private static void GrowRows(double[] heights, TablixCell[] cells, bool header, int headerRows,
         double[] edges, ExpressionEvaluator evaluator, TemplateRenderer templates,
-        IReportExpressionContext context, IReadOnlyDictionary<string, Style>? namedStyles, ITextMeasurer? measurer)
+        IReportExpressionContext context, IReadOnlyDictionary<string, Style>? namedStyles, ITextMeasurer? measurer,
+        string tableId, int record, TextElementRenderer? formatted)
     {
         if (measurer is null) return;
         foreach (var cell in cells)
@@ -72,9 +73,21 @@ internal static partial class TablixRenderer
             var textStyle = new TextStyle(style.Font ?? new Font("Arial", 8.5, header ? FontStyle.Bold : FontStyle.Regular),
                 style.ForeColor ?? (header ? HeaderText : BodyText), style.HorizontalAlignment,
                 style.VerticalAlignment, style.WordWrap);
-            string text = Text(content with { Style = style }, evaluator, templates, context);
-            double required = measurer.Measure(text, textStyle, Unit.FromMm(width)).Height.ToMm()
-                + (style.Padding?.Vertical.ToMm() ?? 0);
+            double measured;
+            if (content is TextBoxElement box && TextElementRenderer.IsFormatted(box))
+            {
+                double fullWidth = edges[cell.ColumnIndex + cell.ColumnSpan] - edges[cell.ColumnIndex];
+                var target = StyledText("", Rect(0, 0, fullWidth, 0), header, tableId, style);
+                formatted ??= new TextElementRenderer(evaluator, templates, measurer);
+                measured = formatted.ComposeCell(tableId, cell, record, box, target, context, style.Format,
+                    measuring: true).Bounds.Height.ToMm();
+            }
+            else
+            {
+                string text = Text(content with { Style = style }, evaluator, templates, context);
+                measured = measurer.Measure(text, textStyle, Unit.FromMm(width)).Height.ToMm();
+            }
+            double required = measured + (style.Padding?.Vertical.ToMm() ?? 0);
             int last = cell.RowIndex + cell.RowSpan - 1;
             for (int i = cell.RowIndex; i < last; i++) required -= heights[i];
             heights[last] = Math.Max(heights[last], required);

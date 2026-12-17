@@ -13,12 +13,14 @@ public partial class ReportDesigner
     /// <summary>Looks up an authorized child definition in the host's catalog. IDs are never file paths.</summary>
     [Parameter] public Func<string, CancellationToken, Task<ReportDefinition?>>? ResolveSubreportAsync { get; set; }
 
+    private RichTextEditor? _richEditor;
     private CanvasRegion? _canvasRegion;
     private ComponentEditSession? _componentEdit;
     private ComponentEditorRegistry? _componentEditors;
 
     private void CloseComponentEditor()
     {
+        _richEditor = null;
         _componentEdit = null;
         _focusRootPending = true;
     }
@@ -34,9 +36,14 @@ public partial class ReportDesigner
         var model = element.ToElement();
         _componentEditors ??= Services.GetService<IOptions<ComponentEditorRegistry>>()?.Value ?? new();
         var editor = _componentEditors.Resolve(model);
+        if (editor is null && model is TextBoxElement)
+        {
+            _componentEdit = new(State.ActiveTab, element, typeof(RichTextEditor), null);
+            return;
+        }
         if (editor is null)
         {
-            if (element.Kind is DesignerElementKind.Label or DesignerElementKind.TextBox)
+            if (element.Kind == DesignerElementKind.Label)
             {
                 if (element.ParentElement is null) _canvasRegion?.BeginInlineEdit(element);
                 else await OpenExpressionEditor();

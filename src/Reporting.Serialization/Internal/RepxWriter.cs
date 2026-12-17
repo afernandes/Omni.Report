@@ -456,6 +456,7 @@ internal static class RepxWriter
         if (element is TextBoxElement tbAuto)
         {
             if (tbAuto.CanGrow) el.SetAttributeValue("CanGrow", true);
+            if (tbAuto.CanBreak) el.SetAttributeValue("CanBreak", true);
             if (tbAuto.CanShrink) el.SetAttributeValue("CanShrink", true);
         }
         // RDL-style extensions on the abstract base — emitted as attrs when set so the
@@ -725,6 +726,17 @@ internal static class RepxWriter
         // additive — emitted only when populated so existing .repx round-trip
         // unchanged (no spurious empty <TextRuns/> noise).
         var content = new List<XElement> { new("Expression", tb.Expression) };
+        if (tb.Paragraphs.Count > 0)
+        {
+            content.Add(new XElement("Paragraphs", tb.Paragraphs.Select(p => new XElement("Paragraph",
+                p.HorizontalAlignment is { } alignment ? new XAttribute("Alignment", alignment) : null,
+                p.ListMarker is { } marker ? new XAttribute("ListMarker", marker) : null,
+                new XAttribute("FirstLineIndent", p.FirstLineIndent.Mils),
+                new XAttribute("SpaceBefore", p.SpaceBefore.Mils),
+                new XAttribute("SpaceAfter", p.SpaceAfter.Mils),
+                new XAttribute("LineSpacing", p.LineSpacing.Mils),
+                p.Runs.Select(WriteTextRun)))));
+        }
         if (tb.TextRuns.Count > 0)
         {
             content.Add(new XElement("TextRuns", tb.TextRuns.Select(WriteTextRun)));
@@ -735,6 +747,11 @@ internal static class RepxWriter
     private static XElement WriteTextRun(TextRun run)
     {
         var el = new XElement("TextRun", new XElement("Value", run.Value));
+        el.SetAttributeValue("Bookmark", run.Bookmark);
+        WritePropertyExpressions(el, run.PropertyExpressions);
+        if (run.Kind != default) el.SetAttributeValue("Kind", run.Kind);
+        if (run.AddStyle != default) el.SetAttributeValue("AddStyle", run.AddStyle);
+        if (run.RemoveStyle != default) el.SetAttributeValue("RemoveStyle", run.RemoveStyle);
         if (run.Style is not null) el.Add(WriteStyle(run.Style));
         if (run.Action is not null) el.Add(WriteAction(run.Action));
         return el;
@@ -749,12 +766,12 @@ internal static class RepxWriter
     private static XElement[] WriteMapContent(MapElement map)
     {
         var content = new List<XElement>();
-        if (map.Basemap is not null)             content.Add(new XElement("Basemap", map.Basemap));
-        if (map.DataSetName is not null)         content.Add(new XElement("DataSetName", map.DataSetName));
-        if (map.LatitudeExpression is not null)  content.Add(new XElement("Latitude", map.LatitudeExpression));
+        if (map.Basemap is not null) content.Add(new XElement("Basemap", map.Basemap));
+        if (map.DataSetName is not null) content.Add(new XElement("DataSetName", map.DataSetName));
+        if (map.LatitudeExpression is not null) content.Add(new XElement("Latitude", map.LatitudeExpression));
         if (map.LongitudeExpression is not null) content.Add(new XElement("Longitude", map.LongitudeExpression));
-        if (map.ShapeSet is not null)            content.Add(new XElement("ShapeSet", map.ShapeSet));
-        if (map.ShapesGeoJson is not null)       content.Add(new XElement("ShapesGeoJson", new XCData(map.ShapesGeoJson)));
+        if (map.ShapeSet is not null) content.Add(new XElement("ShapeSet", map.ShapeSet));
+        if (map.ShapesGeoJson is not null) content.Add(new XElement("ShapesGeoJson", new XCData(map.ShapesGeoJson)));
         content.Add(new XElement("ShowGraticule", map.ShowGraticule.ToString()));
         content.Add(new XElement("ShapeFill", map.ShapeFill));
         content.Add(new XElement("ShapeStroke", map.ShapeStroke));
@@ -795,7 +812,7 @@ internal static class RepxWriter
             new("Kind", s.Kind.ToString()),
             new("Value", s.ValueExpression),
         };
-        if (s.DataSetName is not null)        content.Add(new XElement("DataSetName", s.DataSetName));
+        if (s.DataSetName is not null) content.Add(new XElement("DataSetName", s.DataSetName));
         if (s.CategoryExpression is not null) content.Add(new XElement("Category", s.CategoryExpression));
         return [.. content];
     }

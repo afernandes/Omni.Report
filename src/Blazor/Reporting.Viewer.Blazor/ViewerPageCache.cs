@@ -75,6 +75,28 @@ internal sealed class ViewerPageCache
         }
     }
 
+    internal IEnumerable<(Reporting.Geometry.Rectangle Bounds, int Start, string Value)> FindFragments(ReportSearchMatch match)
+    {
+        ViewerPageImage? image;
+        lock (_gate) _images.TryGetValue(match.PageIndex, out image);
+        if (image is null || !image.FormattedBlocks.TryGetValue(match.PrimitiveIndex, out var text)) yield break;
+        int end = match.Start + match.Length;
+        foreach (var line in text.Lines)
+        {
+            if (line.Start >= end) break;
+            if (line.Start + line.Length <= match.Start) continue;
+            foreach (var part in line.Fragments)
+            {
+                int start = Math.Max(match.Start, part.Start);
+                int stop = Math.Min(end, part.Start + part.Length);
+                if (start < stop && text.VisibleBounds(part) is { } bounds)
+                {
+                    yield return (bounds, start - part.Start, text.Text[start..stop]);
+                }
+            }
+        }
+    }
+
     internal ViewerPageImage GetImage(int index)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -84,19 +106,24 @@ internal sealed class ViewerPageCache
             if (_images.TryGetValue(index, out var image)) return image;
             var page = _getPage(index);
             int displayWidth = checked((int)Math.Ceiling(page.PageSetup.PageWidth.ToPixels(_baseDpi)));
-            var details = page.Primitives.OfType<DrawTextPrimitive>().Where(p => p.Drillthrough is not null).ToArray();
+            var blocks = new Dictionary<int, DrawTextPrimitive>();
+            for (int i = 0; i < page.Primitives.Count; i++)
+            {
+                if (page.Primitives[i] is DrawTextPrimitive { Lines.Count: > 0 } text) blocks.Add(i, text);
+            }
+            var details = page.Primitives.OfType<DrawTextPrimitive>().SelectMany(InlineHitRegions.Create).ToArray();
             if (_format == ReportViewerPageFormat.Svg)
             {
                 using var operation = Reporting.Diagnostics.ReportTelemetry.Start("render");
                 var fragment = _renderer.RenderSvg(page);
                 image = new ViewerPageImage(null, InlineSvg.ScopeIds(fragment.SvgMarkup, _svgIdPrefix),
-                    displayWidth, fragment.AspectRatio, details);
+                    displayWidth, fragment.AspectRatio, details, blocks);
                 operation.Complete();
             }
             else
             {
                 var surface = _renderer.RenderPng(page, FittingDpi(page, _baseDpi, Scale));
-                image = new ViewerPageImage(surface.Png, null, displayWidth, surface.AspectRatio, details);
+                image = new ViewerPageImage(surface.Png, null, displayWidth, surface.AspectRatio, details, blocks);
             }
             if (_images.Count == 3) _images.Remove(_order.Dequeue());
             _images.Add(index, image);

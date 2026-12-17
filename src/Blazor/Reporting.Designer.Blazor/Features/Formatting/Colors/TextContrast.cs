@@ -12,7 +12,7 @@ internal readonly record struct TextContrast(double Ratio, double Minimum)
     {
         if (item.Kind is not (DesignerElementKind.Label or DesignerElementKind.TextBox) ||
             !item.IsVisible || item.ParentElement is not null || item.ConditionalFormats.Count != 0 ||
-            item.Content.TextRuns.Count != 0 || item.HasBackgroundImage || item.PropertyExpressions.Keys.Any(path =>
+            item.Content.IsFormatted || item.HasBackgroundImage || item.PropertyExpressions.Keys.Any(path =>
                 path == "Style" || path.StartsWith("Style.", StringComparison.Ordinal)))
         {
             return null;

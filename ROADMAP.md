@@ -1,6 +1,6 @@
 # Omni.Report — Roadmap ativo
 
-Base da revisão de 15/12/2026 — [main após a R10F](https://github.com/afernandes/Omni.Report/commit/c04a2e31a8a3e307aa772b7086220166e35b5b15). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
+Base da revisão de 16/12/2026 — [main após a P1.2](https://github.com/afernandes/Omni.Report/commit/7e3a513ad9ca914cf35ab396504f4c9058deae64). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
 
 ## P0 · Estabilização e distribuição
 
@@ -20,7 +20,7 @@ A ordem abaixo orienta o desenvolvimento após a estabilização. A coluna de pr
 |---|---|---|
 | 1 | P1.1 · [Editor visual do Tablix](docs/plano-p1-1-tablix.md) | A.1, A.2, B.1, B.2, B.2.1, B.3, B.4, C, D e E implementadas. [Edição de células e estrutura](docs/designer.md#editar-células-do-tablix), com fonte, repetição por registro, inserção, exclusão, larguras, distribuição, mesclagem segura e [alturas individuais](docs/designer.md#altura-das-linhas). [Formatação por célula](docs/designer.md#formatar-células-do-tablix) com bordas compartilhadas e expressões. [Dados da matriz](docs/designer.md#configurar-os-dados-da-matriz) com grupos, medidas, totais e amostra por mestre. [Produtividade](docs/designer.md#arrastar-campos-e-copiar-intervalos-no-tablix) com arraste de campos, cópia de intervalos, ações contextuais, teclado e toque. |
 | 2 | P1.2 · [ReportViewer](docs/plano-p1-2-reportviewer.md) | A a E implementadas — [pesquisa global, destaque e retorno à origem](docs/pesquisa-reportviewer.md), [mapa de seções e grupos](docs/mapa-secoes-reportviewer.md) e [miniaturas sob demanda](docs/miniaturas-reportviewer.md). [CanvasViewer](samples/Reporting.Samples.CanvasViewer/README.md) com abertura e gravação de `.repdoc`, impressão e PDF sem repetir o desenho. |
-| 3 | P1.3 · Texto formatado | Editar trechos com fontes, cores e expressões. Conferir quebra, crescimento, redução e reprodução do documento. |
+| 3 | P1.3 · [Texto formatado](docs/plano-p1-3-texto-formatado.md) | A a G implementadas localmente. [Exemplos de autoria](docs/exemplos-texto-formatado.md) e [medições](docs/benchmarks.md#texto-formatado). Próxima proposta — importação de HTML simples. |
 | 4 | P1.4 · Assistente de criação | Gerar definições editáveis de listagem, grupo, mestre e detalhe, matriz, etiquetas e comprovante. Aceitar modelos do host. |
 | 5 | P1.5 · Dados no Designer | Usar os provedores extensíveis para configurar JSON, XML, REST e arquivos, com prévia, descoberta de tipos e autorização no host. |
 | 6 | P2.2 · Excel | Separar layout e dados, validar tipos, filtros, cabeçalhos congelados e abas por grupo. |
@@ -35,6 +35,23 @@ A ordem abaixo orienta o desenvolvimento após a estabilização. A coluna de pr
 | 15 | P3.5 · Modelos | Registrar modelos reutilizáveis no host e abrir o resultado no Designer. |
 | 16 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
 | 17 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+
+### Continuação da P1.3
+
+| Etapa | Prioridade e escopo |
+|---|---|
+| C | Implementada. [Autoria fluente no Code First e Canvas](docs/plano-p1-3-texto-formatado.md#autoria-fluente), pacote nativo, RDL e reabertura entre processos. |
+| D | Implementada. [Editor visual de caixas de texto](docs/designer.md#texto-formatado), campos inteiros, histórico e integração com Propriedades. |
+| E | Implementada. [Expressões de estilo, ações e navegação por trecho](docs/designer.md#expressões-e-ações-por-trecho) no Designer, Code First e Viewer. |
+| F | Implementada. [Fidelidade por saída](docs/plano-p1-3-texto-formatado.md#fidelidade-por-saída), busca entre estilos, seleção e continuidade de impressão. |
+| G | Implementada. Exemplos 32 a 34, tutorial e medições de 1 mil a 100 mil registros. |
+| G.1 e G.2 | Implementadas. [Reutilização de fontes e estilos no Excel e na paginação](docs/benchmarks.md#otimizações-g1-e-g2), com comparativo antes e depois. |
+| G.3 | Proposta. Avaliar compactação e leitura de grandes documentos gravados, limites de recursos e pico de memória. |
+| H | Importação de HTML simples com lista explícita de tags e estilos, conversão para o modelo nativo e diagnóstico de perdas. |
+| I | Imagens em linha com recursos incorporados, limites, texto alternativo e paginação. |
+| J | Avaliar Markdown como entrada opcional. Analisar RTF separadamente conforme a demanda. |
+
+**HTML avançado · estudo adiado.** A decisão de criar um componente que interprete documentos HTML e CSS depende de uma [avaliação específica](docs/plano-p1-3-texto-formatado.md#html-avançado). Incluir uma fila de impressão executada por um serviço Windows sem sessão interativa. Nenhum mecanismo de navegador foi escolhido.
 
 ## P3 · Produtividade
 
@@ -62,5 +79,7 @@ Além da fila acima, manter para planejamento a [marca-d’água C](docs/plano-m
 | R5–R7 | Formato nativo, paginação e extensibilidade | [347](https://github.com/afernandes/Omni.Report/pull/347), [348](https://github.com/afernandes/Omni.Report/pull/348), [349](https://github.com/afernandes/Omni.Report/pull/349) |
 | R8–R9 | Qualidade e [inventário arquitetural](docs/inventario-arquitetural-r9.md) | [350](https://github.com/afernandes/Omni.Report/pull/350) |
 | R10A–D e R10F | Drawing, Canvas, Document, adaptadores e [validação da distribuição](docs/refatoracao-r10f.md) | [351](https://github.com/afernandes/Omni.Report/pull/351), [352](https://github.com/afernandes/Omni.Report/pull/352), [353](https://github.com/afernandes/Omni.Report/pull/353), [354](https://github.com/afernandes/Omni.Report/pull/354) |
+| P0.1A–C e P0.2 | Preparação da 0.2.0 e fidelidade de saída | [355](https://github.com/afernandes/Omni.Report/pull/355), [356](https://github.com/afernandes/Omni.Report/pull/356) |
+| P1.1 e P1.2 | Tablix e ReportViewer | [357](https://github.com/afernandes/Omni.Report/pull/357), [358](https://github.com/afernandes/Omni.Report/pull/358) |
 
 A R10E foi cancelada. O Minimal permanece focado no desenho direto e fluente. A localização, o editor de cores E1–E4, o teste de expressões por registro, o ajuste de zoom, a navegação por seção e a marca-d’água A já têm implementação. O [changelog](CHANGELOG.md) registra as entregas por versão.

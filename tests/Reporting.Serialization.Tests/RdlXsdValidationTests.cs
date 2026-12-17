@@ -9,6 +9,7 @@ using Reporting.Elements;
 using Reporting.Geometry;
 using Reporting.Paper;
 using Reporting.Serialization;
+using Reporting.Styling;
 using Xunit;
 
 namespace Reporting.Serialization.Tests;
@@ -44,6 +45,75 @@ public class RdlXsdValidationTests
         using var reader = XmlReader.Create(ms, settings);
         while (reader.Read()) { }
         return errors;
+    }
+
+    [Fact]
+    public void Save_FormattedParagraphs_RoundTripsRichValuesAndActionsThroughValidRdl()
+    {
+        var report = Reporting.CodeFirst.ReportBuilder.Create("Receipt")
+            .ReportHeader(h => h.Height(30).Text(t => t
+                .Paragraph(p => p.SpaceBefore(1).SpaceAfter(2).FirstLineIndent(3).Align(HorizontalAlignment.Center)
+                    .Literal("{Total} ").Expression("Fields.Amount", r => r.Bold().Format("C")
+                        .Color(Color.Red).Action(ElementAction.ToBookmark("total"))))
+                .Paragraph(p => p.ListMarker("•").Literal("=Confirm").Literal(" ").Template("Order {Fields.Number}")))
+                .At(0, 0).Size(80, 25).ElementCanGrow())
+            .Build();
+        var exporter = new RdlExporter { StrictMode = true };
+        var bytes = exporter.SaveToBytes(report.Definition);
+        Assert.Empty(ValidationErrors(bytes));
+        using var stream = new MemoryStream(bytes);
+        var copy = new RdlImporter { StrictMode = true }.Import(stream);
+        var box = Assert.IsType<TextBoxElement>(Assert.Single(copy.ReportHeader!.Elements));
+        Assert.Equal(2, box.Paragraphs.Count);
+        var first = box.Paragraphs[0];
+        Assert.Equal(1.Mm(), first.SpaceBefore);
+        Assert.Equal(2.Mm(), first.SpaceAfter);
+        Assert.Equal(3.Mm(), first.FirstLineIndent);
+        Assert.Equal(HorizontalAlignment.Center, first.HorizontalAlignment);
+        Assert.Equal(TextRunKind.Literal, first.Runs[0].Kind);
+        Assert.Equal("{Total} ", first.Runs[0].Value);
+        Assert.Equal("Fields.Amount", first.Runs[1].Value);
+        Assert.Equal(TextRunKind.Expression, first.Runs[1].Kind);
+        Assert.Equal("C", first.Runs[1].Style!.Format);
+        Assert.Equal(FontStyle.Bold, first.Runs[1].Style!.Font!.Style);
+        Assert.Equal(ElementAction.ToBookmark("total"), first.Runs[1].Action);
+        Assert.Equal("•", box.Paragraphs[1].ListMarker);
+        Assert.Equal(["=Confirm", " ", "Order ", "Fields.Number"], box.Paragraphs[1].Runs.Select(r => r.Value).ToArray());
+    }
+
+    [Fact]
+    public void Save_UnsupportedTextLayout_StrictModeRejectsBeforeWriting()
+    {
+        var report = Reporting.CodeFirst.ReportBuilder.Create("Receipt")
+            .ReportHeader(h => h.Height(30).Text(t => t.Paragraph(p => p.LineSpacing(1).Literal("Total")))
+                .At(0, 0).Size(80, 25).ElementCanBreak().ElementCanGrow()).Build();
+        var exporter = new RdlExporter { StrictMode = true };
+        using var stream = new MemoryStream();
+        Assert.Throws<RdlMigrationException>(() => exporter.Save(report.Definition, stream));
+        Assert.Equal(0, stream.Length);
+        Assert.Contains(exporter.Warnings, w => w.Contains("LineSpacing"));
+        Assert.Contains(exporter.Warnings, w => w.Contains("CanBreak"));
+    }
+
+    [Fact]
+    public void Save_FormattedMergedTableCell_PreservesAllRunsOnImport()
+    {
+        var content = new Reporting.CodeFirst.FormattedTextBuilder()
+            .Literal("Order ").Expression("Fields.Code", run => run.Italic()).Build();
+        var report = Reporting.CodeFirst.ReportBuilder.Create("Schedule")
+            .ReportHeader(h => h.Height(20).Tablix(t => t.TemplateRows(1, 2,
+                new TablixCell(0, 0, new LabelElement { Text = "Orders" }),
+                new TablixCell(1, 0, content, RowSpan: 2))).At(0, 0).Size(100, 20))
+            .Build();
+        var data = new RdlExporter().SaveToBytes(report.Definition);
+        Assert.Empty(ValidationErrors(data));
+        using var stream = new MemoryStream(data);
+        var copy = new RdlImporter().Import(stream);
+        var table = Assert.Single(copy.ReportHeader!.Elements.OfType<TablixElement>());
+        var merged = Assert.Single(table.Cells, c => c.RowSpan == 2);
+        var box = Assert.IsType<TextBoxElement>(merged.Content);
+        Assert.Equal(["Order ", "Fields.Code"], box.TextRuns.Select(r => r.Value).ToArray());
+        Assert.Equal(FontStyle.Italic, box.TextRuns[1].Style!.Font!.Style);
     }
 
     [Fact]

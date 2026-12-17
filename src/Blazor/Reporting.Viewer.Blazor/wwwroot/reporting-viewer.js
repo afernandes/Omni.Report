@@ -75,7 +75,7 @@ window.omniViewer = window.omniViewer || {
     function refine(block, fragment) {
         const page = block.closest(".page-wrap");
         const bounds = block.getBoundingClientRect();
-        const box = page.getBoundingClientRect();
+        const box = (fragment.closest(".search-region") ?? page).getBoundingClientRect();
         const start = Number(fragment.dataset.start);
         const found = fragment.dataset.found;
         const end = start + found.length;
@@ -125,11 +125,12 @@ window.omniViewer = window.omniViewer || {
         panel?.querySelector(".search-hit[aria-current=true]")?.scrollIntoView({ block: "nearest" });
         const block = stage.querySelector(".search-block.active");
         if (!block) return;
-        const fragment = stage.querySelector(".search-fragment");
-        if (fragment) {
+        const fragments = stage.querySelectorAll(".search-fragment");
+        for (const fragment of fragments) {
             fragment.removeAttribute("style");
-            try { refine(block, fragment); } catch { /* SVG metrics unavailable. Keep the block. */ }
+            try { refine(fragment.closest(".search-region") ?? block, fragment); } catch { /* SVG metrics unavailable. Keep the block. */ }
         }
+        const fragment = fragments[0];
         const hit = (fragment?.offsetWidth ? fragment : block).getBoundingClientRect();
         const viewport = stage.getBoundingClientRect();
         stage.scrollTop += hit.top - viewport.top + (hit.height - stage.clientHeight) / 2;

@@ -61,7 +61,10 @@ internal static class RepJsonWriter
         {
             obj["scripts"] = new JsonArray(def.Scripts.Select(module => (JsonNode)new JsonObject
             {
-                ["name"] = module.Name, ["language"] = module.LanguageId, ["version"] = module.Version, ["source"] = module.Source
+                ["name"] = module.Name,
+                ["language"] = module.LanguageId,
+                ["version"] = module.Version,
+                ["source"] = module.Source
             }).ToArray());
         }
         ExtensionPayload.Write(obj, def.Extensions);
@@ -428,6 +431,20 @@ internal static class RepJsonWriter
                 o["expression"] = tb.Expression;
                 o["canGrow"] = tb.CanGrow;
                 o["canShrink"] = tb.CanShrink;
+                if (tb.CanBreak) o["canBreak"] = true;
+                if (tb.Paragraphs.Count > 0)
+                {
+                    o["paragraphs"] = new JsonArray(tb.Paragraphs.Select(p => (JsonNode?)new JsonObject
+                    {
+                        ["alignment"] = p.HorizontalAlignment?.ToString(),
+                        ["listMarker"] = p.ListMarker,
+                        ["firstLineIndent"] = p.FirstLineIndent.Mils,
+                        ["spaceBefore"] = p.SpaceBefore.Mils,
+                        ["spaceAfter"] = p.SpaceAfter.Mils,
+                        ["lineSpacing"] = p.LineSpacing.Mils,
+                        ["textRuns"] = new JsonArray(p.Runs.Select(r => (JsonNode?)WriteTextRun(r)).ToArray())
+                    }).ToArray());
+                }
                 if (tb.TextRuns.Count > 0)
                 {
                     o["textRuns"] = new JsonArray(tb.TextRuns.Select(r => (JsonNode?)WriteTextRun(r)).ToArray());
@@ -710,6 +727,11 @@ internal static class RepJsonWriter
     private static JsonObject WriteTextRun(TextRun run)
     {
         var o = new JsonObject { ["value"] = run.Value };
+        if (run.Bookmark is not null) o["bookmark"] = run.Bookmark;
+        WritePropertyExpressions(o, run.PropertyExpressions);
+        if (run.Kind != default) o["kind"] = run.Kind.ToString();
+        if (run.AddStyle != default) o["addStyle"] = run.AddStyle.ToString();
+        if (run.RemoveStyle != default) o["removeStyle"] = run.RemoveStyle.ToString();
         if (run.Style is not null)
         {
             o["style"] = WriteStyle(run.Style);

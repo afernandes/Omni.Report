@@ -183,7 +183,7 @@
                 <div @ref="_pageWrap" class="page-wrap" data-sizing="@_zoomMode" data-format="@_pageFormat" style="@pageStyle">
                     @if (_pageFormat == ReportViewerPageFormat.Svg)
                     {
-                        <div class="page-svg" role="group" aria-label="@PageDescription">
+                        <div class="page-svg" data-copy-layout="@_copyLayout" role="group" aria-label="@PageDescription">
                             @((MarkupString)_pageImage)
                         </div>
                     }
@@ -198,20 +198,45 @@
                             var active = _search.Current is { } current && current.PageIndex == hit.PageIndex && current.PrimitiveIndex == hit.PrimitiveIndex;
                             <span class="search-block @(active ? "active" : "")" style="@BlockPosition(hit.Bounds)" aria-hidden="true"></span>
                         }
-                        @if (_search.Current is { } selected && selected.PageIndex == _currentPageIndex && _pageFormat == ReportViewerPageFormat.Svg)
+                        @if (_search.Current is { } selected && selected.PageIndex == _currentPageIndex && _pages is not null)
                         {
-                            <span @key="selected" class="search-fragment" aria-hidden="true" data-start="@selected.Start" data-found="@selected.Found"></span>
+                            var spans = _pages.FindFragments(selected).ToArray();
+                            @if (spans.Length == 0 && _pageFormat == ReportViewerPageFormat.Svg)
+                            {
+                                <span @key="selected" class="search-fragment" aria-hidden="true" data-start="@selected.Start" data-found="@selected.Found"></span>
+                            }
+                            @foreach (var span in spans)
+                            {
+                                <span class="search-region" aria-hidden="true" style="@BlockPosition(span.Bounds)">
+                                    <span class="search-fragment" data-start="@span.Start" data-found="@span.Value"></span>
+                                </span>
+                            }
                         }
                     }
-                    @if (OpenDetailAsync is not null)
+                    @foreach (var cell in _detailCells)
                     {
-                        @foreach (var cell in _detailCells)
+                        if (CellPosition(cell) is not { } position) continue;
+                        if (cell.Drillthrough is { } target)
                         {
-                            if (CellPosition(cell) is { } position && cell.Drillthrough is { } target)
+                            if (OpenDetailAsync is null) continue;
+                            var label = Text("Open {0}: {1} ({2})", target.ReportName, cell.Text, string.Join(", ", target.Parameters.Values));
+                            <button type="button" class="detail-cell" style="@position" aria-label="@label" title="@label"
+                                    disabled="@InteractionBusy" @onkeydown:stopPropagation @onclick="() => OpenCellAsync(target)"></button>
+                        }
+                        else if (cell.LinkTarget is { } link && Reporting.Elements.ReportLinkPolicy.IsAllowed(link))
+                        {
+                            if (link.StartsWith('#'))
                             {
-                                var label = Text("Open {0}: {1} ({2})", target.ReportName, cell.Text, string.Join(", ", target.Parameters.Values));
-                                <button type="button" class="detail-cell" style="@position" aria-label="@label" title="@label"
-                                        disabled="@InteractionBusy" @onkeydown:stopPropagation @onclick="() => OpenCellAsync(target)"></button>
+                                var section = FindBookmark(link);
+                                if (section < 0) continue;
+                                <button type="button" class="detail-cell inline-bookmark" style="@position" aria-label="@cell.Text"
+                                        title="@_sections[section].Label" disabled="@InteractionBusy" @onkeydown:stopPropagation
+                                        @onclick="() => GoToSectionAsync(section)"></button>
+                            }
+                            else if (AllowHyperlink?.Invoke(link) != false)
+                            {
+                                <a class="detail-cell inline-link" style="@position" href="@link" aria-label="@cell.Text"
+                                   title="@link" target="_blank" rel="noopener noreferrer" @onkeydown:stopPropagation></a>
                             }
                         }
                     }

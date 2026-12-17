@@ -1,0 +1,416 @@
+[
+  {
+    "mode": "plain",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 45.8915,
+    "paginationBytes": 6113832,
+    "repdoc": {
+      "ms": 15.6251,
+      "allocatedBytes": 2787392,
+      "bytes": 599319
+    },
+    "pdf": {
+      "ms": 81.3288,
+      "allocatedBytes": 1402216,
+      "bytes": 40444
+    },
+    "xlsx": {
+      "ms": 140.9159,
+      "allocatedBytes": 7212944,
+      "bytes": 19001
+    },
+    "peakWorkingSetBytes": 126570496
+  },
+  {
+    "mode": "plain",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 383.7085,
+    "paginationBytes": 58712216,
+    "repdoc": {
+      "ms": 196.7759,
+      "allocatedBytes": 23223456,
+      "bytes": 6011986
+    },
+    "pdf": {
+      "ms": 589.2867,
+      "allocatedBytes": 13144048,
+      "bytes": 251319
+    },
+    "xlsx": {
+      "ms": 991.9076,
+      "allocatedBytes": 72031760,
+      "bytes": 127773
+    },
+    "peakWorkingSetBytes": 170627072
+  },
+  {
+    "mode": "plain",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 1832.2437,
+    "paginationBytes": 582824432,
+    "repdoc": {
+      "ms": 899.404,
+      "allocatedBytes": 198233896,
+      "bytes": 60319523
+    },
+    "pdf": {
+      "ms": 3539.239,
+      "allocatedBytes": 131741160,
+      "bytes": 2367891
+    },
+    "xlsx": {
+      "ms": 3508.8503,
+      "allocatedBytes": 724221944,
+      "bytes": 1205088
+    },
+    "peakWorkingSetBytes": 453152768
+  },
+  {
+    "mode": "rich",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 90.5441,
+    "paginationBytes": 9310160,
+    "repdoc": {
+      "ms": 73.8542,
+      "allocatedBytes": 12087560,
+      "bytes": 2195311
+    },
+    "pdf": {
+      "ms": 196.6268,
+      "allocatedBytes": 6315152,
+      "bytes": 72562
+    },
+    "xlsx": {
+      "ms": 318.5876,
+      "allocatedBytes": 15851416,
+      "bytes": 22287
+    },
+    "peakWorkingSetBytes": 139530240
+  },
+  {
+    "mode": "rich",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 776.1903,
+    "paginationBytes": 90409856,
+    "repdoc": {
+      "ms": 655.8055,
+      "allocatedBytes": 103625512,
+      "bytes": 21980978
+    },
+    "pdf": {
+      "ms": 1320.1499,
+      "allocatedBytes": 62029744,
+      "bytes": 452178
+    },
+    "xlsx": {
+      "ms": 1482.3014,
+      "allocatedBytes": 164659120,
+      "bytes": 158746
+    },
+    "peakWorkingSetBytes": 232812544
+  },
+  {
+    "mode": "rich",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 2913.0945,
+    "paginationBytes": 885937160,
+    "repdoc": {
+      "ms": 4363.3868,
+      "allocatedBytes": 901495560,
+      "bytes": 220018515
+    },
+    "pdf": {
+      "ms": 12587.3021,
+      "allocatedBytes": 619990600,
+      "bytes": 4216381
+    },
+    "xlsx": {
+      "ms": 5254.0859,
+      "allocatedBytes": 1543842752,
+      "bytes": 1503303
+    },
+    "peakWorkingSetBytes": 1075310592
+  },
+  {
+    "mode": "plain",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 55.5669,
+    "paginationBytes": 6114760,
+    "repdoc": {
+      "ms": 16.5891,
+      "allocatedBytes": 2787392,
+      "bytes": 599319
+    },
+    "pdf": {
+      "ms": 79.4257,
+      "allocatedBytes": 1402216,
+      "bytes": 40444
+    },
+    "xlsx": {
+      "ms": 89.8014,
+      "allocatedBytes": 7262168,
+      "bytes": 19001
+    },
+    "peakWorkingSetBytes": 124592128
+  },
+  {
+    "mode": "plain",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 443.097,
+    "paginationBytes": 58696064,
+    "repdoc": {
+      "ms": 277.8988,
+      "allocatedBytes": 22976848,
+      "bytes": 6011986
+    },
+    "pdf": {
+      "ms": 652.1556,
+      "allocatedBytes": 13139344,
+      "bytes": 251319
+    },
+    "xlsx": {
+      "ms": 1295.2618,
+      "allocatedBytes": 72034304,
+      "bytes": 127773
+    },
+    "peakWorkingSetBytes": 170668032
+  },
+  {
+    "mode": "plain",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 1779.4491,
+    "paginationBytes": 583598408,
+    "repdoc": {
+      "ms": 881.3962,
+      "allocatedBytes": 198227600,
+      "bytes": 60319523
+    },
+    "pdf": {
+      "ms": 3424.4679,
+      "allocatedBytes": 131741160,
+      "bytes": 2367891
+    },
+    "xlsx": {
+      "ms": 3195.942,
+      "allocatedBytes": 724597600,
+      "bytes": 1205088
+    },
+    "peakWorkingSetBytes": 457281536
+  },
+  {
+    "mode": "rich",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 165.0458,
+    "paginationBytes": 9311352,
+    "repdoc": {
+      "ms": 107.3726,
+      "allocatedBytes": 12087560,
+      "bytes": 2195311
+    },
+    "pdf": {
+      "ms": 244.6891,
+      "allocatedBytes": 6315152,
+      "bytes": 72562
+    },
+    "xlsx": {
+      "ms": 273.5842,
+      "allocatedBytes": 15851416,
+      "bytes": 22287
+    },
+    "peakWorkingSetBytes": 139116544
+  },
+  {
+    "mode": "rich",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 831.4953,
+    "paginationBytes": 90404128,
+    "repdoc": {
+      "ms": 725.5959,
+      "allocatedBytes": 102592712,
+      "bytes": 21980978
+    },
+    "pdf": {
+      "ms": 1299.5334,
+      "allocatedBytes": 62026760,
+      "bytes": 452178
+    },
+    "xlsx": {
+      "ms": 1504.9221,
+      "allocatedBytes": 164524664,
+      "bytes": 158746
+    },
+    "peakWorkingSetBytes": 228089856
+  },
+  {
+    "mode": "rich",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 3018.1727,
+    "paginationBytes": 885907528,
+    "repdoc": {
+      "ms": 2020.673,
+      "allocatedBytes": 901491560,
+      "bytes": 220018515
+    },
+    "pdf": {
+      "ms": 10349.8808,
+      "allocatedBytes": 619990456,
+      "bytes": 4216381
+    },
+    "xlsx": {
+      "ms": 5544.706,
+      "allocatedBytes": 1546710952,
+      "bytes": 1503303
+    },
+    "peakWorkingSetBytes": 1075544064
+  },
+  {
+    "mode": "plain",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 68.3666,
+    "paginationBytes": 6119368,
+    "repdoc": {
+      "ms": 22.4098,
+      "allocatedBytes": 2540784,
+      "bytes": 599319
+    },
+    "pdf": {
+      "ms": 101.4092,
+      "allocatedBytes": 1401304,
+      "bytes": 40444
+    },
+    "xlsx": {
+      "ms": 102.0916,
+      "allocatedBytes": 7199800,
+      "bytes": 19001
+    },
+    "peakWorkingSetBytes": 124592128
+  },
+  {
+    "mode": "plain",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 408.7504,
+    "paginationBytes": 58701808,
+    "repdoc": {
+      "ms": 217.2373,
+      "allocatedBytes": 22976848,
+      "bytes": 6011986
+    },
+    "pdf": {
+      "ms": 563.4602,
+      "allocatedBytes": 13139600,
+      "bytes": 251319
+    },
+    "xlsx": {
+      "ms": 1156.01,
+      "allocatedBytes": 71999384,
+      "bytes": 127773
+    },
+    "peakWorkingSetBytes": 171732992
+  },
+  {
+    "mode": "plain",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 1815.6066,
+    "paginationBytes": 584281248,
+    "repdoc": {
+      "ms": 838.0026,
+      "allocatedBytes": 198227936,
+      "bytes": 60319523
+    },
+    "pdf": {
+      "ms": 3085.0883,
+      "allocatedBytes": 131741136,
+      "bytes": 2367891
+    },
+    "xlsx": {
+      "ms": 3068.5198,
+      "allocatedBytes": 724345600,
+      "bytes": 1205088
+    },
+    "peakWorkingSetBytes": 453324800
+  },
+  {
+    "mode": "rich",
+    "rows": 1000,
+    "pages": 23,
+    "paginationMs": 107.2869,
+    "paginationBytes": 9305744,
+    "repdoc": {
+      "ms": 80.5478,
+      "allocatedBytes": 12087560,
+      "bytes": 2195311
+    },
+    "pdf": {
+      "ms": 203.8217,
+      "allocatedBytes": 6315152,
+      "bytes": 72562
+    },
+    "xlsx": {
+      "ms": 305.6351,
+      "allocatedBytes": 15851416,
+      "bytes": 22287
+    },
+    "peakWorkingSetBytes": 139120640
+  },
+  {
+    "mode": "rich",
+    "rows": 10000,
+    "pages": 228,
+    "paginationMs": 895.0542,
+    "paginationBytes": 90405192,
+    "repdoc": {
+      "ms": 674.0468,
+      "allocatedBytes": 103622656,
+      "bytes": 21980978
+    },
+    "pdf": {
+      "ms": 1261.3183,
+      "allocatedBytes": 62029696,
+      "bytes": 452178
+    },
+    "xlsx": {
+      "ms": 1459.2336,
+      "allocatedBytes": 163836440,
+      "bytes": 158746
+    },
+    "peakWorkingSetBytes": 232054784
+  },
+  {
+    "mode": "rich",
+    "rows": 100000,
+    "pages": 2273,
+    "paginationMs": 3079.9102,
+    "paginationBytes": 885540920,
+    "repdoc": {
+      "ms": 2196.8295,
+      "allocatedBytes": 900465528,
+      "bytes": 220018515
+    },
+    "pdf": {
+      "ms": 9444.9839,
+      "allocatedBytes": 619987472,
+      "bytes": 4216381
+    },
+    "xlsx": {
+      "ms": 5917.9448,
+      "allocatedBytes": 1546607648,
+      "bytes": 1503303
+    },
+    "peakWorkingSetBytes": 1075372032
+  }
+]

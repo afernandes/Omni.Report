@@ -135,8 +135,7 @@ internal sealed partial class PaginationSession
             _variables!.Evaluate(_evaluator, ctx, variable => variable.Scope == Reporting.Parameters.VariableScope.Row, ctx.VariablesStore.Set, _cancellationToken);
 
             // Phase 5: emit the detail band. A band taller than a full column can never fit even on a fresh
-            // page, so it is split element-by-element across pages/columns (each element stays whole — text is
-            // not cut mid-line in this static engine); otherwise it's placed as one unit on the page it fits.
+            // page, so it is split across pages/columns. Breakable text splits only at line boundaries.
             // Visibility affects output only. The current record already belongs to its aggregates.
             if (!IsBandVisible(detail, ctx)) continue;
             if (detailBreakStartPending) StartDetailSection();

@@ -15,6 +15,7 @@ namespace Reporting.Rendering.Skia;
 /// </remarks>
 public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasurer
 {
+    private readonly SkiaTextMetrics _metrics;
     private readonly float _dpi;
     private readonly List<RenderedSurface> _pages = [];
     private SKBitmap? _bitmap;
@@ -35,6 +36,7 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
         if (!float.IsFinite(dpi) || dpi <= 0) throw new ArgumentOutOfRangeException(nameof(dpi));
         _continuousOptions = continuousOptions;
         _dpi = dpi;
+        _metrics = new SkiaTextMetrics(dpi);
     }
 
     public IReadOnlyList<RenderedSurface> Pages => _pages;
@@ -173,12 +175,20 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
     private void Track(SKRect bounds) => _bounds!.Include(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
 
     public Size MeasureText(string text, TextStyle style, Unit? maxWidth = null)
-        => SkiaPrimitiveRenderer.MeasureText(text, style, maxWidth, _dpi);
+        => _metrics.Measure(text, style, maxWidth);
 
+    public Unit MeasureAscent(TextStyle style)
+        => _metrics.MeasureAscent(style);
+
+    /// <inheritdoc />
     public Size Measure(string text, TextStyle style, Unit? maxWidth = null)
-        => SkiaPrimitiveRenderer.MeasureText(text, style, maxWidth, _dpi);
+        => _metrics.Measure(text, style, maxWidth);
 
-    public void Dispose() => ReleasePage();
+    public void Dispose()
+    {
+        _metrics.Dispose();
+        ReleasePage();
+    }
 
     /// <summary>Returns the PNG bytes for the page at the given index.</summary>
     public byte[] GetPagePng(int pageIndex) => _pages[pageIndex].PngBytes;
