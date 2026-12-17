@@ -164,6 +164,18 @@
         </div>
     }
 
+    @if (_outputStatus is not null)
+    {
+        <div class="output-progress">
+            <span role="status">@_outputStatus</span>
+            <progress max="100" value="@_outputPercent" aria-label="@_outputStatus"></progress>
+            @if (_outputPercent is { } percent)
+            {
+                <span>@percent%</span>
+            }
+            <button type="button" class="tb-btn" @onclick="CancelOutputAsync">@Text("Cancel")</button>
+        </div>
+    }
     <span class="page-status" role="status" aria-atomic="true">@PageDescription</span>
     <div class="viewer-body">
         @if (_search.Open && CanOpen(_search.Mode))

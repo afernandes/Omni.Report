@@ -4,6 +4,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Printing;
 using Reporting.Samples.CanvasViewer;
@@ -17,6 +18,7 @@ public sealed class CanvasViewerTests : BunitContext
 {
     private readonly PackingSlipReport _factory = new();
     private readonly RecordingReportPrinter _printer = new();
+    private byte[]? _download;
     private static byte[] Receipt => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc"));
 
     public CanvasViewerTests()
@@ -26,6 +28,14 @@ public sealed class CanvasViewerTests : BunitContext
         Services.AddSingleton(_factory);
         Services.AddSingleton<IReportPrinter>(_printer);
         JSInterop.Mode = JSRuntimeMode.Loose;
+        JSInterop.SetupVoid("omniViewer.download", call =>
+        {
+            if (call.Arguments[2] is not DotNetStreamReference reference) return false;
+            using var buffer = new MemoryStream();
+            reference.Stream.CopyTo(buffer);
+            _download = buffer.ToArray();
+            return true;
+        }).SetVoidResult();
     }
 
     [Fact]
@@ -54,7 +64,9 @@ public sealed class CanvasViewerTests : BunitContext
         Assert.Equal(opened.Materialize(), _printer.Document);
         await host.Find("button[title='Export PDF']").ClickAsync(new MouseEventArgs());
         var download = Assert.Single(JSInterop.Invocations["omniViewer.download"]);
-        using var pdf = PdfDocument.Open(Assert.IsType<byte[]>(download.Arguments[2]));
+        var referenceStream = Assert.IsType<DotNetStreamReference>(download.Arguments[2]);
+        Assert.False(referenceStream.Stream.CanRead);
+        using var pdf = PdfDocument.Open(_download!);
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("PS-1042", pdf.GetPage(1).Text);
         Assert.Contains("PS-1043", pdf.GetPage(2).Text);
@@ -99,7 +111,9 @@ public sealed class CanvasViewerTests : BunitContext
         host.Find(".output-range").Input("1");
         await host.Find("button[title='Export PDF']").ClickAsync(new MouseEventArgs());
         var download = Assert.Single(JSInterop.Invocations["omniViewer.download"]);
-        using var pdf = PdfDocument.Open(Assert.IsType<byte[]>(download.Arguments[2]));
+        var referenceStream = Assert.IsType<DotNetStreamReference>(download.Arguments[2]);
+        Assert.False(referenceStream.Stream.CanRead);
+        using var pdf = PdfDocument.Open(_download!);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("PS-1042", pdf.GetPage(1).Text);
         Assert.Equal(0, _factory.GenerationCount);

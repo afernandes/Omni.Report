@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../Shared/PackageMutation.cs" Link="PackageMutation.cs" />
     <PackageReference Include="PdfPig" />
   </ItemGroup>
 

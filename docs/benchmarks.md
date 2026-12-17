@@ -203,3 +203,52 @@ A entrada por página permite ler a última folha independentemente das anterior
 
 
 O [fluxo de CI](../.github/workflows/ci.yml) verifica o caso `rich 100000`. Antes da medição, o gerador confere o texto e a presença de fragmentos nos 100 mil pedidos. O documento expandido precisa superar 32 MiB. O pacote deve ficar abaixo de 10 MiB e o p95 de alocações ao abrir e ler a última página abaixo de 16 MiB. O tempo é informativo porque varia com a máquina e o cache. A validação dos limites foi executada localmente. Consulte a [homologação](plano-p1-3g3-repdoc.md#homologação-local-da-g3d) para o escopo da distribuição.
+
+## PDF incremental por página
+
+Na P2.1A, o [exportador PDF](../src/Output/Reporting.Output.Pdf/SkiaPdfExporter.cs) implementa `IPageReportExporter`. Para um REPDOC, passe o pacote aberto diretamente ao exportador. Este exemplo grava três páginas consecutivas, numeradas a partir de 1.
+
+```csharp
+using Reporting.Layout;
+using Reporting.Output;
+using Reporting.Output.Pdf;
+
+using var package = RenderedReportFile.OpenPackage("orders.repdoc");
+using var output = File.Create("selection.pdf");
+await new SkiaPdfExporter().ExportAsync(package, output, new PageRange(1136, 1138));
+```
+
+Omita o intervalo para exportar tudo. A primeira passagem lê só as páginas selecionadas, identifica destinos de navegação e coleta caracteres por fonte quando `SubsetFonts` está ativo. A segunda desenha os vetores, textos, marcas-d’água e anotações. O leitor deve permitir repetir a seleção na mesma ordem. Links internos para fora da seleção são omitidos. Documentos já materializados continuam aceitos.
+
+O chamador mantém a propriedade do fluxo. O cancelamento é cooperativo entre páginas. Uma falha de integridade na primeira leitura interrompe a operação antes da escrita. Falhas na segunda podem deixar bytes parciais. Se precisar de publicação atômica, grave em arquivo temporário e só o renomeie após sucesso. Fontes, destinos e estruturas internas do Skia ainda consomem memória. O ganho se refere às páginas de entrada. A [medição do Viewer](saida-reportviewer.md) inclui a transferência e a abertura do PDF no navegador.
+
+### Ensaio de 100 mil pedidos
+
+Windows, .NET 10, Release, 17/12/2026. Medianas de três processos por modo no mesmo REPDOC v3 de 2.273 páginas. O tempo inclui abertura, exportação e fechamento do arquivo de saída. A referência reproduz o adaptador anterior, reunindo a seleção em um `RenderedReport`. No modo indexado, `MaxMaterializedBytes = 1` impede materializar o pacote via `Materialize()`. A meta era reduzir o pico gerenciado em pelo menos 50% sem perda de fidelidade.
+
+| Métrica | Referência | Por página |
+|---|---:|---:|
+| Pico gerenciado amostrado | 216,81 MiB | 17,75 MiB |
+| Pico de memória privada amostrado | 249,43 MiB | 43,82 MiB |
+| Pico residente do processo | 281,75 MiB | 78,96 MiB |
+| Estimativa de pico fora do GC | 30,11 MiB | 24,63 MiB |
+| Alocações gerenciadas acumuladas | 1.898,66 MiB | 3.200,17 MiB |
+| Tempo | 10,398 s | 15,874 s |
+| PDF | 4.216.381 bytes | 4.216.381 bytes |
+
+O [medidor](../benchmarks/Reporting.Benchmarks/PdfPageMeasurement.cs) amostra a cada 25 ms. O pico residente vem de `PeakWorkingSet64`. A estimativa fora do GC usa memória privada menos `TotalCommittedBytes` do último GC, inclui o runtime e pode perder picos curtos. Não isola alocações nativas do Skia. A segunda descompressão e desserialização aumenta o trabalho acumulado. O pico gerenciado caiu 91,8% e o tempo aumentou 52,7%. Os tempos variam com a carga da máquina.
+
+Com data de criação fixa, o PDF completo foi idêntico byte a byte ao produzido antes da alteração. Com PyMuPDF foram conferidos o texto de todos os pedidos e valores, dimensões e links de todas as páginas e pixels a 72 dpi nas páginas 1, 1.137 e 2.273. A seleção 1.136–1.138 coincidiu nos dois modos, com 132 pedidos. A série de 100 mil não contém hiperlinks. Os exemplos 32, 32 Canvas, 33 e 34 coincidiram em bytes e pixels de todas as páginas, incluindo o link do contrato. Os [testes](../tests/Output/Reporting.Output.Pdf.Tests/IndexedPdfTests.cs) cobrem também destinos internos nos dois sentidos, bobina, corrupção e cancelamento.
+
+### Como reproduzir
+
+Use caminhos de saída novos em cada execução. O modo `materialized` é uma referência de medição que carrega toda a seleção. Para medir as medianas, repita os comandos de exportação três vezes em processos separados, variando os nomes de saída.
+
+```powershell
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc rich 100000 orders.repdoc
+$bench = "benchmarks/Reporting.Benchmarks/bin/Release/net10.0/Reporting.Benchmarks.dll"
+dotnet $bench --pdf-pages materialized orders.repdoc reference.pdf
+dotnet $bench --pdf-pages indexed orders.repdoc indexed.pdf
+dotnet $bench --pdf-pages indexed orders.repdoc selection.pdf 1136-1138
+Get-FileHash reference.pdf, indexed.pdf
+```

@@ -44,7 +44,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     /// name; the user selects the destination and copies in the browser dialog.</summary>
     [Parameter] public PrintOptions? PrintOptions { get; set; }
 
-    /// <summary>Raised after the file is generated, including when the browser download could not start.</summary>
+    /// <summary>Receives retained bytes after a browser download attempt, including failures. Skipped when OnExportStream handles delivery.</summary>
     [Parameter] public EventCallback<ReportExportEventArgs> OnExported { get; set; }
 
     // ── State ───────────────────────────────────────────────────────────────────
@@ -447,112 +447,6 @@ public partial class ReportViewer : ComponentBase, IDisposable
         }
     }
 
-    private async Task PrintInBrowserAsync()
-    {
-        var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
-        var exporter = PdfFactory.CreatePdf(title);
-        var range = PrintRange;
-        if (exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
-        using var pdf = new MemoryStream();
-        if (ActivePreparedReport is { } prepared)
-        {
-            await exporter.ExportAsync(prepared, pdf, range);
-        }
-        else if (range is { } selected)
-        {
-            await exporter.ExportAsync(GetOutputReport(), pdf, selected);
-        }
-        else
-        {
-            await exporter.ExportAsync(GetOutputReport(), pdf);
-        }
-
-        await using var module = await Js.InvokeAsync<IJSObjectReference>(
-            "import", "./_content/Reporting.Viewer.Blazor/reporting-print.js");
-        pdf.Position = 0;
-        using var stream = new DotNetStreamReference(pdf, leaveOpen: true);
-        await module.InvokeVoidAsync("printPdf", CancellationToken.None, stream, title);
-    }
-
-    private async Task RunExportAsync(string extension, IReportExporter exporter)
-    {
-        var source = _source;
-        var format = extension.ToUpperInvariant();
-        ReportExportEventArgs? exported = null;
-        try
-        {
-            _busy = true;
-            _lastError = null;
-            StateHasChanged();
-            // An async exporter can yield while the host replaces or clears the displayed report.
-            var fileName = SafeFileName(ActivePreparedReport?.Name ?? Report?.Name ?? "report") + "." + extension;
-            using var output = new MemoryStream();
-            if (ActivePreparedReport is { } prepared)
-            {
-                var range = OutputRange;
-                if (exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
-                await exporter.ExportAsync(prepared, output, range);
-            }
-            else if (OutputRange is { } selected)
-            {
-                await exporter.ExportAsync(GetOutputReport(), output, selected);
-            }
-            else
-            {
-                await exporter.ExportAsync(GetOutputReport(), output);
-            }
-            var bytes = output.ToArray();
-            exported = new ReportExportEventArgs(extension, fileName, bytes)
-            {
-                BrowserDownloadStarted = await TryStartDownloadAsync(fileName, exporter.ContentType, bytes)
-            };
-            if (OnExported.HasDelegate)
-            {
-                await OnExported.InvokeAsync(exported);
-            }
-            if (!exported.BrowserDownloadStarted && !exported.HandledByHost && ReferenceEquals(source, _source))
-            {
-                _lastError = Text("The {0} download could not start. Select {0} again to retry.", format);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.LogWarning(ex, "Could not complete the {Format} export.", format);
-            if (ReferenceEquals(source, _source))
-            {
-                _lastError = exported?.BrowserDownloadStarted == true
-                    ? Text("The {0} download started, but the application could not finish processing the export.", format)
-                    : Text("Could not complete the {0} export. Select {0} again to retry.", format);
-            }
-        }
-        finally
-        {
-            _busy = false;
-            if (!_disposed) StateHasChanged();
-        }
-    }
-
-    private async Task<bool> TryStartDownloadAsync(string fileName, string mimeType, byte[] bytes)
-    {
-        try
-        {
-            await Js.InvokeVoidAsync("omniViewer.download", fileName, mimeType, bytes);
-            return true;
-        }
-        catch (Exception ex) when (ex is JSException or OperationCanceledException or InvalidOperationException)
-        {
-            Logger.LogWarning(ex, "Could not start the browser download for {FileName}.", fileName);
-            return false;
-        }
-    }
-
-    private static string SafeFileName(string source)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var sanitized = new string(source.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
-        return string.IsNullOrWhiteSpace(sanitized) ? "report" : sanitized;
-    }
-
     // ── Rendering ───────────────────────────────────────────────────────────────
 
     private RenderedReport GetOutputReport() => Report
@@ -587,6 +481,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     public void Dispose()
     {
         _disposed = true;
+        _browserOutput?.Cancel();
         _search.Cancel();
         ResetExecution();
         _pages = null;

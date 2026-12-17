@@ -57,7 +57,7 @@ O limite padrão é de 32 MiB (33.554.432 bytes). Para definir um limite de 8 Mi
 
 O limite de entrada considera o pacote compactado. O [leitor indexado](../../docs/plano-documento-canvas.md#leitura-por-página) confere cada página quando acessada. Uma página danificada pode ser detectada somente durante a navegação. **Cancelar** interrompe a transferência. O documento anterior permanece disponível se a abertura falhar.
 
-O PDF e os drivers convencionais carregam a seleção em memória. Para evitar carregar um documento grande inteiro, o seletor começa em **Página atual** quando o JSON das páginas ultrapassa o orçamento de materialização de 32 MiB. **Todas as páginas** e intervalos que excedem o orçamento são recusados nesses caminhos. O tamanho do JSON não limita a memória de imagens decodificadas ou do PDF final.
+O seletor começa em **Página atual** quando o JSON das páginas ultrapassa o orçamento de materialização de 32 MiB. O [exportador PDF incremental](../../docs/benchmarks.md#pdf-incremental-por-página) aceita **Todas as páginas** e intervalos maiores sem carregar toda a seleção de uma vez. Drivers e exportadores convencionais continuam sujeitos ao orçamento. No servidor, o [Viewer transfere o PDF por fluxo](../../docs/saida-reportviewer.md) a partir de um arquivo temporário. O navegador monta um `Blob` para baixar ou imprimir. O tamanho do JSON não limita a memória das imagens decodificadas ou do arquivo final.
 
 ## Dependências e testes
 

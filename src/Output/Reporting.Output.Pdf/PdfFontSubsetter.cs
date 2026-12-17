@@ -40,15 +40,9 @@ internal sealed class PdfFontSubsetter : IDisposable
 
     private PdfFontSubsetter(Dictionary<TypefaceKey, SKTypeface> subsets) => _subsets = subsets;
 
-    /// <summary>Collects what <paramref name="report"/> draws and builds a subset for every typeface that allows it.</summary>
-    /// <param name="report">The report about to be exported.</param>
-    /// <param name="dpi">The DPI the exporter draws at — fonts are sized from it, and the subsets are checked at
-    /// those exact sizes.</param>
-    /// <param name="cancellationToken">Checked between pages of the collection pass.</param>
-    public static PdfFontSubsetter Create(RenderedReport report, float dpi, CancellationToken cancellationToken)
+    /// <summary>Builds subsets from the glyphs used across the selected pages.</summary>
+    public static PdfFontSubsetter Create(IEnumerable<RenderedPage> pages, float dpi)
     {
-        ArgumentNullException.ThrowIfNull(report);
-
         var usage = new Dictionary<TypefaceKey, TypefaceUsage>();
         // The callback runs once per character; reading a typeface's family name is a native call plus a string,
         // so each instance is keyed once and remembered.
@@ -69,9 +63,8 @@ internal sealed class PdfFontSubsetter : IDisposable
             entry.Codepoints.Add(codepoint);
             entry.Sizes.Add(size);
         };
-        foreach (var page in report.Pages)
+        foreach (var page in pages)
         {
-            cancellationToken.ThrowIfCancellationRequested();
             if (page.PageSetup.Watermark is { Enabled: true, Text: { Enabled: true, Opacity: > 0 } mark })
             {
                 size = (float)mark.Font.Size * dpi / 72f;
