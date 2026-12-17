@@ -1,43 +1,59 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Reporting.Layout.Internal;
 
 namespace Reporting.Layout;
 
-/// <summary>Stores self-contained physical pages as versioned UTF-8 .repdoc files.</summary>
+/// <summary>Stores self-contained REPDOC v3 physical pages. Caller-provided streams remain open.</summary>
 public static class RenderedReportFile
 {
-    /// <summary>Default maximum input size in bytes (32 MiB).</summary>
+    /// <summary>Default package size limit of 32 MiB.</summary>
     public const int DefaultMaxBytes = 32 * 1024 * 1024;
 
-    private const string Format = "Omni.Report.Document";
-    private static int VersionOf(RenderedReport report) =>
-        report.Pages.Any(page => page.Primitives.Any(p => p is Primitives.DrawTextPrimitive { Lines.Count: > 0 })) ? 2 : 1;
-    private static readonly JsonSerializerOptions Options = CreateOptions();
+    /// <summary>Writes a complete version 3 package with the default budgets.</summary>
+    public static void Save(RenderedReport report, Stream destination) => SavePackage(report, destination);
 
-    /// <summary>Writes a document at the current position and leaves the destination open.</summary>
-    public static void Save(RenderedReport report, Stream destination)
+    /// <summary>Writes a complete version 3 package with the default budgets.</summary>
+    public static void Save(RenderedReport report, string path) => SavePackage(report, path);
+
+    /// <summary>Writes pages in order. Discard the stream contents on failure.</summary>
+    public static void SavePackage(RenderedReport report, Stream destination,
+        RepDocLimits? limits = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
-        ArgumentNullException.ThrowIfNull(destination);
-        DocumentValidator.Validate(report);
-        var envelope = new DocumentEnvelope(Format, VersionOf(report), report.Name, report.PageCount, report.Pages, report.Diagnostics);
-        JsonSerializer.Serialize(destination, envelope, Options);
+        PackageWriter.Write(report.Name, report.Diagnostics, report.PageCount, report.Pages,
+            destination, limits ?? new(), cancellationToken);
     }
 
-    /// <summary>Replaces the destination only after the temporary file has closed successfully.</summary>
-    public static void Save(RenderedReport report, string path)
+    /// <summary>Writes pages in order. Discard the stream contents on failure.</summary>
+    public static void SavePackage(IPreparedPageSource report, Stream destination,
+        RepDocLimits? limits = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        using var pages = report.OpenPages(cancellationToken: cancellationToken);
+        PackageWriter.Write(report.Name, report.Diagnostics, pages.Count, pages,
+            destination, limits ?? new(), cancellationToken);
+    }
+
+    /// <summary>Writes the physical pages in order, one at a time. Path replacement is atomic.</summary>
+    public static void SavePackage(RenderedReport report, string path,
+        RepDocLimits? limits = null, CancellationToken cancellationToken = default)
+        => Replace(path, stream => SavePackage(report, stream, limits, cancellationToken), cancellationToken);
+
+    /// <summary>Writes the physical pages in order, one at a time. Path replacement is atomic.</summary>
+    public static void SavePackage(IPreparedPageSource report, string path,
+        RepDocLimits? limits = null, CancellationToken cancellationToken = default)
+        => Replace(path, stream => SavePackage(report, stream, limits, cancellationToken), cancellationToken);
+
+    private static void Replace(string path, Action<Stream> save, CancellationToken token)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        token.ThrowIfCancellationRequested();
         string target = Path.GetFullPath(path);
         string temp = Path.Combine(Path.GetDirectoryName(target)!, Path.GetRandomFileName());
         var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         try
         {
-            using (file)
-            {
-                Save(report, file);
-            }
+            using (file) save(file);
+            token.ThrowIfCancellationRequested();
             File.Move(temp, target, overwrite: true);
         }
         finally
@@ -46,70 +62,104 @@ public static class RenderedReportFile
         }
     }
 
-    /// <summary>Reads one complete document, starting at the current position. Leaves the source open.</summary>
-    public static RenderedReport Load(Stream source, int maxBytes = DefaultMaxBytes)
+    /// <summary>Opens a private file handle. Active page selections retain it until disposed.</summary>
+    public static RepDocPageSource OpenPackage(string path, RepDocLimits? limits = null,
+        CancellationToken cancellationToken = default)
+        => RepDocPageSource.Open(File.OpenRead(path), true, limits ?? new(), cancellationToken);
+
+    /// <summary>Keep seekable input open and unchanged until all readers are disposed.
+    /// Non-seekable input and embedded packages are staged to a private temporary file.</summary>
+    public static RepDocPageSource OpenPackage(Stream source, RepDocLimits? limits = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-        using var input = new MemoryStream();
-        byte[] buffer = new byte[Math.Min(maxBytes, 81920)];
-        while (true)
+        var budget = limits ?? new();
+        budget.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (source.CanSeek && source.Position == 0)
         {
-            int count = source.Read(buffer, 0, (int)Math.Min(buffer.Length, maxBytes - input.Length + 1));
-            if (count == 0) break;
-            if (input.Length + count > maxBytes)
-            {
-                throw new InvalidDataException("Document exceeds the configured byte limit.");
-            }
-            input.Write(buffer, 0, count);
+            return RepDocPageSource.Open(source, false, budget, cancellationToken);
         }
 
+        var file = CreateTemporaryFile();
         try
         {
-            var envelope = JsonSerializer.Deserialize<DocumentEnvelope>(
-                input.GetBuffer().AsSpan(0, (int)input.Length), Options);
-            if (envelope is not { Format: Format, Version: 1 or 2 })
+            byte[] buffer = new byte[81920];
+            while (true)
             {
-                throw new InvalidDataException("Unknown document format or version.");
+                cancellationToken.ThrowIfCancellationRequested();
+                int count = source.Read(buffer, 0, (int)Math.Min(buffer.Length, budget.MaxBytes - file.Position + 1));
+                if (count == 0) break;
+                if (file.Position + count > budget.MaxBytes) throw new InvalidDataException("Document exceeds the configured byte limit.");
+                file.Write(buffer, 0, count);
             }
-            if (envelope.PageCount != envelope.Pages.Count)
-            {
-                throw new InvalidDataException("Document page count does not match its contents.");
-            }
-
-            var report = new RenderedReport(envelope.Name, envelope.Pages) { Diagnostics = envelope.Diagnostics };
-            DocumentValidator.Validate(report);
-            if (VersionOf(report) != envelope.Version)
-            {
-                throw new InvalidDataException("Document version does not match its drawing operations.");
-            }
-            return report;
+            file.Position = 0;
+            return RepDocPageSource.Open(file, true, budget, cancellationToken);
         }
-        catch (Exception ex) when (ex is JsonException or NotSupportedException or FormatException
-            or ArgumentException or InvalidOperationException or OverflowException or KeyNotFoundException)
+        catch
         {
-            throw new InvalidDataException("Invalid or incomplete report document.", ex);
+            file.Dispose();
+            throw;
         }
     }
 
-    /// <summary>Reads a document from disk with a configurable byte limit.</summary>
+    /// <summary>Copies an asynchronous upload once into bounded private storage owned by the package.
+    /// Leaves the caller's input open. No page is decompressed during the transfer.</summary>
+    public static async Task<RepDocPageSource> OpenUploadAsync(Stream source, RepDocLimits? limits = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var budget = limits ?? new();
+        budget.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        var file = CreateTemporaryFile();
+        try
+        {
+            byte[] buffer = new byte[81920];
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                int size = (int)Math.Min(buffer.Length, budget.MaxBytes - file.Position + 1);
+                int count = await source.ReadAsync(buffer.AsMemory(0, size), cancellationToken).ConfigureAwait(false);
+                if (count == 0) break;
+                if (file.Position + count > budget.MaxBytes)
+                    throw new InvalidDataException("Document exceeds the configured byte limit.");
+                await file.WriteAsync(buffer.AsMemory(0, count), cancellationToken).ConfigureAwait(false);
+            }
+            file.Position = 0;
+            return RepDocPageSource.Open(file, true, budget, cancellationToken);
+        }
+        catch
+        {
+            await file.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private static FileStream CreateTemporaryFile()
+    {
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.ReadWrite,
+            Share = FileShare.None,
+            Options = FileOptions.DeleteOnClose | FileOptions.RandomAccess | FileOptions.Asynchronous,
+        };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), options);
+    }
+
+    /// <summary>Opens and materializes all pages using the specified physical size limit and default expansion limits.</summary>
+    public static RenderedReport Load(Stream source, int maxBytes = DefaultMaxBytes)
+    {
+        using var package = OpenPackage(source, new RepDocLimits { MaxBytes = maxBytes });
+        return package.Materialize();
+    }
+
+    /// <summary>Opens and materializes all pages using the specified physical size limit and default expansion limits.</summary>
     public static RenderedReport Load(string path, int maxBytes = DefaultMaxBytes)
     {
-        using var file = File.OpenRead(path);
-        return Load(file, maxBytes);
-    }
-
-    private static JsonSerializerOptions CreateOptions()
-    {
-        var options = PreparedPageSerializer.CreateOptions();
-        options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-        options.IgnoreReadOnlyProperties = true;
-        options.RespectRequiredConstructorParameters = true;
-        options.RespectNullableAnnotations = true;
-        options.AllowDuplicateProperties = false;
-        options.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
-        options.Converters.Add(new PreparedArrayConverter<RenderedPage>());
-        options.Converters.Add(new PreparedArrayConverter<PaginationDiagnostic>());
-        return options;
+        using var package = OpenPackage(path, new RepDocLimits { MaxBytes = maxBytes });
+        return package.Materialize();
     }
 }

@@ -1,0 +1,31 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Reporting.Layout;
+using Reporting.Viewer.Blazor;
+
+var builder = WebApplication.CreateBuilder();
+builder.Services.AddRazorComponents();
+builder.Services.AddOmniReportViewer();
+await using var app = builder.Build();
+await using var scope = app.Services.CreateAsyncScope();
+var services = scope.ServiceProvider;
+using var package = RenderedReportFile.OpenPackage(args[0], new RepDocLimits { MaxMaterializedBytes = 1 });
+await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
+var markup = await renderer.Dispatcher.InvokeAsync(async () =>
+{
+    var parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+    {
+        [nameof(ReportViewer.PreparedReport)] = package,
+        [nameof(ReportViewer.Options)] = new ReportViewerOptions { ShowOutputPageSelector = true }
+    });
+    var component = await renderer.RenderComponentAsync<ReportViewer>(parameters);
+    return component.ToHtmlString();
+});
+if (!markup.Contains("page-svg") || !markup.Contains("101") || !markup.Contains("output-mode") ||
+    new ReportPageImageCache(package)[1].Length == 0)
+{
+    throw new InvalidDataException("Viewer did not render the indexed document.");
+}

@@ -1,3 +1,4 @@
+using Reporting.Tests;
 using Reporting.Bands;
 using Reporting.Elements;
 using Reporting.Geometry;
@@ -149,21 +150,14 @@ public sealed class FormattedTextTests
         var report = await Render(Box(new TextRun("Paid") { Kind = TextRunKind.Literal }));
         using var stream = new MemoryStream();
         RenderedReportFile.Save(report, stream);
-        var root = System.Text.Json.Nodes.JsonNode.Parse(stream.ToArray())!;
-        Assert.Equal(2, root["version"]!.GetValue<int>());
-        void Reject()
+        using var downgraded = PackageMutation.Rewrite(stream, entries => entries["manifest.json"]["version"] = 2);
+        Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(downgraded));
+        foreach (var length in new[] { 2, int.MaxValue })
         {
-            using var invalid = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(root.ToJsonString()));
+            using var invalid = PackageMutation.Rewrite(stream, entries =>
+                entries["pages/000000.json"]["primitives"]![0]!["lines"]![0]!["fragments"]![0]!["length"] = length);
             Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(invalid));
         }
-        root["version"] = 1;
-        Reject();
-        root["version"] = 2;
-        var fragment = root["pages"]![0]!["primitives"]![0]!["lines"]![0]!["fragments"]![0]!;
-        fragment["length"] = 2;
-        Reject();
-        fragment["length"] = int.MaxValue;
-        Reject();
     }
 
     [Fact]

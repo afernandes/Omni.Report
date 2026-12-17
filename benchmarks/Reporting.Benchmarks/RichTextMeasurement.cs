@@ -29,7 +29,7 @@ internal static class RichTextMeasurement
         Console.WriteLine(JsonSerializer.Serialize(await MeasureAsync(mode, rows)));
     }
 
-    private static async Task<object> MeasureAsync(string mode, int rows)
+    internal static PaginationRequest CreateRequest(string mode, int rows, SkiaRenderingContext surface)
     {
         var data = Enumerable.Range(1, rows).Select(id => new { Id = id, Amount = id * 1.25m }).ToArray();
         var report = ReportBuilder.Create("Orders")
@@ -51,29 +51,24 @@ internal static class RichTextMeasurement
                 d.At(0, 0).Size(150, 6).Font("Arial", 10);
             }).Build();
 
-        using var surface = new SkiaRenderingContext();
-        var request = new PaginationRequest
+        return new PaginationRequest
         {
             Definition = report.Definition,
             DataSources = report.DataSources,
             Measurer = surface
         };
+    }
+
+    private static async Task<object> MeasureAsync(string mode, int rows)
+    {
+        using var surface = new SkiaRenderingContext();
+        var request = CreateRequest(mode, rows, surface);
         long before = GC.GetTotalAllocatedBytes(true);
         long start = Stopwatch.GetTimestamp();
         var document = await new ReportPaginator().PaginateAsync(request);
         double paginationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         long paginationBytes = GC.GetTotalAllocatedBytes(true) - before;
-        int index = 0;
-        foreach (var item in document.Pages.SelectMany(p => p.Primitives).OfType<DrawTextPrimitive>())
-        {
-            var row = data[index++];
-            if (item.Text != $"Order {row.Id} | {row.Amount:0.00}" ||
-                (mode == "rich" && item.Lines.Count != 1))
-            {
-                throw new InvalidOperationException($"Unexpected output at row {index}: {item.Text}");
-            }
-        }
-        if (index != rows) throw new InvalidOperationException("Row count changed.");
+        VerifyOrders(document, mode, rows);
         var repdoc = Write(stream => RenderedReportFile.Save(document, stream));
         var pdf = Write(stream => new SkiaPdfExporter().Export(document, stream));
         var xlsx = Write(stream => new ExcelExporter().Export(document, stream));
@@ -90,6 +85,21 @@ internal static class RichTextMeasurement
             xlsx,
             peakWorkingSetBytes = process.PeakWorkingSet64
         };
+    }
+
+    internal static void VerifyOrders(RenderedReport report, string mode, int size)
+    {
+        int id = 0;
+        foreach (var order in report.Pages.SelectMany(page => page.Primitives).OfType<DrawTextPrimitive>())
+        {
+            id++;
+            if (order.Text != $"Order {id} | {id * 1.25m:0.00}" ||
+                (mode == "rich" && (order.Lines.Count != 1 || order.Lines[0].Fragments.Count < 2)))
+            {
+                throw new InvalidDataException($"Unexpected {mode} order at row {id}.");
+            }
+        }
+        if (id != size) throw new InvalidDataException($"Expected {size} orders, got {id}.");
     }
 
     private static object Write(Action<Stream> write)

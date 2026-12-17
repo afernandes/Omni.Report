@@ -4,39 +4,35 @@ namespace Reporting.Layout.Internal;
 
 internal static class DocumentValidator
 {
-    internal static void Validate(RenderedReport report)
+    internal static void ValidatePage(RenderedPage page, int index)
     {
-        if (report.Name is null || report.Diagnostics.Any(item => item is null))
+        if (page is null || page.PageNumber <= 0 || page.PageSetup?.Paper is not { } paper
+            || paper.Width.Mils <= 0 || paper.Height.Mils < 0 || !Enum.IsDefined(page.PageSetup.Orientation))
         {
-            throw new InvalidDataException("Invalid document metadata.");
+            throw new InvalidDataException($"Invalid physical page at index {index}.");
         }
 
-        for (int i = 0; i < report.Pages.Count; i++)
+        foreach (var primitive in page.Primitives)
         {
-            var page = report.Pages[i];
-            if (page is null || page.PageNumber <= 0 || page.PageSetup?.Paper is not { } paper
-                || paper.Width.Mils <= 0 || paper.Height.Mils < 0 || !Enum.IsDefined(page.PageSetup.Orientation))
+            if (primitive is null || primitive is DrawPathPrimitive path && path.Commands.Any(command => command is null))
             {
-                throw new InvalidDataException($"Invalid physical page at index {i}.");
+                throw new InvalidDataException($"Missing drawing operation on page {page.PageNumber}.");
             }
 
-            foreach (var primitive in page.Primitives)
+            if (primitive is DrawTextPrimitive text)
             {
-                if (primitive is null || primitive is DrawPathPrimitive path && path.Commands.Any(command => command is null))
+                if (text.Text is null || text.Style?.Font is not { } font || !double.IsFinite(font.Size) ||
+                    font.Size <= 0 || text.Lines.Count == 0 && text.Navigation.Count != 0)
                 {
-                    throw new InvalidDataException($"Missing drawing operation on page {page.PageNumber}.");
+                    throw new InvalidDataException("Invalid text operation.");
                 }
+                if (text.Lines.Count > 0) ValidateLines(text);
+            }
 
-                if (primitive is DrawTextPrimitive { Lines.Count: > 0 } text)
-                {
-                    ValidateLines(text);
-                }
-
-                // A portable document must not turn untrusted text into an executable spreadsheet formula.
-                if (primitive is DrawTextPrimitive { SpreadsheetFormula: not null })
-                {
-                    throw new InvalidDataException("Portable documents cannot contain spreadsheet formulas.");
-                }
+            // A portable document must not turn untrusted text into an executable spreadsheet formula.
+            if (primitive is DrawTextPrimitive { SpreadsheetFormula: not null })
+            {
+                throw new InvalidDataException("Portable documents cannot contain spreadsheet formulas.");
             }
         }
     }

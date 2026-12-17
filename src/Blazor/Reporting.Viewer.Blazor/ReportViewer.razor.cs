@@ -29,7 +29,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     /// <summary>A prepared document borrowed from the host. Takes precedence over Report when both
     /// are supplied. The host must keep it open until it is replaced or the viewer is removed.</summary>
-    [Parameter] public PreparedReport? PreparedReport { get; set; }
+    [Parameter] public IPreparedPageSource? PreparedReport { get; set; }
 
     /// <summary>Optional per-instance options. Falls back to the DI-registered defaults.</summary>
     [Parameter] public ReportViewerOptions? Options { get; set; }
@@ -146,10 +146,18 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _restoreScroll = null;
             _revealMatch = _search.ShowingSearch && _search.Current is not null;
             _source = source;
+            _outputRange = "";
+            _outputMode = source is RepDocPageSource package && !package.CanMaterialize(0, package.PageCount)
+                ? "current" : "all";
             _zoomMeasurementFailed = false;
             _currentPageIndex = restore?.PageIndex ?? 0;
             _lastError = null;
-            _sections = ActivePreparedReport?.Sections ?? Report?.GetSections() ?? [];
+            _sections = source switch
+            {
+                IReportSectionSource mapped => mapped.Sections,
+                RenderedReport rendered => rendered.GetSections(),
+                _ => []
+            };
             UpdateSelectedSection();
             if (restore is not null) _selectedSection = restore.Section;
         }
@@ -162,7 +170,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         {
             _pages = source switch
             {
-                PreparedReport prepared => new ViewerPageCache(prepared, _renderDpi, _pageFormat, PreviewRenderer),
+                IPreparedPageSource prepared => new ViewerPageCache(prepared, _renderDpi, _pageFormat, PreviewRenderer),
                 RenderedReport rendered => new ViewerPageCache(rendered, _renderDpi, _pageFormat, PreviewRenderer),
                 _ => null,
             };
@@ -365,7 +373,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportPdfAsync()
     {
-        if (PageCount == 0 || InteractionBusy)
+        if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
             return;
         }
@@ -383,7 +391,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task ExportXlsxAsync()
     {
-        if (PageCount == 0 || InteractionBusy || XlsxExporter is not { } exporter)
+        if (PageCount == 0 || InteractionBusy || InvalidOutputRange || XlsxExporter is not { } exporter)
         {
             return;
         }
@@ -392,7 +400,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     private async Task PrintAsync()
     {
-        if (PageCount == 0 || InteractionBusy)
+        if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
             return;
         }
@@ -404,9 +412,13 @@ public partial class ReportViewer : ComponentBase, IDisposable
             if (printer is not null)
             {
                 var options = PrintOptions ?? new PrintOptions("Microsoft Print to PDF");
-                var result = ActivePreparedReport is { } prepared
-                    ? await printer.PrintPreparedAsync(prepared, options)
-                    : await printer.PrintAsync(GetOutputReport(), options);
+                if (ActivePreparedReport is { } prepared)
+                {
+                    await PrintPreparedSelectionAsync(printer, prepared, options);
+                    return;
+                }
+                if (OutputRange is { } range) options = options with { PageRange = (range.From, range.To) };
+                var result = await printer.PrintAsync(GetOutputReport(), options);
                 if (!result.Succeeded)
                 {
                     _lastError = result.ErrorMessage ?? Text("The printer could not print the report. Please try again.");
@@ -439,7 +451,8 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
         var exporter = PdfFactory.CreatePdf(title);
-        PageRange? range = PrintOptions?.PageRange is { } pages ? new PageRange(pages.From, pages.To) : null;
+        var range = PrintRange;
+        if (exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
         using var pdf = new MemoryStream();
         if (ActivePreparedReport is { } prepared)
         {
@@ -476,7 +489,13 @@ public partial class ReportViewer : ComponentBase, IDisposable
             using var output = new MemoryStream();
             if (ActivePreparedReport is { } prepared)
             {
-                await exporter.ExportAsync(prepared, output);
+                var range = OutputRange;
+                if (exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
+                await exporter.ExportAsync(prepared, output, range);
+            }
+            else if (OutputRange is { } selected)
+            {
+                await exporter.ExportAsync(GetOutputReport(), output, selected);
             }
             else
             {

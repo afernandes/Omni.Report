@@ -1,5 +1,5 @@
 {
-  "tests/Fixtures/Document/receipt-v1.repdoc": "0f9317bdbe120b5d9b26b3c15981d4cbaf3a18518f543be71ae7b8055be45f74",
+  "tests/Fixtures/Document/receipt-v3.repdoc": "840914346a60193db8fc482685bfdb740a22676a8dba7e240fce7cda40ff2b82",
   "tests/Fixtures/Designer/01-vendas-por-cliente.repx": "6437e5660b323ea573b419b48b5da049c7456766bcee9c768a72041ab93b57fb",
   "tests/Fixtures/Designer/02-espelho-produtos.repx": "4f5f8b834b41139168aaa1a503987729b7bc21e66e81b68b90d12e15e9b33f25",
   "tests/Fixtures/Designer/03-relatorio-caixa.repx": "a9af5280f0c56f6ad4554d426f36ee68508cb9f7c9749f845f70323906df8c42",

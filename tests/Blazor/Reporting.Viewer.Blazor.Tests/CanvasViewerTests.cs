@@ -17,7 +17,7 @@ public sealed class CanvasViewerTests : BunitContext
 {
     private readonly PackingSlipReport _factory = new();
     private readonly RecordingReportPrinter _printer = new();
-    private static byte[] Receipt => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "receipt-v1.repdoc"));
+    private static byte[] Receipt => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc"));
 
     public CanvasViewerTests()
     {
@@ -38,13 +38,12 @@ public sealed class CanvasViewerTests : BunitContext
         Assert.Empty(host.FindAll(".omni-viewer"));
         host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(stream.ToArray(), "slips.repdoc"));
         host.WaitForElement(".page-svg", TimeSpan.FromSeconds(5));
-        var opened = host.FindComponent<ReportViewer>().Instance.Report;
-        Assert.NotNull(opened);
+        var opened = Assert.IsType<RepDocPageSource>(host.FindComponent<ReportViewer>().Instance.PreparedReport);
         Assert.Equal(reference.PageCount, opened.PageCount);
         for (int index = 0; index < reference.PageCount; index++)
         {
             var expected = reference.Pages[index];
-            var actual = opened.Pages[index];
+            var actual = opened.GetPage(index);
             Assert.Equal(expected.PageSetup.PageWidth, actual.PageSetup.PageWidth);
             Assert.Equal(expected.PageSetup.PageHeight, actual.PageSetup.PageHeight);
             Assert.Equal(expected.Primitives.ToArray(), actual.Primitives.ToArray());
@@ -52,7 +51,7 @@ public sealed class CanvasViewerTests : BunitContext
         host.Find("button[title='Next page']").Click();
         Assert.Contains("PS-1043", host.Find(".page-svg").TextContent);
         await host.Find("button[title='Print']").ClickAsync(new MouseEventArgs());
-        Assert.Same(opened, _printer.Document);
+        Assert.Equal(opened.Materialize(), _printer.Document);
         await host.Find("button[title='Export PDF']").ClickAsync(new MouseEventArgs());
         var download = Assert.Single(JSInterop.Invocations["omniViewer.download"]);
         using var pdf = PdfDocument.Open(Assert.IsType<byte[]>(download.Arguments[2]));
@@ -75,6 +74,57 @@ public sealed class CanvasViewerTests : BunitContext
         Assert.Equal(1, _factory.GenerationCount);
     }
 
+    [Fact]
+    public async Task Open_IndexedPackage_SearchesAndOutputsOnlyTheRequestedPage()
+    {
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(new PackingSlipReport().Create(), stream);
+        var host = Render<PackingSlipViewer>();
+        host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(stream.ToArray(), "slips.repdoc"));
+        host.WaitForElement(".page-svg", TimeSpan.FromSeconds(5));
+        var viewer = host.FindComponent<ReportViewer>().Instance;
+        Assert.Null(viewer.Report);
+        var package = Assert.IsType<RepDocPageSource>(viewer.PreparedReport);
+        host.Find(".search-trigger").Click();
+        host.Find(".search-query input").Input("PS-1043");
+        await host.Find(".run-search").ClickAsync(new MouseEventArgs());
+        host.Find(".search-hit").Click();
+        Assert.Equal("2", host.Find(".page-input").GetAttribute("value"));
+        host.Find(".output-mode").Change("current");
+        await host.Find("button[title='Print']").ClickAsync(new MouseEventArgs());
+        Assert.Equal(package.GetPage(1), Assert.Single(_printer.Document!.Pages));
+        host.Find(".output-mode").Change("range");
+        host.Find(".output-range").Input("2-3");
+        Assert.True(host.Find("button[title='Export PDF']").HasAttribute("disabled"));
+        host.Find(".output-range").Input("1");
+        await host.Find("button[title='Export PDF']").ClickAsync(new MouseEventArgs());
+        var download = Assert.Single(JSInterop.Invocations["omniViewer.download"]);
+        using var pdf = PdfDocument.Open(Assert.IsType<byte[]>(download.Arguments[2]));
+        Assert.Equal(1, pdf.NumberOfPages);
+        Assert.Contains("PS-1042", pdf.GetPage(1).Text);
+        Assert.Equal(0, _factory.GenerationCount);
+        host.Find(".generate").Click();
+        Assert.Throws<ObjectDisposedException>(() => package.GetPage(0));
+    }
+
+    [Fact]
+    public async Task Print_OverBudgetSelection_RefusesBeforeDispatchAndLeavesBorrowedPackageOpen()
+    {
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(new PackingSlipReport().Create(), stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream, new RepDocLimits { MaxMaterializedBytes = 1 });
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.PreparedReport, package)
+            .Add(v => v.Options, new ReportViewerOptions { ShowOutputPageSelector = true }));
+        Assert.Equal("current", viewer.Find(".output-mode").GetAttribute("value"));
+        viewer.Find(".output-mode").Change("all");
+        await viewer.Find("button[title='Print']").ClickAsync(new MouseEventArgs());
+        Assert.Null(_printer.Document);
+        Assert.Contains("smaller range", viewer.Find(".omni-viewer-error").TextContent);
+        viewer.Instance.Dispose();
+        Assert.Equal(2, package.PageCount);
+    }
+
     [Theory]
     [InlineData("invalid")]
     [InlineData("version")]
@@ -86,20 +136,20 @@ public sealed class CanvasViewerTests : BunitContext
         var host = Render<PackingSlipViewer>();
         host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(bytes, "receipt.repdoc"));
         host.WaitForElement(".page-svg", TimeSpan.FromSeconds(5));
-        var receipt = host.FindComponent<ReportViewer>().Instance.Report;
-        Assert.True(Assert.Single(receipt!.Pages).PageSetup.IsContinuous);
+        var receipt = Assert.IsType<RepDocPageSource>(host.FindComponent<ReportViewer>().Instance.PreparedReport);
+        Assert.True(receipt.GetPage(0).PageSetup.IsContinuous);
         var rejected = scenario switch
         {
-            "version" => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("\"version\": 1", "\"version\": 2")),
+            "version" => Encoding.UTF8.GetBytes("""{"format":"Omni.Report.Document","version":2}"""),
             "oversized" => new byte[bytes.Length + 1],
             _ => "invalid"u8.ToArray()
         };
         host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(rejected, "other.repdoc"));
         var error = host.WaitForElement(".error", TimeSpan.FromSeconds(5));
         Assert.Contains(scenario == "oversized" ? "exceeds" : "unsupported version", error.TextContent);
-        Assert.Same(receipt, host.FindComponent<ReportViewer>().Instance.Report);
+        Assert.Same(receipt, host.FindComponent<ReportViewer>().Instance.PreparedReport);
         await host.Find("button[title='Print']").ClickAsync(new MouseEventArgs());
-        Assert.Same(receipt, _printer.Document);
+        Assert.Equal(receipt.Materialize(), _printer.Document);
         Assert.Equal(0, _factory.GenerationCount);
     }
 }

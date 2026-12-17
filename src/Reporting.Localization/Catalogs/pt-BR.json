@@ -1,4 +1,8 @@
 {
+  "Pages to export or print": "Páginas para exportar ou imprimir",
+  "All pages": "Todas as páginas",
+  "Page range": "Intervalo de páginas",
+  "Too many pages to load at once. Select a smaller range.": "Muitas páginas para carregar de uma vez. Selecione um intervalo menor.",
   "Enter an action target or bind an expression.": "Informe um destino ou vincule uma expressão.",
   "This hyperlink is not allowed.": "Este hiperlink não é permitido.",
   "Provide unique parameter names and a value expression for each parameter.": "Informe nomes únicos e uma expressão de valor para cada parâmetro.",
@@ -1599,7 +1603,7 @@
   "File limit: {0:N0} bytes": "Limite por arquivo de {0:N0} bytes",
   "This file exceeds the limit of {0:N0} bytes.": "Este arquivo excede o limite de {0:N0} bytes.",
   "Choose a .repdoc file.": "Escolha um arquivo .repdoc.",
-  "Invalid .repdoc file or unsupported version. Choose a version 1 document.": "Arquivo .repdoc inválido ou versão incompatível. Escolha um documento da versão 1.",
+  "Invalid .repdoc file or unsupported version. Choose a version 3 document within the size limits.": "Arquivo .repdoc inválido ou versão incompatível. Escolha um documento da versão 3 dentro dos limites de tamanho.",
   "Could not open the document. Try again.": "Não foi possível abrir o documento. Tente novamente.",
   "Could not save the document. Try again.": "Não foi possível salvar o documento. Tente novamente."
 }

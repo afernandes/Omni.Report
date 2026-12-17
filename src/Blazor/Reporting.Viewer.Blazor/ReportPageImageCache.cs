@@ -14,7 +14,7 @@ public class ReportPageImageCache : IReadOnlyList<byte[]>
         => _pages = new ViewerPageCache(report, baseDpi, ReportViewerPageFormat.Png);
 
     /// <summary>Creates a PNG cache for a borrowed prepared report.</summary>
-    public ReportPageImageCache(PreparedReport report, float baseDpi = 96)
+    public ReportPageImageCache(IPreparedPageSource report, float baseDpi = 96)
         => _pages = new ViewerPageCache(report, baseDpi, ReportViewerPageFormat.Png);
 
     /// <summary>Number of pages available without rasterization.</summary>

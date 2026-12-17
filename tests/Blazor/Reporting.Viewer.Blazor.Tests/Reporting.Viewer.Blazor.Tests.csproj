@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="../../Fixtures/Document/receipt-v1.repdoc" Link="receipt-v1.repdoc" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Fixtures/Document/receipt-v3.repdoc" Link="receipt-v3.repdoc" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../../samples/Reporting.Samples.CanvasViewer/Reporting.Samples.CanvasViewer.csproj" />
     <None Include="../../../samples/Reporting.Samples.RdlImport/sample-report.rdl" Link="sample-report.rdl" CopyToOutputDirectory="PreserveNewest" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

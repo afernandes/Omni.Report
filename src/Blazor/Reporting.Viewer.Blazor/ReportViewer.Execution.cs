@@ -34,7 +34,7 @@ public partial class ReportViewer
     private ElementReference _parameterButton;
     private IReadOnlyDictionary<string, object?>? _appliedValues;
 
-    private PreparedReport? ActivePreparedReport => _ownedDocument ?? PreparedReport;
+    private IPreparedPageSource? ActivePreparedReport => _ownedDocument ?? PreparedReport;
     private bool InteractionBusy => _busy || _execution is not null;
 
     private bool HasEditableParameters => Source is { } source && source.Parameters.Any(source.IsEditable);

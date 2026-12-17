@@ -144,7 +144,7 @@ O pico é a memória residente máxima do processo, incluindo o aquecimento e to
 | 100000 | Simples | 556,9 | 189,0 | 125,6 | 693,0 | 58905,8 | 2312,4 | 1176,8 |
 | 100000 | Misto | 1254,2 | 859,7 | 591,3 | 5792,8 | 214861,8 | 4117,6 | 1468,1 |
 
-**Limite de leitura.** Com 100 mil linhas, ambos os arquivos `.repdoc` superaram o limite padrão de 32 MiB de `RenderedReportFile.Load`. O teste mede a gravação. Para reabrir lotes desse porte, planeje a divisão dos relatórios ou defina um limite explícito compatível com a origem e a memória disponível. O teste não altera a política do leitor.
+**Histórico.** Esses tamanhos de `.repdoc` foram medidos no formato JSON anterior. Para o v3 consulte as [medições do pacote indexado](#repdoc-v3).
 
 
 ### Otimizações G.1 e G.2
@@ -169,3 +169,37 @@ Com 100 mil registros mistos, a paginação levou 62,8% menos tempo e a exporta�
 Também houve aumentos. No lote misto de 100 mil, o PDF passou de 9,50 s para 10,35 s e a gravação do REPDOC de 2,07 s para 2,20 s. No lote simples de 10 mil, o XLSX passou de 0,99 s para 1,16 s. Com três rodadas em máquina compartilhada, não é possível atribuir essas variações a uma causa específica. Os tamanhos dos PDFs e REPDOCs se mantiveram. O limite de leitura continua em 32 MiB.
 
 Na comparação dos exemplos 32 a 34 e do recibo Canvas, os PDFs rasterizados a 144 dpi produziram pixels idênticos. As planilhas coincidiram após resolver os índices das strings compartilhadas. Os documentos gravados diferiram apenas nos identificadores gerados para os elementos de origem.
+
+## REPDOC v3
+
+Na raiz do repositório, execute em Release um processo por cenário.
+
+```powershell
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc plain 100000
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc rich 100000
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc mixed 1000
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc receipt 1000
+```
+
+Homologação G.3D em 17/12/2026, Windows e SDK .NET 10.0.405. Os dois primeiros casos usam registros e o mesmo gerador do teste de texto formatado. Os demais usam quantidade de páginas. `mixed` alterna A4 e A5 paisagem com um pequeno PNG repetido e texto. `receipt` usa bobina de 80 mm. Um aquecimento e 20 aberturas no mesmo arquivo temporário, com cache do sistema operacional. O tempo inclui abrir, conferir metadados e ler a última página. O medidor compara toda a última página física com a original, sem propriedades de fluxo, e valida o documento inteiro separadamente.
+
+| Cenário | Páginas | Pacote em bytes | Expandido em bytes | Mediana / p95 em ms | Alocações medianas / p95 em bytes |
+|---|---:|---:|---:|---:|---:|
+| Simples | 2.273 | 2.665.898 | 60.592.437 | 11,33 / 18,40 | 3.528.440 / 3.528.680 |
+| Formatado | 2.273 | 4.619.180 | 220.291.429 | 18,26 / 25,39 | 3.875.448 / 3.875.688 |
+| PNG e papéis variados | 1.000 | 785.881 | 1.415.045 | 4,43 / 9,92 | 1.511.968 / 1.513.552 |
+| Bobina | 1.000 | 550.296 | 890.045 | 4,06 / 8,41 | 1.505.744 / 1.507.328 |
+
+Comparação de compressão em bytes. O ensaio concatena os mesmos JSONs em entradas ZIP com Deflate, excluindo manifesto, mapa, índice e descritores de fluxo do gravador real. Os agrupamentos servem apenas para medir tamanho.
+
+| Cenário | Entrada única | Por página | Blocos de 8 | Blocos de 32 |
+|---|---:|---:|---:|---:|
+| Simples | 906.136 | 2.543.429 | 1.149.080 | 969.738 |
+| Formatado | 3.480.403 | 4.496.706 | 3.325.331 | 3.296.654 |
+| PNG e papéis variados | 13.221 | 731.382 | 112.673 | 39.910 |
+| Bobina | 12.051 | 496.410 | 73.662 | 26.699 |
+
+A entrada por página permite ler a última folha independentemente das anteriores. A repetição de logotipos e de páginas curtas aumenta o custo desse isolamento. A deduplicação de recursos fica para estudo com imagens reais. A medição exclui rede, navegador, reprodução gráfica e impressão. Alocações gerenciadas acumuladas durante a operação diferem do pico de memória. O cenário grande cabe nos limites de leitura indexada e excede o limite padrão de materialização integral.
+
+
+O [fluxo de CI](../.github/workflows/ci.yml) verifica o caso `rich 100000`. Antes da medição, o gerador confere o texto e a presença de fragmentos nos 100 mil pedidos. O documento expandido precisa superar 32 MiB. O pacote deve ficar abaixo de 10 MiB e o p95 de alocações ao abrir e ler a última página abaixo de 16 MiB. O tempo é informativo porque varia com a máquina e o cache. A validação dos limites foi executada localmente. Consulte a [homologação](plano-p1-3g3-repdoc.md#homologação-local-da-g3d) para o escopo da distribuição.

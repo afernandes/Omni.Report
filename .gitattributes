@@ -5,6 +5,7 @@
 * text=auto eol=lf
 
 # Binários — sem normalização de fim de linha
+*.repdoc binary
 *.png   binary
 *.jpg   binary
 *.jpeg  binary

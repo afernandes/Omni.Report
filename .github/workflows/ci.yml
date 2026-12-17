@@ -101,6 +101,20 @@ jobs:
       - name: Verify production coverage
         run: python -B tools/quality/measure_coverage.py TestResults
 
+      - name: Check REPDOC v3 size and indexed access budgets
+        shell: pwsh
+        run: |
+          $json = dotnet benchmarks/Reporting.Benchmarks/bin/Release/net10.0/Reporting.Benchmarks.dll --repdoc rich 100000
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Output $json
+          $result = $json | ConvertFrom-Json
+          if ($result.size -ne 100000 -or $result.pages -lt 2 -or $result.expanded -le 32MB) {
+            throw "Expected a large multi-page report."
+          }
+          if ($result.bytes -le 0 -or $result.bytes -ge 10MB -or $result.p95Bytes -le 0 -or $result.p95Bytes -ge 16MB) {
+            throw "REPDOC v3 exceeded the package size or indexed read allocation budget."
+          }
+
       - name: Set up Python for rendering checks
         uses: actions/setup-python@v6
         with:

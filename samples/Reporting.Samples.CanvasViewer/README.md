@@ -19,16 +19,29 @@ A interface acompanha a cultura do navegador em inglês e pt-BR. Para usar portu
 3. Encerre a aplicação, inicie-a novamente e escolha **Abrir .repdoc**. Selecione o arquivo salvo.
 4. Procure `West` pela lupa ou use [Páginas](../../docs/miniaturas-reportviewer.md) para conferir a segunda nota.
 5. Clique em **PDF** para baixar as duas páginas. **Imprimir** envia o documento ao fluxo de impressão do navegador. O destino pode ser uma impressora ou a opção de salvar em PDF oferecida pelo sistema.
-6. Para testar outro formato de papel, abra o [comprovante de referência da versão 1](../../tests/Fixtures/Document/receipt-v1.repdoc). Ele contém uma operação gráfica em papel contínuo. A altura é calculada a partir do conteúdo.
+6. Para testar outro formato de papel, abra o [comprovante de referência da versão 3](../../tests/Fixtures/Document/receipt-v3.repdoc). Ele contém uma operação gráfica em papel contínuo. A altura é calculada a partir do conteúdo.
 
 O atributo `data-generation-count` do elemento `.canvas-host` mostra quantas vezes a fábrica do exemplo foi chamada nessa instância. Na etapa 3 começa em zero e continua assim após abrir, pesquisar, imprimir e exportar.
 
 ## Fluxo de dados
 
 - [PackingSlipReport.cs](PackingSlipReport.cs) é chamado exclusivamente pelo botão de geração. Ele usa `DrawPage`, `page.Context` e `ToRenderedReport`.
-- [PackingSlipViewer.razor.cs](Components/PackingSlipViewer.razor.cs) recebe o arquivo selecionado via `InputFile` e abre o conteúdo com `RenderedReportFile.Load`. O documento só substitui o anterior depois da validação. A aplicação não grava o arquivo recebido no disco do servidor.
-- [PackingSlipViewer.razor](Components/PackingSlipViewer.razor) passa o mesmo `RenderedReport` ao Viewer para visualização, impressão e PDF. A renderização das páginas usa as instruções gravadas. Não exige o código da nota, consultas de dados ou scripts.
-- **Salvar .repdoc** serializa o documento atual com `RenderedReportFile.Save`. Para editar o modelo ou consultar dados atualizados é preciso usar a definição original do relatório.
+- [PackingSlipViewer.razor.cs](Components/PackingSlipViewer.razor.cs) recebe o arquivo via `InputFile` e chama `RenderedReportFile.OpenUploadAsync`. O upload é integral e vai para um arquivo temporário privado no servidor. O pacote só substitui o anterior depois da validação dos metadados e da primeira página.
+- [PackingSlipViewer.razor](Components/PackingSlipViewer.razor) passa o pacote em `PreparedReport` ao Viewer. Para um desenho novo, usa `Report`. A geração do exemplo, a troca de documento e o descarte do componente liberam o pacote anterior. Leitores já abertos mantêm o arquivo até terminarem.
+- **Salvar .repdoc** grava todas as páginas em sequência, inclusive quando a seleção de saída é menor. O exemplo mantém o pacote compactado de saída em memória para download. Para editar bandas ou obter dados atuais, use a definição original.
+
+## Testar 100 mil registros
+
+Execute na raiz do repositório com um nome de destino disponível. O medidor mantém o arquivo quando recebe o último argumento. Para evitar sobrescrita, ele recusa nomes existentes.
+
+```console
+dotnet run -c Release --project benchmarks/Reporting.Benchmarks -- --repdoc rich 100000 orders.repdoc
+```
+
+1. Abra `orders.repdoc`. No ensaio local, o arquivo tinha 2.273 páginas. A primeira começou no pedido 1, a página 1.137 no pedido 49.985 e a última no pedido 99.969.
+2. Confira as miniaturas. Pesquise `Order 100000` para ir à última página. Uma consulta global pode ler todas as páginas em lotes.
+3. Selecione **Intervalo de páginas**, digite `2272-2273` e exporte o PDF. Confira as duas páginas na prévia de impressão. O intervalo é inclusivo e começa em 1. Também é possível informar apenas uma página.
+4. Para testar o mapa de seções, abra o [contrato do exemplo 33](../../docs/exemplos-texto-formatado.md), vá à segunda página e selecione `parties` no mapa para retornar à primeira. O relatório gerado pelo medidor não possui seções.
 
 ## Tamanho, cancelamento e memória
 
@@ -42,7 +55,9 @@ O limite padrão é de 32 MiB (33.554.432 bytes). Para definir um limite de 8 Mi
 }
 ```
 
-O formato v1 é carregado integralmente em memória. O limite de bytes restringe o arquivo de entrada. A memória de processamento inclui os buffers, as páginas e os recursos gráficos. A exibição sob demanda não torna a leitura incremental. **Cancelar** interrompe o envio ou descarta o resultado de uma leitura síncrona já iniciada. Arquivos inválidos, vazios, acima do limite ou de versão incompatível mantêm o relatório anterior.
+O limite de entrada considera o pacote compactado. O [leitor indexado](../../docs/plano-documento-canvas.md#leitura-por-página) confere cada página quando acessada. Uma página danificada pode ser detectada somente durante a navegação. **Cancelar** interrompe a transferência. O documento anterior permanece disponível se a abertura falhar.
+
+O PDF e os drivers convencionais carregam a seleção em memória. Para evitar carregar um documento grande inteiro, o seletor começa em **Página atual** quando o JSON das páginas ultrapassa o orçamento de materialização de 32 MiB. **Todas as páginas** e intervalos que excedem o orçamento são recusados nesses caminhos. O tamanho do JSON não limita a memória de imagens decodificadas ou do PDF final.
 
 ## Dependências e testes
 

@@ -1,4 +1,4 @@
-using System.Text;
+using Reporting.Tests;
 using Reporting.Geometry;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
@@ -11,7 +11,7 @@ namespace Reporting.Document.Tests;
 
 public sealed class RenderedReportFileTests
 {
-    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v1.repdoc");
+    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc");
 
     [Fact]
     public void Load_ReferenceDocument_ReplaysContinuousPaperAtContentHeight()
@@ -94,26 +94,44 @@ public sealed class RenderedReportFileTests
     [Fact]
     public void Load_ExecutableFormula_RejectsDocument()
     {
-        string json = File.ReadAllText(Fixture).Replace("\"$type\": 2",
-            "\"$type\": 0, \"text\": \"Total\", \"spreadsheetFormula\": \"1+1\", " +
-            "\"style\": { \"font\": { \"family\": \"Arial\", \"size\": 10 }, \"foreColor\": {} }", StringComparison.Ordinal);
-        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+
+        var text = new DrawTextPrimitive { Text = "Total", Style = TextStyle.Default };
+        var page = new RenderedPage(1, PhysicalPageSetup.A4Portrait, new([text]));
+        using var source = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Sales", new([page])), source);
+        using var stream = PackageMutation.Rewrite(source,
+            entries => entries["pages/000000.json"]["primitives"]![0]!["spreadsheetFormula"] = "1+1");
         Assert.Contains("formula", Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream)).Message);
     }
 
     [Theory]
-    [InlineData("Omni.Report.Document", "Other")]
-    [InlineData("version\": 1", "version\": 2")]
-    [InlineData("pageCount\": 1", "pageCount\": 0")]
-    [InlineData("pageNumber\": 1", "pageNumber\": 0")]
-    [InlineData("$type\": 2", "$type\": 700")]
-    [InlineData("3150", "-1")]
-    [InlineData("diagnostics", "unexpected")]
-    [InlineData("[]", "[null]")]
-    public void Load_InvalidDocument_RejectsInput(string token, string replacement)
+    [InlineData("format")]
+    [InlineData("version")]
+    [InlineData("pageCount")]
+    [InlineData("pageNumber")]
+    [InlineData("primitive")]
+    [InlineData("width")]
+    [InlineData("unexpected")]
+    [InlineData("diagnostics")]
+    public void Load_InvalidDocument_RejectsInput(string field)
     {
-        string json = File.ReadAllText(Fixture).Replace(token, replacement, StringComparison.Ordinal);
-        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        using var source = File.OpenRead(Fixture);
+        using var stream = PackageMutation.Rewrite(source, entries =>
+        {
+            var manifest = entries["manifest.json"];
+            var page = entries["pages/000000.json"];
+            switch (field)
+            {
+                case "format": manifest[field] = "Other"; break;
+                case "version": manifest[field] = 2; break;
+                case "pageCount": manifest[field] = 0; break;
+                case "pageNumber": page[field] = 0; break;
+                case "primitive": page["primitives"]![0]!["$type"] = 700; break;
+                case "width": page["pageSetup"]!["paper"]!["width"]!["mils"] = -1; break;
+                case "unexpected": manifest[field] = true; break;
+                case "diagnostics": manifest[field]!.AsArray().Add((System.Text.Json.Nodes.JsonNode?)null); break;
+            }
+        });
         Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream));
     }
 
@@ -122,7 +140,7 @@ public sealed class RenderedReportFileTests
     {
         using var stream = new MemoryStream(File.ReadAllBytes(Fixture));
         Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream, 16));
-        Assert.Equal(17, stream.Position);
+        Assert.Equal(0, stream.Position);
         stream.Position = 0;
         stream.SetLength(stream.Length / 2);
         Assert.Throws<InvalidDataException>(() => RenderedReportFile.Load(stream));
