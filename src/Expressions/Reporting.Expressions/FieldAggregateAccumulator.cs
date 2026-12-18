@@ -16,6 +16,7 @@ internal sealed class FieldAggregateAccumulator
         foreach (var value in Values())
         {
             owner.CancellationToken.ThrowIfCancellationRequested();
+            if (countOnly && value is null or DBNull) continue;
             if (!countOnly) sum += value is null ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
             count++;
         }

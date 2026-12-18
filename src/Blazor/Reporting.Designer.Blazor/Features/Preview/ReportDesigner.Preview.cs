@@ -143,9 +143,16 @@ public partial class ReportDesigner
     }
 
     private async Task<Reporting.Layout.PreparedReport> PrepareDefinitionAsync(ReportDefinition report,
-        IReadOnlyDictionary<string, string?>? prompted, CancellationToken token)
+        IReadOnlyDictionary<string, string?>? prompted, CancellationToken token,
+        IEnumerable<DesignerDataSource>? draftSources = null, Features.Creation.WizardPreviewRequest? preview = null)
     {
-        var registry = BuildRuntimeRegistry(prompted);
+        var registry = BuildRuntimeRegistry(prompted, draftSources);
+        if (preview is not null)
+        {
+            if (preview.RequiredSources.Any(name => !registry.TryGet(name, out _)))
+                throw new Features.Creation.PreviewSourceUnavailableException();
+            registry = preview.Session.Wrap(registry);
+        }
         var values = CoerceParameterValues(prompted);
         var children = await ResolvePreviewChildrenAsync(token);
         token.ThrowIfCancellationRequested();
@@ -170,9 +177,10 @@ public partial class ReportDesigner
     /// DB sources materialized via <see cref="IDesignerDataConnect"/>, then any host-supplied
     /// in-memory <see cref="DesignerState.PreviewDataRegistry"/> merged in (so charts/map/tablix
     /// render in the preview without a live database). DB sources of the same name win.</summary>
-    private Reporting.DataSources.DataSourceRegistry BuildRuntimeRegistry(IReadOnlyDictionary<string, string?>? prompted = null)
+    private Reporting.DataSources.DataSourceRegistry BuildRuntimeRegistry(IReadOnlyDictionary<string, string?>? prompted = null,
+        IEnumerable<DesignerDataSource>? draftSources = null)
     {
-        var registry = BuildDbBackedRegistry(prompted);
+        var registry = BuildDbBackedRegistry(prompted, draftSources);
         if (State.PreviewDataRegistry is { } preview)
         {
             foreach (var name in preview.Names)
@@ -188,7 +196,8 @@ public partial class ReportDesigner
 
     /// <summary>Live DB sources only, materialized via <see cref="IDesignerDataConnect"/> when
     /// registered; in-memory ones are skipped (supplied through the preview registry instead).</summary>
-    private Reporting.DataSources.DataSourceRegistry BuildDbBackedRegistry(IReadOnlyDictionary<string, string?>? prompted)
+    private Reporting.DataSources.DataSourceRegistry BuildDbBackedRegistry(IReadOnlyDictionary<string, string?>? prompted,
+        IEnumerable<DesignerDataSource>? draftSources)
     {
         // Look up the factory components from DI without taking a hard dependency.
         var dataConnectAssembly = Services.GetService(typeof(IDesignerDataConnect));
@@ -212,7 +221,7 @@ public partial class ReportDesigner
                 var runtimeParams = (IReadOnlyDictionary<string, object?>)CoerceParameterValues(prompted);
                 var result = method.Invoke(null, new object?[]
                 {
-                    State.DataSources,
+                    draftSources ?? State.DataSources,
                     State.Relations,
                     runtimeParams,
                     secretResolver,

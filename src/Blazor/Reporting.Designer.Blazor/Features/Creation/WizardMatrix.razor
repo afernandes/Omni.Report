@@ -1,0 +1,75 @@
+@inherits LocalizedDesignerComponent
+@using Reporting.Elements
+
+@if (Options.Links.Length > 0)
+{
+    <label class="matrix-master">@T("Matrix scope")
+        <select value="@Array.IndexOf(Options.Links, Options.Master)" @onchange="e => Options.SelectMaster(int.Parse(e.Value!.ToString()!))">
+            <option value="-1">@T("All records")</option>
+            @for (var i = 0; i < Options.Links.Length; i++)
+            {
+                var link = Options.Links[i];
+                <option value="@i">@T("Per master") · @link.ParentSource · @link.Name</option>
+            }
+        </select>
+    </label>
+    @if (Options.Master is { } master)
+    {
+        <WizardFieldPicker Label="@T("Master heading")" Fields="Options.Captions" @bind-Value="Options.Caption" />
+        <code class="matrix-link">@(master.ParentSource).@master.ParentField → @(master.ChildSource).@master.ChildField</code>
+    }
+}
+<WizardKeys Label="@T("Rows")" Fields="Options.Fields" Keys="Options.Rows" Excluded="Options.Columns" Changed="Changed" />
+<WizardKeys Label="@T("Columns")" Fields="Options.Fields" Keys="Options.Columns" Excluded="Options.Rows" Changed="Changed" />
+<section class="matrix-values">
+    <strong>@T("Values") · @Options.Measures.Count</strong>
+    @for (var i = 0; i < Options.Measures.Count; i++)
+    {
+        var index = i;
+        var value = Options.Measures[index];
+        var field = Options.Fields.FirstOrDefault(f => f.Name == value.Field);
+        <div class="matrix-value">
+            <label>@T("Field")
+                <select value="@(value.Field ?? "")" @onchange="e => SelectField(index, e.Value?.ToString())">
+                    <option value="">@T("All rows")</option>
+                    @foreach (var item in Options.Fields)
+                    {
+                        <option value="@item.Name">@item.Caption</option>
+                    }
+                </select>
+            </label>
+            <label>@T("Aggregation")
+                <select value="@value.Aggregation" disabled="@(value.Field is null)"
+                        @onchange="e => Options.Measures[index] = Options.Measures[index] with { Aggregation = Enum.Parse<TablixAggregation>(e.Value!.ToString()!) }">
+                    <option value="Sum">@T("Sum")</option>
+                    <option value="Count">@T(field is null ? "Count all rows" : "Count non-null values")</option>
+                </select>
+            </label>
+            <label>@T("Title")<input value="@value.Title" @onchange="e => Options.Measures[index] = Options.Measures[index] with { Title = e.Value?.ToString() ?? string.Empty }" /></label>
+            <label>@T("Format")<input value="@value.Format" placeholder="@(value.Aggregation == TablixAggregation.Count ? "N0" : "N2")"
+                                      @onchange="e => Options.Measures[index] = Options.Measures[index] with { Format = e.Value?.ToString() }" /></label>
+            <div class="matrix-actions">
+                <button type="button" class="btn" aria-label="@T("Move up") @value.Title" disabled="@(index == 0)" @onclick="() => MoveAsync(index, -1)">↑</button>
+                <button type="button" class="btn" aria-label="@T("Move down") @value.Title" disabled="@(index == Options.Measures.Count - 1)" @onclick="() => MoveAsync(index, 1)">↓</button>
+                <button type="button" class="btn" aria-label="@T("Remove") @value.Title" @onclick="() => MoveAsync(index, 0)">×</button>
+            </div>
+            @if (field?.IsUnknown == true && value.Aggregation == TablixAggregation.Sum)
+            {
+                <label class="matrix-note"><input type="checkbox" checked="@value.ConfirmNumeric" @onchange="e => Options.Measures[index] = Options.Measures[index] with { ConfirmNumeric = e.Value is true }" />@T("This field contains numbers.")</label>
+            }
+            @foreach (var issue in Issues.Where(issue => issue.Path == $"Measures[{index}]"))
+            {
+                <span class="matrix-note" role="alert" data-option="@issue.Path">@T(issue.Message, issue.Field)</span>
+            }
+        </div>
+    }
+    <button type="button" class="btn add-value" @onclick="AddAsync">+ @T("Add value")</button>
+</section>
+<label><input type="checkbox" @bind="Options.RowTotals" />@T("Row subtotals and grand total")</label>
+<label><input type="checkbox" @bind="Options.ColumnTotals" />@T("Column subtotals and grand total")</label>
+<label>@T("Minimum column width (mm)")<input type="number" min="0" step="0.1" @bind="Options.Width" /></label>
+<small>@T("Use zero to fit all columns on one page.")</small>
+@if (!string.IsNullOrWhiteSpace(Options.Source.FilterExpression))
+{
+    <p class="matrix-note" role="status">@T("The source filter is preserved. Both conditions must match.")</p>
+}

@@ -11,7 +11,7 @@
                OnClose="OnCancel">
     <ChildContent>
         <div class="pp-intro">
-            @T("Enter parameter values for the report and its data sources. The session remembers them for subsequent previews.")
+            @T(PreviewOnly ? "These values apply only to this preview." : "Enter parameter values for the report and its data sources. The session remembers them for subsequent previews.")
         </div>
         <div class="pp-list">
             @foreach (var p in Prompted)
@@ -103,11 +103,14 @@
                 </div>
             }
         </div>
-        <label class="pp-remember">
-            <input type="checkbox" checked="@_remember"
-                   @onchange="@(e => _remember = (bool)e.Value!)" />
-            @T("Remember values for previews and exports during this session")
-        </label>
+        @if (!PreviewOnly)
+        {
+            <label class="pp-remember">
+                <input type="checkbox" checked="@_remember"
+                       @onchange="@(e => _remember = (bool)e.Value!)" />
+                @T("Remember values for previews and exports during this session")
+            </label>
+        }
     </ChildContent>
     <Footer>
         @if (_resolutionFailed)

@@ -205,6 +205,10 @@
     overflow: hidden;
 }
 /* Keep the tab strip and footer in place as the active page setup panel changes. */
+::deep .dlg-modal:has(.creation) {
+    width: min(760px, 94vw);
+    min-width: 0;
+}
 ::deep .dlg-modal:has([data-page-setup-tabs]) {
     width: min(600px, 90vw);
     min-width: 0;

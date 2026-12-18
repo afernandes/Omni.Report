@@ -2,82 +2,235 @@
 @using Reporting.Viewer.Blazor
 @inherits LocalizedDesignerComponent
 @implements IDisposable
-<DesignerModal Visible="true" Title="@T("New report")" OnClose="Cancel">
+
+@if (_editing is not null)
+{
+    <DataSourceEditorDialog Visible="true" Source="_editing" Theme="@Theme"
+                            Parameters="_schema.Parameters.Select(DesignerParameter.From).ToArray()"
+                            AllDataSources="_schema.DataSources.Select(DesignerDataSource.FromDefinition).ToArray()"
+                            OnApplied="ApplySource" OnClosed="() => _editing = null" />
+}
+@if (_filterOpen)
+{
+    <ExpressionEditorDialog Visible="true" InitialExpression="@(_data.Filter ?? "")" IsFormula="true"
+        Theme="@Theme" Functions="Functions" CurrentSource="@_data.Source?.Name"
+        DataSources="_schema.DataSources.Select(DesignerDataSource.FromDefinition).ToArray()"
+        Parameters="_schema.Parameters.Select(DesignerParameter.From).ToArray()"
+        OnApplied="ApplyFilter" OnClosed="() => _filterOpen = false" />
+}
+@if (_prompt is { } prompt)
+{
+    var token = prompt.Token;
+    <ParameterPromptDialog Visible="true" PreviewOnly="true" InitialValues="_values"
+        Parameters="_draft!.Parameters.Select(DesignerParameter.From).ToArray()"
+        ResolveOptions="@(ResolveOptions is null ? null : (parameter, values) => ResolveOptions(parameter, values, token))"
+        OnCancelled="ClosePrompt" OnConfirmed="ConfirmAsync" />
+}
+<DesignerModal Visible="@(_editing is null && !_filterOpen && _prompt is null)" Title="@T("New report")" HeadIcon="file-text" OnClose="Cancel">
     <ChildContent>
         <div class="creation">
-            <strong>@(_step + 1) / 4 · @T(_step switch { 0 => "Template", 1 => "Data and fields", 2 => "Layout", _ => "Preview" })</strong>
             @if (_step == 0)
             {
-                <div class="gallery">
-                    @foreach (var kind in Enum.GetValues<ReportTemplate>())
-                    {
-                        <button type="button" data-template="@kind" @onclick="() => Pick(kind)">
-                            <Icon Name="@(kind switch { ReportTemplate.Matrix => "grid-3x3", ReportTemplate.Labels => "barcode", ReportTemplate.Thermal => "receipt", _ => "file-text" })" Size="20" />
-                            @T(kind.ToString()) @(kind == ReportTemplate.Thermal ? "80 mm" : "")
-                        </button>
-                    }
-                    @foreach (var model in Templates.SelectMany(provider => provider.Templates))
-                    {
-                        <button type="button" @onclick="() => Pick(ReportTemplate.Blank, model)">@model.Name</button>
-                    }
-                    @foreach (var wizard in Wizards)
-                    {
-                        <button type="button" @onclick="() => Pick(ReportTemplate.Tabular, wizard: wizard)">@T(wizard.Title)</button>
-                    }
+                <ReportGallery Selected="Pick" HasSources="@(_schema.DataSources.Count > 0)" />
+            }
+            else
+            {
+                <div class="creation-heading">
+                    <strong>@_title</strong>
+                    <span>@T(_step == 3 ? "Preview" : NeedsData && _step == 1 ? "Data and fields" : _custom is null ? "Layout" : "Name")</span>
                 </div>
             }
-            else if (_step == 1)
+            @if (_step == 1)
             {
-                <label>@T("Name")<input @bind="_name" /></label>
+                <label>@T("Name")<input @bind="_name" @bind:event="oninput" /></label>
                 @if (NeedsData)
                 {
-                    <label>@T("Data source")
-                        <select value="@_source" @onchange="e => SelectSource(e.Value?.ToString())">
-                            @foreach (var source in Schema.DataSources) { <option>@source.Name</option> }
-                        </select>
-                    </label>
-                    @if (_fields.Count == 0) { <p>@T("Add a source with fields in Data first.")</p> }
-                    @foreach (var field in _fields)
+                    <div class="source-row">
+                        @if (_schema.DataSources.Count > 0)
+                        {
+                            <label>@T("Data source")
+                                <select value="@_data.Source?.Name" @onchange="e => SelectSource(e.Value!.ToString()!)">
+                                    @foreach (var source in _schema.DataSources) { <option>@source.Name</option> }
+                                </select>
+                            </label>
+                        }
+                        @if (AllowAddSource)
+                        {
+                            <button type="button" class="btn add-source" @onclick="AddSource">
+                                <Icon Name="plus" Size="14" /> @T("Add data source")
+                            </button>
+                        }
+                    </div>
+                    @if (!Compatible && _data.Source is not null)
                     {
-                        var index = _fields.IndexOf(field);
-                        <div class="field" @key="field">
-                            <label><input type="checkbox" checked="@_selected.Contains(field)" @onchange="e => { if (e.Value is true) _selected.Add(field); else _selected.Remove(field); }" />@field</label>
-                            <button type="button" disabled="@(index == 0)" aria-label="@T("Move up") @field" @onclick="() => Move(index, -1)">↑</button>
-                            <button type="button" disabled="@(index == _fields.Count - 1)" aria-label="@T("Move down") @field" @onclick="() => Move(index, 1)">↓</button>
+                        <p role="alert">@T("Select at least one numeric field for this template.")</p>
+                    }
+                    @if (_data.ChoicesRemoved)
+                    {
+                        <p role="status">@T("Review your selection. Some choices do not apply to this source.")</p>
+                    }
+                    @if (_data.Fields.Count == 0)
+                    {
+                        <p role="status">@T(AllowAddSource ? "Add a source with fields to continue." : "Ask the application administrator for a source with fields.")</p>
+                    }
+                    else if (_template == ReportTemplate.Matrix)
+                    {
+                        <p>@T("Choose row, column and measure fields in the next step.")</p>
+                    }
+                    else
+                    {
+                        <div class="fields-header">
+                            <input type="search" placeholder="@T("Search fields")" aria-label="@T("Search fields")"
+                                   @bind="_data.Search" @bind:event="oninput" />
+                            <span>@T("{0} selected", _data.Selected.Count)</span>
+                        </div>
+                        <div class="field-list">
+                            @{ var position = 0; }
+                            @foreach (var field in _data.Fields.Where(_data.Matches))
+                            {
+                                var index = position++;
+                                <div class="field" @key="field">
+                                    <label>
+                                        <input type="checkbox" checked="@_data.Selected.Contains(field.Name)"
+                                               @onchange="e => { if (e.Value is true) _data.Selected.Add(field.Name); else _data.Selected.Remove(field.Name); }" />
+                                        <span>@field.Caption
+                                            @if (field.Caption != field.Name) { <small>@field.Name</small> }
+                                        </span>
+                                    </label>
+                                    <small>@(field.Calculated ? "fx · " : "")@(field.IsUnknown ? T("Unknown type") : field.DataType!.Name)</small>
+                                    <button type="button" disabled="@(index == 0 || _data.Search.Length > 0)" aria-label="@T("Move up") @field.Caption" @onclick="() => _data.Move(field, -1)">↑</button>
+                                    <button type="button" disabled="@(index == _data.Fields.Count - 1 || _data.Search.Length > 0)" aria-label="@T("Move down") @field.Caption" @onclick="() => _data.Move(field, 1)">↓</button>
+                                </div>
+                            }
+                            @if (!_data.Fields.Any(_data.Matches)) { <p role="status">@T("No matching fields.")</p> }
                         </div>
                     }
                 }
+                else if (_custom is not null)
+                {
+                    <span>@T("Paper") · @_custom.PageSetup.Paper.Name</span>
+                }
             }
-            else if (_step == 2 && _custom is null)
+            @if (_step == 2 || (_step == 1 && !NeedsData && _custom is null))
             {
-                <div class="settings">
+                <div class="settings" @onchange="ClearIssues">
+                    @if (_wizard is not null)
+                    {
+                        @foreach (var option in _wizard.Options)
+                        {
+                            <label @key="option.Key" data-wizard-option="@option.Key">
+                                @if (option.ToggleDefault.HasValue)
+                                {
+                                    <input type="checkbox" checked="@bool.Parse(_optionValues[option.Key])"
+                                           @onchange="e => _optionValues[option.Key] = e.Value!.ToString()!" />
+                                    @T(option.Label)
+                                }
+                                else
+                                {
+                                    @T(option.Label)
+                                    <input type="text" required="@option.Required" @bind="_optionValues[option.Key]"
+                                           aria-invalid="@(IssueFor(option.Key) is not null ? "true" : "false")" />
+                                }
+                            </label>
+                        }
+                    }
                     @if (NeedsData)
                     {
-                        @if (_template is ReportTemplate.Grouped or ReportTemplate.Matrix)
+                        @if (IsList || _template == ReportTemplate.Invoice && !LinkedInvoice)
                         {
-                            <label>@T("Group by")<select @bind="_group">@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                            <details class="list-options">
+                                <summary>@T("Column layout") · @_data.Selected.Count</summary>
+                                <WizardColumns Fields="_data.Fields.Where(f => _data.Selected.Contains(f.Name)).ToArray()" Columns="_list.Master" />
+                            </details>
                         }
                         @if (_template == ReportTemplate.Matrix)
                         {
-                            <label>@T("Column group")<select @bind="_column">@foreach (var name in _fields) { <option>@name</option> }</select></label>
+                            <WizardMatrix Options="Matrix" Changed="ClearIssues" Issues="_diagnostics" />
                         }
-                        @if (_template == ReportTemplate.MasterDetail)
+                        @if (_template == ReportTemplate.Invoice)
+                        {
+                            <label>@T("Invoice number")<input class="invoice-reference" @bind="_business.Reference" /></label>
+                            <label>@T("Customer")<input class="invoice-customer" @bind="_business.Customer" /></label>
+                        }
+                        @if (_template is ReportTemplate.Invoice or ReportTemplate.Thermal)
+                        {
+                            <label>@T("Issuer")<input class="issuer" @bind="_business.Issuer" /></label>
+                        }
+                        @if (_template == ReportTemplate.MasterDetail || _template == ReportTemplate.Invoice && _data.Source!.Relations.Count > 0)
                         {
                             <label>@T("Relation")
-                                <select @bind="_relation">
-                                    @foreach (var link in SelectedSource!.Relations) { <option>@link.Name</option> }
+                                <select class="relation" @bind="_data.Relation" @bind:after="RefreshList">
+                                    @if (_template == ReportTemplate.Invoice) { <option value="">@T("Use current rows as items")</option> }
+                                    @foreach (var link in _data.Source!.Relations) { <option>@link.Name</option> }
                                 </select>
                             </label>
-                            @if (SelectedSource!.Relations.Count == 0) { <p>@T("Choose a child relation.")</p> }
+                            @if ((_template == ReportTemplate.MasterDetail || LinkedInvoice) && _list.Link is not null)
+                            {
+                                @if (LinkedInvoice)
+                                {
+                                    <WizardFieldPicker Fields="_list.ChildFields" Label="@T("Item amount")" @bind-Value="_business.ItemAmount" @bind-Value:after="() => _business.ConfirmAmount = false" />
+                                    @if (_list.ChildFields.Any(f => f.Name == _business.ItemAmount && f.IsUnknown))
+                                    {
+                                        <label><input type="checkbox" @bind="_business.ConfirmAmount" />@T("This field contains numbers.")</label>
+                                    }
+                                }
+                                <code class="link-fields">@_list.Link</code>
+                                <details class="list-options children" open>
+                                    <summary>@T("Child fields") · @_list.Items.Count</summary>
+                                    <WizardColumns Fields="_list.ChildFields" Movable="_list.ChildFields" Columns="_list.Items" />
+                                </details>
+                            }
                         }
-                        @if (_template != ReportTemplate.Labels)
+                        @if (IsList)
                         {
-                            <label>@T("Total")<select @bind="_total"><option value="">—</option>@foreach (var name in _fields) { <option>@name</option> }</select></label>
-                            <label><input type="checkbox" @bind="_count" />@T("Count instead of sum")</label>
+                            <WizardKeys Fields="_data.Fields" Keys="_list.Groups" Label="@T("Group by")" Changed="ClearIssues" />
+                            <WizardKeys Fields="_data.Fields" Keys="_list.Sorts" Label="@T("Sort by")" Changed="ClearIssues" />
+                            <label class="row-count"><input type="checkbox" @bind="_list.CountRows" />@T("Count all rows")</label>
+                            @if (_list.CountRows || !string.IsNullOrEmpty(_data.Total))
+                            {
+                                <div class="scopes">
+                                    @if (_list.Groups.Count > 0)
+                                    {
+                                        <label><input type="checkbox" @bind="_list.Subtotals" />@T("Group subtotals")</label>
+                                    }
+                                    <label><input type="checkbox" @bind="_list.GrandTotal" />@T("Grand total")</label>
+                                </div>
+                            }
                         }
-                        <label>@T("Sort by")<select @bind="_sort"><option value="">—</option>@foreach (var name in _fields) { <option>@name</option> }</select></label>
-                        <label><input type="checkbox" @bind="_descending" />@T("Descending")</label>
-                        <label>@T("Filter expression")<input @bind="_filter" /></label>
+                        @if (_template is not (ReportTemplate.Labels or ReportTemplate.Matrix) && !LinkedInvoice && !(IsList && _list.CountRows))
+                        {
+                            <WizardFieldPicker Fields="_data.Fields" Label="@T("Total")" Issue="@IssueFor(nameof(ReportBlueprint.Total))" @bind-Value="_data.Total" />
+                            @if (_template != ReportTemplate.Invoice)
+                            {
+                                <label>@T("Aggregation")
+                                    <select value="@(_data.Count ? "Count" : "Sum")" @onchange='e => _data.Count = e.Value?.ToString() == "Count"' disabled="@(_data.Measure is null)">
+                                        <option value="Sum">@T("Sum")</option>
+                                        <option value="Count">@T(IsList ? "Count non-null values" : "Count")</option>
+                                    </select>
+                                </label>
+                            }
+                            @if ((!_data.Count || _template == ReportTemplate.Invoice) && _data.Measure is { IsNumeric: false } measure)
+                            {
+                                @if (measure.IsUnknown)
+                                {
+                                    <label class="measure-hint"><input type="checkbox" @bind="_data.ConfirmNumeric" /> @T("This field contains numbers.")</label>
+                                }
+                                else if (!_diagnostics.Any(issue => issue.Path == nameof(ReportBlueprint.Total)))
+                                {
+                                    <p class="measure-hint" role="status">@T(_template == ReportTemplate.Invoice ? "Choose a numeric field for the invoice total." : "Choose a numeric field for Sum or use Count for {0}.", measure.Caption)</p>
+                                }
+                            }
+                        }
+                        @if (!IsList && _template != ReportTemplate.Matrix)
+                        {
+                            <WizardFieldPicker Fields="_data.Fields" Label="@T("Sort by")" Issue="@IssueFor(nameof(ReportBlueprint.Sort))" @bind-Value="_data.Sort" />
+                            <label><input type="checkbox" @bind="_data.Descending" />@T("Descending")</label>
+                        }
+                        <div class="filter-row">
+                            <label>@T("Filter expression")<input @bind="_data.Filter" @bind:after="ClearIssues" aria-invalid="@(_filterIssue is not null ? "true" : "false")" /></label>
+                            <button class="btn" type="button" aria-label="@T("Edit filter expression")" @onclick="() => _filterOpen = true">fx</button>
+                        </div>
+                        @if (_filterIssue is not null) { <p role="alert">@_filterIssue</p> }
                     }
                     @if (_template != ReportTemplate.Thermal)
                     {
@@ -86,19 +239,86 @@
                     }
                     @if (_template == ReportTemplate.Labels)
                     {
-                        <label>@T("Columns")<input type="number" min="1" max="50" @bind="_columns" /></label>
-                        <label>@T("Label height (mm)")<input type="number" min="1" step=".1" @bind="_height" /></label>
-                        <label>@T("Column gap (mm)")<input type="number" min="0" step=".1" @bind="_gap" /></label>
-                        <label>@T("Row gap (mm)")<input type="number" min="0" step=".1" @bind="_vertical" /></label>
+                        <WizardStock Options="_business" Paper="Paper" Changed="ApplyStock" />
                     }
-                    @if (NeedsData) { <label>@T("Accent color")<ColorPicker Label="@T("Accent color")" Value="@ColorCssConverter.Parse(_accent)" ValueChanged="value => _accent = value!.Value.ToDefinition()" /></label> }
+                    @if (_template == ReportTemplate.Thermal)
+                    {
+                        <label>@T("Roll width")<select class="roll-width" @bind="_business.Roll">
+                            <option value="58">58 mm</option>
+                            <option value="80">80 mm</option>
+                        </select></label>
+                        <label>@T("Margin (mm)")<input class="roll-margin" type="number" min="0" step=".1" @bind="_business.RollMargin" /></label>
+                        <span class="roll-info" role="status">@T("Printable width: {0} mm · Continuous height", Math.Max(0, _business.Roll - 2 * _business.RollMargin))</span>
+                    }
+                    @if (Business)
+                    {
+                        <WizardIdentity Options="_business" Changed="ClearIssues" />
+                    }
+                    @if (NeedsData && (!Business || _business.Presentation != ReportPresentation.Economical)) { <label>@T("Accent color")<ColorPicker Label="@T("Accent color")" Value="@ColorCssConverter.Parse(_accent)" ValueChanged="value => _accent = value!.Value.ToDefinition()" /></label> }
                 </div>
             }
-            else if (_step == 2)
+            @foreach (var issue in _diagnostics.Where(item => item.Path != nameof(ReportBlueprint.Total) && !item.Path.StartsWith("Measures[", StringComparison.Ordinal) && (IsList || item.Path != nameof(ReportBlueprint.Sort))))
             {
-                <p>@_custom?.Name · @_custom?.PageSetup.Paper.Name</p>
+                <p role="@(issue.IsError ? "alert" : "status")" data-option="@issue.Path">@T(issue.Message, issue.Code.StartsWith("wizard.", StringComparison.Ordinal) && issue.Field is not null ? T(issue.Field) : issue.Field)</p>
             }
             @foreach (var issue in _issues) { <p>@issue.Code · @T(issue.Message) @T(issue.Recommendation)</p> }
+            @if (_parameterIssue is not null) { <p role="alert">@_parameterIssue</p> }
+            @if (_step == 3 && _draft is not null)
+            {
+                <div class="review">
+                    <strong>@_draft.Name</strong>
+                    <span>@string.Join(" · ", RequiredSources())</span>
+                    <span>@(_draft.PageSetup.IsContinuous ? T("{0} mm", Math.Round(_draft.PageSetup.PageWidth.ToMm())) : _draft.PageSetup.Paper.Name)</span>
+                    @if (_draft.Parameters.Count > 0) { <span>@T("Parameters: {0}", _draft.Parameters.Count)</span> }
+                    <details>
+                        <summary>@T("Review settings")</summary>
+                        @if (_template == ReportTemplate.Matrix)
+                        {
+                            <div>@T("Rows") · @string.Join(", ", Matrix.Rows.Select(key => key.Field))</div>
+                            <div>@T("Columns") · @string.Join(", ", Matrix.Columns.Select(key => key.Field))</div>
+                            <div>@T("Measures") · @string.Join(", ", Matrix.Measures.Select(value => value.Title))</div>
+                        }
+                        else { <div>@T("Fields") · @string.Join(", ", _data.OrderedFields)</div> }
+                        @foreach (var option in _wizard?.Options ?? [])
+                        {
+                            <div>@T(option.Label) · @(option.ToggleDefault.HasValue ? T(bool.Parse(_optionValues[option.Key]) ? "Yes" : "No") : _optionValues[option.Key])</div>
+                        }
+                        @if (!string.IsNullOrEmpty(_data.Filter)) { <div>@T("Filter expression") · @_data.Filter</div> }
+                        @if ((_template == ReportTemplate.MasterDetail || LinkedInvoice) && _list.Link is not null) { <div>@_list.Link</div> }
+                    </details>
+                </div>
+                <div class="preview-actions">
+                    @if (_request is not null)
+                    {
+                        <button type="button" class="btn stop" @onclick="Stop">@T("Stop preview")</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn sample" @onclick="() => RunAsync(false)">@T(_error is not null && !_full ? "Retry" : "Run sample")</button>
+                        @if (Policy.AllowFullRun)
+                        {
+                            <button type="button" class="btn full" @onclick="() => RunAsync(true)">@T("Run all rows")</button>
+                        }
+                        @if (HasParameters)
+                        {
+                            <button type="button" class="btn parameters" @onclick="() => RunAsync(_full, true)">@T("Parameters")</button>
+                        }
+                    }
+                </div>
+                @if (_session is not null)
+                {
+                    <div class="sample-status" role="status">
+                        <strong>@(_session.RowsPerSource is int limit ? T("Sample · up to {0} rows per source. Totals are partial.", limit) : T("Full run"))</strong>
+                        @if (_session.ReachedLimit) { <span>@T("Sample limit reached.")</span> }
+                        <span>@string.Join(" · ", _session.Counts.Select(pair => $"{pair.Key}: {pair.Value}"))</span>
+                        @if (EmptySource) { <span>@T("The source returned no rows.")</span> }
+                    </div>
+                }
+                else if (_request is null && _error is null)
+                {
+                    <span role="status">@T("Preview stopped. Run again or go back to edit.")</span>
+                }
+            }
             @if (_error is not null) { <p role="alert">@T(_error)</p> }
             @if (_request is not null) { <p role="status">@T("Preparing report…")</p> }
             @if (_preview is not null)
@@ -111,8 +331,14 @@
         <button type="button" class="btn" @onclick="Cancel">@T("Cancel")</button>
         @if (_step > 0)
         {
-            <button type="button" class="btn" disabled="@(_request is not null)" @onclick="Back">@T("Back")</button>
-            <button type="button" class="btn primary" disabled="@(_request is not null)" @onclick="NextAsync">@T(_step switch { 1 => "Next", 2 => "Preview", _ => "Create" })</button>
+            <button type="button" class="btn" disabled="@(_business.Uploading || _creating)" @onclick="Back">@T("Back")</button>
+            @if (_step == 2 && Policy.AllowCreateWithoutData)
+            {
+                <button type="button" class="btn" disabled="@Busy" @onclick="() => CompleteAsync(true)">@T("Create")</button>
+            }
+            <button type="button" class="btn primary"
+                    disabled="@(Busy || (_step == 3 && !CanFinish) || string.IsNullOrWhiteSpace(_name) || (NeedsData && _step == 1 && !HasFields))"
+                    @onclick="NextAsync">@T(!NeedsData || _step == 3 ? "Create" : _step == 1 ? "Next" : "Preview")</button>
         }
     </Footer>
 </DesignerModal>

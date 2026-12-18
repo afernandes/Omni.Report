@@ -95,12 +95,18 @@ internal sealed partial class PaginationSession
 
             // For each child row: set source context + live Fields + render the sub-detail
             // elements via a transient DetailBand (BandRenderer's existing path).
+            var childDefinition = def.DataSources.FirstOrDefault(source => source.Name == childSourceName);
             var transient = new DetailBand(sub.Height, sub.Elements, sub.Visible, sub.PropertyExpressions, BackgroundColor: sub.BackgroundColor);
+            var calculatedRows = sub.Footer is not null && childDefinition?.CalculatedFields.Count > 0
+                ? new List<IReadOnlyList<KeyValuePair<string, object?>>>() : null;
             foreach (var childRow in matchedChildren)
             {
                 _cancellationToken.ThrowIfCancellationRequested();
                 ctx.SetCurrentRowNoSnapshot(childRow);
                 ctx.SetSourceCurrentRow(childSourceName, childRow);
+                if (childDefinition is not null) BindCalculatedFields(ctx, childDefinition);
+                calculatedRows?.Add(childRow.Concat(childDefinition!.CalculatedFields.Select(field =>
+                    new KeyValuePair<string, object?>(field.Name, ctx.Fields[field.Name]))).ToArray());
                 if (!IsBandVisible(transient, ctx)) continue;
                 // Parent stays available via Fields.<Parent>.X (already published).
                 emitter.EmitWhole(transient);
@@ -110,10 +116,13 @@ internal sealed partial class PaginationSession
             ctx.SetCurrentRowNoSnapshot(parentRow);
             if (primarySourceName is not null) ctx.SetSourceCurrentRow(primarySourceName, parentRow);
 
+            if (primaryDef is not null) BindCalculatedFields(ctx, primaryDef);
+
             // Footer (renders once after child rows).
-            if (sub.Footer is { } footer && IsBandVisible(footer, ctx))
+            if (sub.Footer is { } footer)
             {
-                emitter.EmitWhole(footer);
+                using var items = ctx.UseItemScope(sub.Name, calculatedRows ?? matchedChildren);
+                if (IsBandVisible(footer, ctx)) emitter.EmitWhole(footer);
             }
         }
     }

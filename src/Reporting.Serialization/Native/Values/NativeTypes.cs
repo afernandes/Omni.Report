@@ -25,7 +25,8 @@ internal sealed class NativeTypes : JsonConverter<Type>
     internal static Type Resolve(string id) => Types.TryGetValue(id, out var type)
         ? type : throw new JsonException($"Unknown report type '{id}'.");
 
-    internal static string Name(Type type) => Types.FirstOrDefault(pair => pair.Value == type).Key
+    // Native field types describe the value. Rows can contain null independently of the type identifier.
+    internal static string Name(Type type) => Types.FirstOrDefault(pair => pair.Value == (Nullable.GetUnderlyingType(type) ?? type)).Key
         ?? throw new JsonException($"Unsupported report type '{type.Name}'.");
 
     public override Type Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>

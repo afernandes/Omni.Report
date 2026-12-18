@@ -74,7 +74,8 @@
     }
     @if (_documents.Schema is not null)
     {
-        <NewReportWizard Schema="_documents.Schema" Prepare="PrepareDraftAsync" Create="CreateDocumentAsync" Cancel="_documents.CancelCreation" />
+        <NewReportWizard Functions="ActiveFunctions" Schema="_documents.Schema" AllowAddSource="AllowWizardDataSourceCreation"
+                         Theme="@(State.Theme == "dark" ? "vs-dark" : "vs")" Policy="WizardPreview" ResolveOptions="ResolveParameterOptionsAsync" Prepare="PrepareDraftAsync" Create="CreateDocumentAsync" Cancel="_documents.CancelCreation" />
     }
     @if (_workspaceDialog)
     {

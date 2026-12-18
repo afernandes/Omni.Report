@@ -1,0 +1,16 @@
+@using Reporting.Authoring
+@inherits LocalizedDesignerComponent
+<label>
+    @Label
+    <select aria-invalid="@(Issue is null ? null : "true")" value="@Value" @onchange="e => ValueChanged.InvokeAsync(e.Value?.ToString())">
+        <option value="">—</option>
+        @foreach (var field in Fields)
+        {
+            <option value="@field.Name">@field.Caption · @(field.IsUnknown ? T("Unknown type") : field.DataType!.Name)</option>
+        }
+    </select>
+    @if (Issue is not null)
+    {
+        <span role="alert" data-option="@Issue.Path">@T(Issue.Message, Issue.Field)</span>
+    }
+</label>

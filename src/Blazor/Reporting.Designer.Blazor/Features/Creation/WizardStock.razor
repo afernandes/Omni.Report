@@ -1,0 +1,50 @@
+@inherits LocalizedDesignerComponent
+@using Reporting.Authoring
+@{
+    var sheet = Options.Stock.Apply(Paper);
+    var rows = LabelStock.RowsPerColumn(sheet);
+    var width = sheet.GetColumnWidth();
+    var valid = rows > 0 && Options.Columns is >= 1 and <= 50 && width.ToMm() >= 9.99 &&
+        Options.ColumnGap >= 0 && Options.RowGap >= 0 && Options.Height >= 1 &&
+        Options.Left >= 0 && Options.Right >= 0 && Options.Top >= 0 && Options.Bottom >= 0;
+}
+<section class="stock">
+    <div class="stock-fields">
+        <div class="stock-presets">
+            <strong>@T("Label presets")</strong>
+            <button type="button" class="btn" @onclick="() => UseAsync(LabelStock.TwoBySeven)">A4 · 2 × 7</button>
+            <button type="button" class="btn" @onclick="() => UseAsync(LabelStock.ThreeByEight)">A4 · 3 × 8</button>
+        </div>
+        <label>@T("Columns")<input type="number" min="1" max="50" @bind="Options.Columns" /></label>
+        <label>@T("Label height (mm)")<input type="number" min="1" step=".1" @bind="Options.Height" /></label>
+        <label>@T("Column gap (mm)")<input type="number" min="0" step=".1" @bind="Options.ColumnGap" /></label>
+        <label>@T("Row gap (mm)")<input type="number" min="0" step=".1" @bind="Options.RowGap" /></label>
+        <strong>@T("Margins (mm)")</strong>
+        <label>@T("Left")<input type="number" min="0" step=".1" @bind="Options.Left" /></label>
+        <label>@T("Top")<input type="number" min="0" step=".1" @bind="Options.Top" /></label>
+        <label>@T("Right")<input type="number" min="0" step=".1" @bind="Options.Right" /></label>
+        <label>@T("Bottom")<input type="number" min="0" step=".1" @bind="Options.Bottom" /></label>
+    </div>
+    <div class="sheet-scale" role="status">
+        @if (valid)
+        {
+            <svg viewBox="0 0 @sheet.PageWidth.Mils @sheet.PageHeight.Mils" aria-hidden="true">
+                @for (var col = 0; col < Options.Columns; col++)
+                {
+                    @for (var row = 0; row < rows; row++)
+                    {
+                        <rect x="@(sheet.Margins.Left.Mils + col * (width.Mils + sheet.ColumnSpacing.Mils))"
+                              y="@(sheet.Margins.Top.Mils + row * (sheet.Labels!.Height.Mils + sheet.Labels.RowSpacing.Mils))"
+                              width="@width.Mils" height="@sheet.Labels.Height.Mils" />
+                    }
+                }
+            </svg>
+            <strong>@T("{0} labels per sheet", rows * Options.Columns)</strong>
+            <small>@width.ToMm().ToString("0.##") × @Options.Height mm</small>
+        }
+        else
+        {
+            <span role="alert">@T("Check label size, margins and gaps.")</span>
+        }
+    </div>
+</section>

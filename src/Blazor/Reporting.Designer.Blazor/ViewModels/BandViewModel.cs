@@ -159,17 +159,20 @@ public sealed class BandViewModel : Notifying
             DataSetName: string.IsNullOrWhiteSpace(DataSetName) ? null : DataSetName);
     }
 
-    /// <summary>Builds the SubDetailBand core record from this designer band. Header/Footer
-    /// sub-trees aren't yet exposed on the flat band strip — they're left null for now and
-    /// can be added in a follow-up iteration without breaking the format.</summary>
+    private SubDetailBand? _originalSubDetail;
+
+    // Preserve child sections that are not individually editable in the band strip.
     internal SubDetailBand BuildSubDetailBand()
         => new(
             Name: !string.IsNullOrWhiteSpace(GroupName) ? GroupName : (DataMember ?? "Sub"),
             DataMember: DataMember ?? string.Empty,
             Height: Height,
             Elements: new EquatableArray<ReportElement>(Elements.Select(e => e.ToElement())),
-            Header: null,
-            Footer: null,
+            Header: _originalSubDetail?.Header,
+            Footer: _originalSubDetail?.Footer,
+            FilterExpression: _originalSubDetail?.FilterExpression,
+            SortExpressions: _originalSubDetail?.SortExpressions ?? default,
+            NoRowsMessage: _originalSubDetail?.NoRowsMessage,
             Visible: BandVisible,
             PropertyExpressions: PropertyExpressions,
             BackgroundColor: BackgroundColor,
@@ -182,6 +185,7 @@ public sealed class BandViewModel : Notifying
     {
         var vm = new BandViewModel(DesignerBandKind.SubDetail, band.Height)
         {
+            _originalSubDetail = band,
             DataMember = band.DataMember,
             GroupName = band.Name, // reuse GroupName as the sub-band's display name
             PrintIfEmpty = band.PrintIfEmpty,

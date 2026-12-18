@@ -15,6 +15,8 @@ public sealed class DesignerField : Notifying
         _sample = sample;
     }
 
+    internal DataField? Original { get; init; }
+
     private string _name;
     public string Name { get => _name; set => Set(ref _name, value); }
 
@@ -43,5 +45,5 @@ public sealed class DesignerField : Notifying
         _ => "t-text",
     };
 
-    public DesignerField Clone() => new(Name, Type, Sample);
+    public DesignerField Clone() => new(Name, Type, Sample) { Original = Original };
 }

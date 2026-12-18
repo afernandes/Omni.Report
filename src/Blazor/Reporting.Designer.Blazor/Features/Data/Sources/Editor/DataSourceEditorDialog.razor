@@ -525,10 +525,17 @@
         </div>
     </ChildContent>
     <Footer>
-        <button class="btn ds-danger" type="button" @onclick="HandleDelete">@T("Delete data source")</button>
+        @if (OnDelete.HasDelegate)
+        {
+            <button class="btn ds-danger" type="button" @onclick="HandleDelete">@T("Delete data source")</button>
+        }
+        @if (DuplicateName)
+        {
+            <span role="alert">@T("Use a unique data source name.")</span>
+        }
         <span style="flex:1"></span>
         <button class="btn" type="button" @onclick="OnClosed">@T("Cancel")</button>
         <button class="btn primary" type="button" @onclick="HandleApply"
-                disabled="@(string.IsNullOrWhiteSpace(_name))">@T("Apply")</button>
+                disabled="@(string.IsNullOrWhiteSpace(_name) || DuplicateName)">@T("Apply")</button>
     </Footer>
 </DesignerModal>

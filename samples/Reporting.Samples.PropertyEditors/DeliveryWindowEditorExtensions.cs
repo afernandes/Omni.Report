@@ -1,5 +1,5 @@
 using Reporting.Designer.Blazor.Features.Commands;
-using Reporting.Designer.Blazor.Features.Creation;
+using Reporting.Authoring;
 using Reporting.Designer.Blazor.Features.Diagnostics;
 using Reporting.Designer.Blazor.Features.Formatting;
 using Microsoft.Extensions.DependencyInjection;

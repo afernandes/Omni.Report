@@ -210,11 +210,15 @@ public sealed partial class DesignerDataSource : Notifying
             parameters[RepxKeys.SqlParamPrefix + sp.SqlName] = encoded;
         }
 
-        var coreFields = Fields.Select(f => new DataField(f.Name, MapFieldType(f.Type)));
+        var coreFields = Fields.Select(f => new DataField(f.Name,
+            f.Original is { } original && ClassifyClrType(original.FieldType) == f.Type
+                ? original.FieldType : MapFieldType(f.Type), f.Original?.DisplayName));
         var calcFields = CalculatedFields.Count == 0
             ? EquatableArray<CalculatedField>.Empty
             : new EquatableArray<CalculatedField>(
-                CalculatedFields.Select(c => new CalculatedField(c.Name, c.Expression, MapFieldType(c.ResultType))));
+                CalculatedFields.Select(c => new CalculatedField(c.Name, c.Expression,
+                    c.Original is { } original && ClassifyClrType(original.ResultType) == c.ResultType
+                        ? original.ResultType : MapFieldType(c.ResultType))));
         var sorts = SortExpressions.Count == 0
             ? EquatableArray<Reporting.Data.SortDescriptor>.Empty
             : new EquatableArray<Reporting.Data.SortDescriptor>(
@@ -234,7 +238,7 @@ public sealed partial class DesignerDataSource : Notifying
     public static DesignerDataSource FromDefinition(DataSourceDefinition def)
     {
         ArgumentNullException.ThrowIfNull(def);
-        var fields = def.Fields.Select(f => new DesignerField(f.Name, ClassifyClrType(f.FieldType)));
+        var fields = def.Fields.Select(f => new DesignerField(f.Name, ClassifyClrType(f.FieldType)) { Original = f });
         var ds = new DesignerDataSource(def.Name, fields);
 
         var pdict = def.Parameters;
@@ -268,7 +272,7 @@ public sealed partial class DesignerDataSource : Notifying
         // RDL Phase 1 round-trip: calculated fields + filter + sort.
         foreach (var cf in def.CalculatedFields)
         {
-            ds.CalculatedFields.Add(new DesignerCalculatedField(cf.Name, cf.Expression, ClassifyClrType(cf.ResultType)));
+            ds.CalculatedFields.Add(new DesignerCalculatedField(cf.Name, cf.Expression, ClassifyClrType(cf.ResultType)) { Original = cf });
         }
         ds.FilterExpression = def.FilterExpression;
         foreach (var s in def.SortExpressions)

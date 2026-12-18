@@ -95,4 +95,6 @@ builder.Services.AddDeliveryWindowEditors();
 | `IReportStorage` | Listar, ler e salvar documentos |
 | `IDesignerPreferencesStore` | Ler e persistir preferências por chave |
 
+Consulte o [tutorial de modelos e assistentes externos](plano-p1-4-p3-5-assistente-modelos.md#p35c-na-prática) para registrar os pedidos de Compras e Vendas e reutilizá-los no Code First.
+
 O [comando do selo de vencimento](../samples/Reporting.Samples.PropertyEditors/ExpiryBadgeAction.cs) implementa os dois primeiros contratos. Selecione apenas o selo, alterne a legenda e desfaça. A ação respeita expressões existentes. Serviços que guardam estado de usuário devem ter escopo compatível com a sessão. Reserve registros singleton para serviços sem estado compartilhado de edição.

@@ -1,0 +1,98 @@
+.gallery-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+}
+
+.gallery-search:focus-within, .gallery button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.gallery-search input[type=search] {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    border: 0;
+    outline: 0;
+    color: var(--text-primary);
+    background: transparent;
+    font: inherit;
+}
+
+.gallery-group h3 {
+    margin: 0 0 7px;
+    font-size: 11px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(286px, 100%), 1fr));
+    gap: 8px;
+}
+
+.gallery button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    text-align: start;
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+    background: var(--bg-panel);
+    cursor: pointer;
+}
+
+.gallery button:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+}
+
+.summary {
+    display: grid;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.summary span { color: var(--text-secondary); }
+.summary strong span { font-weight: 400; }
+.sheet.Tabular i:first-child { background: var(--accent); }
+.summary small { color: var(--accent); }
+
+.sheet {
+    display: grid;
+    flex: 0 0 43px;
+    box-sizing: border-box;
+    height: 54px;
+    padding: 6px 5px;
+    gap: 3px;
+    align-content: center;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--accent);
+    box-shadow: 1px 2px 2px #0001;
+}
+
+.sheet i { height: 3px; background: var(--border); }
+.sheet i:first-child, .Grouped i:nth-child(4), .MasterDetail i:nth-child(4),
+.Invoice i:last-child { background: var(--accent); }
+.Grouped i, .MasterDetail i { margin-inline-start: 6px; }
+.Grouped i:nth-child(3n+1), .MasterDetail i:nth-child(3n+1) { margin: 0; }
+.MasterDetail i:nth-child(3n) { width: 50%; }
+.Matrix, .Labels { grid-template-columns: 1fr 1fr; }
+.Matrix i, .Labels i { height: 10px; }
+.Matrix i:nth-child(-n+3) { background: var(--accent); }
+.Thermal { flex-basis: 29px; margin: 0 7px; border-bottom-style: dashed; }
+.Invoice i:first-child { height: 7px; }
+.Invoice i:last-child { width: 50%; justify-self: end; }
+.Tabular i { background-image: linear-gradient(90deg, transparent 60%, var(--bg-surface) 60% 65%, transparent 65%); }

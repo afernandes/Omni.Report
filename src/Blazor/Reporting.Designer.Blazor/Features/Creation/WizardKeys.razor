@@ -1,0 +1,22 @@
+@inherits LocalizedDesignerComponent
+<div class="key-list">
+    <strong>@Label</strong>
+    @for (var i = 0; i < Keys.Count; i++)
+    {
+        var index = i;
+        var key = Keys[index];
+        <div class="key-line">
+            <label>@(index + 1)
+                <select aria-label="@Label @(index + 1)" value="@key.Field" @onchange="e => Keys[index] = Keys[index] with { Field = e.Value!.ToString()! }">
+                    @foreach (var field in Fields)
+                    {
+                        <option value="@field.Name" disabled="@(key.Field != field.Name && Unavailable(field.Name))">@field.Caption</option>
+                    }
+                </select>
+            </label>
+            <label><input type="checkbox" checked="@key.Descending" @onchange="e => Keys[index] = Keys[index] with { Descending = e.Value is true }" />@T("Descending")</label>
+            <button type="button" class="btn" aria-label="@T("Remove") @key.Field" @onclick="() => RemoveAsync(index)">×</button>
+        </div>
+    }
+    <button type="button" class="btn" disabled="@(Fields.All(field => Unavailable(field.Name)))" @onclick="AddAsync">+ @Label</button>
+</div>

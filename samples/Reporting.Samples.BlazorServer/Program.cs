@@ -62,6 +62,8 @@ builder.Services.AddScoped(_ => new Reporting.Styling.ReportPalette(new Dictiona
     ["Warning"] = Reporting.Styling.Color.FromHex("#AD5100")
 }));
 builder.Services.AddDeliveryWindowEditors();
+builder.Services.AddSingleton<Reporting.Authoring.IReportTemplateProvider, Reporting.Samples.OrderTemplates.PurchaseOrderTemplates>();
+builder.Services.AddSingleton<Reporting.Authoring.IReportWizard, Reporting.Samples.OrderTemplates.SalesOrderWizard>();
 builder.Services.AddOmniReportComponentEditors(editors =>
     editors.Register<ExpiryBadgeElement, ExpiryBadgeEditor>());
 builder.Services.AddOmniTranslations<ReportResource>("pt-BR", new Dictionary<string, string>

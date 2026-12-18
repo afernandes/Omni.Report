@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Reporting.Samples.ExpiryBadge/Reporting.Samples.ExpiryBadge.csproj" />
+    <ProjectReference Include="../Reporting.Samples.OrderTemplates/Reporting.Samples.OrderTemplates.csproj" />
     <ProjectReference Include="../Reporting.Samples.PropertyEditors/Reporting.Samples.PropertyEditors.csproj" />
     <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
     <ProjectReference Include="../../src/Expressions/Reporting.Expressions.Lua.Worker/Reporting.Expressions.Lua.Worker.csproj" />
