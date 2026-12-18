@@ -28,6 +28,9 @@ public sealed partial record ReportBlueprint
         var column = template == ReportTemplate.Matrix && Exists(Column) ? Column : defaults.Column;
         var relation = template == ReportTemplate.MasterDetail && source.Relations.Any(r => r.Name == Relation)
             ? Relation : defaults.Relation;
+        var matrix = template == ReportTemplate.Matrix;
+        var keepMaster = matrix && !changed && MasterSource is not null;
+        if (keepMaster) relation = Relation;
         choicesRemoved = selected.Length < (Fields?.Count ?? 0) || Total is not null && Total != total
             || Group is not null && Group != group || Column is not null && Column != column
             || Relation is not null && Relation != relation || Sort is not null && !Exists(Sort)
@@ -37,14 +40,11 @@ public sealed partial record ReportBlueprint
         var order = list ? SortKeys.Where(k => Exists(k.Field)).ToArray() : [];
         choicesRemoved |= levels.Length != GroupKeys.Count || order.Length != SortKeys.Count
             || ChildColumns is not null && (changed || Relation != relation);
-        var matrix = template == ReportTemplate.Matrix;
         var rows = matrix ? MatrixRows?.Where(k => Exists(k.Field)).ToArray() : null;
         var axes = matrix ? MatrixColumns?.Where(k => Exists(k.Field)).ToArray() : null;
         var values = matrix ? Measures?.Where(value => value.Field is null || Exists(value.Field) &&
             (!changed || value.Aggregation == Elements.TablixAggregation.Count || catalog[value.Field].IsNumeric))
             .Select(value => changed ? value with { ConfirmNumeric = false } : value).ToArray() : null;
-        var keepMaster = matrix && !changed && MasterSource is not null;
-        if (keepMaster) relation = Relation;
         choicesRemoved |= rows?.Length != MatrixRows?.Count || axes?.Length != MatrixColumns?.Count ||
             values?.Length != Measures?.Count || !keepMaster && MasterSource is not null;
         return this with
