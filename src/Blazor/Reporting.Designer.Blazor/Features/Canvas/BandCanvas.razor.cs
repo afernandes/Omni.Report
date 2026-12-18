@@ -166,6 +166,7 @@ public partial class BandCanvas
         {
             _pageMarqueeAttached = true;
             try { await Js.InvokeVoidAsync("omniDesigner.attachPageMarquee", _pageRef); }
+            catch (JSDisconnectedException) { return; }
             catch (JSException) { }
             catch (InvalidOperationException) { }
         }
@@ -176,6 +177,7 @@ public partial class BandCanvas
             {
                 await Js.InvokeVoidAsync("omniDesigner.attachBandResize", handle, band.Kind.ToString());
             }
+            catch (JSDisconnectedException) { return; }
             catch (JSException) { }
             catch (InvalidOperationException) { }
         }
@@ -187,6 +189,7 @@ public partial class BandCanvas
                 await Js.InvokeVoidAsync("omniDesigner.attachElement", reference,
                     new { snap = true, snapMm = 1, locked = element.IsLocked });
             }
+            catch (JSDisconnectedException) { return; }
             catch (JSException) { }
             catch (InvalidOperationException) { }
         }

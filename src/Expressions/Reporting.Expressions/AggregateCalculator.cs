@@ -57,9 +57,9 @@ internal static class AggregateCalculator
     {
         // Count rows where expression evaluates to non-null
         int count = 0;
-        foreach (var _ in EvaluatePerRow(expression, rows, evaluator, owner))
+        foreach (var value in EvaluatePerRow(expression, rows, evaluator, owner))
         {
-            count++;
+            if (value is not null and not DBNull) count++;
         }
         return count;
     }

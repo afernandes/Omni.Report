@@ -1,0 +1,38 @@
+@inherits LocalizedDesignerComponent
+@using Microsoft.AspNetCore.Components.Forms
+@using Reporting.Authoring
+@using Reporting.Designer.Blazor.Features.Formatting
+
+<section class="identity">
+    <strong>@T("Visual identity")</strong>
+    <label>@T("Presentation")
+        <select class="presentation" @bind="Options.Presentation" @bind:after="NotifyAsync">
+            @foreach (var style in Enum.GetValues<ReportPresentation>())
+            {
+                <option value="@style">@T(style.ToString())</option>
+            }
+        </select>
+    </label>
+    <div class="family">@T("Font")
+        <FontPicker Family="@Options.Family" FamilyChanged="family => Options.Family = family" />
+    </div>
+    <small>@T(Options.Presentation switch
+        {
+            ReportPresentation.Compact => "Smaller text and shorter rows.",
+            ReportPresentation.Economical => "Black text without background fills.",
+            _ => "Accent headings and standard spacing."
+        })</small>
+    <div class="logo">
+        <label class="logo-picker">
+            @T(_preview is null ? "Choose logo" : "Replace logo")
+            <InputFile OnChange="UploadAsync" disabled="@Options.Uploading" accept="image/png,image/jpeg" />
+        </label>
+        <small>@T("PNG or JPEG · Up to 4 MB")</small>
+        @if (_preview is not null)
+        {
+            <img src="@_preview" alt="@T("Logo")" />
+            <button class="btn" type="button" disabled="@Options.Uploading" @onclick="RemoveAsync">@T("Remove")</button>
+        }
+        @if (_error is not null) { <span role="alert">@T(_error)</span> }
+    </div>
+</section>

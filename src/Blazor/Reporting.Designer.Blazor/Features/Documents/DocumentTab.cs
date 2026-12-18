@@ -60,8 +60,6 @@ public sealed class DocumentTab : Notifying, IDisposable
         DataSources.Clear();
         foreach (var source in definition.DataSources)
             DataSources.Add(DesignerDataSource.FromDefinition(source));
-        if (DataSources.Count == 0)
-            DataSources.Add(DesignerDataSource.SampleVendas);
 
         Relations.Clear();
         foreach (var relation in ReportDefinitionViewModel.ExtractRelations(definition))

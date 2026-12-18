@@ -17,6 +17,20 @@ namespace Reporting.Elements;
 /// </remarks>
 public sealed record TablixElement : ReportElement
 {
+    /// <summary>Place ordered measures beside the existing matrix headers, one cell per physical column.</summary>
+    public TablixElement WithMeasures(IEnumerable<TablixCell> measures)
+    {
+        var headers = Cells.Where(cell => cell.RowIndex == 0 || cell.ColumnIndex == 0);
+        var body = measures.Select((cell, index) => cell with
+        {
+            RowIndex = 1,
+            ColumnIndex = index + 1,
+            RowSpan = 1,
+            ColumnSpan = 1
+        });
+        return this with { Cells = new(headers.Concat(body)) };
+    }
+
     /// <summary>Indicates a data region that may enumerate the entire detail source for each detail record.</summary>
     public bool MayRepeatDetailSource(string? detailSource) =>
         !string.IsNullOrWhiteSpace(detailSource) && string.IsNullOrWhiteSpace(MasterRelation) &&

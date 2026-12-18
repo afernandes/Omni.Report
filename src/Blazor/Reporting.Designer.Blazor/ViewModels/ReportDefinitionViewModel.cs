@@ -281,29 +281,15 @@ public sealed class ReportDefinitionViewModel : Notifying
     private EquatableArray<GroupBand> BuildGroups()
     {
         var groups = new List<GroupBand>();
-        // Walk bands in declared order; whenever we see a GroupHeader, look ahead for
-        // the next GroupFooter (until another GH or Detail/PF/RF) and pair them.
-        BandViewModel? pendingHeader = null;
-        foreach (var b in Bands)
+        // Headers run outside-in and footers inside-out. Match by name even when a level has no footer.
+        var footers = Bands.Where(b => b.Kind == DesignerBandKind.GroupFooter).Reverse().ToList();
+        foreach (var header in Bands.Where(b => b.Kind == DesignerBandKind.GroupHeader))
         {
-            if (b.Kind == DesignerBandKind.GroupHeader)
-            {
-                if (pendingHeader is not null)
-                {
-                    groups.Add(MakeGroup(pendingHeader, null));
-                }
-                pendingHeader = b;
-            }
-            else if (b.Kind == DesignerBandKind.GroupFooter)
-            {
-                groups.Add(MakeGroup(pendingHeader, b));
-                pendingHeader = null;
-            }
+            var footer = footers.FirstOrDefault(f => f.GroupName == header.GroupName);
+            if (footer is not null) footers.Remove(footer);
+            groups.Add(MakeGroup(header, footer));
         }
-        if (pendingHeader is not null)
-        {
-            groups.Add(MakeGroup(pendingHeader, null));
-        }
+        foreach (var footer in footers) groups.Add(MakeGroup(null, footer));
         return new EquatableArray<GroupBand>(groups);
     }
 

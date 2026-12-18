@@ -19,6 +19,7 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class ParameterPromptDialog
 {
     private readonly string _inputPrefix = "pp-" + Guid.NewGuid().ToString("N");
+    [Parameter] public bool PreviewOnly { get; set; }
     [Parameter] public bool Visible { get; set; }
     [Parameter] public IReadOnlyList<DesignerParameter> Parameters { get; set; } = Array.Empty<DesignerParameter>();
     /// <summary>Per-session cache of previously-entered values, keyed by parameter name.

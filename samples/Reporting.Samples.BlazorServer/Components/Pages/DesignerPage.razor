@@ -1,5 +1,6 @@
 @using Reporting.Samples.CodeFirst.Reports.RichText
 @page "/designer"
+@inherits Reporting.Designer.Blazor.Components.LocalizedDesignerComponent
 @rendermode InteractiveServer
 @using Reporting.Designer.Blazor
 @using Reporting.Designer.Blazor.ViewModels
@@ -63,6 +64,8 @@
             @onclick='() => LoadSample("expiry-badge")'>29 · Expiry badge</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-child"
             @onclick='() => LoadSample("child")'>30 · Subreport</button>
+    <button type="button" class="sandbox-btn" data-testid="load-sample-preview"
+            @onclick='() => LoadSample("preview")'>100k · @PreviewTitle</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-store-directory"
             @onclick='() => LoadSample("store-directory")'>31 · Store directory</button>
     @foreach (var example in RichTextExample.All)
@@ -83,7 +86,8 @@
 </div>
 
 <div class="designer-host" data-testid="designer-host">
-    <ReportDesigner @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync"
+    <ReportDesigner WizardPreview="@(new Reporting.Designer.Blazor.Features.Creation.WizardPreviewPolicy(100, AllowFullRun: true))"
+                    @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync"
                     OpenDetailAsync="RichTextPreview.OpenAsync" />
 </div>
 

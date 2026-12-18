@@ -1,0 +1,9 @@
+.key-list { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.key-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.key-line label:first-child { flex: 1 1 135px; }
+.key-list > button { justify-self: start; }
+
+@media (max-width: 480px) {
+    .key-line label:first-child { flex-basis: 100px; }
+    .key-line label:first-child select { flex-basis: 80px; }
+}

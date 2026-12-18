@@ -48,6 +48,20 @@ public partial class DesignerPage
         _status = "Novo relatório em branco carregado.";
     }
 
+    private string PreviewTitle => T("Sampling");
+
+    private Reporting.CodeFirst.Report PreviewExample()
+    {
+        var rows = Enumerable.Range(1, 100_000).Select(id => new { Product = $"Item {id}", Amount = id * 0.01m });
+        return ReportBuilder.Create(PreviewTitle)
+            .Parameters(parameters => parameters.Add<string>("Store", T("Store")))
+            .DataSource("Orders", rows)
+            .DataSource("Empty", rows.Take(0))
+            .DetailDataSet("Orders")
+            .Detail(detail => detail.Height(7).Text("{Fields.Product}").At(0, 0).Size(100, 6))
+            .Build();
+    }
+
     private void LoadSample(string name)
     {
         try
@@ -57,6 +71,7 @@ public partial class DesignerPage
             // populated, via DesignerState.PreviewDataRegistry.
             Reporting.CodeFirst.Report report = name switch
             {
+                "preview" => PreviewExample(),
                 "vendas" => Sample01_VendasPorCliente.Build(),
                 "espelho" => Sample02_EspelhoProdutos.Build(),
                 "caixa" => Sample03_RelatorioCaixa.Build(),

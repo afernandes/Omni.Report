@@ -29,6 +29,17 @@ public class PositionalFunctionsTests
     }
 
     [Fact]
+    public void Count_MissingValues_ExcludesNullsButCountRowsIncludesEveryRecord()
+    {
+        var (context, evaluator) = WithRows(0, 10);
+        context.SetCurrentRow(new Dictionary<string, object?> { ["V"] = null });
+        evaluator.Evaluate("Count(Fields.V)", context).Should().Be(2);
+        evaluator.Evaluate("CountRows()", context).Should().Be(3);
+        context.SetCurrentRow(new Dictionary<string, object?> { ["V"] = 9 });
+        evaluator.Evaluate("Count(Fields.V)", context).Should().Be(3);
+    }
+
+    [Fact]
     public void CountRows_counts_the_rows_in_scope()
     {
         var (ctx, ev) = WithRows(10, 20, 30);

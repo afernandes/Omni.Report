@@ -457,9 +457,12 @@ public partial class DataSourceEditorDialog
         return s.Length > 80 ? s[..80] + "…" : s;
     }
 
+    private bool DuplicateName => AllDataSources.Any(source => source != Source &&
+        source.Name.Equals(_name.Trim(), StringComparison.OrdinalIgnoreCase));
+
     private async Task HandleApply()
     {
-        if (Source is null)
+        if (Source is null || DuplicateName)
         {
             return;
         }

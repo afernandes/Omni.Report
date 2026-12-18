@@ -23,6 +23,17 @@ public sealed partial class ReportExpressionContext : IReportExpressionContext, 
     private readonly List<DictionaryLookup> _groupRows = [];
     private readonly List<GroupExpressionScope> _groups = [];
     private GroupExpressionScope? _selectedGroup;
+    private GroupExpressionScope? _itemScope;
+
+    /// <summary>Expose related rows to named aggregates in a sub-detail footer without replacing the active report group.</summary>
+    public IDisposable UseItemScope(string name, IEnumerable<IEnumerable<KeyValuePair<string, object?>>> rows)
+    {
+        var previous = _itemScope;
+        var scope = new GroupExpressionScope(name, null);
+        using (SelectGroup(scope)) PrimeGroupScope(rows);
+        _itemScope = scope;
+        return new GroupScopeSelection(() => _itemScope = previous);
+    }
     private List<DictionaryLookup> CurrentGroupRows => (_selectedGroup ?? _groups.LastOrDefault())?.Rows ?? _groupRows;
     private readonly List<DictionaryLookup> _pageRows = [];
     /// <summary>When set, supersedes <see cref="_reportRows"/> for <see cref="AggregateScope.Report"/>
@@ -199,6 +210,8 @@ public sealed partial class ReportExpressionContext : IReportExpressionContext, 
     /// Dispose the returned selection before opening or closing groups.</summary>
     public IDisposable UseGroup(string name)
     {
+        if (_itemScope is { } items && string.Equals(items.Name, name, StringComparison.OrdinalIgnoreCase))
+            return SelectGroup(items);
         var group = _groups.LastOrDefault(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"O grupo '{name}' não está aberto.", nameof(name));
         return SelectGroup(group);

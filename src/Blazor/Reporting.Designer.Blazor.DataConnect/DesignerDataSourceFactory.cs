@@ -132,12 +132,16 @@ public static class DesignerDataSourceFactory
         if (!SecretTemplate.ContainsPlaceholder(connectionString)) return connectionString;
         if (resolver is null)
         {
-            throw new InvalidOperationException("The host must authorize secret resolution for this connection.");
+            throw new System.Security.Authentication.AuthenticationException("The host must authorize secret resolution for this connection.");
         }
         // Synchronously await the resolver — the factory runs during paginate setup, which
         // is itself async, so blocking here is acceptable. Callers that need a fully async
         // path can pre-expand before calling Build.
-        return SecretTemplate.ExpandAsync(connectionString, resolver).GetAwaiter().GetResult();
+        var missing = new List<string>();
+        var expanded = SecretTemplate.ExpandAsync(connectionString, resolver, missing).GetAwaiter().GetResult();
+        if (missing.Count != 0)
+            throw new System.Security.Authentication.AuthenticationException("Connection credentials are unavailable.");
+        return expanded;
     }
 
     private static AdoNetDataSource BuildAdoNet(

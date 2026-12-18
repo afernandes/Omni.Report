@@ -17,6 +17,8 @@ public sealed class DesignerCalculatedField : Notifying
         _resultType = resultType;
     }
 
+    internal CalculatedField? Original { get; init; }
+
     private string _name;
     public string Name { get => _name; set => Set(ref _name, value); }
 

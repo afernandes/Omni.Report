@@ -128,7 +128,8 @@ public sealed class AdvancedFeaturesTests : IDisposable
     public async Task MasterDetailDataSource_filters_children_by_parent_value()
     {
         // Build the children source directly via AdoNet.
-        var child = DesignerDataSourceFactory.Build(new DesignerDataSource("Pedidos", []) {
+        var child = DesignerDataSourceFactory.Build(new DesignerDataSource("Pedidos", [])
+        {
             Kind = DataConnectionKind.Sqlite,
             ConnectionString = _connectionString,
             Sql = "SELECT id, cliente_id, total FROM pedidos",
@@ -153,15 +154,33 @@ public sealed class AdvancedFeaturesTests : IDisposable
         rows3.Should().HaveCount(2).And.OnlyContain(v => v == 3);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Build_MissingCredentials_RejectsConnectionWithoutDisclosingSecretName(bool useResolver)
+    {
+        var source = new DesignerDataSource("Orders", [])
+        {
+            Kind = DataConnectionKind.Sqlite,
+            ConnectionString = "Data Source={secret:PRIVATE_PATH}",
+            Sql = "SELECT 1"
+        };
+        var error = Assert.Throws<System.Security.Authentication.AuthenticationException>(() =>
+            DesignerDataSourceFactory.Build(source, secretResolver: useResolver ? new InMemorySecretResolver() : null));
+        Assert.DoesNotContain("PRIVATE_PATH", error.Message);
+    }
+
     [Fact]
     public void DesignerDataSourceFactory_BuildRegistry_wires_master_detail()
     {
-        var clientes = new DesignerDataSource("Clientes", []) {
+        var clientes = new DesignerDataSource("Clientes", [])
+        {
             Kind = DataConnectionKind.Sqlite,
             ConnectionString = _connectionString,
             Sql = "SELECT id, nome FROM clientes",
         };
-        var pedidos = new DesignerDataSource("Pedidos", []) {
+        var pedidos = new DesignerDataSource("Pedidos", [])
+        {
             Kind = DataConnectionKind.Sqlite,
             ConnectionString = _connectionString,
             Sql = "SELECT id, cliente_id, total FROM pedidos",
@@ -197,7 +216,8 @@ public sealed class AdvancedFeaturesTests : IDisposable
             await ins.ExecuteNonQueryAsync();
         }
 
-        var vm = new DesignerDataSource("Clientes", []) {
+        var vm = new DesignerDataSource("Clientes", [])
+        {
             Kind = DataConnectionKind.Sqlite,
             ConnectionString = _connectionString,
             Sql = "SELECT id, nome FROM clientes WHERE id = 999",

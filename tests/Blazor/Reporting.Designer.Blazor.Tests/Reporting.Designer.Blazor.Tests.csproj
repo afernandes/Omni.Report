@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../samples/Reporting.Samples.ExpiryBadge/Reporting.Samples.ExpiryBadge.csproj" />
+    <ProjectReference Include="../../../samples/Reporting.Samples.OrderTemplates/Reporting.Samples.OrderTemplates.csproj" />
     <ProjectReference Include="../../../samples/Reporting.Samples.PropertyEditors/Reporting.Samples.PropertyEditors.csproj" />
     <ProjectReference Include="../../../src/Expressions/Reporting.Expressions.Lua/Reporting.Expressions.Lua.csproj" />
     <EmbeddedResource Include="../../../src/Blazor/Reporting.Designer.Blazor/wwwroot/lib/monaco/vs/base/browser/ui/codicons/codicon/codicon.ttf" LogicalName="FontTests.codicon.ttf" />

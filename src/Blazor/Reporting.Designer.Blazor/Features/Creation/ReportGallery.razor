@@ -1,0 +1,42 @@
+@inherits LocalizedDesignerComponent
+@using Reporting.Authoring
+
+<div class="gallery-search">
+    <Icon Name="search" Size="14" />
+    <input type="search" aria-label="@T("Search templates")" placeholder="@T("Search templates")"
+           @bind="_query" @bind:event="oninput" />
+</div>
+@foreach (var error in _errors) { <p role="alert">@error</p> }
+@if (!_choices.Any(Matches))
+{
+    <p role="status">@T("No matching templates.")</p>
+}
+@foreach (var category in _choices.Where(Matches).GroupBy(choice => choice.Category))
+{
+    <section class="gallery-group">
+        <h3>@T(category.Key)</h3>
+        <div class="gallery">
+            @foreach (var choice in category)
+            {
+                <button type="button" data-template-id="@choice.Id" data-template="@(choice.Model is not null ? "Application" : choice.Wizard is not null ? "Custom" : choice.Kind.ToString())"
+                        @onclick="() => Selected.InvokeAsync(choice)">
+                    <span class="sheet @choice.Thumbnail" aria-hidden="true">
+                        @if (choice.Thumbnail == ReportTemplate.Blank && choice.Model is not null)
+                        {
+                            <Icon Name="file-text" Size="22" />
+                        }
+                        else if (choice.Thumbnail != ReportTemplate.Blank)
+                        {
+                            <i></i><i></i><i></i><i></i><i></i><i></i>
+                        }
+                    </span>
+                    <span class="summary">
+                        <strong>@Title(choice)@if (choice.Origin is not null) { <span> · @T(choice.Origin)</span> }</strong>
+                        <span>@T(choice.Description)</span>
+                        <small>@Requirement(choice)@if (choice.Model is null) { <span> · @(choice.Kind == ReportTemplate.Thermal ? "58 / 80 mm" : "A4")</span> }</small>
+                    </span>
+                </button>
+            }
+        </div>
+    </section>
+}

@@ -110,8 +110,7 @@ internal sealed class MatrixDraft
         {
             cells[corner] = cells[corner] with { Content = label with { Text = Corner } };
         }
-        cells.AddRange(Values.Select((v, i) => v.Build(i + 1)));
-        return Original with
+        return (Original with
         {
             DataSetName = Source,
             MasterRelation = Optional(Relation),
@@ -127,7 +126,7 @@ internal sealed class MatrixDraft
             DetailRowCount = Converting ? 1 : Original.DetailRowCount,
             RowHeights = Converting ? default : Original.RowHeights,
             ColumnWidths = Converting ? default : Original.ColumnWidths
-        };
+        }).WithMeasures(Values.Select((v, i) => v.Build(i + 1)));
     }
 
     private static string? Optional(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
