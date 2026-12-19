@@ -94,4 +94,4 @@ Quando o seletor exigir ler o documento completo, usar materialização com teto
 
 ### Limites da proposta
 
-A P2.5 trata da paginação remota por página, deslocamento, cursor ou próxima URL. Na P1.5, indicar que uma resposta parcial não representa a coleção inteira quando houver sinal de continuação conhecido. A P3.6 trata do construtor visual de consultas. Ficam para avaliação separada o acesso livre a URLs, POST configurável pelo autor, incorporação de bases no relatório e novos formatos como XLSX. O host continua responsável por armazenar recursos permanentes e fornecer credenciais.
+A [P2.5](servicos-http.md#paginação-rest-com-json) implementou paginação remota para GET em JSON por página, deslocamento, cursor ou próxima URL. Na P1.5, indicar que uma resposta parcial não representa a coleção inteira quando houver sinal de continuação conhecido. A P3.6 trata do construtor visual de consultas. Ficam para avaliação separada o acesso livre a URLs, POST configurável pelo autor, incorporação de bases no relatório e novos formatos como XLSX. O host continua responsável por armazenar recursos permanentes e fornecer credenciais.

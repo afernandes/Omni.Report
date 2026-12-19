@@ -11,6 +11,24 @@ public static partial class HttpResource
         HttpReportEndpoint endpoint, string route, WebServiceResponseFormat format,
         string collection = "", params HttpSourceArgument[] arguments)
     {
+        return CreateCore(id, title, authorize, endpoint, route, format, collection, null, arguments);
+    }
+
+    /// <summary>Creates a paged JSON array resource. The host owns continuation and access rules.</summary>
+    public static CatalogSource CreatePaged(string id, string title, Func<SourceOperation, bool> authorize,
+        HttpReportEndpoint endpoint, string route, string collection, HttpPagination pagination,
+        params HttpSourceArgument[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(pagination);
+        pagination.Validate(arguments);
+        return CreateCore(id, title, authorize, endpoint, route, WebServiceResponseFormat.Json,
+            collection, pagination, arguments);
+    }
+
+    private static CatalogSource CreateCore(string id, string title, Func<SourceOperation, bool> authorize,
+        HttpReportEndpoint endpoint, string route, WebServiceResponseFormat format,
+        string collection, HttpPagination? pagination, HttpSourceArgument[] arguments)
+    {
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentException.ThrowIfNullOrWhiteSpace(route);
         var provider = format switch
@@ -88,7 +106,9 @@ public static partial class HttpResource
                 }
             }
             var target = string.Join('/', path) + (query.Count == 0 ? "" : "?" + string.Join('&', query));
-            return endpoint.ReadAsync(target, headers, format, request, token);
+            if (pagination is null) return endpoint.ReadAsync(target, headers, format, request, token);
+            if (request.Collection != collection) throw new HttpSourceException("Unexpected paged collection.");
+            return new HttpPageReader(endpoint, target, headers, request, pagination, authorize).OpenAsync(token);
         })
         {
             SampleFormat = format == WebServiceResponseFormat.Xml ? SourceSampleFormat.Xml : SourceSampleFormat.Json,

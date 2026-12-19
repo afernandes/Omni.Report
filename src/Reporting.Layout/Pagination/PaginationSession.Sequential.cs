@@ -16,11 +16,11 @@ internal sealed partial class PaginationSession
         "IsNothing", "IsNull", "Len", "Lower", "Round", "Trim", "Upper"
     };
 
-    private IReportDataSource? TryGetSequentialSource(PaginationRequest request)
+    private IReportDataSource? TryGetSequentialSource(PaginationRequest request, SequentialGroupPlan? groupPlan = null)
     {
         var definition = request.Definition;
         var detail = definition.Detail;
-        if (definition.Groups.Count > 0 || detail.SubDetails.Count > 0 || definition.DataSources.Count > 1 ||
+        if ((definition.Groups.Count > 0 && groupPlan is null) || detail.SubDetails.Count > 0 || definition.DataSources.Count > 1 ||
             detail.SortExpressions.Count > 0 || !string.IsNullOrEmpty(detail.FilterExpression) ||
             UsesLastPageGating(definition) || detail.DataSetName is not { } name ||
             !request.DataSources.TryGet(name, out var source))
@@ -38,7 +38,7 @@ internal sealed partial class PaginationSession
         // Include nested styles, actions, variables and text runs in the dependency check.
         foreach (var value in DefinitionInspection.Walk(definition, _cancellationToken))
         {
-            if (value is string text && RequiresRowSnapshot(text)) return null;
+            if (value is string text && RequiresRowSnapshot(text, groupPlan)) return null;
             if (value is ReportElement and not (TextBoxElement or LabelElement or LineElement or
                 RectangleElement or EllipseElement or ImageElement or BarcodeElement))
             {
@@ -54,15 +54,16 @@ internal sealed partial class PaginationSession
         return source;
     }
 
-    private bool RequiresRowSnapshot(string text)
+    private bool RequiresRowSnapshot(string text, SequentialGroupPlan? groupPlan)
     {
         if (!text.Contains('(')) return false;
         string expression = text;
         if (TemplateRenderer.HasPlaceholders(text) && !TemplateRenderer.TryGetSingleValue(text, out expression, out _))
         {
             // The renderer evaluates each placeholder even when the surrounding literal is quoted.
-            return true;
+            return groupPlan?.TryRegisterTemplate(text) != true;
         }
+        if (groupPlan?.TryRegister(expression) == true) return false;
         try
         {
             return _compiler.Compile(expression).GetFunctionNames().Any(name => !SequentialFunctions.Contains(name));

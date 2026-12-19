@@ -1,5 +1,12 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--grouped-pages", "stream" or "snapshot" or "cancel", var groupedCount, var groupSize] &&
+    int.TryParse(groupedCount, out int groupedRows) && int.TryParse(groupSize, out int batch) && groupedRows > 0 && batch > 0)
+{
+    await Reporting.Benchmarks.GroupedPageMeasurement.RunAsync(args[1], groupedRows, batch);
+    return;
+}
+
 if (args is ["--excel", "stream" or "snapshot" or "closedxml", var records, var destination] &&
     int.TryParse(records, out int length) && length > 0)
 {
