@@ -16,9 +16,7 @@ internal sealed class FieldAggregateAccumulator
         foreach (var value in Values())
         {
             owner.CancellationToken.ThrowIfCancellationRequested();
-            if (countOnly && value is null or DBNull) continue;
-            if (!countOnly) sum += value is null ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
-            count++;
+            Add(value, countOnly, ref sum, ref count);
         }
         _sum = sum; _count = count; _processed = rows.Count;
         IEnumerable<object?> Values()
@@ -33,10 +31,38 @@ internal sealed class FieldAggregateAccumulator
             }
         }
     }
-    internal object Value(string function) => function.ToUpperInvariant() switch
+
+    private Exception? _conversionError;
+
+    internal void AppendValue(object? value, bool countOnly)
     {
-        "COUNT" => _count,
-        "AVG" or "AVERAGE" => _count == 0 ? 0m : _sum / _count,
-        _ => _sum
-    };
+        // A hidden footer may never request its total. Fail only when the expression is evaluated.
+        if (_conversionError is not null) return;
+        try
+        {
+            Add(value, countOnly, ref _sum, ref _count);
+        }
+        catch (Exception error) when (error is InvalidCastException or FormatException or OverflowException)
+        {
+            _conversionError = error;
+        }
+    }
+
+    private static void Add(object? value, bool countOnly, ref decimal sum, ref int count)
+    {
+        if (countOnly && value is null or DBNull) return;
+        if (!countOnly) sum += value is null ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        count++;
+    }
+
+    internal object Value(string function)
+    {
+        if (_conversionError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(_conversionError);
+        return function.ToUpperInvariant() switch
+        {
+            "COUNT" => _count,
+            "AVG" or "AVERAGE" => _count == 0 ? 0m : _sum / _count,
+            _ => _sum
+        };
+    }
 }

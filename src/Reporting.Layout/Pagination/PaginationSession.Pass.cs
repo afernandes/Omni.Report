@@ -26,7 +26,7 @@ internal sealed partial class PaginationSession
         IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources,
         ITextMeasurer measurer,
         int totalPagesHint,
-        IAsyncEnumerator<IterationRow>? reader, IAnalysisCollector? analysis = null)
+        IAsyncEnumerator<IterationRow>? reader, IAnalysisCollector? analysis = null, SequentialGroupPlan? groupPlan = null)
     {
         _cancellationToken.ThrowIfCancellationRequested();
         var def = request.Definition;
@@ -96,10 +96,19 @@ internal sealed partial class PaginationSession
             }
 
             // Phase 2: close changed groups using the previous row, then initialize new scopes.
+            groupPlan?.ValidateOrder(newKeys);
             groups.Transition(newKeys, iteration.GroupInstances);
             // Phase 3: commit the new row to accumulators (group/page/report).
-            // A sequential listing has no history-dependent expressions. Its live fields were set above.
-            if (reader is null) ctx.SetCurrentRow(row);
+            if (reader is null)
+            {
+                ctx.SetCurrentRow(row);
+            }
+            else if (groupPlan is not null)
+            {
+                // Closing a footer temporarily restores the previous row.
+                if (groups.OpenCount < def.Groups.Count) ctx.SetCurrentRowNoSnapshot(row);
+                ctx.AccumulateGroupFields(groupPlan.Fields);
+            }
             iteration.PublishSources(ctx, _cancellationToken, primarySourceName);
             // RDL CalculatedFields: evaluate each expression with the row in scope and
             // inject the result into Fields under the calculated field's name. Earlier

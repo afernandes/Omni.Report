@@ -47,12 +47,13 @@ internal sealed partial class PaginationSession
     internal async Task<RenderedReport> ExecuteAsync(PaginationRequest request, CancellationToken ct)
     {
         request = InitializeRequest(request, ct);
-        if (_expressionTest is null && TryGetSequentialSource(request) is { } source)
+        var groupPlan = SequentialGroupPlan.Create(request);
+        if (_expressionTest is null && TryGetSequentialSource(request, groupPlan) is { } source)
         {
             using var layout = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
             await using var reader = ReadSequentialRows(source, ct).GetAsyncEnumerator(ct);
             var pages = await ExecutePassAsync(request, [], _preparedSources,
-                request.Measurer ?? new AverageWidthTextMeasurer(), 0, reader).ConfigureAwait(false);
+                request.Measurer ?? new AverageWidthTextMeasurer(), 0, reader, groupPlan: groupPlan).ConfigureAwait(false);
             var report = new RenderedReport(request.Definition.Name, new(pages)) { Diagnostics = InspectLimitations(request.Definition) };
             layout.Complete();
             return report;

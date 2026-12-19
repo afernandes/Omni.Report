@@ -62,6 +62,14 @@ public sealed class JsonTable : IReportDataSource, ICollectionSource
         return new(document.RootElement.Clone(), collection, rows, default);
     }
 
+    /// <summary>Creates an independent table from an already bounded JSON value.</summary>
+    public static JsonTable FromElement(JsonElement value, string collection = "", int? rows = null,
+        CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+        return new(value.Clone(), collection, rows, token);
+    }
+
     /// <summary>Reads at most the allowed decoded bytes plus one sentinel byte before parsing.</summary>
     public static async ValueTask<JsonTable> ReadAsync(Stream stream, string collection, int maxBytes,
         int? rows, CancellationToken token = default)
@@ -69,7 +77,7 @@ public sealed class JsonTable : IReportDataSource, ICollectionSource
         using var buffer = await SourceBuffer.ReadAsync(stream, maxBytes,
             () => new InvalidDataException("JSON input limit exceeded."), token).ConfigureAwait(false);
         using var document = await JsonDocument.ParseAsync(buffer, cancellationToken: token);
-        return new(document.RootElement.Clone(), collection, rows, token);
+        return FromElement(document.RootElement, collection, rows, token);
     }
 
     private static void FindCollections(JsonElement node, string path, HashSet<string> result, CancellationToken token)

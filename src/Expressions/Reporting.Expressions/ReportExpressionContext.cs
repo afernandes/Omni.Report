@@ -34,6 +34,11 @@ public sealed partial class ReportExpressionContext : IReportExpressionContext, 
         _itemScope = scope;
         return new GroupScopeSelection(() => _itemScope = previous);
     }
+    internal void AccumulateGroupFields(HashSet<(string Field, bool CountOnly)> fields)
+    {
+        foreach (var group in _groups) group.Accumulate(fields, _fieldsLookup);
+    }
+
     private List<DictionaryLookup> CurrentGroupRows => (_selectedGroup ?? _groups.LastOrDefault())?.Rows ?? _groupRows;
     private readonly List<DictionaryLookup> _pageRows = [];
     /// <summary>When set, supersedes <see cref="_reportRows"/> for <see cref="AggregateScope.Report"/>
@@ -416,6 +421,10 @@ public sealed partial class ReportExpressionContext : IReportExpressionContext, 
         var field = Regex.Match(expression, @"^Fields[!.](?<name>[\p{L}_][\p{L}\p{N}_]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if ((field.Success || _aggregateEligibility.GetOrAdd(expression, _evaluator.IsRowOnlyExpression)) && function.ToUpperInvariant() is "SUM" or "RUNNINGTOTAL" or "AVG" or "AVERAGE" or "COUNT")
         {
+            if (scope == AggregateScope.Group && (_selectedGroup ?? _groups.LastOrDefault()) is { SequentialRows: > 0 } group)
+            {
+                return group.Total(function, field.Groups["name"].Value);
+            }
             var cache = _fieldAggregates.GetValue(rows, _ => new(StringComparer.Ordinal));
             string key = function.ToUpperInvariant() + ":" + expression;
             if (!cache.TryGetValue(key, out var accumulator))
@@ -440,6 +449,10 @@ public sealed partial class ReportExpressionContext : IReportExpressionContext, 
                 return PositionList(scope).Count;
             case "COUNTROWS":
                 // Total rows in scope (complete for Report via the primed override).
+                if (scope == AggregateScope.Group && (_selectedGroup ?? _groups.LastOrDefault()) is { SequentialRows: > 0 } group)
+                {
+                    return group.SequentialRows;
+                }
                 return ScopeRows(scope).Count;
             case "PREVIOUS":
                 return PreviousValue(expression, scope);

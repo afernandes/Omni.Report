@@ -66,8 +66,29 @@ public sealed class HttpReportEndpoint : IDisposable
         _client = new HttpClient(handler) { BaseAddress = origin, Timeout = Timeout.InfiniteTimeSpan };
     }
 
-    internal async ValueTask<IReportDataSource> ReadAsync(string target, Dictionary<string, string> headers,
+    internal ValueTask<IReportDataSource> ReadAsync(string target, Dictionary<string, string> headers,
         WebServiceResponseFormat format, SourceRequest request, CancellationToken token)
+        => SendAsync<IReportDataSource>(target, headers, format, request.ByteLimit, async (input, limit, ct) =>
+        {
+            if (format != WebServiceResponseFormat.Xml)
+            {
+                return await JsonTable.ReadAsync(input, request.Collection, limit, request.RowLimit, ct).ConfigureAwait(false);
+            }
+
+            using var buffer = await SourceBuffer.ReadAsync(input, limit,
+                () => new HttpSourceException("HTTP response size limit exceeded."), ct).ConfigureAwait(false);
+            var payload = buffer.GetBuffer();
+            var length = (int)buffer.Length;
+            var resource = XmlResource.Create("response", "XML", _ => true,
+                _ => ValueTask.FromResult<Stream>(new MemoryStream(payload, 0, length, writable: false)), maxCharacters: limit);
+            return await resource.Open(request, ct).ConfigureAwait(false);
+        }, token);
+
+    internal Uri Origin => _client.BaseAddress!;
+
+    internal async ValueTask<T> SendAsync<T>(string target, Dictionary<string, string> headers,
+        WebServiceResponseFormat format, int? byteLimit, Func<Stream, int, CancellationToken, ValueTask<T>> parse,
+        CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(_timeout);
@@ -105,21 +126,10 @@ public sealed class HttpReportEndpoint : IDisposable
             {
                 throw new HttpSourceException("Unexpected HTTP response format.");
             }
-            var limit = Math.Min(request.ByteLimit ?? _maxBytes, _maxBytes);
+            var limit = Math.Min(byteLimit ?? _maxBytes, _maxBytes);
             if (content.Headers.ContentLength > limit) throw new HttpSourceException("HTTP response size limit exceeded.");
             await using var input = await content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            if (!xml)
-            {
-                return await JsonTable.ReadAsync(input, request.Collection, limit, request.RowLimit, ct).ConfigureAwait(false);
-            }
-
-            using var buffer = await SourceBuffer.ReadAsync(input, limit,
-                () => new HttpSourceException("HTTP response size limit exceeded."), ct).ConfigureAwait(false);
-            var payload = buffer.GetBuffer();
-            var length = (int)buffer.Length;
-            var resource = XmlResource.Create("response", "XML", _ => true,
-                _ => ValueTask.FromResult<Stream>(new MemoryStream(payload, 0, length, writable: false)), maxCharacters: limit);
-            return await resource.Open(request, ct).ConfigureAwait(false);
+            return await parse(input, limit, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

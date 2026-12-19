@@ -35,6 +35,8 @@ internal static class SampleSources
         var sales = new[] { new { Product = "Tea", Amount = 15.50m }, new { Product = "Coffee", Amount = 24m } };
         CatalogSource[] services = endpoint is null ? [] :
         [
+            HttpResource.CreatePaged("api.orders", "Paged orders API", _ => true, endpoint,
+                "sample-data/orders", "items", HttpPagination.ByCursor("next") with { MaxPages = 10, MaxRows = 100 }),
             HttpResource.Create("api.products", "Products API", _ => true, endpoint, "sample-data/products",
                 WebServiceResponseFormat.Json, "items"),
             HttpResource.Create("api.invoice", "NF-e API", _ => true, endpoint, "sample-data/invoice",

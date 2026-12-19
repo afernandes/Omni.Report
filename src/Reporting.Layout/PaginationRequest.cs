@@ -9,6 +9,11 @@ public sealed class PaginationRequest
     /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
     public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
 
+    /// <summary>Host guarantee that the detail source is sorted ascending by these group fields,
+    /// outermost first (null first, ordinal strings). An empty list makes no guarantee.
+    /// An order violation during streaming aborts the execution.</summary>
+    public IReadOnlyList<string> OrderedGroupFields { get; init; } = [];
+
     /// <summary>Optional budgets for provider reads and layout work across the entire execution.</summary>
     public PaginationLimits? Limits { get; init; }
 

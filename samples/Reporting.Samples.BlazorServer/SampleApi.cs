@@ -25,6 +25,21 @@ internal sealed class SampleApi : IDisposable
 
     public static void Map(WebApplication app)
     {
+        app.MapGet("/sample-data/orders", (int? cursor) =>
+        {
+            int offset = cursor ?? 0;
+            if (offset is < 0 or >= 75 || offset % 15 != 0) return Results.BadRequest();
+            return Results.Ok(new
+            {
+                items = Enumerable.Range(offset, 15).Select(i => new
+                {
+                    Id = i + 1,
+                    Store = i / 25 + 1,
+                    Amount = (i + 1) * 1.25m
+                }),
+                next = offset + 15 < 75 ? (offset + 15).ToString(System.Globalization.CultureInfo.InvariantCulture) : null
+            });
+        });
         app.MapGet("/sample-data/products", () => new
         {
             items = new[] { new { Code = "001", Product = "Coffee", Price = 19.95m },
