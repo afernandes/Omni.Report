@@ -170,7 +170,8 @@ public sealed partial class DesignerDataSource : Notifying
             Parameters: new EquatableDictionary<string, string>(parameters),
             CalculatedFields: calcFields,
             FilterExpression: string.IsNullOrWhiteSpace(FilterExpression) ? null : FilterExpression,
-            SortExpressions: sorts) { Binding = Binding };
+            SortExpressions: sorts)
+        { Binding = Binding };
     }
 
     /// <summary>Round-trip from a <see cref="DataSourceDefinition"/> (just loaded from <c>.repx</c>)

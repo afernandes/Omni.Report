@@ -99,7 +99,8 @@ public sealed class CsvResourceTests
         var source = new DataSourceDefinition("Items", Fields: new(new[]
         {
             new DataField("Id", typeof(string)), new DataField("Cost", typeof(decimal))
-        })) { Binding = binding };
+        }))
+        { Binding = binding };
         var registry = new DataSourceRegistry { Catalog = catalog }.Resolve([source], new Dictionary<string, object?>());
         Assert.Null(stream);
         await foreach (var row in registry.Get("Items").ReadAsync())

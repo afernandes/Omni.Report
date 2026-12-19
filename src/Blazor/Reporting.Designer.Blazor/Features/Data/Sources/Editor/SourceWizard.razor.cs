@@ -238,7 +238,8 @@ public partial class SourceWizard : IDisposable
             {
                 var existing = previous.FirstOrDefault(column => column.Path == field.Name);
                 _columns.Add(new(field.Name, existing?.Name ?? FieldName(field.Name),
-                    sample && existing is not null ? existing.Type : field.Type, existing?.Selected ?? true) { Title = existing?.Title });
+                    sample && existing is not null ? existing.Type : field.Type, existing?.Selected ?? true)
+                { Title = existing?.Title });
             }
             _ready = true;
             _reviewed = null;

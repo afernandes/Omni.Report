@@ -15,10 +15,13 @@ public partial class CsvSettings
         => OptionsChanged.InvokeAsync(Options with { Delimiter = Value(args) == "tab" ? '\t' : Value(args)[0] });
 
     private Task QuoteChanged(ChangeEventArgs args)
-        => OptionsChanged.InvokeAsync(Options with { Quote = Value(args) switch
+        => OptionsChanged.InvokeAsync(Options with
         {
-            "double" => '"',
-            "single" => '\'',
-            _ => null
-        } });
+            Quote = Value(args) switch
+            {
+                "double" => '"',
+                "single" => '\'',
+                _ => null
+            }
+        });
 }

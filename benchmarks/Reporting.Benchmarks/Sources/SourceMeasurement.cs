@@ -50,7 +50,8 @@ internal static class SourceMeasurement
                 var definition = new DataSourceDefinition("Items", Fields: new(new[]
                 {
                     new DataField("Id", typeof(long)), new DataField("Amount", typeof(decimal))
-                })) { Binding = entry.Bind() };
+                }))
+                { Binding = entry.Bind() };
                 var registry = new DataSourceRegistry { Catalog = new([entry]) };
                 if (mode == "sample") registry = new PreviewDataSession(50).Wrap(registry);
                 var source = registry.Resolve([definition], new Dictionary<string, object?>()).Get("Items");

@@ -11,5 +11,6 @@ public static class JsonResource
             await using var stream = await open(token);
             return await JsonTable.ReadAsync(stream, request.Collection, Math.Min(request.ByteLimit ?? maxBytes, maxBytes),
                 request.RowLimit, token);
-        }) { SampleFormat = SourceSampleFormat.Json };
+        })
+        { SampleFormat = SourceSampleFormat.Json };
 }

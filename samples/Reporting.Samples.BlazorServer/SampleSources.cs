@@ -60,6 +60,7 @@ internal static class SampleSources
                 new(Delimiter: ';'), "pt-BR"),
             JsonResource.Create("demo.orders", "Orders", _ => true,
                 _ => ValueTask.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(Orders))))
-        ]) { DelimitedReader = new CsvResource(), XmlReader = new XmlResource() };
+        ])
+        { DelimitedReader = new CsvResource(), XmlReader = new XmlResource() };
     }
 }

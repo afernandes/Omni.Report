@@ -19,7 +19,8 @@ public sealed class CatalogBindingTests
             Assert.Equal(7L, request.Arguments["region"]);
             return ValueTask.FromResult<IReportDataSource>(JsonTable.Sample(
                 $$$"""[{"Address":{"City":"{{{city}}}"}}]"""));
-        }) { Arguments = [new("region", typeof(long))] };
+        })
+        { Arguments = [new("region", typeof(long))] };
         var binding = item.Bind() with
         {
             Paths = new(new Dictionary<string, string> { ["City"] = "Address.City" }),
