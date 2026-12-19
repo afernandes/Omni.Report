@@ -19,34 +19,45 @@ public partial class ReportDesigner
 
     private void OnRemoveVariable(DesignerVariable v) => State.Variables.Remove(v);
 
+    private DesignerDataSource? _originalSource;
+    private System.Collections.ObjectModel.ObservableCollection<DesignerRelation> _draftRelations = [];
+
     private void OnAddDataSource()
     {
-        // Create a blank source with one starter field, then immediately open the editor so
-        // the user can rename / add fields / paste JSON. Avoids the previous "ghost source
-        // with Id/Name/Value the user can't tell apart" UX.
-        var name = $"DataSource{State.DataSources.Count + 1}";
-        var ds = new DesignerDataSource(name, new[] { new DesignerField("Campo1", DesignerFieldType.Text) });
-        State.DataSources.Add(ds);
-        OnEditDataSource(ds);
+        var index = 1;
+        while (State.DataSources.Any(source => source.Name.Equals($"DataSource{index}", StringComparison.OrdinalIgnoreCase)))
+            index++;
+        BeginSourceEdit(null, new($"DataSource{index}", [new("Field1", DesignerFieldType.Text)]));
     }
 
     private void OnEditDataSource(DesignerDataSource ds)
+        => BeginSourceEdit(ds, DesignerDataSource.FromDefinition(ds.ToDefinition()));
+
+    private void BeginSourceEdit(DesignerDataSource? original, DesignerDataSource draft)
     {
-        _dsEditing = ds;
+        _originalSource = original;
+        _dsEditing = draft;
+        _draftRelations = new(State.Relations.Select(link => link.Clone()));
         _dsEditorOpen = true;
     }
 
     private void OnDataSourceApplied(DesignerDataSource ds)
     {
-        // Source was mutated in-place by the dialog (Name / Fields). All bindings that
-        // observe the catalog (DataSourcesTree, ExpressionEditor autocomplete, status bar)
-        // re-render via the Notifying.Changed event raised on field assignment.
-        StateHasChanged();
+        if (_originalSource is { } previous && previous.Name != ds.Name)
+        {
+            foreach (var link in _draftRelations)
+            {
+                if (link.ParentSource == previous.Name) link.ParentSource = ds.Name;
+                if (link.ChildSource == previous.Name) link.ChildSource = ds.Name;
+            }
+        }
+        State.History.Push(new SourceChangeCommand(State.DataSources, _originalSource, ds, State.Relations, [.. _draftRelations]));
     }
 
     private void OnDataSourceDeleted(DesignerDataSource ds)
     {
-        State.DataSources.Remove(ds);
-        StateHasChanged();
+        if (_originalSource is not { } previous) return;
+        var links = State.Relations.Where(link => link.ParentSource != previous.Name && link.ChildSource != previous.Name);
+        State.History.Push(new SourceChangeCommand(State.DataSources, previous, null, State.Relations, links.ToArray()));
     }
 }

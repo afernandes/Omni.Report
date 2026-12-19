@@ -189,6 +189,8 @@ No exemplo **21 · Order schedule**, insira uma coluna entre B e C. O cabeçalho
 
 ### Fonte de dados e repetição por registro
 
+Para adicionar uma fonte da aplicação, ler JSON ou verificar a diferença entre arquivo de amostra e recurso permanente, consulte [Fontes da aplicação](fontes-catalogo.md), [Importação CSV](importacao-csv.md), [XML com NF-e](importacao-xml.md) e [Serviços HTTP](servicos-http.md).
+
 Em **Editar células**, confira o conjunto de dados da tabela. Escolha uma fonte explícita ou use a padrão. Quando o detalhe do relatório tem uma fonte, ela é a padrão. O Designer também mostra o nome quando existe uma única fonte cadastrada. O host pode definir a fonte principal na execução. Se a fonte estiver vinculada por expressão, altere-a pelo painel de propriedades.
 
 Use **Adicionar linha de cabeçalho** ou **Adicionar linha de detalhe** para acrescentar uma linha ao final do bloco indicado. O cabeçalho pode se repetir nas páginas de continuação. Todas as linhas de detalhe usam o mesmo registro antes de avançar para o próximo.

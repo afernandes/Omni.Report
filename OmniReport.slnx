@@ -31,6 +31,7 @@
   <Folder Name="/src/DataSources/">
     <Project Path="src/DataSources/Reporting.DataSources.AdoNet/Reporting.DataSources.AdoNet.csproj" />
     <Project Path="src/DataSources/Reporting.DataSources.FileSystem/Reporting.DataSources.FileSystem.csproj" />
+    <Project Path="src/DataSources/Reporting.DataSources.Csv/Reporting.DataSources.Csv.csproj" />
     <Project Path="src/DataSources/Reporting.DataSources.Json/Reporting.DataSources.Json.csproj" />
     <Project Path="src/DataSources/Reporting.DataSources.MySql/Reporting.DataSources.MySql.csproj" />
     <Project Path="src/DataSources/Reporting.DataSources.PostgreSql/Reporting.DataSources.PostgreSql.csproj" />

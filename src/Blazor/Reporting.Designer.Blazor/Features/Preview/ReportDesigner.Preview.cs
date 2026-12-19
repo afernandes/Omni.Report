@@ -191,49 +191,16 @@ public partial class ReportDesigner
                 }
             }
         }
-        return registry;
+        registry.Catalog = Services.GetService<Reporting.DataSources.SourceCatalog>();
+        return registry.Resolve((draftSources ?? State.DataSources).Select(source => source.ToDefinition()),
+            CoerceParameterValues(prompted));
     }
 
-    /// <summary>Live DB sources only, materialized via <see cref="IDesignerDataConnect"/> when
-    /// registered; in-memory ones are skipped (supplied through the preview registry instead).</summary>
     private Reporting.DataSources.DataSourceRegistry BuildDbBackedRegistry(IReadOnlyDictionary<string, string?>? prompted,
         IEnumerable<DesignerDataSource>? draftSources)
-    {
-        // Look up the factory components from DI without taking a hard dependency.
-        var dataConnectAssembly = Services.GetService(typeof(IDesignerDataConnect));
-        if (dataConnectAssembly is null)
-        {
-            // No live-DB service registered — return an empty registry. Reports built
-            // against InMemory sources still render: the host registers the runtime data
-            // source themselves before calling OnSaved/OnExportXxx.
-            return new Reporting.DataSources.DataSourceRegistry();
-        }
-
-        // Reflectively call DesignerDataSourceFactory.BuildRegistry — keeps the Designer
-        // package free of a hard reference to DataConnect (which pulls all DB drivers).
-        var factoryType = Type.GetType("Reporting.Designer.Blazor.DataConnect.DesignerDataSourceFactory, Reporting.Designer.Blazor.DataConnect", throwOnError: false);
-        var secretResolver = Services.GetService(typeof(ISecretResolver));
-        if (factoryType is not null)
-        {
-            var method = factoryType.GetMethod("BuildRegistry");
-            if (method is not null)
-            {
-                var runtimeParams = (IReadOnlyDictionary<string, object?>)CoerceParameterValues(prompted);
-                var result = method.Invoke(null, new object?[]
-                {
-                    draftSources ?? State.DataSources,
-                    State.Relations,
-                    runtimeParams,
-                    secretResolver,
-                });
-                if (result is Reporting.DataSources.DataSourceRegistry reg)
-                {
-                    return reg;
-                }
-            }
-        }
-        return new Reporting.DataSources.DataSourceRegistry();
-    }
+        => Services.GetService<IDesignerDataConnect>()?.BuildRegistry(
+            (draftSources ?? State.DataSources).Where(source => source.Binding is null),
+            State.Relations, CoerceParameterValues(prompted)) ?? new();
 
     /// <summary>Converts the prompt cache (all strings) into a runtime dictionary, coercing
     /// each value to the declared CLR type. Expression defaults are left to the paginator.</summary>

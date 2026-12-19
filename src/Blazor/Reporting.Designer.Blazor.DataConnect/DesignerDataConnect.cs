@@ -27,6 +27,10 @@ public sealed class DesignerDataConnect : IDesignerDataConnect
     private readonly IReadOnlyDictionary<DataConnectionKind, DesignerDatabaseProvider> _providers;
     public IReadOnlyList<DesignerProviderInfo> Providers { get; }
 
+    public DataSources.DataSourceRegistry BuildRegistry(IEnumerable<DesignerDataSource> sources,
+        IEnumerable<DesignerRelation> relations, IReadOnlyDictionary<string, object?> parameters)
+        => DesignerDataSourceFactory.BuildRegistry(sources, relations, parameters, _secretResolver);
+
     private readonly ISecretResolver _secretResolver;
 
     private readonly IOmniLocalizer<ReportResource>? _localizer;

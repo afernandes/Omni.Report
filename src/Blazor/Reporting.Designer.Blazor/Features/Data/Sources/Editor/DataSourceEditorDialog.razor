@@ -3,11 +3,19 @@
 @using Reporting.Designer.Blazor.ViewModels
 @inject IServiceProvider Services
 
-<DesignerModal Visible="@(Visible && Source is not null)"
+@if (Visible && Source is not null && _catalogMode)
+{
+    <SourceWizard @key="Source" Source="Source" Parameters="Parameters" IsNew="IsNew"
+                  AllDataSources="AllDataSources" Relations="Relations" Document="Document"
+                  Applied="ApplyCatalog" Advanced="() => _catalogMode = false" Closed="OnClosed" Deleted="HandleDelete" />
+}
+
+<DesignerModal Visible="@(Visible && Source is not null && !_catalogMode)"
                Title="@T("Data source · {0}", _name)"
                HeadIcon="database"
                OnClose="OnClosed">
     <ChildContent>
+        <button type="button" class="ds-link" @onclick="() => _catalogMode = true">@T("Select a data source")</button>
         @* ── Header row: name + global Kind picker ───────────────────────────── *@
         <div class="ds-head-row">
             <div class="ds-head-cell ds-head-name">
@@ -38,7 +46,7 @@
             <button type="button" role="tab" class="@TabCss(DsTab.Query)"
                     @onclick="() => _tab = DsTab.Query"
                     disabled="@(_kind == DataConnectionKind.InMemory)">@T("SQL query")</button>
-            <button type="button" role="tab" class="@TabCss(DsTab.Fields)"
+            <button type="button" role="tab" class="@TabCss(DsTab.Fields)" disabled="@(Source?.Binding is not null && _kind == DataConnectionKind.InMemory)"
                     @onclick="() => _tab = DsTab.Fields">@T("Fields ({0})", _fields.Count)</button>
             <button type="button" role="tab" class="@TabCss(DsTab.Preview)"
                     @onclick="() => _tab = DsTab.Preview"
@@ -240,7 +248,7 @@
                             }
                             else
                             {
-                                <span class="ds-json-hint">@T("The fields inferred from the first row will replace the current fields.")</span>
+                                <span class="ds-json-hint">@T("Fields inferred from the sample will replace the current fields.")</span>
                             }
                             <button type="button" class="btn" @onclick="ImportJson">@T("Replace fields")</button>
                         </div>
@@ -525,7 +533,7 @@
         </div>
     </ChildContent>
     <Footer>
-        @if (OnDelete.HasDelegate)
+        @if (!IsNew && OnDelete.HasDelegate)
         {
             <button class="btn ds-danger" type="button" @onclick="HandleDelete">@T("Delete data source")</button>
         }

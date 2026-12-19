@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
+    <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.Csv\Reporting.DataSources.Csv.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.Json\Reporting.DataSources.Json.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.Xml\Reporting.DataSources.Xml.csproj" />
     <ProjectReference Include="..\..\..\src\DataSources\Reporting.DataSources.WebService\Reporting.DataSources.WebService.csproj" />

@@ -47,6 +47,9 @@ builder.Services.AddSingleton(new Reporting.Expressions.ExpressionFunctionRegist
 // data source editor's Test/Schema/Get-fields/Preview/SP-discovery actions can talk
 // to real databases (SQLite, PostgreSQL, SQL Server, MySQL).
 builder.Services.AddOmniReportDesignerDataConnect();
+builder.Services.AddSingleton<Reporting.Samples.BlazorServer.SampleApi>();
+builder.Services.AddScoped(services => Reporting.Samples.BlazorServer.SampleSources.Create(
+    services.GetRequiredService<Reporting.Samples.BlazorServer.SampleApi>().Endpoint));
 
 // Designer printing: registers BrowserPrintService (the universal path that works in
 // Server, WebAssembly, MAUI). For Windows desktop hosts that want silent direct-to-spooler
@@ -97,6 +100,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+if (app.Environment.IsDevelopment())
+{
+    Reporting.Samples.BlazorServer.SampleApi.Map(app);
+}
 app.UseHttpsRedirection();
 app.UseRequestLocalization(options => options.SetDefaultCulture("en")
     .AddSupportedCultures("en", "en-US", "pt-BR")

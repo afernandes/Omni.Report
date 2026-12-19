@@ -51,6 +51,11 @@ internal static class NativeOptions
                 info.Properties.Remove(member);
                 continue;
             }
+            if (info.Type == typeof(DelimitedTextOptions) && member.Name == "quote")
+            {
+                // Explicit null disables quoting. An omitted property defaults to double quotes.
+                member.ShouldSerialize = (_, _) => true;
+            }
             if (info.Type == typeof(ReportVariable) && member.Name == "initialValue")
             {
                 member.CustomConverter = new NativeInitialValue();

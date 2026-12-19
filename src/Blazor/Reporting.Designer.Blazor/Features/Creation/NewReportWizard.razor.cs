@@ -57,7 +57,7 @@ public partial class NewReportWizard
         ClearIssues();
     }
 
-    private readonly WizardDataSelection _data = new();
+    private WizardDataSelection _data = new();
     private ReportDefinition _schema = default!;
     private ViewModels.DesignerDataSource? _editing;
     private IReadOnlyList<BlueprintIssue> _diagnostics = [];
@@ -146,6 +146,9 @@ public partial class NewReportWizard
     {
         var definition = source.ToDefinition();
         _schema = _schema with { DataSources = new(_schema.DataSources.Append(definition)) };
+        // Newly authored sources already have an explicit projection. Do not intersect
+        // their columns with those of the previously selected template source.
+        _data = new();
         SelectSource(definition.Name);
     }
 

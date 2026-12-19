@@ -68,6 +68,9 @@ public sealed partial class DesignerDataSource : Notifying
     /// keys applied to all rows before any region sees them.</summary>
     public ObservableCollection<SortDescriptorRule> SortExpressions { get; } = new();
 
+    private SourceBinding? _binding;
+    public SourceBinding? Binding { get => _binding; set => Set(ref _binding, value); }
+
     public bool IsLiveDatabase => Kind != DataConnectionKind.InMemory;
 
     public void AddField(DesignerField field)
@@ -109,83 +112,21 @@ public sealed partial class DesignerDataSource : Notifying
     // ClassifyClrType lives below (single source of truth shared by ReplaceFromDiscovery
     // and FromDefinition).
 
-    /// <summary>Parses a JSON sample (object or array of objects) and infers a field list
-    /// from the first record's keys. Handles strings, numbers, booleans, ISO/BR dates, and
-    /// money-formatted strings. Returns true if at least one field was inferred.</summary>
+    /// <summary>Infers fields across the bounded sample, including nested and optional fields.</summary>
     public static IReadOnlyList<DesignerField> InferFromJson(string json)
     {
-        if (string.IsNullOrWhiteSpace(json)) return Array.Empty<DesignerField>();
-        JsonDocument doc;
-        try { doc = JsonDocument.Parse(json); }
-        catch { return Array.Empty<DesignerField>(); }
-
-        using (doc)
+        try
         {
-            var root = doc.RootElement;
-            // Accept either a top-level array (take first item) or a single object.
-            JsonElement record;
-            if (root.ValueKind == JsonValueKind.Array)
-            {
-                if (root.GetArrayLength() == 0) return Array.Empty<DesignerField>();
-                record = root[0];
-            }
-            else if (root.ValueKind == JsonValueKind.Object)
-            {
-                record = root;
-            }
-            else
-            {
-                return Array.Empty<DesignerField>();
-            }
-            if (record.ValueKind != JsonValueKind.Object) return Array.Empty<DesignerField>();
-
-            var fields = new List<DesignerField>();
-            foreach (var prop in record.EnumerateObject())
-            {
-                var (type, sample) = InferFieldType(prop.Value);
-                fields.Add(new DesignerField(prop.Name, type, sample));
-            }
-            return fields;
+            return DataSources.JsonTable.Sample(json).Schema.Fields
+                .Select(field => new DesignerField(field.Name, ClassifyClrType(field.Type))
+                {
+                    Original = new DataField(field.Name, field.Type)
+                }).ToArray();
         }
-    }
-
-    private static (DesignerFieldType type, string? sample) InferFieldType(JsonElement value)
-    {
-        switch (value.ValueKind)
+        catch (Exception error) when (error is JsonException or InvalidDataException or ArgumentException)
         {
-            case JsonValueKind.True:
-            case JsonValueKind.False:
-                return (DesignerFieldType.Bool, value.GetBoolean() ? "true" : "false");
-            case JsonValueKind.Number:
-                var raw = value.GetRawText();
-                return (DesignerFieldType.Number, raw);
-            case JsonValueKind.String:
-                var s = value.GetString() ?? "";
-                if (LooksLikeDate(s)) return (DesignerFieldType.Date, s);
-                if (LooksLikeMoney(s)) return (DesignerFieldType.Money, s);
-                return (DesignerFieldType.Text, s);
-            case JsonValueKind.Null:
-                return (DesignerFieldType.Text, null);
-            default:
-                // arrays / objects flatten to text representation
-                return (DesignerFieldType.Text, value.GetRawText());
+            return [];
         }
-    }
-
-    private static bool LooksLikeDate(string s)
-    {
-        if (s.Length < 6) return false;
-        // ISO 8601 yyyy-MM-dd / yyyy-MM-ddTHH:mm or dd/MM/yyyy
-        if (s.Length >= 10 && s[4] == '-' && s[7] == '-') return true;
-        if (s.Length >= 10 && (s[2] == '/' || s[2] == '-') && (s[5] == '/' || s[5] == '-')) return true;
-        return false;
-    }
-
-    private static bool LooksLikeMoney(string s)
-    {
-        // R$ 1.234,56 or $ 1,234.56 or starts with currency symbol
-        return s.StartsWith("R$", StringComparison.Ordinal)
-            || s.StartsWith("$") || s.StartsWith("€") || s.StartsWith("£");
     }
 
     /// <summary>Converts the designer view-model into a core <see cref="DataSourceDefinition"/>
@@ -229,7 +170,8 @@ public sealed partial class DesignerDataSource : Notifying
             Parameters: new EquatableDictionary<string, string>(parameters),
             CalculatedFields: calcFields,
             FilterExpression: string.IsNullOrWhiteSpace(FilterExpression) ? null : FilterExpression,
-            SortExpressions: sorts);
+            SortExpressions: sorts)
+        { Binding = Binding };
     }
 
     /// <summary>Round-trip from a <see cref="DataSourceDefinition"/> (just loaded from <c>.repx</c>)
@@ -239,7 +181,7 @@ public sealed partial class DesignerDataSource : Notifying
     {
         ArgumentNullException.ThrowIfNull(def);
         var fields = def.Fields.Select(f => new DesignerField(f.Name, ClassifyClrType(f.FieldType)) { Original = f });
-        var ds = new DesignerDataSource(def.Name, fields);
+        var ds = new DesignerDataSource(def.Name, fields) { Binding = def.Binding };
 
         var pdict = def.Parameters;
         if (pdict.TryGetValue(RepxKeys.Kind, out var kindRaw)

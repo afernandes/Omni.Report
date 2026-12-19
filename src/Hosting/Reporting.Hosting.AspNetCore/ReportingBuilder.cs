@@ -36,6 +36,21 @@ public sealed class ReportingBuilder : IReportOutputBuilder
         Services.AddSingleton<IReportSerializer>(sp => sp.GetRequiredService<RepxSerializer>());
     }
 
+    /// <summary>Shares a scoped, host-authorized source catalog between the Designer and runtime.
+    /// Each scope receives an isolated registry with the startup sources.</summary>
+    public ReportingBuilder UseSourceCatalog(Func<IServiceProvider, SourceCatalog> create)
+    {
+        ArgumentNullException.ThrowIfNull(create);
+        Services.AddScoped(create);
+        Services.AddScoped(provider =>
+        {
+            var registry = new DataSourceRegistry { Catalog = provider.GetRequiredService<SourceCatalog>() };
+            foreach (var name in DataSources.Names) registry.Register(DataSources.Get(name));
+            return registry;
+        });
+        return this;
+    }
+
     /// <summary>Registers trusted application fonts for the process at startup.</summary>
     public ReportingBuilder AddFonts(Action<ReportFontBuilder> configure)
     {

@@ -5,6 +5,10 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// when none is registered the dialog falls back to JSON-sample mode.</summary>
 public interface IDesignerDataConnect
 {
+    /// <summary>Builds runtime SQL sources without loading a driver assembly by name.</summary>
+    DataSources.DataSourceRegistry BuildRegistry(IEnumerable<DesignerDataSource> sources,
+        IEnumerable<DesignerRelation> relations, IReadOnlyDictionary<string, object?> parameters) => new();
+
     /// <summary>Available database providers, excluding in-memory data.</summary>
     IReadOnlyList<DesignerProviderInfo> Providers => DesignerProviderInfo.Defaults;
 

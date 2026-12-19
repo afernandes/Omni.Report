@@ -205,6 +205,7 @@
     overflow: hidden;
 }
 /* Keep the tab strip and footer in place as the active page setup panel changes. */
+::deep .dlg-modal:has(.source-flow),
 ::deep .dlg-modal:has(.creation) {
     width: min(760px, 94vw);
     min-width: 0;
@@ -692,6 +693,7 @@
 
 .designer-shell.with-problems { grid-template-rows: var(--h-topbar) var(--h-tabbar) auto auto minmax(0, 1fr) auto var(--h-statusbar); }
 
+::deep .dlg-modal:has(.source-flow),
 ::deep .dlg-modal:has(.creation) { width: min(760px, calc(100% - 16px)); }
 ::deep .dlg-modal:has(.creation) .dlg-foot { flex-wrap: wrap; }
 

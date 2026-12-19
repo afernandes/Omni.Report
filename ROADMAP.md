@@ -31,29 +31,32 @@ Revisão de 17/12/2026 após o [merge da G.3 na main](https://github.com/afernan
 - **B.3 e B.4** · Progresso do PDF, cancelamento, descarte, `OnExportStream` para entrega própria e preservação de `OnExported`.
 - **B.5** · Chrome, 100 mil pedidos, 2.273 páginas, intervalo de 132 pedidos e abertura da prévia nativa. Sem impressão física.
 
+## P1.5 · Fontes de dados implementadas localmente
+
+Etapas A.1 a F concluídas no [plano de integração](docs/plano-p1-5-fontes-de-dados.md). O [catálogo](docs/fontes-catalogo.md) atende o Designer e o Code First com fontes da aplicação, JSON, [CSV](docs/importacao-csv.md), [XML e NF-e](docs/importacao-xml.md) e [HTTP](docs/servicos-http.md). A [validação integrada](docs/validacao-fontes.md) inclui um provedor externo e medições de 100 mil registros.
+
 ## Próximas entregas propostas para aprovação
 
 A ordem indica prioridade de execução. Os identificadores originais foram preservados. A divisão de P2.1 separa a leitura da fonte de dados da exportação de um documento já paginado.
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | P1.5 · Dados no Designer | Completar a configuração de JSON, XML, arquivos e serviços HTTP com amostra limitada, tipos, autorização do host e credenciais fora da definição. |
-| 2 | P2.2 · Excel | Separar dados e apresentação. Preservar tipos, filtros, congelamento de cabeçalho e abas por grupo. Medir escrita progressiva no modo de dados. |
-| 3 | P2.1C · Paginação a partir da fonte | Ampliar o caminho sequencial para grupos com ordenação garantida. Medir memória, cancelamento e tempo até a primeira página de mil a um milhão de registros. |
-| 4 | P2.5 · REST paginado | Testar página, deslocamento, cursor e próxima URL com limites, cancelamento e autorização por destino. |
-| 5 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
-| 6 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
-| 7 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
-| 8 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
-| 9 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
-| 10 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
-| 11 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
-| 12 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | P2.2 · Excel | Separar dados e apresentação. Preservar tipos, filtros, congelamento de cabeçalho e abas por grupo. Medir escrita progressiva no modo de dados. |
+| 2 | P2.1C · Paginação a partir da fonte | Ampliar o caminho sequencial para grupos com ordenação garantida. Medir memória, cancelamento e tempo até a primeira página de mil a um milhão de registros. |
+| 3 | P2.5 · REST paginado | Testar página, deslocamento, cursor e próxima URL com limites, cancelamento e autorização por destino. |
+| 4 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
+| 5 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
+| 6 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
+| 7 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
+| 8 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
+| 9 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
+| 10 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
+| 11 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
 
 ### Trabalho que pode ser reaproveitado
 
 - **P1.4A–D e P3.5A–C concluídas.** [Galeria, fontes em rascunho, listas, grupos, mestre-detalhe, matrizes, etiquetas, recibos, faturas e identidade visual com Code First](docs/plano-p1-4-p3-5-assistente-modelos.md). Os oito tipos têm [testes de reabertura e PDF](tests/Blazor/Reporting.Designer.Blazor.Tests/ReportBlueprintTests.cs). A prévia limita a amostra por fonte, identifica totais parciais e respeita as permissões do host. A [biblioteca externa de pedidos](samples/Reporting.Samples.OrderTemplates) demonstra o formulário pronto e o assistente parametrizado com reabertura sem o provedor.
-- **P1.5 e P2.5.** Reaproveitar as bibliotecas de [fontes de dados](src/DataSources) e a inferência de campos JSON do Designer. A paginação de uma API remota é distinta da paginação física do relatório.
+- **P1.5 e P2.5.** O Designer e o Code First usam o mesmo vínculo, catálogo e projeção de campos das [fontes de dados](src/DataSources). A etapa E lê uma resposta HTTP por solicitação e limita o corpo após descompressão. A P2.5 cobre a paginação remota.
 - **P2.2.** O [Excel já congela a primeira linha](src/Output/Reporting.Output.Excel/ExcelExporter.cs#L71). Validar cabeçalhos reais e dados tipados antes de ampliar a interface.
 - **P2.1C.** O [caminho sequencial](src/Reporting.Layout/Pagination/PaginationSession.Sequential.cs#L19) já existe para casos simples. Preservar a execução convencional quando a definição exigir histórico ou ordenação global.
 

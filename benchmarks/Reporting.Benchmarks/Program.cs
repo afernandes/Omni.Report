@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--sources"])
+{
+    await Reporting.Benchmarks.SourceMeasurement.RunAsync();
+    return;
+}
+
 if (args is ["--pdf-pages", "materialized" or "indexed", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
 {
     await Reporting.Benchmarks.PdfPageMeasurement.RunAsync(args[1], inputPath, pdfPath, interval.FirstOrDefault());

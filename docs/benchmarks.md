@@ -1,5 +1,7 @@
 # Benchmarks
 
+A [medição de fontes de dados](validacao-fontes.md#medir-a-leitura) compara amostragem, cancelamento e leitura integral em seis cenários com `--sources`.
+
 Harness BenchmarkDotNet em `benchmarks/Reporting.Benchmarks`. Serve a dois propósitos: **barreira contra
 regressão** de performance e **base factual** para decisões de arquitetura que antes eram tomadas por
 intuição.

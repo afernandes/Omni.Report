@@ -22,6 +22,19 @@ public sealed class NewReportWizardTests : BunitContext
     public NewReportWizardTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     [Fact]
+    public void AddSource_OverlappingNames_StartsWithTheNewProjection()
+    {
+        var view = Render<NewReportWizard>(parameters => parameters.Add(p => p.Schema, Schema));
+        view.Find("[data-template=Tabular]").Click();
+        view.Find(".add-source").Click();
+        view.Find(".source-choices button").Click();
+        view.Find(".source-flow textarea").Input("""[{"Code":"001","Amount":12.50,"Product":"Tea"}]""");
+        view.FindAll(".source-flow .source-actions button").Last().Click();
+        view.Find(".source-apply").Click();
+        Assert.Equal(3, view.FindAll(".creation input[type=checkbox]:checked").Count);
+    }
+
+    [Fact]
     public void Create_Tabular_UsesSameFieldsAndCaptionsAsCodeFirst()
     {
         ReportDefinition? created = null;

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fictional, simplified NF-e for data binding only. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe versao="4.00">
+      <ide><nNF>123</nNF></ide>
+      <emit><xNome>Example Store</xNome></emit>
+      <det nItem="1">
+        <prod>
+          <cProd>001</cProd>
+          <xProd>Coffee</xProd>
+          <qCom>2</qCom>
+          <vUnCom>19.95</vUnCom>
+          <vProd>39.90</vProd>
+        </prod>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cProd>002</cProd>
+          <xProd>Tea</xProd>
+          <qCom>1</qCom>
+          <vUnCom>12.50</vUnCom>
+          <vProd>12.50</vProd>
+          <vDesc>1.25</vDesc>
+        </prod>
+      </det>
+      <det nItem="3">
+        <prod>
+          <cProd>003</cProd>
+          <xProd>Cocoa</xProd>
+          <qCom>3</qCom>
+          <vUnCom>7.50</vUnCom>
+          <vProd>22.50</vProd>
+        </prod>
+      </det>
+      <total><ICMSTot><vProd>74.90</vProd><vDesc>1.25</vDesc><vNF>73.65</vNF></ICMSTot></total>
+    </infNFe>
+  </NFe>
+</nfeProc>

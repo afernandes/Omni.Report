@@ -5,6 +5,8 @@ public sealed class PreviewDataSession
 {
     private readonly Dictionary<string, int> _counts = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<string, int> _limits = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Use a positive bound per source for sampling or null for an explicit full run.</summary>
     public PreviewDataSession(int? rowsPerSource = 100)
     {
@@ -19,14 +21,21 @@ public sealed class PreviewDataSession
     public IReadOnlyDictionary<string, int> Counts => _counts;
 
     /// <summary>True when at least one source reached the sample boundary.</summary>
-    public bool ReachedLimit => RowsPerSource is int limit && _counts.Values.Any(count => count >= limit);
+    public bool ReachedLimit => _counts.Any(pair => _limits.TryGetValue(pair.Key, out var limit) && pair.Value >= limit);
+
+    internal IReportDataSource WrapSource(IReportDataSource source, int? effectiveLimit = null)
+    {
+        var limit = effectiveLimit ?? RowsPerSource;
+        if (limit.HasValue) _limits[source.Name] = limit.Value;
+        return new PreviewDataSource(source, limit, count => _counts[source.Name] = count);
+    }
 
     /// <summary>Wraps sources without changing their schema or the registry used for final execution.</summary>
     public DataSourceRegistry Wrap(DataSourceRegistry registry)
     {
-        var preview = new DataSourceRegistry();
+        var preview = new DataSourceRegistry { Catalog = registry.Catalog, Preview = this };
         foreach (var name in registry.Names)
-            preview.Register(new PreviewDataSource(registry.Get(name), RowsPerSource, count => _counts[name] = count));
+            preview.Register(WrapSource(registry.Get(name)));
         return preview;
     }
 }
