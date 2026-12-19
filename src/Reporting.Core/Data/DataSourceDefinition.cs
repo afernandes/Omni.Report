@@ -27,4 +27,8 @@ public sealed record DataSourceDefinition(
     EquatableDictionary<string, string> Parameters = default,
     EquatableArray<CalculatedField> CalculatedFields = default,
     string? FilterExpression = null,
-    EquatableArray<SortDescriptor> SortExpressions = default);
+    EquatableArray<SortDescriptor> SortExpressions = default)
+{
+    /// <summary>Optional host-authorized resource resolved separately for each run.</summary>
+    public SourceBinding? Binding { get; init; }
+}

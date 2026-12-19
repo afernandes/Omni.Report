@@ -19,16 +19,15 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class DataSourceEditorDialog
 {
 
+    [Parameter] public DesignerState? Document { get; set; }
+    [Parameter] public bool IsNew { get; set; }
     [Parameter] public bool Visible { get; set; }
     [Parameter] public DesignerDataSource? Source { get; set; }
     [Parameter] public IReadOnlyList<DesignerParameter> Parameters { get; set; } = Array.Empty<DesignerParameter>();
     /// <summary>All data sources in the catalog — used by the Relations tab to populate
     /// the parent-source dropdown. Excludes the source being edited.</summary>
     [Parameter] public IReadOnlyList<DesignerDataSource> AllDataSources { get; set; } = Array.Empty<DesignerDataSource>();
-    /// <summary>Live collection of master-detail relations. The dialog mutates this directly
-    /// (no apply/cancel snapshot) because relations are catalog-scoped, not per-source —
-    /// canceling the dialog shouldn't roll back a relation deletion any more than canceling
-    /// it should roll back another source's edits.</summary>
+    /// <summary>Draft master-detail relations committed with the source by the owning document.</summary>
     [Parameter] public System.Collections.ObjectModel.ObservableCollection<DesignerRelation>? Relations { get; set; }
     [Parameter] public string Theme { get; set; } = "vs";
     [Parameter] public EventCallback<DesignerDataSource> OnApplied { get; set; }
@@ -79,6 +78,7 @@ public partial class DataSourceEditorDialog
         if (Visible && !ReferenceEquals(_trackedSource, Source))
         {
             _trackedSource = Source;
+            _catalogMode = IsNew || Source?.Binding is not null;
             if (Source is not null)
             {
                 _name = Source.Name;
@@ -126,7 +126,7 @@ public partial class DataSourceEditorDialog
 
     private string TabCss(DsTab tab) => tab == _tab ? "ds-tab ds-tab-active" : "ds-tab";
 
-    private IReadOnlyList<DesignerProviderInfo> Providers => _dataConnect?.Providers ?? DesignerProviderInfo.Defaults;
+    private IReadOnlyList<DesignerProviderInfo> Providers => _dataConnect?.Providers ?? [];
 
     private string PlaceholderFor(DataConnectionKind kind)
         => Providers.FirstOrDefault(provider => provider.Kind == kind)?.ConnectionHint ?? string.Empty;
@@ -142,7 +142,7 @@ public partial class DataSourceEditorDialog
         _discoveryMessage = null;
         // Auto-navigate to Connection tab when switching to a live provider; back to Fields
         // when switching to in-memory.
-        _tab = kind == DataConnectionKind.InMemory ? DsTab.Fields : DsTab.Connection;
+        _tab = kind == DataConnectionKind.InMemory && Source?.Binding is null ? DsTab.Fields : DsTab.Connection;
     }
 
     private void AddBlankField()
@@ -162,7 +162,7 @@ public partial class DataSourceEditorDialog
         var inferred = DesignerDataSource.InferFromJson(_jsonSample);
         if (inferred.Count == 0)
         {
-            _jsonError = T("Invalid JSON or no fields in the first record.");
+            _jsonError = T("Invalid JSON or no fields in the sample.");
             return;
         }
         _fields.Clear();
@@ -460,6 +460,14 @@ public partial class DataSourceEditorDialog
     private bool DuplicateName => AllDataSources.Any(source => source != Source &&
         source.Name.Equals(_name.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    private bool _catalogMode;
+
+    private async Task ApplyCatalog(DesignerDataSource source)
+    {
+        await OnApplied.InvokeAsync(source);
+        await OnClosed.InvokeAsync();
+    }
+
     private async Task HandleApply()
     {
         if (Source is null || DuplicateName)
@@ -471,6 +479,7 @@ public partial class DataSourceEditorDialog
             _sql = await _sqlEditor.GetValueAsync();
         }
         Source.Name = _name.Trim();
+        if (_kind != DataConnectionKind.InMemory) Source.Binding = null;
         Source.Kind = _kind;
         Source.ConnectionString = string.IsNullOrWhiteSpace(_connectionString) ? null : _connectionString;
         Source.Sql = string.IsNullOrWhiteSpace(_sql) ? null : _sql;

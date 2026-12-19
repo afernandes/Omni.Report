@@ -1,0 +1,45 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+
+<div class="csv-options">
+    <label>@T("Delimiter")
+        <select value="@(Options.Delimiter == '\t' ? "tab" : Options.Delimiter.ToString())" @onchange="DelimiterChanged">
+            <option value=",">@T("Comma") (,)</option>
+            <option value=";">@T("Semicolon") (;)</option>
+            <option value="tab">@T("Tab character")</option>
+            <option value="|">@T("Vertical bar") (|)</option>
+            @if (Options.Delimiter is not (',' or ';' or '\t' or '|'))
+            {
+                <option value="@Options.Delimiter">@Options.Delimiter</option>
+            }
+        </select>
+    </label>
+    <label>@T("Text qualifier")
+        <select value="@(Options.Quote is null ? "none" : Options.Quote == '"' ? "double" : "single")" @onchange="QuoteChanged">
+            <option value="double">@T("Double quotes") (")</option>
+            <option value="single">@T("Single quotes") (')</option>
+            <option value="none">@T("None")</option>
+        </select>
+    </label>
+    <label>@T("File encoding")
+        <select value="@Options.EncodingName" @onchange="e => OptionsChanged.InvokeAsync(Options with { EncodingName = Value(e) })">
+            <option value="utf-8">UTF-8</option>
+            <option value="utf-16">UTF-16 LE</option>
+            <option value="windows-1252">Windows-1252</option>
+            <option value="iso-8859-1">ISO-8859-1</option>
+        </select>
+    </label>
+    <label>@T("Input culture")
+        <select value="@Culture" @onchange="e => CultureChanged.InvokeAsync(Value(e))">
+            <option value="">@T("Invariant")</option>
+            <option value="en-US">en-US</option>
+            <option value="pt-BR">pt-BR</option>
+            @if (Culture is not ("" or "pt-BR" or "en-US"))
+            {
+                <option value="@Culture">@Culture</option>
+            }
+        </select>
+    </label>
+    <label class="header"><input type="checkbox" checked="@Options.HasHeader"
+        @onchange="e => OptionsChanged.InvokeAsync(Options with { HasHeader = e.Value is true })" />@T("First row contains column names")</label>
+</div>

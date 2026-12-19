@@ -27,10 +27,14 @@
     <ProjectReference Include="..\Reporting.Samples.CodeFirst\Reporting.Samples.CodeFirst.csproj" />
     <!-- New My-FyiReporting-style providers — registered via DI in Program.cs so the
          Designer's data source editor can offer them as configurable provider kinds. -->
+    <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Csv\Reporting.DataSources.Csv.csproj" />
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Json\Reporting.DataSources.Json.csproj" />
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.Xml\Reporting.DataSources.Xml.csproj" />
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.WebService\Reporting.DataSources.WebService.csproj" />
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources.FileSystem\Reporting.DataSources.FileSystem.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Data/NFe.xml" LogicalName="Data.NFe.xml" />
+  </ItemGroup>
 </Project>

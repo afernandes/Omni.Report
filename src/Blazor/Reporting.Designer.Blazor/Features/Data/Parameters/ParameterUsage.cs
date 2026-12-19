@@ -111,6 +111,17 @@ internal sealed record ParameterUsage(string Location, Func<string, IDesignerCom
         {
             if (source.Sql?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)
                 uses.Add(new($"{source.Name} / SQL", null));
+            if (source.Binding is { } resource)
+            {
+                foreach (var key in resource.Arguments.Keys)
+                {
+                    Add($"{source.Name} / {key}", () => source.Binding!.Arguments[key], value =>
+                    {
+                        var arguments = new Dictionary<string, string>(source.Binding!.Arguments) { [key] = value };
+                        source.Binding = source.Binding with { Arguments = new(arguments) };
+                    }, direct: true);
+                }
+            }
             foreach (var binding in source.SqlParameters)
                 Add($"{source.Name} / {binding.SqlName}", () => binding.ReportParameter, v => binding.ReportParameter = v, direct: true);
             Add(source.Name, () => source.FilterExpression, v => source.FilterExpression = v);

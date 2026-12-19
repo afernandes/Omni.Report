@@ -53,6 +53,16 @@ internal sealed partial class PaginationSession
         _cancellationToken = ct;
         // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
         _evaluator.CodeFunctionResolver = ResolveFunctions(request);
+        if (request.Definition.DataSources.Any(source => source.Binding is not null))
+        {
+            var values = new Dictionary<string, object?>(request.Parameters, StringComparer.OrdinalIgnoreCase);
+            var context = new ReportExpressionContext(_evaluator, request.Definition.ResolveCulture())
+            {
+                CancellationToken = ct
+            };
+            ApplyParameters(context, request, values);
+            request = request.ResolveBindings(values);
+        }
         if (_expressionTest is null && TryGetSequentialSource(request) is { } source)
         {
             using var layout = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
@@ -133,7 +143,7 @@ internal sealed partial class PaginationSession
         }
     }
 
-    private void ApplyParameters(ReportExpressionContext ctx, PaginationRequest request)
+    private void ApplyParameters(ReportExpressionContext ctx, PaginationRequest request, Dictionary<string, object?>? values = null)
     {
         foreach (var p in request.Definition.Parameters)
         {
@@ -160,6 +170,7 @@ internal sealed partial class PaginationSession
                 value = null;
             }
             ctx.ParametersStore.Set(p.Name, value);
+            if (values is not null) values[p.Name] = value;
         }
     }
 

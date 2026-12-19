@@ -8,6 +8,30 @@ namespace Reporting.DataSources;
 /// </summary>
 public sealed class DataSourceRegistry
 {
+    /// <summary>Optional host resources used to resolve declarative bindings.</summary>
+    public SourceCatalog? Catalog { get; set; }
+
+    internal PreviewDataSession? Preview { get; init; }
+
+    /// <summary>Creates lazy bindings without changing shared registries. Explicit bindings
+    /// always take precedence over a same-named unbound source, including on denial.</summary>
+    public DataSourceRegistry Resolve(IEnumerable<Data.DataSourceDefinition> definitions,
+        IReadOnlyDictionary<string, object?> parameters)
+    {
+        var bound = definitions.Where(d => d.Binding is not null).ToArray();
+        if (bound.Length == 0) return this;
+        var result = new DataSourceRegistry { Catalog = Catalog, Preview = Preview };
+        foreach (var source in _sources.Values) result.Register(source);
+        foreach (var definition in bound)
+        {
+            var limit = Preview?.RowsPerSource;
+            if (limit.HasValue && Catalog is not null) limit = Math.Min(limit.Value, Catalog.SampleRows);
+            var source = new BoundSource(definition, Catalog, parameters, limit);
+            result.Register(Preview?.WrapSource(source, limit) ?? source);
+        }
+        return result;
+    }
+
     private readonly ConcurrentDictionary<string, IReportDataSource> _sources = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Registers a source under its own name, replacing any previous one with that name.</summary>

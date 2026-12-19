@@ -142,9 +142,10 @@ public sealed class WizardPreviewTests : BunitContext
         view.WaitForAssertion(() => Assert.Contains("Preview limit", view.Find("[role=alert]").TextContent));
         Assert.True(view.Find(".dlg-foot .primary").HasAttribute("disabled"));
         view.Find(".sample").Click();
-        view.WaitForAssertion(() => Assert.NotNull(view.Find(".sample-status")));
+        view.WaitForAssertion(() => Assert.Contains("Sample limit reached", view.Find(".sample-status").TextContent));
+        view.WaitForAssertion(() => Assert.False(view.Find(".dlg-foot .primary").HasAttribute("disabled")));
         view.Find(".dlg-foot .primary").Click();
-        Assert.NotNull(created);
+        view.WaitForAssertion(() => Assert.NotNull(created));
         Assert.Same(prepared, created);
     }
 

@@ -1,0 +1,18 @@
+.csv-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(144px, 100%), 1fr));
+    gap: 10px;
+}
+
+label { display: grid; gap: 5px; min-width: 0; }
+.header { grid-column: 1 / -1; display: flex; align-items: center; }
+select {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 8px;
+    min-width: 0;
+    font: inherit;
+}
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

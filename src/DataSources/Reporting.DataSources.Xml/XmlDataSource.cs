@@ -25,7 +25,7 @@ namespace Reporting.DataSources.Xml;
 ///
 /// <para><b>Type inference</b> — XML values are always strings on the wire. We pass
 /// each value through <see cref="TypeInference.Coerce"/> so that <c>&lt;total&gt;12.50&lt;/total&gt;</c>
-/// becomes a <see cref="double"/> at runtime — making expressions like
+/// becomes a <see cref="decimal"/> at runtime — making expressions like
 /// <c>Sum(Fields.total)</c> "just work".</para>
 /// </remarks>
 public sealed partial class XmlDataSource : IReportDataSource
@@ -62,7 +62,8 @@ public sealed partial class XmlDataSource : IReportDataSource
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var raw = await LoadAsync(cancellationToken).ConfigureAwait(false);
-        var doc = new XPathDocument(new StringReader(raw));
+        using var input = XmlReader.Create(new StringReader(raw), XmlInput.Settings(false, int.MaxValue));
+        var doc = new XPathDocument(input);
         var nav = doc.CreateNavigator();
         var nsmgr = BuildNamespaceManager(nav);
 
@@ -201,7 +202,10 @@ public sealed partial class XmlDataSource : IReportDataSource
             string? raw;
             if (explicitXpaths is not null && explicitXpaths.TryGetValue(col.Name, out var xpath))
             {
-                raw = rowNav.Evaluate(xpath, nsmgr)?.ToString();
+                var result = rowNav.Evaluate(xpath, nsmgr);
+                raw = result is XPathNodeIterator nodes
+                    ? nodes.MoveNext() ? nodes.Current!.Value : null
+                    : result?.ToString();
             }
             else if (col.IsAttribute)
             {

@@ -1,0 +1,276 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Microsoft.AspNetCore.Components.Forms
+
+<DesignerModal Visible="true" Title="@T("Data source · {0}", _name)" HeadIcon="database" OnClose="Closed">
+    <ChildContent>
+        <section class="source-flow" aria-busy="@(_pending is not null)" aria-label="@T("Data source · {0}", _name)">
+            <label>@T("Name")
+                <input @ref="_nameInput" class="source-name" @bind="_name" @bind:event="oninput" />
+            </label>
+            @if (Duplicate)
+            {
+                <span role="alert">@T("Use a unique data source name.")</span>
+            }
+            @if (_entry is null && !_manual)
+            {
+                <strong>@T("Select a data source")</strong>
+                @if (_entries.Length > 3)
+                {
+                    <input @ref="_searchInput" type="search" aria-label="@T("Find a source")" placeholder="@T("Find a source")" @bind="_search" @bind:event="oninput" />
+                }
+                <div class="source-choices">
+                    @foreach (var entry in Matches)
+                    {
+                        <button type="button" @onclick="() => Select(entry)">
+                            <small>@ProviderLabel(entry)</small>
+                            <strong>@entry.Title</strong>
+                        </button>
+                    }
+                    @if (_entries.Length == 0 && !_catalog.AllowManualSources)
+                    {
+                        <span role="status">@T("No data sources are available.")</span>
+                    }
+                    else if (_entries.Length > 3 && !Matches.Any())
+                    {
+                        <span role="status">@T("No matching resources.")</span>
+                    }
+                    @if (_catalog.AllowManualSources)
+                    {
+                        <button type="button" @onclick="() => Select(null)">
+                            <small>JSON</small>
+                            <strong>@T("File or sample text")</strong>
+                        </button>
+                        @if (CanSampleXml)
+                        {
+                            <button class="xml-import" type="button" @onclick="() => Select(null, xml: true)">
+                                <small>XML</small>
+                                <strong>@T("XML file or text")</strong>
+                            </button>
+                        }
+                        @if (CanSample)
+                        {
+                            <button class="csv-import" type="button" @onclick="() => Select(null, true)">
+                                <small>CSV</small>
+                                <strong>@T("Delimited file or text")</strong>
+                            </button>
+                        }
+                        <button type="button" @onclick="Advanced">
+                            <small>@T("Advanced")</small>
+                            <strong>@T("Manual fields or SQL")</strong>
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="source-actions">
+                    <strong>@(_entry?.Title ?? T(IsXml ? "XML sample" : IsCsv ? "CSV sample" : "JSON sample"))</strong>
+                    <button @ref="_changeButton" type="button" class="btn" @onclick="() => { Select(null); _manual = false; }">@T("Change source")</button>
+                    @if (!IsNew && Source.Binding is not null && _catalog.AllowManualSources)
+                    {
+                        <button type="button" class="btn" @onclick="Advanced">@T("Advanced")</button>
+                    }
+                </div>
+                @if (_csv is not null)
+                {
+                    <CsvSettings Options="_csv" Culture="@_culture" OptionsChanged="value => { Reset(); _csv = value; }"
+                                 CultureChanged="value => { Reset(); _culture = value; }" />
+                }
+                @if (AllowsLocalSample)
+                {
+                    <label class="review"><input type="checkbox" checked="@_localSample" @onchange="ToggleSample" />@T("Use a local sample instead of querying the resource")</label>
+                }
+                @if (_manual || _localSample)
+                {
+                    <small>@(_localSample ? T("Only the resource binding and schema are saved.") : T("Only the schema is saved. Supply the named source at runtime."))</small>
+                    <label>@T(IsXml ? "XML file" : IsCsv ? "CSV file" : "JSON file") · @(_catalog.SampleBytes / 1024) KiB
+                        <InputFile @key="_fileInput" accept="@(IsXml ? ".xml,application/xml,text/xml" : IsCsv ? ".csv,.tsv,.txt,text/csv" : ".json,application/json")" OnChange="SetFile" />
+                    </label>
+                    <label>@T(IsXml ? "Paste XML" : IsCsv ? "Paste CSV" : "Paste JSON")
+                        <textarea rows="4" placeholder="@(IsXml ? "<items><item id=\"1\" /></items>" : IsCsv ? "Code,Product" : "[{\"Id\":1}]")" value="@_text"
+                                  @oninput="SetText"></textarea>
+                    </label>
+                }
+                @if (_entry is not null)
+                {
+                    @if (IsHttp)
+                    {
+                        <small>@T("GET · Only the configured service is available. Test values are not saved.")</small>
+                    }
+                    @foreach (var argument in _entry.Arguments)
+                    {
+                        var httpArgument = _entry.HttpArguments.FirstOrDefault(item => item.Name == argument.Name);
+                        <div class="source-argument">
+                            <label>@argument.Name · @T(argument.Type.Name)
+                                @if (httpArgument is not null)
+                                {
+                                    <small>@T(httpArgument.Location.ToString())</small>
+                                }
+                                <select value="@_arguments.GetValueOrDefault(argument.Name)"
+                                        @onchange="e => MapArgument(argument.Name, e)">
+                                    <option value="">@T("Select a report parameter")</option>
+                                    @foreach (var parameter in Parameters.Where(item => !IsHttp || !item.AllowMultiple))
+                                    {
+                                        <option value="@parameter.Name">@parameter.Name</option>
+                                    }
+                                </select>
+                            </label>
+                            @if (IsHttp && !_localSample)
+                            {
+                                <label>@T("Test value for {0}", argument.Name)
+                                    <input class="test-argument" autocomplete="off" placeholder="@T("Use parameter default")"
+                                           value="@_testArguments.GetValueOrDefault(argument.Name)"
+                                           @oninput="e => { Reset(); _testArguments[argument.Name] = e.Value?.ToString() ?? string.Empty; }" />
+                                </label>
+                            }
+                        </div>
+                    }
+                }
+                <div class="source-actions">
+                    @if (_snapshot?.Collections.Count > 0)
+                    {
+                        <label>@T(IsXml ? "Record element" : "Collection")
+                            <select value="@_collection" @onchange="async e => { _collection = e.Value?.ToString() ?? string.Empty; Reset(); await Load(); }">
+                                @if (IsXml && !_snapshot.Collections.Contains(_collection))
+                                {
+                                    <option value="@_collection" disabled>@DisplayPath(_collection)</option>
+                                }
+                                @foreach (var path in _snapshot.Collections)
+                                {
+                                    <option value="@path">@(path.Length == 0 ? T("Root") : DisplayPath(path).Replace(IsXml ? "/" : ".", " › "))</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <button class="btn" type="button" @onclick="() => Load()" disabled="@(_pending is not null)">
+                        @(_ready ? T("Refresh schema") : IsHttp && !_localSample ? T("Send GET request") : T("Read fields"))
+                    </button>
+                    @if (_entry?.Inspect is not null && _entry.Authorize(Reporting.DataSources.SourceOperation.Sample))
+                    {
+                        <button type="button" class="btn" @onclick="() => Load(true)" disabled="@(_pending is not null)">@T("Load sample")</button>
+                    }
+                    @if (_pending is not null)
+                    {
+                        <span role="status">@T("Reading data…")</span>
+                        <button class="btn" type="button" @onclick="Stop">@T("Stop")</button>
+                    }
+                </div>
+                @if (_namespaces.Length > 0)
+                {
+                    <details class="xml-namespaces">
+                        <summary>@T("XML namespaces")</summary>
+                        @for (var i = 0; i < _namespaces.Length; i++)
+                        {
+                            <div>@(_namespaces.Length > 1 ? $"ns{i + 1} · " : "")@_namespaces[i]</div>
+                        }
+                    </details>
+                }
+                @if (_ready && _columns.Count == 0 && _error is null)
+                {
+                    <span role="status">@T("No fields found in this collection.")</span>
+                }
+                else if (_ready && _columns.Count > 0)
+                {
+                    <div class="source-actions">
+                        <strong role="status">@T("Fields ({0})", Selected.Count())</strong>
+                        @if (_entry is not null && !IsCsv)
+                        {
+                            <label>@T("Input culture")
+                                <select @bind="_culture">
+                                    <option value="">@T("Invariant")</option>
+                                    <option value="en-US">en-US</option>
+                                    <option value="pt-BR">pt-BR</option>
+                                    @if (_culture is not ("" or "en-US" or "pt-BR"))
+                                    {
+                                        <option value="@_culture">@_culture</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                    </div>
+                    <div class="source-fields">
+                        @foreach (var column in _columns)
+                        {
+                            <div class="source-column">
+                                <label><input type="checkbox" @bind="column.Selected" />@DisplayPath(column.Path)
+                                    @if (_snapshot?.Rows.Any(row => row[column.Path] is null) == true)
+                                    {
+                                        <small>@T("Null in sample")</small>
+                                    }
+                                </label>
+                                <input aria-label="@T("Field name for {0}", DisplayPath(column.Path))" @bind="column.Name" disabled="@(!column.Selected)" />
+                                <input aria-label="@T("Title for {0}", DisplayPath(column.Path))" placeholder="@T("Title")" @bind="column.Title" disabled="@(!column.Selected)" />
+                                <select aria-label="@T("Type for {0}", DisplayPath(column.Path))" value="@column.Type.Name" disabled="@(!column.Selected)"
+                                        @onchange="e => column.Type = Types.Append(column.Type).First(t => t.Name == e.Value?.ToString())">
+                                    @foreach (var type in Types.Append(column.Type).Distinct())
+                                    {
+                                        <option value="@type.Name">@T(type.Name)</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                    </div>
+                    @if (_snapshot?.Rows.Count > 0 && Selected.Any())
+                    {
+                        <strong>@T("Sample rows ({0})", _snapshot.Rows.Count) · @(_manual || _localSample ? T("Local sample") : T("Resource"))</strong>
+                        @if (_snapshot.Rows.Count >= _catalog.SampleRows)
+                        {
+                            <small>@T("Sample limit reached. More records may exist.")</small>
+                        }
+                        @if (!Compatible())
+                        {
+                            <span role="alert">@T("Check field types and input culture.")</span>
+                        }
+                        <div class="source-grid" tabindex="0" role="region" aria-label="@T("Sample rows ({0})", _snapshot.Rows.Count)">
+                            <table>
+                                <thead><tr>@foreach (var column in Selected) { <th scope="col">@column.Name</th> }</tr></thead>
+                                <tbody>
+                                    @foreach (var row in _snapshot.Rows)
+                                    {
+                                        <tr>@foreach (var column in Selected) { <td>@Display(row, column)</td> }</tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    var changes = Changes();
+                    @if (changes.Length > 0)
+                    {
+                        <span>@changes</span>
+                        @if (AffectedFields() is { Length: > 0 } affected)
+                        {
+                            <span role="alert">@T("Check expressions referencing these fields: {0}", affected)</span>
+                        }
+                        <label class="review"><input type="checkbox" checked="@(_reviewed == changes)"
+                            @onchange="e => _reviewed = e.Value is true ? changes : null" />@T("I reviewed the field changes and references.")</label>
+                    }
+                    @if (BrokenLinks().Any())
+                    {
+                        <span role="alert">@T("Restore the fields used by relations: {0}", string.Join(", ", BrokenLinks()))</span>
+                    }
+                    @if (!Valid)
+                    {
+                        <span role="alert">@T("Select fields, use unique names and map the parameters.")</span>
+                    }
+                }
+            }
+            @if (_error is not null)
+            {
+                <span role="alert">@_error</span>
+            }
+        </section>
+    </ChildContent>
+    <Footer>
+        @if (!IsNew)
+        {
+            <button type="button" class="btn ds-danger" @onclick="Deleted">@T("Delete data source")</button>
+        }
+        <span style="flex:1"></span>
+        <button type="button" class="btn" @onclick="Closed">@T("Cancel")</button>
+        @if (_ready)
+        {
+            <button type="button" class="btn primary source-apply" @onclick="Apply" disabled="@(!CanApply)">@T("Apply")</button>
+        }
+    </Footer>
+</DesignerModal>

@@ -15,12 +15,24 @@ public sealed class PaginationRequest
     /// <summary>The report to render. Required.</summary>
     public required ReportDefinition Definition { get; init; }
 
+    private DataSourceRegistry _sources = null!;
+    private IReadOnlyDictionary<string, object?> _parameters = new Dictionary<string, object?>();
+
+    internal PaginationRequest ResolveBindings(IReadOnlyDictionary<string, object?> values)
+    {
+        var copy = (PaginationRequest)MemberwiseClone();
+        // Use the same evaluated defaults for provider arguments, filters and layout passes.
+        copy._parameters = values;
+        copy._sources = DataSources.Resolve(Definition.DataSources, values);
+        return copy;
+    }
+
     /// <summary>Named data sources available to bound bands and data regions.</summary>
-    public required DataSourceRegistry DataSources { get; init; }
+    public required DataSourceRegistry DataSources { get => _sources; init => _sources = value; }
 
     /// <summary>Parameter values supplied by the caller. Missing parameters fall back to
     /// <c>ReportParameter.DefaultValue</c>.</summary>
-    public IReadOnlyDictionary<string, object?> Parameters { get; init; } = new Dictionary<string, object?>();
+    public IReadOnlyDictionary<string, object?> Parameters { get => _parameters; init => _parameters = value; }
 
     /// <summary>Text measurer used for CanGrow / wrap calculation. Defaults to
     /// <see cref="AverageWidthTextMeasurer"/>.</summary>

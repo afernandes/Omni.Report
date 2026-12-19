@@ -103,6 +103,26 @@ public sealed class ReportBuilderRoot
         return this;
     }
 
+    /// <summary>Uses the host catalog for declarative sources. No resource is opened until execution.</summary>
+    public ReportBuilderRoot UseSourceCatalog(SourceCatalog catalog)
+    {
+        _dataSources.Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        return this;
+    }
+
+    /// <summary>Declares a projected resource using the same binding and field types as the Designer.</summary>
+    public ReportBuilderRoot DataSource(string name, SourceBinding binding, params DataField[] fields)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(binding);
+        if (fields.Length == 0 || fields.Select(f => f.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != fields.Length)
+        {
+            throw new ArgumentException("Select unique fields.", nameof(fields));
+        }
+        _dataSourceDefinitions.Add(new DataSourceDefinition(name, Fields: new(fields)) { Binding = binding });
+        return this;
+    }
+
     /// <summary>Registers an arbitrary <see cref="IReportDataSource"/> — e.g. database-backed,
     /// streaming, or remote. Use this for ADO.NET sources (PostgreSQL, SQL Server, SQLite),
     /// HTTP APIs, or any custom provider.</summary>

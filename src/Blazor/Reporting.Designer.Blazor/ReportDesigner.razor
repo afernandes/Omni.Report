@@ -412,10 +412,10 @@
                      OnClose="CloseContextMenu" />
 
         <DataSourceEditorDialog Visible="_dsEditorOpen"
-                                Source="_dsEditing"
+                                Source="_dsEditing" Document="State" IsNew="@(_originalSource is null)"
                                 Parameters="State.Parameters.ToList()"
-                                AllDataSources="State.DataSources.ToList()"
-                                Relations="State.Relations"
+                                AllDataSources="State.DataSources.Where(item => item != _originalSource).ToList()"
+                                Relations="_draftRelations"
                                 Theme="@(State.Theme == "dark" ? "vs-dark" : "vs")"
                                 OnApplied="OnDataSourceApplied"
                                 OnDelete="OnDataSourceDeleted"

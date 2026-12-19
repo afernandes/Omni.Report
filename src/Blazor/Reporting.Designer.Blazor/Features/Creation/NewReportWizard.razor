@@ -5,7 +5,7 @@
 
 @if (_editing is not null)
 {
-    <DataSourceEditorDialog Visible="true" Source="_editing" Theme="@Theme"
+    <DataSourceEditorDialog Visible="true" IsNew="true" Source="_editing" Theme="@Theme"
                             Parameters="_schema.Parameters.Select(DesignerParameter.From).ToArray()"
                             AllDataSources="_schema.DataSources.Select(DesignerDataSource.FromDefinition).ToArray()"
                             OnApplied="ApplySource" OnClosed="() => _editing = null" />
