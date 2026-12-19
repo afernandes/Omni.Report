@@ -11,3 +11,4 @@
     border-radius: var(--r-2);
 }
 .catalog-search input:focus { outline: 1px solid var(--accent); }
+.analysis-open { margin: 6px 8px; width: calc(100% - 16px); justify-content: flex-start; gap: 6px; }

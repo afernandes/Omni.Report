@@ -16,6 +16,7 @@ internal static class DefinitionInspection
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!includeNestedReports && value is ReportDefinition && !ReferenceEquals(value, root)) continue;
+            if (value is Reporting.Data.AnalysisProjection) continue;
             if (value is byte[] or Reporting.Common.EquatableArray<byte> or ReadOnlyMemory<byte> or Memory<byte>) continue;
             if (value is string) { yield return value; continue; }
             var type = value.GetType();

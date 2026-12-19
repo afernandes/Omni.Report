@@ -31,14 +31,16 @@ public static class Sample24_PaginatedSalesMatrix
                 .DetailDataSet("Stores")
                 .Detail(d => d.Height(12)
                     .Text("Store: {Fields.Name}").At(0, 0).Size(112, 6)
-                    .Tablix(t => Configure(t, true)).At(0, 6).Size(112, 6))
+                    .Tablix(t => Configure(t, true)).Id("byStore").At(0, 6).Size(112, 6))
                 .ReportFooter(f => f.Height(6).PageBreak(PageBreak.Start)
-                    .Tablix(t => Configure(t, false)).At(0, 0).Size(112, 6));
+                    .Tablix(t => Configure(t, false)).Id("consolidated").At(0, 0).Size(112, 6));
         }
         else
         {
-            builder.Detail(d => d.Height(6).Tablix(t => Configure(t, false)).At(0, 0).Size(112, 6));
+            builder.Detail(d => d.Height(6).Tablix(t => Configure(t, false)).Id("consolidated").At(0, 0).Size(112, 6));
         }
+        if (byStore) builder.MatrixAnalysis("Stores", "byStore").AnalysisGroupBy(0);
+        else builder.MatrixAnalysis("Sales", "consolidated", rectangular: true);
         return builder.Build();
     }
 

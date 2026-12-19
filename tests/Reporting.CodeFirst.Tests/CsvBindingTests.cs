@@ -11,6 +11,31 @@ namespace Reporting.CodeFirst.Tests;
 public sealed class CsvBindingTests
 {
     [Fact]
+    public async Task ProjectAsync_RevokedResource_RejectsSameNamedRegistryFallback()
+    {
+        var granted = true;
+        var reads = 0;
+        var resource = CsvResource.Create("items", "Items", _ => granted, _ =>
+        {
+            reads++;
+            return ValueTask.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes("Code\n001\n")));
+        });
+        var report = ReportBuilder.Create("Products")
+            .UseSourceCatalog(new SourceCatalog([resource]))
+            .DataSource("Products", resource.Bind(), new DataField("Code", typeof(string)))
+            .DetailDataSet("Products")
+            .Analysis("Orders", "Products", new AnalysisColumn("Code", "Fields.Code"))
+            .Build();
+        var alternate = ReportBuilder.Create("Other").DataSource("Products", new[] { new { Code = "Hidden" } }).Build();
+        report.DataSources.Register(alternate.DataSources.Get("Products"));
+        var table = await report.ProjectAsync((_, _) => true);
+        Assert.Equal("001", Assert.Single(Assert.Single(table.Rows)));
+        granted = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => report.ProjectAsync((_, _) => true));
+        Assert.Equal(1, reads);
+    }
+
+    [Fact]
     public void Save_DisabledQuoting_PreservesLiteralQuotes()
     {
         var binding = new SourceBinding("csv", "items", DelimitedText: new(Quote: null));

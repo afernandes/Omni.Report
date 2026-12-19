@@ -36,6 +36,15 @@ public partial class ReportDesigner
     {
         if (_output.IsBusy || descriptor is null) return Task.CompletedTask;
         DismissAlert();
+        if (descriptor.Exporter is Reporting.Output.IExcelExporter exporter)
+        {
+            return _output.WithDocumentAsync(refresh, (document, _) =>
+            {
+                _excelDocument = document;
+                _excelExporter = exporter;
+                return Task.CompletedTask;
+            });
+        }
         return _output.ExportAsync(descriptor, refresh);
     }
 

@@ -59,25 +59,8 @@ internal sealed partial class TextElementRenderer(ExpressionEvaluator evaluator,
         }
     }
 
-    internal (string Text, object? Value) ResolveTextBoxValue(TextBoxElement box, IReportExpressionContext ctx, string? format)
-    {
-        var expression = box.Expression;
-        if (TemplateRenderer.TryGetSingleValue(expression, out var single, out var inlineFormat))
-        {
-            var value = evaluator.Evaluate(single, ctx);
-            return (ValueFormatter.Format(value, inlineFormat ?? format, ctx.Culture), value);
-        }
-        if (!TemplateRenderer.HasPlaceholders(expression))
-        {
-            try
-            {
-                var value = evaluator.Evaluate(expression, ctx);
-                return (ValueFormatter.Format(value, format, ctx.Culture), value);
-            }
-            catch (ExpressionParseException) { return (expression, expression); }
-        }
-        return (ResolveText(expression, ctx, format), null);
-    }
+    internal ResolvedText ResolveTextBoxValue(TextBoxElement box, IReportExpressionContext ctx, string? format)
+        => ResolvedText.From(box, evaluator, templates, ctx, format);
 
     internal static TextStyle BuildTextStyle(Style style)
         => new(

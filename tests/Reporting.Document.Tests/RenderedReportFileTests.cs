@@ -14,6 +14,30 @@ public sealed class RenderedReportFileTests
     private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc");
 
     [Fact]
+    public void Save_TransientLayoutMetadata_KeepsPortablePageContract()
+    {
+        var cell = new DrawTextPrimitive
+        {
+            Text = "12.50",
+            SemanticValue = 12.50m,
+            Style = TextStyle.Default,
+            RowRole = Reporting.Layout.Tabular.RowKind.Subtotal,
+            ValueFormat = "N2",
+            ValueCultureName = "en-US"
+        };
+        var page = new RenderedPage(1, PhysicalPageSetup.A4Portrait, new([cell]));
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Orders", new([page])), stream);
+        stream.Position = 0;
+        var loaded = RenderedReportFile.Load(stream);
+        var item = Assert.IsType<DrawTextPrimitive>(Assert.Single(Assert.Single(loaded.Pages).Primitives));
+        Assert.Equal(12.50m, item.SemanticValue);
+        Assert.Null(item.RowRole);
+        Assert.Null(item.ValueFormat);
+        Assert.Null(item.ValueCultureName);
+    }
+
+    [Fact]
     public void Load_ReferenceDocument_ReplaysContinuousPaperAtContentHeight()
     {
         var report = RenderedReportFile.Load(Fixture);

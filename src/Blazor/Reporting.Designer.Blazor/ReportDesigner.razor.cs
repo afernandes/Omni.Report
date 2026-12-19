@@ -152,6 +152,7 @@ public partial class ReportDesigner
         _expressionDraft = null;
         _bindingPath = null;
         _issues = [];
+        ResetExcel();
         _output.Reset();
         _measureIndex = null;
         _preview.Reset();

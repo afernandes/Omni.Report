@@ -46,23 +46,7 @@ internal sealed partial class PaginationSession
 
     internal async Task<RenderedReport> ExecuteAsync(PaginationRequest request, CancellationToken ct)
     {
-        _budget = new PaginationBudget(request.Limits);
-        ct.ThrowIfCancellationRequested();
-        ValidatePageSetup(request.Definition);
-        ValidateLayoutExpressions(request, ct);
-        _cancellationToken = ct;
-        // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
-        _evaluator.CodeFunctionResolver = ResolveFunctions(request);
-        if (request.Definition.DataSources.Any(source => source.Binding is not null))
-        {
-            var values = new Dictionary<string, object?>(request.Parameters, StringComparer.OrdinalIgnoreCase);
-            var context = new ReportExpressionContext(_evaluator, request.Definition.ResolveCulture())
-            {
-                CancellationToken = ct
-            };
-            ApplyParameters(context, request, values);
-            request = request.ResolveBindings(values);
-        }
+        request = InitializeRequest(request, ct);
         if (_expressionTest is null && TryGetSequentialSource(request) is { } source)
         {
             using var layout = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
@@ -81,6 +65,28 @@ internal sealed partial class PaginationSession
         var result = ExecutePrepared(request, allSources, ct);
         operation.Complete();
         return result;
+    }
+
+    private PaginationRequest InitializeRequest(PaginationRequest request, CancellationToken ct)
+    {
+        _budget = new PaginationBudget(request.Limits);
+        ct.ThrowIfCancellationRequested();
+        ValidatePageSetup(request.Definition);
+        ValidateLayoutExpressions(request, ct);
+        _cancellationToken = ct;
+        // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
+        _evaluator.CodeFunctionResolver = ResolveFunctions(request);
+        if (request.Definition.DataSources.Any(source => source.Binding is not null))
+        {
+            var values = new Dictionary<string, object?>(request.Parameters, StringComparer.OrdinalIgnoreCase);
+            var context = new ReportExpressionContext(_evaluator, request.Definition.ResolveCulture())
+            {
+                CancellationToken = ct
+            };
+            ApplyParameters(context, request, values);
+            request = request.ResolveBindings(values);
+        }
+        return request;
     }
 
     private RenderedReport ExecutePrepared(PaginationRequest request,

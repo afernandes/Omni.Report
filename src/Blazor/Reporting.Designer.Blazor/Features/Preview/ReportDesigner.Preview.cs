@@ -87,7 +87,22 @@ public partial class ReportDesigner
         catch (InvalidOperationException) { /* Prerendering: retain the last known density. */ }
         token.ThrowIfCancellationRequested();
 
-        var document = await PrepareDefinitionAsync(State.BuildDefinition(), prompted, token);
+        var definition = State.BuildDefinition();
+        var values = CoerceParameterValues(prompted);
+        var document = await PrepareDefinitionAsync(definition, prompted, token);
+        if (!token.IsCancellationRequested)
+        {
+            _analysisDocument = document;
+            _excelAnalysis = null;
+            if (definition.Analysis is not null && ResolveExcelAnalysis is not null)
+            {
+                try { _excelAnalysis = ResolveExcelAnalysis(definition, values); }
+                catch (Exception failure)
+                {
+                    Reporting.Designer.Blazor.Services.DesignerLog.ExportFailed(Logger, "xlsx", failure);
+                }
+            }
+        }
         return (document, ratio);
     }
 
@@ -232,6 +247,7 @@ public partial class ReportDesigner
     private void ClosePreview()
     {
         if (_output.IsBusy) return;
+        ResetExcel();
         _preview.Reset();
         State.IsPreviewing = false;
     }

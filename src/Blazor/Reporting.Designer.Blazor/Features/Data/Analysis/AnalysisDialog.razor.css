@@ -1,0 +1,40 @@
+.analysis-editor { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+label { display: grid; gap: 4px; color: var(--text-secondary); min-width: 0; }
+input, select {
+    width: 100%; min-width: 0; height: 28px; padding: 0 7px;
+    font: inherit; color: var(--text-primary); background: var(--bg-surface);
+    border: 1px solid var(--border); border-radius: var(--r-2);
+}
+input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accent); }
+input:read-only { background: var(--bg-panel); }
+p { margin: 0; color: var(--text-secondary); }
+p[role=alert] { color: var(--danger, #b91c1c); }
+.fields, .formula { display: flex; gap: 4px; }
+.fields { flex-wrap: wrap; max-height: 94px; overflow: auto; }
+.fields button, .formula button {
+    display: inline-flex; align-items: center; gap: 4px; background: var(--bg-surface);
+    border: 1px solid var(--border); border-radius: var(--r-2); color: var(--text-primary);
+    font: inherit; min-height: 28px; padding: 3px 7px; max-width: 100%; overflow-wrap: anywhere;
+}
+.fields button:disabled { background: var(--bg-panel); color: var(--text-secondary); cursor: default; }
+.fields button:enabled:hover, .formula button:hover { border-color: var(--accent); color: var(--accent); }
+.formula input { flex: 1; }
+.formula button {
+    font-family: monospace; flex: 0 0 32px; justify-content: center; white-space: nowrap;
+    overflow-wrap: normal; height: 28px;
+}
+.columns { max-height: min(230px, 30vh); overflow: auto; }
+.entry { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.entry:has([aria-pressed=true]) { background: var(--bg-panel); box-shadow: inset 2px 0 var(--accent); }
+.select {
+    display: grid; grid-template-columns: 18px 1fr 1.4fr; gap: 6px;
+    background: transparent; border: none; color: inherit; font: inherit; cursor: pointer;
+    min-width: 0; text-align: left; padding: 8px; flex: 1; outline-offset: -2px;
+}
+.select b, code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.select span, code { color: var(--text-secondary); background: transparent; }
+@media (max-width: 500px) {
+    .select { grid-template-columns: 18px 1fr; }
+    code { grid-column: 2; }
+}

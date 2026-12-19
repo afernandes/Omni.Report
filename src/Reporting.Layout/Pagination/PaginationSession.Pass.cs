@@ -26,12 +26,13 @@ internal sealed partial class PaginationSession
         IReadOnlyDictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> allSources,
         ITextMeasurer measurer,
         int totalPagesHint,
-        IAsyncEnumerator<IterationRow>? reader)
+        IAsyncEnumerator<IterationRow>? reader, IAnalysisCollector? analysis = null)
     {
         _cancellationToken.ThrowIfCancellationRequested();
         var def = request.Definition;
         var (ctx, passRows) = PreparePass(request, rows, allSources, totalPagesHint);
         rows = passRows;
+        analysis?.Start(ctx);
         var primarySourceName = def.Detail.DataSetName;
         // Look up the parent's DataSourceDefinition so EmitSubDetails can resolve relations
         // by name (e.g. "PedidosDeCliente" → ChildSource=Pedidos, ChildField=cliente_id).
@@ -44,12 +45,12 @@ internal sealed partial class PaginationSession
         var page = new PageAccumulator(def.PageSetup, _budget, _cancellationToken, _pageSink, _measurementLimit);
 
         var flow = new PageFlow(def, page, bandRenderer, ctx, IsBandVisible, _pageNumberOffset, _cancellationToken);
-        flow.Initialize();
+        if (analysis is null) flow.Initialize();
 
         var emitter = new BandEmitter(page, bandRenderer, ctx, flow, IsBandVisible, _cancellationToken);
-        emitter.BeginReport(def);
+        if (analysis is null) emitter.BeginReport(def);
 
-        var groups = new GroupStack(def.Groups, ctx, emitter, _cancellationToken);
+        var groups = new GroupStack(def.Groups, ctx, analysis is null ? emitter : null, _cancellationToken);
         var newKeys = new object?[def.Groups.Count];
 
         // RDL Detail.PageBreak.Start / StartAndEnd → break BEFORE the first detail iteration.
@@ -58,7 +59,7 @@ internal sealed partial class PaginationSession
         var detail = def.Detail;
         var heightBinding = def.PageSetup.Labels is null ? detail.PropertyExpressions.GetValueOrDefault(nameof(DetailBand.Height)) : null;
         bool emittedDetail = false;
-        bool detailBreakStartPending = (detail.Visible || detail.PropertyExpressions.ContainsKey(nameof(IBand.Visible))) && detail.PageBreak is PageBreak.Start or PageBreak.StartAndEnd;
+        bool detailBreakStartPending = analysis is null && (detail.Visible || detail.PropertyExpressions.ContainsKey(nameof(IBand.Visible))) && detail.PageBreak is PageBreak.Start or PageBreak.StartAndEnd;
         void StartDetailSection()
         {
             flow.StartSection();
@@ -113,7 +114,7 @@ internal sealed partial class PaginationSession
                 // RDL-style PageBreak unifies NewPageBefore + the new enum. Start /
                 // StartAndEnd / Between → break before this group instance opens.
                 var brk = def.Groups[g].EffectivePageBreak();
-                if (brk is PageBreak.Start or PageBreak.StartAndEnd or PageBreak.Between)
+                if (analysis is null && brk is PageBreak.Start or PageBreak.StartAndEnd or PageBreak.Between)
                 {
                     flow.StartSection();
                 }
@@ -121,13 +122,13 @@ internal sealed partial class PaginationSession
                     ctx.CopyGroupState(_ancestorContext, g);
                 else
                     EvaluateGroupVariables(ctx, def.Groups[g], g);
-                if (!_measuringGroup && def.Groups[g].KeepTogether && !page.AtColumnTop)
+                if (analysis is null && !_measuringGroup && def.Groups[g].KeepTogether && !page.AtColumnTop)
                 {
                     var height = MeasureWholeGroup(request, rows, rowIndex, g, newKeys, ctx,
                         page.FullColumnHeight, page.ColumnWidth, measurer);
                     flow.EnsureGroupRoom(height);
                 }
-                emitter.OpenGroup(def.Groups[g], g);
+                if (analysis is null) emitter.OpenGroup(def.Groups[g], g);
                 groups.MarkOpen(iteration.GroupInstances?[g] ?? newKeys[g]);
             }
             ctx.GroupKey = def.Groups.Count > 0 ? newKeys[def.Groups.Count - 1] : null;
@@ -138,6 +139,11 @@ internal sealed partial class PaginationSession
             // page, so it is split across pages/columns. Breakable text splits only at line boundaries.
             // Visibility affects output only. The current record already belongs to its aggregates.
             if (!IsBandVisible(detail, ctx)) continue;
+            if (analysis is not null)
+            {
+                analysis.Add(ctx, _evaluator, _cancellationToken);
+                continue;
+            }
             if (detailBreakStartPending) StartDetailSection();
             emittedDetail = true;
             if (def.PageSetup.Labels is { } labels)
@@ -167,6 +173,12 @@ internal sealed partial class PaginationSession
                 ctx.SetCurrentRowNoSnapshot(row);
                 if (primarySourceName is not null) ctx.SetSourceCurrentRow(primarySourceName, row);
             }
+        }
+
+        if (analysis is not null)
+        {
+            groups.CloseAll();
+            return [];
         }
 
         if (rowIndex == 0 && !string.IsNullOrEmpty(detail.NoRowsMessage) && IsBandVisible(detail, ctx))

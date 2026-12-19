@@ -35,6 +35,8 @@ internal sealed partial class TextElementRenderer
         {
             Text = entry.Block.Text,
             SemanticValue = entry.Block.SemanticValue,
+            ValueFormat = entry.Block.ValueFormat,
+            ValueCultureName = entry.Block.ValueCultureName,
             Navigation = entry.Block.Navigation,
             Lines = entry.Block.Lines
         }, entry.Block.Bounds.Height);
@@ -47,6 +49,7 @@ internal sealed partial class TextElementRenderer
         IReportExpressionContext context, string? format, bool resize)
     {
         object? scalar = null;
+        string? scalarFormat = null;
         var basis = target.Style;
         var navigation = new List<InlineNavigation>();
         InlineText Resolve(TextRun run)
@@ -60,12 +63,14 @@ internal sealed partial class TextElementRenderer
             }
             else if (run.Kind == TextRunKind.Expression)
             {
+                scalarFormat = displayFormat;
                 scalar = evaluator.Evaluate(run.Value, context);
                 value = ValueFormatter.Format(scalar, displayFormat, context.Culture);
             }
             else if (run.Value.AsSpan().Trim().Length == run.Value.Length &&
                 TemplateRenderer.TryGetSingleValue(run.Value, out var inner, out var inlineFormat))
             {
+                scalarFormat = inlineFormat ?? displayFormat;
                 scalar = evaluator.Evaluate(inner, context);
                 value = ValueFormatter.Format(scalar, inlineFormat ?? displayFormat, context.Culture);
             }
@@ -79,6 +84,7 @@ internal sealed partial class TextElementRenderer
                 {
                     var resolved = ResolveTextBoxValue(box with { Expression = run.Value }, context, displayFormat);
                     scalar = resolved.Value;
+                    scalarFormat = resolved.Format;
                     value = resolved.Text;
                 }
             }
@@ -107,6 +113,7 @@ internal sealed partial class TextElementRenderer
             {
                 var resolved = ResolveTextBoxValue(box, context, format);
                 scalar = resolved.Value;
+                scalarFormat = resolved.Format;
                 yield return new ResolvedParagraph([new InlineText(resolved.Text, basis)], basis.HorizontalAlignment);
             }
         }
@@ -125,6 +132,8 @@ internal sealed partial class TextElementRenderer
             Navigation = navigation.Count == 0 ? default : new(navigation),
             Lines = result.Lines,
             Bounds = target.Bounds with { Height = height },
+            ValueFormat = single ? scalarFormat : null,
+            ValueCultureName = single && scalarFormat is not null ? context.Culture.Name : null,
             SemanticValue = single && scalar is (string or char or bool or byte or sbyte or short or ushort or int
                 or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid) ? scalar : null
         }, result.Height);

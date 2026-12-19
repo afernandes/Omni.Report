@@ -31,6 +31,9 @@
                            AddLabel="@T("+ Add data source")" OnAdd="AddSource">
                     <DataSourcesTree DataSources="DataSources" Relations="Relations" OnEdit="OnEditDataSource" Filter="@_search" />
                 </DataGroup>
+                <button class="btn analysis-open" type="button" @onclick="OnAnalysis">
+                    <Icon Name="table" Size="14" /> @T("Data for analysis")
+                </button>
                 <DataGroup @ref="_parameterGroup" Title="@T("Parameters")" Count="filteredParameters.Length" @bind-Expanded="_parametersOpen"
                            AddLabel="@T("+ Add parameter")" OnAdd="AddParameter">
                     <ParametersList Parameters="filteredParameters"

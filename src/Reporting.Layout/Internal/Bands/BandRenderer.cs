@@ -5,6 +5,7 @@ using Reporting.Expressions;
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
+using Reporting.Layout.Tabular;
 using Reporting.Styling;
 using MatrixPlans = System.Collections.Generic.Dictionary<Reporting.Elements.ReportElement, Reporting.Layout.Internal.TablixRenderer.MatrixPlan>;
 
@@ -117,12 +118,33 @@ internal sealed class BandRenderer
         // Band-level CanShrink (opt-in) lets the band collapse below its declared height to wrap its content,
         // pulling the next band up. Without it, band.Height stays the floor (historical grow-only behaviour).
         var height = EffectiveBandHeight(band, contentExtent, allowShrink);
-        return new BandLayout(WithBandBackground(band, origin, width, height, ctx, primitives), height);
+        return new BandLayout(ComposeBand(band, origin, width, height, ctx, primitives), height);
     }
 
-    internal IReadOnlyList<LayoutPrimitive> WithBandBackground(IBand band, Point origin, Unit width, Unit height,
+    internal IReadOnlyList<LayoutPrimitive> ComposeBand(IBand band, Point origin, Unit width, Unit height,
         IReportExpressionContext context, IReadOnlyList<LayoutPrimitive> content)
     {
+        var role = band.Kind switch
+        {
+            BandKind.ReportHeader => RowKind.Title,
+            BandKind.PageHeader => RowKind.Header,
+            BandKind.GroupHeader => RowKind.GroupHeader,
+            BandKind.GroupFooter => RowKind.Subtotal,
+            BandKind.ReportFooter => RowKind.Total,
+            BandKind.PageFooter => RowKind.PageFooter,
+            _ => RowKind.Detail
+        };
+        if (role != RowKind.Detail)
+        {
+            LayoutPrimitive[]? tagged = null;
+            for (int i = 0; i < content.Count; i++)
+            {
+                if (content[i] is not DrawTextPrimitive { RowRole: null } text) continue;
+                tagged ??= content.ToArray();
+                tagged[i] = text with { RowRole = role };
+            }
+            content = tagged ?? content;
+        }
         if (width <= Unit.Zero || height <= Unit.Zero) return content;
         Color? color = band switch
         {
@@ -439,11 +461,8 @@ internal sealed class BandRenderer
                 else
                 {
                     var resolved = _text.ResolveTextBoxValue(tb, ctx, effectiveStyle.Format);
-                    rendered = _text.EmitText(resolved.Text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink) with
-                    {
-                        SemanticValue = resolved.Value is string or char or bool or byte or sbyte or short or ushort or int
-                            or uint or long or ulong or float or double or decimal or DateTime or DateTimeOffset or Guid ? resolved.Value : null
-                    };
+                    rendered = resolved.ApplyTo(
+                        _text.EmitText(resolved.Text, elementBounds, style, tb.Id, tb.CanGrow, tb.CanShrink), ctx);
                 }
                 var text = rendered.Text;
                 primitives.Add(rendered);

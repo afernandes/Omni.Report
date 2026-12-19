@@ -42,9 +42,9 @@ public partial class ReportViewer
         RunBrowserOutputAsync(extension, exporter, OutputRange, null);
 
     private async Task RunBrowserOutputAsync(string extension, IReportExporter exporter, PageRange? range,
-        string? printTitle)
+        string? printTitle, ExcelExportJob? excel = null)
     {
-        if (exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
+        if (excel?.Analysis is null && exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
         var source = _source;
         var format = extension.ToUpperInvariant();
         var prepared = ActivePreparedReport;
@@ -53,7 +53,7 @@ public partial class ReportViewer
         var streamCallback = OnExportStream;
         var bytesCallback = OnExported;
         bool started = false;
-        using var cancellation = new CancellationTokenSource();
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(excel?.CancellationToken ?? default);
         var token = cancellation.Token;
         _browserOutput = cancellation;
         _busy = true;
@@ -63,7 +63,14 @@ public partial class ReportViewer
         try
         {
             using var output = ViewerOutputStorage.Create();
-            await GenerateAsync(exporter, prepared, report, range, output, token);
+            if (excel?.Analysis is { } analysis)
+            {
+                await excel.Exporter.ExportAnalysisAsync(analysis, output, token);
+            }
+            else
+            {
+                await GenerateAsync(exporter, prepared, report, range, output, token);
+            }
             token.ThrowIfCancellationRequested();
             output.Position = 0;
             _outputPercent = null;
@@ -98,6 +105,7 @@ public partial class ReportViewer
             }
 
             BeginTransfer(Text("Downloading {0}…", format));
+            if (excel is not null) _transferId = excel.TransferId;
             started = await TryStartDownloadAsync(fileName, exporter.ContentType, output, token);
             _transferId = _outputStatus = null;
             token.ThrowIfCancellationRequested();

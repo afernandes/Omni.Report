@@ -24,7 +24,8 @@ public static class Sample20_SalesMatrix
                 .Measure("Units", "Fields.Quantity", style: s => s with { Format = "N0" })
                 .Measure("Revenue", "Fields.Revenue", style: s => s with { Format = "C2" })
                 .RowSubtotals().ColumnSubtotals().TotalLabels(grandTotal: "Total")
-                .MinColumnWidth(narrow ? 50 : 0)).At(0, 0).Size(180, 10))
+                .MinColumnWidth(narrow ? 50 : 0)).Id("salesMatrix").At(0, 0).Size(180, 10))
+            .MatrixAnalysis("Sales", "salesMatrix")
             .Build();
     }
 }

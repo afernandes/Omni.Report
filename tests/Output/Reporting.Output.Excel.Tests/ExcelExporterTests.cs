@@ -110,14 +110,22 @@ public class ExcelExporterTests
     }
 
     [Fact]
-    public async Task First_row_is_frozen_for_easy_scrolling()
+    public async Task Export_SalesReport_FreezesThroughColumnHeadersAndPreservesAmounts()
     {
         var rendered = await Sample01_VendasPorCliente.Build().PaginateAsync();
         var bytes = new ExcelExporter().ExportToBytes(rendered);
 
         using var ms = new MemoryStream(bytes);
         using var wb = new XLWorkbook(ms);
-        wb.Worksheet(1).SheetView.SplitRow.Should().BeGreaterThan(0);
+        var sheet = wb.Worksheet(1);
+        Assert.Equal(3, sheet.SheetView.SplitRow);
+        Assert.Equal("Produto", sheet.Cell("A3").GetString());
+        Assert.Equal(10m, sheet.Cell("B5").GetValue<decimal>());
+        Assert.Equal("#,##0.00", sheet.Cell("B5").Style.NumberFormat.Format);
+        Assert.Equal(XLDataType.Number, sheet.Cell("C5").DataType);
+        Assert.Equal(2.50m, sheet.Cell("C5").GetValue<decimal>());
+        Assert.Equal("\"R$\" #,##0.00", sheet.Cell("C5").Style.NumberFormat.Format);
+        Assert.Equal(25m, sheet.Cell("D5").GetValue<decimal>());
     }
 
     [Fact]

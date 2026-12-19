@@ -1,5 +1,12 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--excel", "stream" or "snapshot" or "closedxml", var records, var destination] &&
+    int.TryParse(records, out int length) && length > 0)
+{
+    await Reporting.Benchmarks.ExcelMeasurement.RunAsync(args[1], length, destination);
+    return;
+}
+
 if (args is ["--sources"])
 {
     await Reporting.Benchmarks.SourceMeasurement.RunAsync();

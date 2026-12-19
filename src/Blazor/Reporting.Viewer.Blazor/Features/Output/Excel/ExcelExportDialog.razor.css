@@ -1,0 +1,52 @@
+.excel-dialog {
+    --line: var(--border, #dedbd2);
+    --paper: var(--bg-surface, #fff);
+    --ink: var(--text-primary, #24231f);
+    --highlight: var(--accent, #ac4109);
+    width: min(26rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    box-shadow: 0 14px 46px #20190b38;
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+.excel-dialog::backdrop { background: #1c18135c; }
+.excel-shell { display: flex; flex-direction: column; max-height: inherit; }
+header, footer, .excel-region, .excel-check { display: flex; align-items: center; gap: 10px; }
+header, footer { padding: 14px 18px; }
+header { border-bottom: 1px solid var(--line); }
+header svg { color: #218253; }
+header span { margin-left: auto; font: 12px monospace; opacity: .7; }
+h2 { font: inherit; font-weight: 650; font-size: 16px; margin: 0; outline: none; }
+.excel-body { display: grid; gap: 14px; padding: 18px; overflow: auto; }
+.excel-body > * { min-width: 0; }
+.excel-region { justify-content: space-between; flex-wrap: wrap; overflow-wrap: anywhere; }
+.excel-modes { display: grid; grid-template-columns: 1fr 1fr; }
+.excel-modes button { border-radius: 0; padding: 6px; }
+.excel-modes button:first-child { border-radius: 4px 0 0 4px; }
+.excel-modes button:last-child { border-radius: 0 4px 4px 0; }
+.excel-modes [aria-pressed=true], button:hover { border-color: var(--highlight); color: var(--highlight); background: color-mix(in srgb, var(--highlight) 7%, var(--paper)); }
+.excel-modes [aria-pressed=true] { font-weight: 600; }
+.excel-note { padding: 10px 12px; border-left: 3px solid var(--highlight); background: color-mix(in srgb, var(--highlight) 7%, var(--paper)); font-size: 13px; }
+label:not(.excel-check) { display: grid; gap: 5px; }
+button, select, input[type=text] {
+    font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line);
+    border-radius: 4px; min-height: 36px; padding: 5px 10px; box-sizing: border-box;
+}
+select, input[type=text], progress { width: 100%; min-width: 0; }
+button, select, .excel-check { cursor: pointer; }
+input, progress { accent-color: var(--highlight); }
+input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
+small { color: #c03724; }
+footer { border-top: 1px solid var(--line); justify-content: end; }
+.excel-submit { background: var(--highlight); color: white; border-color: var(--highlight); padding-inline: 18px; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; z-index: 1; }
+@media (pointer: coarse) {
+    button, select, .excel-check { min-height: 44px; }
+}

@@ -8,7 +8,7 @@ namespace Reporting.Layout.Pagination;
 internal sealed class GroupStack(
     EquatableArray<GroupBand> groups,
     ReportExpressionContext context,
-    BandEmitter emitter,
+    BandEmitter? emitter,
     CancellationToken cancellationToken)
 {
     private readonly object?[] _instances = new object?[groups.Count];
@@ -47,7 +47,7 @@ internal sealed class GroupStack(
         {
             cancellationToken.ThrowIfCancellationRequested();
             int depth = OpenCount - 1;
-            emitter.CloseGroup(groups[depth], depth);
+            emitter?.CloseGroup(groups[depth], depth);
             _instances[depth] = null;
             OpenCount = depth;
             context.EndGroup();

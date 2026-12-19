@@ -11,6 +11,9 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// <summary>Top-level mutable wrapper around a <see cref="ReportDefinition"/>.</summary>
 public sealed class ReportDefinitionViewModel : Notifying
 {
+    private AnalysisProjection? _analysis;
+    public AnalysisProjection? Analysis { get => _analysis; set => Set(ref _analysis, value); }
+
     public ReportDefinitionViewModel(string name)
     {
         _name = name;
@@ -255,6 +258,7 @@ public sealed class ReportDefinitionViewModel : Notifying
                 ? EquatableArray<Reporting.Parameters.ReportVariable>.Empty
                 : new EquatableArray<Reporting.Parameters.ReportVariable>(variables.Select(v => v.ToVariable()).ToArray()),
             Extensions = _extensions,
+            Analysis = Analysis,
             Metadata = _metadata,
             Scripts = Scripts,
             NamedStyles = this.NamedStyles,
@@ -325,6 +329,7 @@ public sealed class ReportDefinitionViewModel : Notifying
         ArgumentNullException.ThrowIfNull(definition);
         var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup };
         vm._extensions = definition.Extensions;
+        vm.Analysis = definition.Analysis;
         vm._metadata = definition.Metadata;       // preserved opaquely (no editor yet) so save doesn't drop them
         vm._scripts = definition.Scripts;
         vm.NamedStyles = definition.NamedStyles;

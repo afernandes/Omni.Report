@@ -9,6 +9,28 @@
     "pageSetup": {"$ref": "#/$defs/pageSetup"},
     "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}},
     "dataSources": {"type": "array", "items": {"$ref": "#/$defs/dataSource"}},
+    "analysis": {
+      "type": "object", "additionalProperties": false, "required": ["name", "dataSetName", "columns"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "dataSetName": {"type": "string", "minLength": 1},
+        "matrixId": {"type": "string", "minLength": 1},
+        "rectangular": {"type": "boolean"},
+        "groupColumn": {"type": "integer", "minimum": 0},
+        "columns": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["title", "expression"],
+            "properties": {
+              "title": {"type": "string", "minLength": 1},
+              "expression": {"type": "string", "minLength": 1},
+              "type": {"enum": ["auto", "text", "integer", "number", "dateTime", "boolean"]},
+              "format": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
     "variables": {"type": "array", "items": {"$ref": "#/$defs/variable"}},
     "scripts": {"type": "array", "items": {"$ref": "#/$defs/script"}},
     "resources": {"type": "array", "items": {"$ref": "#/$defs/resource"}},

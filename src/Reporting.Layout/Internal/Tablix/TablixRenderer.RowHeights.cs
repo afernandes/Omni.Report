@@ -84,7 +84,7 @@ internal static partial class TablixRenderer
             }
             else
             {
-                string text = Text(content with { Style = style }, evaluator, templates, context);
+                string text = ResolvedText.From(content, evaluator, templates, context, style.Format).Text;
                 measured = measurer.Measure(text, textStyle, Unit.FromMm(width)).Height.ToMm();
             }
             double required = measured + (style.Padding?.Vertical.ToMm() ?? 0);

@@ -145,6 +145,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _focusSearch = _returnToPage = false;
             _restoreScroll = null;
             _revealMatch = _search.ShowingSearch && _search.Current is not null;
+            _excelOpen = false;
             _source = source;
             _outputRange = "";
             _outputMode = source is RepDocPageSource package && !package.CanMaterialize(0, package.PageCount)
@@ -389,13 +390,22 @@ public partial class ReportViewer : ComponentBase, IDisposable
         .FirstOrDefault(e => string.Equals(e.Format, "xlsx", StringComparison.OrdinalIgnoreCase));
     private IReportExporter? _xlsxExporter;
 
+    /// <summary>Optional authorized data projection bound to this top-level document.</summary>
+    [Parameter] public ExcelAnalysis? ExcelAnalysis { get; set; }
+
+    private bool _excelOpen;
+
+    private Task ExportWorkbookAsync(ExcelExportJob job) =>
+        RunBrowserOutputAsync("xlsx", job.Exporter, job.Range, null, job);
+
     private async Task ExportXlsxAsync()
     {
         if (PageCount == 0 || InteractionBusy || InvalidOutputRange || XlsxExporter is not { } exporter)
         {
             return;
         }
-        await RunExportAsync("xlsx", exporter);
+        if (exporter is IExcelExporter) _excelOpen = true;
+        else await RunExportAsync("xlsx", exporter);
     }
 
     private async Task PrintAsync()

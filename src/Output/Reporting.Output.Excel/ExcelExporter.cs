@@ -14,14 +14,29 @@ namespace Reporting.Output.Excel;
 /// quantizing the X / Y coordinates of each primitive into column and row indices via
 /// <see cref="LayoutPrimitiveGrid"/>. Original scalar values are preserved. Formulas require explicit metadata and opt-in; labels never determine numeric values.</para>
 /// </remarks>
-public sealed class ExcelExporter : IReportExporter
+public sealed class ExcelExporter : IExcelExporter
 {
     private readonly ExcelExportOptions _options;
+    private int FirstPage { get; init; } = 1;
 
     public ExcelExporter(ExcelExportOptions? options = null)
     {
         _options = options ?? ExcelExportOptions.Default;
     }
+
+    /// <inheritdoc />
+    public ExcelExportSettings Defaults => new(_options.SheetPerPage, _options.FreezeHeader, _options.AutoFilter);
+
+    /// <inheritdoc />
+    public IExcelExporter Configure(ExcelExportSettings settings, Action<long> onProgress) =>
+        new ExcelExporter(_options with
+        {
+            SheetPerPage = settings.SheetPerPage,
+            FreezeHeader = settings.FreezeHeader,
+            AutoFilter = settings.AutoFilter,
+            OnAnalysisProgress = _options.OnAnalysisProgress + onProgress
+        })
+        { FirstPage = settings.FirstPage };
 
     public string Format => "xlsx";
     public string FileExtension => ".xlsx";
@@ -45,6 +60,29 @@ public sealed class ExcelExporter : IReportExporter
         operation.Complete();
     }
 
+    /// <inheritdoc />
+    public Task ExportAnalysisAsync(AnalysisTable table, Stream output, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        ArgumentNullException.ThrowIfNull(output);
+        return ExportAnalysisAsync((sink, token) =>
+        {
+            sink.Start(table with { Rows = [] });
+            foreach (var row in table.Rows)
+            {
+                token.ThrowIfCancellationRequested();
+                sink.WriteRow(row);
+            }
+            return Task.CompletedTask;
+        }, output, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task ExportAnalysisAsync(AnalysisSource source, Stream output, CancellationToken cancellationToken = default)
+    {
+        return ExcelAnalysisWriter.WriteAsync(source, output, _options, cancellationToken);
+    }
+
     private void WriteReport(RenderedReport report, Stream output, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(report);
@@ -57,21 +95,36 @@ public sealed class ExcelExporter : IReportExporter
             wb.Properties.Author = _options.Author;
         }
 
-        var sheetName = (_options.SheetName ?? report.Name);
-        if (sheetName.Length > 31)
+        var names = new WorksheetNames(_options.MaxWorksheets);
+        if (_options.SheetPerPage && report.PageCount > 0)
         {
-            sheetName = sheetName[..31];
+            if (report.PageCount > _options.MaxWorksheets)
+            {
+                throw new InvalidOperationException($"Worksheet limit ({_options.MaxWorksheets}) exceeded.");
+            }
+            for (int i = 0; i < report.PageCount; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var name = names.Claim($"{_options.SheetName ?? "Page"} {i + FirstPage}");
+                WriteSheet(wb.AddWorksheet(name), report with { Pages = new([report.Pages[i]]) }, cancellationToken);
+            }
         }
-        var ws = wb.AddWorksheet(sheetName);
+        else
+        {
+            WriteSheet(wb.AddWorksheet(names.Claim(_options.SheetName ?? report.Name)), report, cancellationToken);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        wb.SaveAs(output);
+    }
 
-        var grid = LayoutPrimitiveGrid.Build(report);
+    private void WriteSheet(IXLWorksheet ws, RenderedReport report, CancellationToken cancellationToken)
+    {
+        var grid = LayoutPrimitiveGrid.BuildSemantic(report);
         ReportDroppedContent(grid);
         WriteGrid(ws, grid, cancellationToken);
 
-        if (_options.FreezeHeader && grid.Rows.Count > 0)
-        {
-            ws.SheetView.FreezeRows(1);
-        }
+        int frozenRows = WorksheetLayout.FrozenRows(_options, grid.Rows);
+        if (frozenRows > 0) ws.SheetView.FreezeRows(frozenRows);
         if (_options.AlternateRowColors && grid.Rows.Count > 1)
         {
             ApplyZebraStripes(ws, grid);
@@ -87,7 +140,6 @@ public sealed class ExcelExporter : IReportExporter
         ExcelTableAppearance.Apply(ws, grid, cancellationToken);
         ExcelFormattedText.Apply(ws, grid, _options.OnWarning, cancellationToken);
         ws.Columns().AdjustToContents();
-        wb.SaveAs(output);
     }
 
     /// <summary>Reports what the text grid could not carry. A workbook is a data surface — charts, images,
@@ -137,42 +189,12 @@ public sealed class ExcelExporter : IReportExporter
                 int xlCol = kv.Key + 1;
                 var cell = ws.Cell(xlRow, xlCol);
                 gridRow.Sources.TryGetValue(kv.Key, out var source);
-                var value = source?.SemanticValue ?? kv.Value;
-                if (_options.EmitFormulas && source?.SpreadsheetFormula is { Length: > 0 } formula)
+                ExcelCellWriter.Write(cell, source, kv.Value, _options.EmitFormulas);
+                if (gridRow.Kind == RowKind.Title)
                 {
-                    cell.FormulaA1 = formula;
+                    cell.Style.Font.Bold = true;
                 }
-                else if (value is decimal number)
-                {
-                    // XLSX numeric cells have binary/15-digit precision. Preserve larger decimals as text.
-                    if (decimal.TryParse(((double)number).ToString("G15", System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var rounded) && rounded == number) cell.Value = number;
-                    else cell.Value = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                }
-                else if (value is int integer)
-                {
-                    cell.Value = integer;
-                }
-                else if (value is long large && large is >= -999999999999999 and <= 999999999999999)
-                {
-                    cell.Value = large;
-                }
-                else if (value is bool boolean)
-                {
-                    cell.Value = boolean;
-                }
-                else if (value is DateTime date)
-                {
-                    cell.Value = date;
-                }
-                else if (source is not { Lines.Count: > 0, SemanticValue: null })
-                {
-                    // Leave rich strings empty until table styles are final. CreateRichText
-                    // would otherwise duplicate an existing value as the first run.
-                    cell.Value = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-                }
-
-                if (value is decimal && LayoutPrimitiveGrid.LooksLikeCurrency(kv.Value)) cell.Style.NumberFormat.Format = "\"R$\" #,##0.00";
-                if (gridRow.Kind == RowKind.Header)
+                else if (gridRow.Kind == RowKind.Header)
                 {
                     cell.Style.Font.Bold = true;
                     cell.Style.Fill.BackgroundColor = XLColor.LightGray;

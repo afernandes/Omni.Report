@@ -20,6 +20,9 @@ public sealed record ReportDefinition(
     PageSetup PageSetup,
     DetailBand Detail)
 {
+    /// <summary>Optional, ordered projection of visible detail records for analysis.</summary>
+    public AnalysisProjection? Analysis { get; init; }
+
     /// <summary>Version of the report format this definition conforms to. Written to and read from the
     /// serialized file so a future reader can migrate an older document.</summary>
     public string SchemaVersion { get; init; } = "1.0";

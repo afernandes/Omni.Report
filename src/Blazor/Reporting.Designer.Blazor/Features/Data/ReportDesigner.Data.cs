@@ -6,6 +6,7 @@ namespace Reporting.Designer.Blazor;
 public partial class ReportDesigner
 {
     // Data source editor dialog state.
+    private bool _analysisOpen;
     private bool _dsEditorOpen;
     private DesignerDataSource? _dsEditing;
 
