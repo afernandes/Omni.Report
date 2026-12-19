@@ -80,6 +80,17 @@ internal sealed class RepxReader(ReportComponentCatalog components)
                     (string?)module.Attribute("Language") ?? throw new FormatException("Missing script module language."),
                     module.Element("Source")?.Value ?? string.Empty, (int?)module.Attribute("Version") ?? 1)) ?? []),
             Extensions = ExtensionPayload.Read(root),
+            Analysis = root.Element("Analysis") is { } projection
+                ? new AnalysisProjection((string)projection.Attribute("Name")!, (string)projection.Attribute("DataSetName")!,
+                    new(projection.Elements("Column").Select(column => new AnalysisColumn(
+                        (string)column.Attribute("Title")!, (string)column.Attribute("Expression")!,
+                        Enum.Parse<AnalysisValueType>((string)column.Attribute("Type")!), (string?)column.Attribute("Format")))))
+                {
+                    GroupColumn = (int?)projection.Attribute("GroupColumn"),
+                    MatrixId = (string?)projection.Attribute("MatrixId"),
+                    Rectangular = (bool?)projection.Attribute("Rectangular") ?? false
+                }
+                : null,
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };

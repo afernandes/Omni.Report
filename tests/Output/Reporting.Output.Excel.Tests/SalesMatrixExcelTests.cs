@@ -19,6 +19,8 @@ public sealed class SalesMatrixExcelTests
         var headers = sheet.CellsUsed().Where(c => c.GetString() == "Units").OrderBy(c => c.Address.RowNumber)
             .ThenBy(c => c.Address.ColumnNumber).ToArray();
         headers.Should().HaveCount(3);
+        Assert.Equal(2, sheet.SheetView.SplitRow);
+        Assert.Equal("\"R$\" #,##0.00", headers[0].CellBelow().CellRight().Style.NumberFormat.Format);
         headers.Select(c => c.Address.RowNumber).Distinct().Should().HaveCount(narrow ? 3 : 1);
         string[] periods = ["Jan", "Feb", "Total"];
         string[] stores = ["Central", "North", "Total"];

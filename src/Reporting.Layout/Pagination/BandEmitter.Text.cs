@@ -64,7 +64,7 @@ internal sealed partial class BandEmitter
             };
             var primitives = renderer.RenderContinuation(element, page.Origin, ctx, part);
             var used = offset + height;
-            EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, used, ctx, primitives), used);
+            EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, used, ctx, primitives), used);
             first = end;
             if (first < lines.Count) flow.BreakOrAdvance();
         }

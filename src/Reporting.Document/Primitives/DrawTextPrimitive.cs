@@ -1,5 +1,6 @@
 using Reporting.Common;
 using Reporting.Rendering;
+using Reporting.Layout.Tabular;
 
 namespace Reporting.Layout.Primitives;
 
@@ -25,6 +26,18 @@ public sealed record DrawTextPrimitive : LayoutPrimitive
     /// <summary>The literal text to draw. Already resolved — expressions and formatting ran during layout,
     /// so a backend never evaluates anything.</summary>
     public required string Text { get; init; }
+
+    /// <summary>Layout origin for tabular output. A nested table overrides its containing band.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public RowKind? RowRole { get; init; }
+
+    /// <summary>Effective scalar format before rendering, including inline overrides.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ValueFormat { get; init; }
+
+    /// <summary>Culture used to format the scalar during layout.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ValueCultureName { get; init; }
 
     /// <summary>Original scalar value before display formatting. Null falls back to literal Text.</summary>
     public object? SemanticValue { get; init; }

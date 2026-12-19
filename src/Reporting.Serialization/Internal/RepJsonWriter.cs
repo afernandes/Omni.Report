@@ -68,6 +68,10 @@ internal static class RepJsonWriter
             }).ToArray());
         }
         ExtensionPayload.Write(obj, def.Extensions);
+        if (def.Analysis is { } projection)
+        {
+            obj["analysis"] = AnalysisJson.Write(projection);
+        }
         if (def.Metadata.Count > 0)
         {
             var meta = new JsonObject();

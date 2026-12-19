@@ -39,7 +39,8 @@ public partial class ReportViewerTests
         var exports = new Dictionary<string, byte[]>();
         using var prepared = await new ReportPaginator().PrepareAsync(new PaginationRequest
         {
-            Definition = report.Definition, DataSources = report.DataSources
+            Definition = report.Definition,
+            DataSources = report.DataSources
         });
         var viewer = Render<ReportViewer>(p => p.Add(v => v.PreparedReport, prepared)
             .Add(v => v.OnExported, args => { exports.Add(args.Extension, args.Bytes); }));
@@ -54,6 +55,7 @@ public partial class ReportViewerTests
         foreach (string format in new[] { "PDF", "XLSX" })
         {
             await viewer.Find($"button[title='Export {format}']").ClickAsync(new MouseEventArgs());
+            if (format == "XLSX") await viewer.Find(".excel-submit").ClickAsync(new MouseEventArgs());
         }
 
         using var pdf = PdfDocument.Open(exports["pdf"]);
@@ -147,7 +149,9 @@ public partial class ReportViewerTests
                     {
                         Assert.True(seen.Add((scope, cells[0], periods[col])), $"Duplicate {scope}/{cells[0]}/{periods[col]}");
                         int[] stores = scope switch { "North" => [1], "South" => [2], _ => [1, 2] };
-                        var records = from store in stores from product in Enumerable.Range(1, 12) from period in Enumerable.Range(1, 4)
+                        var records = from store in stores
+                                      from product in Enumerable.Range(1, 12)
+                                      from period in Enumerable.Range(1, 4)
                                       where (cells[0] == "Total" || cells[0] == $"P{product:00}")
                                          && (periods[col] == "Total" || periods[col] == $"M{period:00}")
                                       select store * 100m + product + period / 100m;

@@ -1,21 +1,20 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-using Reporting.Geometry;
-using Reporting.Layout.Primitives;
-
 namespace Reporting.Layout.Tabular;
 
-/// <summary>Semantic classification assigned to each row by the grid quantizer.</summary>
+/// <summary>Logical role of a rendered row, independent of its translated content.</summary>
 public enum RowKind
 {
-    /// <summary>The first row, typically column titles.</summary>
+    /// <summary>Page or table column headers.</summary>
     Header,
-    /// <summary>A regular data row.</summary>
+    /// <summary>Data record or unclassified row.</summary>
     Detail,
-    /// <summary>A single-column wide row that looks like a group title (no numbers, &gt; 3 chars).</summary>
+    /// <summary>Start of a group.</summary>
     GroupHeader,
-    /// <summary>A row containing "subtotal" / "sum" keywords, not the last row.</summary>
+    /// <summary>Group footer or matrix subtotal.</summary>
     Subtotal,
-    /// <summary>A row containing "total" keywords or the last "subtotal" row.</summary>
+    /// <summary>Report footer or matrix grand total.</summary>
     Total,
+    /// <summary>Report heading.</summary>
+    Title,
+    /// <summary>End of a physical page.</summary>
+    PageFooter,
 }

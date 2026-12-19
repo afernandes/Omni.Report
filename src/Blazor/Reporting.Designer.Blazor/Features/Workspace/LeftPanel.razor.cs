@@ -28,6 +28,7 @@ public partial class LeftPanel
     [Parameter] public EventCallback OnAddParameter { get; set; }
     [Parameter] public EventCallback<DesignerParameter> OnRemoveParameter { get; set; }
     [Parameter] public IReadOnlyList<DesignerVariable>? Variables { get; set; }
+    [Parameter] public EventCallback OnAnalysis { get; set; }
     [Parameter] public EventCallback OnAddVariable { get; set; }
     [Parameter] public EventCallback<DesignerVariable> OnRemoveVariable { get; set; }
     [Parameter] public EventCallback OnAddDataSource { get; set; }

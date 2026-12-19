@@ -73,6 +73,18 @@ internal static class RepxWriter
                 new XAttribute("Version", module.Version), new XElement("Source", new XCData(module.Source))))));
         }
         ExtensionPayload.Write(root, definition.Extensions);
+        if (definition.Analysis is { } analysis)
+        {
+            root.Add(new XElement("Analysis", new XAttribute("Name", analysis.Name),
+                new XAttribute("DataSetName", analysis.DataSetName),
+                analysis.GroupColumn is int key ? new XAttribute("GroupColumn", key) : null,
+                analysis.MatrixId is { } id ? new XAttribute("MatrixId", id) : null,
+                analysis.Rectangular ? new XAttribute("Rectangular", true) : null,
+                analysis.Columns.Select(column => new XElement("Column",
+                    new XAttribute("Title", column.Title), new XAttribute("Expression", column.Expression),
+                    new XAttribute("Type", column.Type),
+                    column.Format is null ? null : new XAttribute("Format", column.Format)))));
+        }
         if (definition.Metadata.Count > 0)
         {
             root.Add(new XElement("Metadata",

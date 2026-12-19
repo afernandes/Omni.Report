@@ -31,6 +31,31 @@ public sealed class Report
     /// <summary>Application functions available to expressions in this configuration.</summary>
     public Reporting.Expressions.ExpressionFunctionRegistry? Functions { get; init; }
 
+    /// <summary>Streams authorized rows when possible and preserves full evaluation for global operations.</summary>
+    public Layout.Tabular.AnalysisSource StreamAnalysis(
+        Func<ReportDefinition, Data.AnalysisColumn, bool> authorize,
+        IReadOnlyDictionary<string, object?>? parameters = null)
+        => new ReportPaginator().StreamAnalysis(new PaginationRequest
+        {
+            Definition = Definition,
+            DataSources = DataSources,
+            Functions = Functions,
+            Parameters = parameters ?? new Dictionary<string, object?>()
+        }, authorize);
+
+    /// <summary>Executes the declared analysis projection with a mandatory host policy for every column.</summary>
+    public Task<Layout.Tabular.AnalysisTable> ProjectAsync(
+        Func<ReportDefinition, Data.AnalysisColumn, bool> authorize,
+        IReadOnlyDictionary<string, object?>? parameters = null,
+        CancellationToken cancellationToken = default)
+        => new ReportPaginator().ProjectAsync(new PaginationRequest
+        {
+            Definition = Definition,
+            DataSources = DataSources,
+            Functions = Functions,
+            Parameters = parameters ?? new Dictionary<string, object?>()
+        }, authorize, cancellationToken);
+
     /// <summary>Paginates the report with the given parameters (optional).</summary>
     public Task<RenderedReport> PaginateAsync(
         IReadOnlyDictionary<string, object?>? parameters = null,

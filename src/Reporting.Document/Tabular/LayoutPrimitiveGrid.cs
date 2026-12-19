@@ -44,7 +44,12 @@ public sealed partial class LayoutPrimitiveGrid
     /// <summary>Builds a grid from every text primitive in <paramref name="report"/>, clustering
     /// across all pages with cumulative Y offsets so rows don't collide. Non-text primitives are tallied in
     /// <see cref="DroppedPrimitives"/> instead of vanishing unnoticed.</summary>
-    public static LayoutPrimitiveGrid Build(RenderedReport report)
+    public static LayoutPrimitiveGrid Build(RenderedReport report) => Build(report, useRowRoles: false);
+
+    /// <summary>Builds the same physical grid using only explicit layout roles for classification.</summary>
+    public static LayoutPrimitiveGrid BuildSemantic(RenderedReport report) => Build(report, useRowRoles: true);
+
+    private static LayoutPrimitiveGrid Build(RenderedReport report, bool useRowRoles)
     {
         ArgumentNullException.ThrowIfNull(report);
         var grid = new LayoutPrimitiveGrid();
@@ -119,7 +124,29 @@ public sealed partial class LayoutPrimitiveGrid
                 }
             }
         }
-        ClassifyRows(grid);
+        if (useRowRoles)
+        {
+            foreach (var row in grid.Rows)
+            {
+                // Mixed rows must never pin a detail record just because a neighbouring table has a header.
+                RowKind? role = null;
+                foreach (var source in row.Sources.Values)
+                {
+                    var next = source.RowRole ?? RowKind.Detail;
+                    if (role.HasValue && role != next)
+                    {
+                        role = RowKind.Detail;
+                        break;
+                    }
+                    role = next;
+                }
+                row.Kind = role ?? RowKind.Detail;
+            }
+        }
+        else
+        {
+            ClassifyRows(grid);
+        }
         return grid;
     }
 

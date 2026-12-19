@@ -18,12 +18,12 @@ internal sealed partial class PaginationSession
     /// SQL-backed report issued the same query twice — four times for master-detail — and held two copies of
     /// the same rows in memory.</para></summary>
     private async Task<Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>>
-        MaterializeAsync(PaginationRequest request, CancellationToken ct)
+        MaterializeAsync(PaginationRequest request, CancellationToken ct, IEnumerable<string>? selectedSources = null)
     {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("data", ct);
         var allSources = new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>(
             StringComparer.OrdinalIgnoreCase);
-        foreach (var name in RequiredSources(request))
+        foreach (var name in selectedSources ?? RequiredSources(request))
         {
             _cancellationToken.ThrowIfCancellationRequested();
             if (!request.DataSources.TryGet(name, out var ds)) continue;

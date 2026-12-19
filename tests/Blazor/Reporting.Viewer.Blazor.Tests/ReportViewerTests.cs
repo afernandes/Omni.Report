@@ -184,6 +184,7 @@ public partial class ReportViewerTests : Bunit.BunitContext
             .Add(v => v.OnExported, args => { captured = args; }));
 
         cut.Find("button[title='Export XLSX']").Click();
+        cut.Find(".excel-submit").Click();
         cut.WaitForState(() => captured is not null, TimeSpan.FromSeconds(10));
 
         captured.Should().NotBeNull();

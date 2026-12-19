@@ -1,0 +1,130 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Reporting.Data
+
+<DesignerModal Visible="@(!_fx)" Title="@T("Data for analysis")" HeadIcon="table" OnClose="OnClose">
+    <ChildContent>
+        <div class="analysis-editor">
+            @if (_matrices.Length > 0)
+            {
+                <div class="pair">
+                    <label>@T("Matrix region")
+                        <select class="matrix-region" value="@_matrix?.Matrix.Id" @onchange="e => SelectRegion(Value(e))">
+                            <option value="">@T("Select a matrix")</option>
+                            @foreach (var matrix in _matrices)
+                            {
+                                <option value="@matrix.Id">@(matrix.Name ?? matrix.Id) · @matrix.DataSetName</option>
+                            }
+                        </select>
+                    </label>
+                    <label>@T("Output shape")
+                        <select class="matrix-shape" value="@(_rectangular ? "wide" : "long")" @onchange="ChangeShape">
+                            <option value="long">@T("Normalized records")</option>
+                            <option value="wide">@T("Rectangular matrix")</option>
+                        </select>
+                    </label>
+                </div>
+            }
+            @if (_source is null)
+            {
+                <p role="alert">@(_error ?? (_matrices.Length == 0 ? T("Bind the detail band to a single data source first.") : T("Select a matrix")))</p>
+            }
+            else
+            {
+                <div class="pair">
+                    <label>@T("Projection name")<input @bind="_name" maxlength="128" /></label>
+                    <label>@(_matrix is null ? T("Detail source") : T("Matrix source"))<input readonly value="@_source.Name" /></label>
+                </div>
+                <label>@T("Worksheet grouping")
+                    <select class="sheet-group" @bind="_groupColumn">
+                        <option value="">@T("Single worksheet")</option>
+                        @for (int i = 0; i < KeyCount; i++)
+                        {
+                            <option value="@i">@T("One sheet per {0}", _columns[i].Title)</option>
+                        }
+                    </select>
+                </label>
+                @if (_matrix is null)
+                {
+                    <p>@T("Select the columns to export. The application must authorize them at run time.")</p>
+                    <div class="fields">
+                        @foreach (var field in _fields)
+                        {
+                            <button type="button" class="btn" disabled="@Selected(field)" @onclick="() => Add(field)">
+                                <Icon Name="@(Selected(field) ? "check-square" : "plus")" Size="12" />@field
+                            </button>
+                        }
+                        <button type="button" class="btn" @onclick="() => Add(null)">+ @T("Expression")</button>
+                    </div>
+                }
+                else
+                {
+                    <p>@(_rectangular ? T("One row per row key. Each column key expands into measures.")
+                        : T("One record per populated intersection, without subtotals."))</p>
+                }
+                <strong>@T("Export columns") · @_columns.Count</strong>
+                <div class="columns">
+                    @for (int i = 0; i < _columns.Count; i++)
+                    {
+                        int index = i;
+                        var item = _columns[index];
+                        <div class="entry">
+                            <button type="button" class="select" aria-pressed="@(index == _index ? "true" : "false")"
+                                    @onclick="() => Select(index)">
+                                <span>@(index + 1)</span><b>@item.Title</b><code>@item.Expression</code>
+                            </button>
+                            @if (_matrix is null)
+                            {
+                                <button type="button" class="icon-btn" title="@T("Move up")" aria-label="@T("Move up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)"><Icon Name="chevron-up" /></button>
+                                <button type="button" class="icon-btn" title="@T("Move down")" aria-label="@T("Move down")" disabled="@(index == _columns.Count - 1)" @onclick="() => Move(index, 1)"><Icon Name="chevron-down" /></button>
+                                <button type="button" class="icon-btn" title="@T("Remove")" aria-label="@T("Remove")" @onclick="() => Remove(index)"><Icon Name="x" /></button>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (Current is { } column)
+                {
+                    <div class="pair">
+                        <label>@T("Column title")<input value="@column.Title" @onchange="e => Update(Current! with { Title = Value(e) })" /></label>
+                        @if (_matrix is null)
+                        {
+                            <label>@T("Expression")
+                                <span class="formula">
+                                    <input value="@column.Expression" @onchange="e => Update(Current! with { Expression = Value(e) })" />
+                                    <button type="button" class="btn" @onclick="() => _fx = true" aria-label="@T("Edit expression")">fx</button>
+                                </span>
+                            </label>
+                            <label>@T("Type")
+                                <select value="@column.Type" @onchange="e => Update(Current! with { Type = Enum.Parse<AnalysisValueType>(Value(e)) })">
+                                    @foreach (var type in Enum.GetValues<AnalysisValueType>())
+                                    {
+                                        <option value="@type">@T(type.ToString())</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        <label>@T("Format")<input placeholder="C2, N2, P1, yyyy-MM-dd" value="@column.Format" @onchange="e => Update(Current! with { Format = Value(e) })" /></label>
+                    </div>
+                }
+                @if (_error is not null)
+                {
+                    <p role="alert">@_error</p>
+                }
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        @if (State.Report.Analysis is not null)
+        {
+            <button class="btn" type="button" @onclick="() => Save(null)">@T("Remove projection")</button>
+        }
+        <button class="btn" type="button" @onclick="OnClose">@T("Cancel")</button>
+        <button class="btn primary" type="button" disabled="@(_source is null || _columns.Count == 0)" @onclick="Apply">@T("Apply")</button>
+    </Footer>
+</DesignerModal>
+@if (_fx)
+{
+    <ExpressionEditorDialog Visible="true" IsFormula="true" InitialExpression="@(Current!.Expression)" CurrentSource="@_source?.Name"
+                            Theme="@State.Theme" Functions="Functions" DataSources="State.DataSources" Parameters="State.Parameters"
+                            OnApplied="ApplyExpression" OnClosed="() => _fx = false" />
+}

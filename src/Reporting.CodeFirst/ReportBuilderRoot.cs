@@ -145,6 +145,34 @@ public sealed class ReportBuilderRoot
         return this;
     }
 
+    private Func<ReportDefinition, AnalysisProjection>? _analysis;
+    private int? _groupColumn;
+
+    /// <summary>Exports one matrix by its stable element ID, normalized by default.</summary>
+    public ReportBuilderRoot MatrixAnalysis(string name, string matrixId, bool rectangular = false)
+    {
+        _analysis = definition => Data.MatrixAnalysis.Resolve(definition, matrixId).Project(name, rectangular, _groupColumn);
+        return this;
+    }
+
+    /// <summary>Splits analysis worksheets by a zero-based authorized output column.</summary>
+    public ReportBuilderRoot AnalysisGroupBy(int column)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(column);
+        _groupColumn = column;
+        return this;
+    }
+
+    /// <summary>Declares the ordered columns available for a separately authorized data export.</summary>
+    public ReportBuilderRoot Analysis(string name, string dataSetName, params AnalysisColumn[] columns)
+    {
+        ArgumentNullException.ThrowIfNull(columns);
+        var projection = new AnalysisProjection(name, dataSetName, new(columns.ToArray()));
+        projection.Validate();
+        _analysis = _ => projection with { GroupColumn = _groupColumn };
+        return this;
+    }
+
     /// <summary>Stores an arbitrary key/value pair on the report's metadata bag (round-trips through
     /// serialization). Overwrites any existing value for the same key. Returns this builder for chaining.</summary>
     public ReportBuilderRoot Metadata(string key, string value)
@@ -425,6 +453,16 @@ public sealed class ReportBuilderRoot
             Scripts = new EquatableArray<ReportScript>(_scripts),
             Variables = new EquatableArray<Reporting.Parameters.ReportVariable>(_variables),
         };
+        if (_analysis is not null)
+        {
+            var projection = _analysis(definition);
+            projection.Validate();
+            definition = definition with { Analysis = projection };
+        }
+        else if (_groupColumn.HasValue)
+        {
+            throw new InvalidOperationException("Select an analysis projection before grouping worksheets.");
+        }
         if (ParameterDependencies.Check(definition.Parameters) is { } error)
         {
             throw new InvalidOperationException(error);

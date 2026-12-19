@@ -3,6 +3,7 @@ using Reporting.Expressions;
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
+using Reporting.Layout.Tabular;
 using Reporting.Styling;
 
 namespace Reporting.Layout.Internal;
@@ -85,14 +86,16 @@ internal static partial class TablixRenderer
                 var content = cell.Content is null ? null : PropertyPathBinder.Evaluate(cell.Content, evaluator, rowContext);
                 var style = content is null ? Style.Default : StyleResolver.Resolve(content, evaluator, rowContext, namedStyles);
                 var rich = content is TextBoxElement boxContent && TextElementRenderer.IsFormatted(boxContent);
-                string value = content is null || rich ? "" : Text(content with { Style = style }, evaluator, templates, rowContext);
+                var value = rich ? new ResolvedText("") :
+                    ResolvedText.From(content, evaluator, templates, rowContext, style.Format);
                 var box = Rect(edges[col], y, width, cellHeight);
                 if (StyleResolver.BackgroundBrush(style) is { } fill)
                 {
                     result.Add(new DrawRectanglePrimitive { Bounds = box, Fill = fill, Pen = null, SourceElementId = table.Id });
                 }
                 int index = result.Count;
-                var target = StyledText(value, box, header, table.Id, style, to - from, cell.ColumnSpan);
+                var target = value.ApplyTo(
+                    StyledText(value.Text, box, header, table.Id, style, to - from, cell.ColumnSpan), rowContext);
                 if (rich && content is TextBoxElement textBox)
                 {
                     formatted ??= new TextElementRenderer(evaluator, templates, measurer ?? new AverageWidthTextMeasurer());
@@ -181,6 +184,7 @@ internal static partial class TablixRenderer
         return new DrawTextPrimitive
         {
             Text = text,
+            RowRole = header ? RowKind.Header : RowKind.Detail,
             Bounds = bounds,
             Style = new TextStyle(font, color, style.HorizontalAlignment,
                 style == Style.Default ? VerticalAlignment.Middle : style.VerticalAlignment, style.WordWrap),

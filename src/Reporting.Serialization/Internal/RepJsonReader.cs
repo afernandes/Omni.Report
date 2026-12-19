@@ -77,6 +77,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                     (string?)n["language"] ?? throw new FormatException("Missing script module language."),
                     (string?)n["source"] ?? string.Empty, (int?)n["version"] ?? 1))),
             Extensions = ExtensionPayload.Read(root),
+            Analysis = root["analysis"] is { } projection ? AnalysisJson.Read(projection) : null,
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
         };

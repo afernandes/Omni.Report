@@ -3,6 +3,7 @@ using Reporting.Expressions;
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
+using Reporting.Layout.Tabular;
 using Reporting.Styling;
 
 namespace Reporting.Layout.Internal;
@@ -181,7 +182,7 @@ internal static partial class TablixRenderer
             {
                 cells.TryGetValue(c, out var cell);
                 int span = cell is null ? 1 : Math.Clamp(cell.ColumnSpan, 1, colCount - c);
-                EmitStyledCell(list, cell?.Content, Text(cell?.Content, ev, templates, ctx),
+                EmitStyledCell(list, cell?.Content, templates,
                     colLeft[c], rowY, colLeft[c + span] - colLeft[c], bold, color, ev, ctx, tablix.Id, namedStyles);
                 for (int k = c + 1; k < c + span; k++)
                 {
@@ -321,7 +322,7 @@ internal static partial class TablixRenderer
             }
             int cornerIndex = list.Count;
             list.Add(cornerStyle == Style.Default
-                ? CellText(cornerText, x0, y0, colW, bold: true, HeaderText, tablix.Id)
+                ? CellText(cornerText, x0, y0, colW, bold: true, HeaderText, tablix.Id, role: RowKind.Header)
                 : StyledText(cornerText, Rect(x0, y0, colW, RowHeightMm), true, tablix.Id, cornerStyle));
             if (edgeWriter is not null)
             {
@@ -342,7 +343,7 @@ internal static partial class TablixRenderer
                 if (matrix.GetColumn(vh).IsSubtotal)
                 {
                     int span = Math.Min(measures.Length - vh % measures.Length, colEnd - vh);
-                    list.Add(CellText(matrix.GetColumn(vh).Label, Vx(vh), y0, span * colW, bold: true, HeaderText, tablix.Id));
+                    list.Add(CellText(matrix.GetColumn(vh).Label, Vx(vh), y0, span * colW, bold: true, HeaderText, tablix.Id, role: RowKind.Header));
                     vh += span;
                     continue;
                 }
@@ -360,7 +361,7 @@ internal static partial class TablixRenderer
                             span++;
                         }
                         list.Add(CellText(colLeaves[matrix.GetColumn(k).Leaf][cl], Vx(k), y0 + cl * RowHeightMm,
-                            span * colW, bold: true, HeaderText, tablix.Id));
+                            span * colW, bold: true, HeaderText, tablix.Id, role: RowKind.Header));
                         k += span;
                     }
                 }
@@ -371,7 +372,7 @@ internal static partial class TablixRenderer
                 for (int column = colStart; column < colEnd; column++)
                 {
                     list.Add(CellText(measures[column % measures.Length].Title, Vx(column), y0 + nColLevels * RowHeightMm,
-                        colW, bold: true, HeaderText, tablix.Id));
+                        colW, bold: true, HeaderText, tablix.Id, role: RowKind.Header));
                 }
             }
         }
@@ -388,14 +389,20 @@ internal static partial class TablixRenderer
             if (rowPlan.IsTotal)
             {
                 list.Add(Fill(x0, y, tileW, RowHeightMm, HeaderBg, tablix.Id));
-                list.Add(CellText(rowPlan.Label, x0, y, nRowLevels * colW, bold: true, HeaderText, tablix.Id));
+                var role = rowPlan.ResetLevel == nRowLevels ? RowKind.Total : RowKind.Subtotal;
+                list.Add(CellText(rowPlan.Label, x0, y, nRowLevels * colW, bold: true, HeaderText, tablix.Id, role: role));
                 for (int vIdx = colStart; vIdx < colEnd; vIdx++)
                 {
                     var value = matrix.GetValue(rowPlan.Start, rowPlan.End, vIdx);
                     var format = measures[vIdx % measures.Length].Format;
                     list.Add(CellText(FormatNumber(value, format, baseCtx.Culture), Vx(vIdx), y, colW,
                         bold: true, HeaderText, tablix.Id) with
-                    { SemanticValue = value });
+                    {
+                        RowRole = role,
+                        SemanticValue = value,
+                        ValueFormat = string.IsNullOrEmpty(format) ? "N2" : format,
+                        ValueCultureName = baseCtx.Culture.Name
+                    });
                 }
                 sharedLevels = Math.Min(sharedLevels, rowPlan.ResetLevel);
             }
@@ -435,7 +442,8 @@ internal static partial class TablixRenderer
                     {
                         list.Add(FillBrush(cellX, y, colW, RowHeightMm, cellBrush, tablix.Id));
                     }
-                    string value = FormatNumber(cellVal, cellStyle.Format ?? measure.Format, baseCtx.Culture);
+                    var format = cellStyle.Format ?? measure.Format;
+                    string value = FormatNumber(cellVal, format, baseCtx.Culture);
                     if (edgeWriter is not null && !sub)
                     {
                         owners[nRowLevels + vIdx - colStart] = list.Count;
@@ -454,7 +462,12 @@ internal static partial class TablixRenderer
                     }
                     else
                     {
-                        text = text with { SemanticValue = cellVal };
+                        text = text with
+                        {
+                            SemanticValue = cellVal,
+                            ValueFormat = string.IsNullOrEmpty(format) ? "N2" : format,
+                            ValueCultureName = baseCtx.Culture.Name
+                        };
                     }
                     list.Add(text with { Drillthrough = matrix.DetailAt(i, vIdx) });
                 }
@@ -585,40 +598,9 @@ internal static partial class TablixRenderer
         return edges;
     }
 
-    private static string Text(ReportElement? content, ExpressionEvaluator ev, TemplateRenderer templates, IReportExpressionContext ctx)
-        => content switch
-        {
-            LabelElement lbl => lbl.Text ?? string.Empty,
-            TextBoxElement tb => Resolve(ev, templates, tb.Expression, ctx, tb.Style.Format),
-            _ => string.Empty,
-        };
-
-    private static string Resolve(ExpressionEvaluator ev, TemplateRenderer templates, string expr, IReportExpressionContext ctx, string? elementFormat = null)
+    private static string Resolve(ExpressionEvaluator ev, TemplateRenderer templates, string expr, IReportExpressionContext ctx)
     {
-        if (string.IsNullOrEmpty(expr))
-        {
-            return string.Empty;
-        }
-        // SSRS-style Format property: a single-value cell ("{Fields.preco}" or a lone expression) with no
-        // inline ":format" honours the cell's Format. Mirrors BandRenderer.ResolveText so a flat Tablix
-        // cell formats the same as a band textbox.
-        if (!string.IsNullOrEmpty(elementFormat))
-        {
-            var single = TemplateRenderer.TryGetSingleExpression(expr, out var inner) ? inner
-                : !TemplateRenderer.HasPlaceholders(expr) ? expr
-                : null;
-            if (single is not null)
-            {
-                try
-                {
-                    return ValueFormatter.Format(ev.Evaluate(single, ctx), elementFormat, ctx.Culture);
-                }
-                catch (ExpressionParseException)
-                {
-                    return expr;
-                }
-            }
-        }
+        if (string.IsNullOrEmpty(expr)) return string.Empty;
         if (TemplateRenderer.HasPlaceholders(expr))
         {
             return templates.Render(expr, ctx);
@@ -665,7 +647,7 @@ internal static partial class TablixRenderer
         };
 
     private static DrawTextPrimitive CellText(string text, double xMm, double yMm, double wMm, bool bold, Color color,
-        string? id, Style? cellStyle = null)
+        string? id, Style? cellStyle = null, RowKind role = RowKind.Detail)
     {
         // cellStyle (the resolved body template) overrides the matrix defaults per property when present.
         var font = cellStyle?.Font ?? new Font("Arial", 8.5, bold ? FontStyle.Bold : FontStyle.Regular);
@@ -675,6 +657,7 @@ internal static partial class TablixRenderer
         return new DrawTextPrimitive
         {
             Text = text ?? string.Empty,
+            RowRole = role,
             Bounds = Rect(xMm + PadMm, yMm, Math.Max(0, wMm - 2 * PadMm), RowHeightMm),
             Style = style,
             SourceElementId = id,
@@ -685,8 +668,8 @@ internal static partial class TablixRenderer
     // matching conditional format (shared StyleResolver). So a cell can be bold / coloured / right-aligned
     // AND conditionally highlighted: e.g. negative values in red text over a background fill, like a band
     // textbox. Falls back to the table defaults per property when the cell leaves it unset.
-    private static Border? EmitStyledCell(List<LayoutPrimitive> list, ReportElement? content, string text,
-        double xMm, double yMm, double wMm, bool defaultBold, Color defaultColor,
+    private static Border? EmitStyledCell(List<LayoutPrimitive> list, ReportElement? content, TemplateRenderer templates,
+        double xMm, double yMm, double wMm, bool header, Color defaultColor,
         ExpressionEvaluator ev, IReportExpressionContext ctx, string? id,
         IReadOnlyDictionary<string, Style>? namedStyles = null, double heightMm = RowHeightMm)
     {
@@ -702,16 +685,18 @@ internal static partial class TablixRenderer
                 SourceElementId = id,
             });
         }
-        var font = s?.Font ?? new Font("Arial", 8.5, defaultBold ? FontStyle.Bold : FontStyle.Regular);
+        var font = s?.Font ?? new Font("Arial", 8.5, header ? FontStyle.Bold : FontStyle.Regular);
         var align = s?.HorizontalAlignment ?? HorizontalAlignment.Left;
         var style = new TextStyle(font, s?.ForeColor ?? defaultColor, align, VerticalAlignment.Middle, WordWrap: content is TextBoxElement { CanGrow: true });
-        list.Add(new DrawTextPrimitive
+        var resolved = ResolvedText.From(content, ev, templates, ctx, s?.Format);
+        list.Add(resolved.ApplyTo(new DrawTextPrimitive
         {
-            Text = text ?? string.Empty,
+            Text = resolved.Text,
+            RowRole = header ? RowKind.Header : RowKind.Detail,
             Bounds = Rect(xMm + PadMm, yMm, Math.Max(0, wMm - 2 * PadMm), heightMm),
             Style = style,
             SourceElementId = id,
-        });
+        }, ctx));
         return s?.Border;
     }
 

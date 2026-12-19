@@ -280,7 +280,7 @@ internal sealed partial class BandEmitter(
                     var loneOrigin = new Point(page.Origin.X, page.CurrentY - sliceTop);
                     var elementFragmentHeight = renderer.EffectiveElementBottom(lone, ctx, matrixPlans) - sliceTop;
                     var elementFragment = renderer.RenderElements([lone], loneOrigin, ctx, matrixPlans);
-                    EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, elementFragmentHeight, ctx, elementFragment), elementFragmentHeight);
+                    EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, elementFragmentHeight, ctx, elementFragment), elementFragmentHeight);
                     emitted = true;
                 }
 
@@ -308,7 +308,7 @@ internal sealed partial class BandEmitter(
             var origin = new Point(page.Origin.X, page.CurrentY - sliceTop);
             var fragmentHeight = sliceBottom - sliceTop;
             var fragment = renderer.RenderElements(slice, origin, ctx, matrixPlans);
-            EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, fragmentHeight, ctx, fragment), fragmentHeight);
+            EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, fragmentHeight, ctx, fragment), fragmentHeight);
             reached = sliceBottom;
 
             foreach (var el in slice)
@@ -344,10 +344,10 @@ internal sealed partial class BandEmitter(
             }
             if (trailing <= available)
             {
-                EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, trailing, ctx, []), trailing);
+                EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, trailing, ctx, []), trailing);
                 break;
             }
-            EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, available, ctx, []), available);
+            EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, available, ctx, []), available);
             trailing -= available;
             flow.BreakOrAdvance();
         }
@@ -407,7 +407,7 @@ internal sealed partial class BandEmitter(
                     nextRowOfBand = startRow;
                     break;
                 }
-                EmitContent(renderer.WithBandBackground(band, page.Origin, page.ColumnWidth, height, ctx, prims), height);
+                EmitContent(renderer.ComposeBand(band, page.Origin, page.ColumnWidth, height, ctx, prims), height);
                 nextRowOfBand = nextRow;
                 if (nextCol < 0)
                 {

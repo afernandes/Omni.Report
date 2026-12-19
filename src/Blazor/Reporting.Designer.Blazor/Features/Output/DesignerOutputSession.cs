@@ -55,7 +55,7 @@ internal sealed class DesignerOutputSession(
             return Task.CompletedTask;
         });
 
-    private Task WithDocumentAsync(bool refresh, Func<PreparedReport, CancellationToken, Task> consume)
+    internal Task WithDocumentAsync(bool refresh, Func<PreparedReport, CancellationToken, Task> consume)
     {
         if (IsBusy || _disposed || (!refresh && preview.IsPreparing)) return Task.CompletedTask;
         return RunAsync(async token =>

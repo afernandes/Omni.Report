@@ -34,7 +34,7 @@ internal static partial class TablixRenderer
 
         public MatrixPlan(TablixElement tablix, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> rows,
             ExpressionEvaluator evaluator, TemplateRenderer templates, IReportExpressionContext context,
-            IReadOnlyDictionary<string, Style>? namedStyles, CancellationToken cancellationToken, int? strictMeasure = null)
+            IReadOnlyDictionary<string, Style>? namedStyles, CancellationToken cancellationToken, int? strictMeasure = null, bool strictAnalysis = false)
         {
             var rowGroups = tablix.RowGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToArray();
             var columnGroups = tablix.ColumnGroups.Where(g => !string.IsNullOrWhiteSpace(g.GroupExpression)).ToArray();
@@ -59,7 +59,7 @@ internal static partial class TablixRenderer
                 }
                 for (int i = 0; i < Measures.Length; i++)
                 {
-                    values[i] += Measures[i].EvaluateContribution(evaluator, rowContext, strictMeasure == i);
+                    values[i] += Measures[i].EvaluateContribution(evaluator, rowContext, strictAnalysis || strictMeasure == i);
                 }
             }
             for (int i = 0; i < Measures.Length; i++)
@@ -89,6 +89,9 @@ internal static partial class TablixRenderer
                 return path;
             }
         }
+
+        internal bool TryGetIntersection(string[] row, string[] column, out decimal[] values)
+            => _intersections.TryGetValue((row, column), out values!);
 
         public Unit GridHeight(Unit emptyHeight) => BodyRows.Count == 0
             ? emptyHeight

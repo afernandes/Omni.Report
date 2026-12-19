@@ -3,6 +3,13 @@
 <div @ref="_root" class="omni-viewer" data-testid="omni-viewer">
 
     @{ bool showParameterButton = Source is not null && _history.Count == 0 && (HasVisibleParameters || (_source is null && _lastError is not null)); }
+    @if (_excelOpen && XlsxExporter is Reporting.Output.IExcelExporter excel)
+    {
+        <ExcelExportDialog Exporter="excel" PageCount="PageCount" CurrentPage="CurrentPage"
+                           InitialRange="@(InvalidOutputRange ? null : OutputRange)"
+                           Analysis="@(_history.Count == 0 ? ExcelAnalysis : null)"
+                           OnExport="ExportWorkbookAsync" OnClose="() => _excelOpen = false" />
+    }
     @if (_parametersOpen && Source is not null)
     {
         <ViewerParameterPanel @key="Source" Source="Source" AppliedValues="_appliedValues" Busy="InteractionBusy"

@@ -11,6 +11,9 @@ public sealed class DataSourceRegistry
     /// <summary>Optional host resources used to resolve declarative bindings.</summary>
     public SourceCatalog? Catalog { get; set; }
 
+    /// <summary>True when execution is limited to a preview sample.</summary>
+    public bool IsSample => Preview?.RowsPerSource is not null;
+
     internal PreviewDataSession? Preview { get; init; }
 
     /// <summary>Creates lazy bindings without changing shared registries. Explicit bindings

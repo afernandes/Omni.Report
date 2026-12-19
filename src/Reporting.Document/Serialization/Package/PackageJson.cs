@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Reporting.Layout.Primitives;
 using System.Text.Json.Serialization;
 
 namespace Reporting.Layout.Internal;
@@ -26,7 +27,22 @@ internal static class PackageJson
 
     private static JsonSerializerOptions CreateOptions()
     {
-        var options = PreparedPageSerializer.CreateOptions();
+        // The temporary page cache keeps export metadata. The portable v3 contract does not.
+        var options = PreparedPageSerializer.CreateOptions(info =>
+        {
+            if (info.Type != typeof(DrawTextPrimitive)) return;
+            for (int i = info.Properties.Count - 1; i >= 0; i--)
+            {
+                if (info.Properties[i].AttributeProvider is System.Reflection.PropertyInfo
+                    {
+                        Name: nameof(DrawTextPrimitive.RowRole) or nameof(DrawTextPrimitive.ValueFormat)
+                            or nameof(DrawTextPrimitive.ValueCultureName)
+                    })
+                {
+                    info.Properties.RemoveAt(i);
+                }
+            }
+        });
         options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.IgnoreReadOnlyProperties = true;
         options.RespectRequiredConstructorParameters = true;

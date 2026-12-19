@@ -1,4 +1,5 @@
 using Reporting.CodeFirst;
+using Reporting.Data;
 using Reporting.Samples.CodeFirst.Data;
 using Reporting.Styling;
 
@@ -13,12 +14,19 @@ public static class Sample01_VendasPorCliente
     public static Report Build(IEnumerable<Venda>? rows = null) =>
         ReportBuilder
             .Create("Vendas por Cliente")
+            .Language("pt-BR")
             .Page(p => p.A4().Portrait().Margins(20))
             .Parameters(p => p
                 .Add<DateTime>("DataInicio", prompt: "Data inicial", defaultValue: new DateTime(2026, 5, 1))
-                .Add<DateTime>("DataFim",    prompt: "Data final",   defaultValue: new DateTime(2026, 5, 31)))
+                .Add<DateTime>("DataFim", prompt: "Data final", defaultValue: new DateTime(2026, 5, 31)))
             .DataSource("Vendas", rows ?? SampleData.Vendas())
             .DetailDataSet("Vendas")
+            .Analysis("Vendas", "Vendas",
+                new AnalysisColumn("Cliente", "Fields.Cliente", AnalysisValueType.Text),
+                new AnalysisColumn("Produto", "Fields.Produto", AnalysisValueType.Text),
+                new AnalysisColumn("Quantidade", "Fields.Quantidade", AnalysisValueType.Number, "N2"),
+                new AnalysisColumn("Preço unitário", "Fields.PrecoUnitario", AnalysisValueType.Number, "C2"),
+                new AnalysisColumn("Total", "Fields.Total", AnalysisValueType.Number, "C2"))
             .ReportHeader(h => h.Height(40)
                 .Text("Relatório de Vendas")
                     .At(0, 0).Size(170, 12)
@@ -29,10 +37,10 @@ public static class Sample01_VendasPorCliente
                     .Center()
                 .Line().From(0, 22).To(170, 22).Thickness(0.5))
             .PageHeader(h => h.Height(8)
-                .Label("Produto")        .At(0, 0).Size(82, 6).Bold()
-                .Label("Qtde")           .At(82, 0).Size(20, 6).Bold().AlignRight()
-                .Label("Preço Unitário") .At(104, 0).Size(30, 6).Bold().AlignRight()
-                .Label("Total")          .At(136, 0).Size(34, 6).Bold().AlignRight()
+                .Label("Produto").At(0, 0).Size(82, 6).Bold()
+                .Label("Qtde").At(82, 0).Size(20, 6).Bold().AlignRight()
+                .Label("Preço Unitário").At(104, 0).Size(30, 6).Bold().AlignRight()
+                .Label("Total").At(136, 0).Size(34, 6).Bold().AlignRight()
                 .Line().From(0, 6).To(170, 6).Thickness(0.25))
             .Group("PorCliente", "Fields.Cliente", g => g
                 .Header(h => h.Height(10)

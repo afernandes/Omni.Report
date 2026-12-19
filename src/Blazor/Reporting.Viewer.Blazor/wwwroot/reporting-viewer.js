@@ -3,6 +3,14 @@
 //   <script src="_content/Reporting.Viewer.Blazor/reporting-viewer.js"></script>
 window.omniViewer = window.omniViewer || {
     transfers: new Map(),
+    openExcelDialog(dialog) {
+        dialog.addEventListener("cancel", event => {
+            event.preventDefault();
+            dialog.querySelector("[data-dismiss]")?.click();
+        });
+        dialog.showModal();
+        dialog.querySelector("h2").focus();
+    },
     cancelOutput(id) {
         window.omniViewer.transfers.get(id)?.abort();
     },

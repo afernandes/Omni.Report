@@ -1,7 +1,9 @@
 namespace Reporting.Viewer.Blazor;
 
-internal static class ViewerOutputStorage
+/// <summary>Temporary seekable storage shared by browser export components.</summary>
+public static class ViewerOutputStorage
 {
+    /// <summary>Creates an owned stream deleted when disposed.</summary>
     public static Stream Create()
     {
         if (OperatingSystem.IsBrowser()) return new MemoryStream();

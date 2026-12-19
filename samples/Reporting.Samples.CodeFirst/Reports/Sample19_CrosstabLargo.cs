@@ -35,7 +35,8 @@ public static class Sample19_CrosstabLargo
                         HorizontalAlignment = HorizontalAlignment.Right,
                         Format = "C",
                     }))
-                    .At(0, 10).Size(180, 262))
+                    .Id("wideMatrix").At(0, 10).Size(180, 262))
+            .MatrixAnalysis("Sales", "wideMatrix", rectangular: true)
             // Sem detalhe por linha — a matriz agrega todo o dataset e renderiza uma vez (paginando).
             .Detail(d => d.Height(0))
             .PageFooter(f => f.Height(8)

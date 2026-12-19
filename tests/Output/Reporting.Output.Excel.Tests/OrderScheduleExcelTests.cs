@@ -14,6 +14,7 @@ public sealed class OrderScheduleExcelTests
         var report = await Sample21_OrderSchedule.Build().PaginateAsync();
         using var workbook = new XLWorkbook(new MemoryStream(new ExcelExporter().ExportToBytes(report)));
         var sheet = workbook.Worksheet(1);
+        Assert.Equal(2, sheet.SheetView.SplitRow);
         var title = sheet.Cell("B1");
         title.IsMerged().Should().BeTrue();
         title.Style.Fill.BackgroundColor.Color.ToArgb().Should().Be(XLColor.FromHtml("#164E63").Color.ToArgb());

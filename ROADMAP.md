@@ -41,23 +41,26 @@ A ordem indica prioridade de execução. Os identificadores originais foram pres
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | P2.2 · Excel | Separar dados e apresentação. Preservar tipos, filtros, congelamento de cabeçalho e abas por grupo. Medir escrita progressiva no modo de dados. |
-| 2 | P2.1C · Paginação a partir da fonte | Ampliar o caminho sequencial para grupos com ordenação garantida. Medir memória, cancelamento e tempo até a primeira página de mil a um milhão de registros. |
-| 3 | P2.5 · REST paginado | Testar página, deslocamento, cursor e próxima URL com limites, cancelamento e autorização por destino. |
-| 4 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
-| 5 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
-| 6 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
-| 7 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
-| 8 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
-| 9 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
-| 10 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
-| 11 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | P2.1C · Paginação a partir da fonte | Ampliar o caminho sequencial para grupos com ordenação garantida. Medir memória, cancelamento e tempo até a primeira página de mil a um milhão de registros. |
+| 2 | P2.5 · REST paginado | Testar página, deslocamento, cursor e próxima URL com limites, cancelamento e autorização por destino. |
+| 3 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
+| 4 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
+| 5 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
+| 6 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
+| 7 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
+| 8 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
+| 9 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
+| 10 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
 
 ### Trabalho que pode ser reaproveitado
 
 - **P1.4A–D e P3.5A–C concluídas.** [Galeria, fontes em rascunho, listas, grupos, mestre-detalhe, matrizes, etiquetas, recibos, faturas e identidade visual com Code First](docs/plano-p1-4-p3-5-assistente-modelos.md). Os oito tipos têm [testes de reabertura e PDF](tests/Blazor/Reporting.Designer.Blazor.Tests/ReportBlueprintTests.cs). A prévia limita a amostra por fonte, identifica totais parciais e respeita as permissões do host. A [biblioteca externa de pedidos](samples/Reporting.Samples.OrderTemplates) demonstra o formulário pronto e o assistente parametrizado com reabertura sem o provedor.
 - **P1.5 e P2.5.** O Designer e o Code First usam o mesmo vínculo, catálogo e projeção de campos das [fontes de dados](src/DataSources). A etapa E lê uma resposta HTTP por solicitação e limita o corpo após descompressão. A P2.5 cobre a paginação remota.
-- **P2.2.** O [Excel já congela a primeira linha](src/Output/Reporting.Output.Excel/ExcelExporter.cs#L71). Validar cabeçalhos reais e dados tipados antes de ampliar a interface.
+- **P2.2A concluída.** O [XLSX de layout](docs/plano-p2-2-excel.md) congela até a terceira linha do exemplo 01, preserva os valores e aplica formatos conforme a cultura.
+- **P2.2B concluída.** [Dados para análise](docs/plano-p2-2-excel.md) permite selecionar colunas no Designer e no Code First e executar a projeção autorizada pela aplicação com autofiltro.
+- **P2.2C concluída.** [Abas e Tablix](docs/plano-p2-2-excel.md) permite dividir o layout por página, agrupar dados em abas e exportar matrizes retangulares ou normalizadas.
+- **P2.2D concluída.** [Escrita sequencial e medições](docs/plano-p2-2-excel.md) com Open XML para análise, leitura sob demanda e validação em 10 mil, 100 mil e 1 milhão de registros.
+- **P2.2E concluída.** [Exportação pelo Viewer e Designer](docs/plano-p2-2-excel.md) com opções por página e região, autorização, filtros, progresso, cancelamento e exemplo de 100 mil registros.
 - **P2.1C.** O [caminho sequencial](src/Reporting.Layout/Pagination/PaginationSession.Sequential.cs#L19) já existe para casos simples. Preservar a execução convencional quando a definição exigir histórico ou ordenação global.
 
 ## P1.3 · Histórico e extensões opcionais

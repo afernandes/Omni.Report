@@ -221,6 +221,7 @@
                        OnEditParameter="@(p => _parameterEditor.Edit(p))"
                        OnRemoveParameter="@(p => _parameterEditor.Delete(p))"
                        Variables="State.Variables"
+                       OnAnalysis="() => _analysisOpen = true"
                        OnAddVariable="OnAddVariable"
                        OnRemoveVariable="OnRemoveVariable"
                        OnAddDataSource="OnAddDataSource" />
@@ -367,6 +368,13 @@
                          OnApplied="OnPageSetupApplied"
                          OnClosed="() => _pageSetupOpen = false" />
 
+        @if (_excelExporter is { } excel && _excelDocument is { } book && ReferenceEquals(book, _preview.Document))
+        {
+            <Reporting.Viewer.Blazor.ExcelExportDialog @key="book" Exporter="excel" PageCount="book.PageCount"
+                CurrentPage="@(_preview.CurrentPage + 1)" Analysis="@(ReferenceEquals(book, _analysisDocument) ? _excelAnalysis : null)"
+                OnExport="ExportWorkbookAsync" OnClose="CloseExcel" />
+        }
+
         @if (_output.PendingPrint is { } job)
         {
             <PrintDialog @key="job" Visible="true"
@@ -421,6 +429,10 @@
                                 OnDelete="OnDataSourceDeleted"
                                 OnClosed="() => _dsEditorOpen = false" />
 
+        @if (_analysisOpen)
+        {
+            <AnalysisDialog @key="(State.ActiveTab, typeof(AnalysisDialog))" State="State" Functions="ActiveFunctions" OnClose="() => _analysisOpen = false" />
+        }
         <ParameterEditorDialog @ref="_parameterEditor" @key="State.ActiveTab" Document="State.ActiveTab" Parameters="State.Parameters"
                                DataSources="State.DataSources" Theme="@State.Theme" Functions="ActiveFunctions" />
         @if (_preview.PromptToken is { } promptToken)

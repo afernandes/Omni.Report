@@ -10,6 +10,7 @@ public partial class ReportPage
     [Parameter] public string Name { get; set; } = "vendas";
 
     private RenderedReport? _rendered;
+    private Reporting.Viewer.Blazor.ExcelAnalysis? _analysis;
     private string _lastName = "";
 
     protected override async Task OnParametersSetAsync()
@@ -17,6 +18,7 @@ public partial class ReportPage
         if (_lastName == Name) return;
         _lastName = Name;
         _rendered = null;
+        _analysis = null;
         StateHasChanged();
 
         if (Name == "canvas")
@@ -28,48 +30,52 @@ public partial class ReportPage
 
         var report = Name switch
         {
-            "vendas"     => Sample01_VendasPorCliente.Build(),
-            "espelho"    => Sample02_EspelhoProdutos.Build(),
-            "caixa"      => Sample03_RelatorioCaixa.Build(),
-            "nfce"       => Sample04_CupomNfce.Build(),
+            "excel" => SampleExcelAnalysis.Build(),
+            "vendas" => Sample01_VendasPorCliente.Build(),
+            "espelho" => Sample02_EspelhoProdutos.Build(),
+            "caixa" => Sample03_RelatorioCaixa.Build(),
+            "nfce" => Sample04_CupomNfce.Build(),
             // RDL-style data providers — each uses a different IReportDataSource shipped
             // with OmniReport. The sample data (JSON / XML files) is copied into the
             // wwwroot/sample-data folder; the providers read it via FilePath on demand.
-            "json"       => Sample06_JsonPedidos.Build(),
-            "xml"        => Sample07_XmlRssFeed.Build(),
+            "json" => Sample06_JsonPedidos.Build(),
+            "xml" => Sample07_XmlRssFeed.Build(),
             "webservice" => Sample08_WebServiceApi.Build(),
             "filesystem" => Sample09_FileSystemLogs.Build(),
-            "sqlite"     => Sample11_AdoNetSqlite.Build(),
-            "grande"     => Sample16_RelatorioGrandePaginado.Build(),
-            "estilos"    => Sample17_EstilosVisuais.Build(),
-            "matriz"     => Sample18_MatrizGrande.Build(),
+            "sqlite" => Sample11_AdoNetSqlite.Build(),
+            "grande" => Sample16_RelatorioGrandePaginado.Build(),
+            "estilos" => Sample17_EstilosVisuais.Build(),
+            "matriz" => Sample18_MatrizGrande.Build(),
             "matrix-consolidated" => Sample24_PaginatedSalesMatrix.Build(byStore: false),
             "matrix-by-store" => Sample24_PaginatedSalesMatrix.Build(byStore: true),
             "inventory-labels" => Sample27_InventoryLabels.Build(),
             "crosstab-largo" => Sample19_CrosstabLargo.Build(),
-            _            => Sample01_VendasPorCliente.Build(),
+            _ => Sample01_VendasPorCliente.Build(),
         };
-        _rendered = await report.PaginateAsync();
+        var rendered = await report.PaginateAsync();
+        _analysis = SampleExcelAnalysis.Create(report);
+        _rendered = rendered;
     }
 
     private static string TitleFor(string name) => name switch
     {
+        "excel" => "Excel · 100,000 records",
         "canvas" => "Canvas certificate and invoice",
-        "vendas"     => "Vendas por Cliente",
-        "espelho"    => "Espelho de Produtos",
-        "caixa"      => "Relatório de Caixa",
-        "nfce"       => "Cupom NFC-e",
-        "json"       => "Pedidos (JSON · data.results)",
-        "xml"        => "Blog Digest (RSS · XML XPath)",
+        "vendas" => "Vendas por Cliente",
+        "espelho" => "Espelho de Produtos",
+        "caixa" => "Relatório de Caixa",
+        "nfce" => "Cupom NFC-e",
+        "json" => "Pedidos (JSON · data.results)",
+        "xml" => "Blog Digest (RSS · XML XPath)",
         "webservice" => "Catálogo (REST · WebService)",
         "filesystem" => "Auditoria de Arquivos (FileSystem)",
-        "sqlite"     => "Vendas SQLite (ADO.NET)",
-        "grande"     => "Relatório Grande Paginado (26 páginas)",
-        "matriz"     => "Matriz Paginada (crosstab · 50 clientes × 4 produtos)",
+        "sqlite" => "Vendas SQLite (ADO.NET)",
+        "grande" => "Relatório Grande Paginado (26 páginas)",
+        "matriz" => "Matriz Paginada (crosstab · 50 clientes × 4 produtos)",
         "crosstab-largo" => "Crosstab Largo (tiling de colunas · 12 clientes × 18 produtos)",
         "matrix-consolidated" => "Consolidated sales matrix",
         "matrix-by-store" => "Sales matrix by store",
         "inventory-labels" => "Inventory labels",
-        _            => "Relatório",
+        _ => "Relatório",
     };
 }

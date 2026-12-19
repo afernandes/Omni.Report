@@ -34,6 +34,15 @@ public partial class DesignerPage
                     ?.Build().DataSources
     };
     private ReportDesigner? _designer;
+    private Report? _trustedSample;
+    private ReportDef? _approvedPreview;
+
+    private ExcelAnalysis? ResolveExcelAnalysis(ReportDef current, IReadOnlyDictionary<string, object?> values)
+    {
+        // Do not execute expressions or bindings supplied by a modified or uploaded template.
+        if (_trustedSample is null || current != _approvedPreview) return null;
+        return SampleExcelAnalysis.Create(_trustedSample, values);
+    }
     private string _status = "Pronto. Escolha um sample acima ou comece em branco.";
 
     private static Task<ReportDef?> ResolveChildAsync(string id, CancellationToken token)
@@ -71,6 +80,7 @@ public partial class DesignerPage
             // populated, via DesignerState.PreviewDataRegistry.
             Reporting.CodeFirst.Report report = name switch
             {
+                "excel" => SampleExcelAnalysis.Build(),
                 "preview" => PreviewExample(),
                 "vendas" => Sample01_VendasPorCliente.Build(),
                 "espelho" => Sample02_EspelhoProdutos.Build(),
@@ -93,6 +103,8 @@ public partial class DesignerPage
                 _ => RichTextExample.All.FirstOrDefault(e => e.Slug == name)?.Build() ?? Sample01_VendasPorCliente.Build(),
             };
             _state.LoadDefinition(report.Definition);
+            _trustedSample = report;
+            _approvedPreview = _state.BuildDefinition();
             var vm = _state.Report;
             _state.PreviewDataRegistry = report.DataSources; // feed the sample's data to the preview
             var elementCount = vm.Bands.Sum(b => b.Elements.Count);
