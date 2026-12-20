@@ -347,6 +347,10 @@ public sealed class BandContent
     public BandContent ElementCanShrink(bool value = true)
         => MutatePending(e => e is TextBoxElement tb ? tb with { CanShrink = value } : e);
 
+    /// <summary>Appends an enabled rule without stopping subsequent rules.</summary>
+    public BandContent ConditionalFormat(string condition, Style style)
+        => ConditionalFormat(condition, style, enabled: true, stopIfTrue: false);
+
     /// <summary>Adds a conditional format to the pending element: when <paramref name="condition"/>
     /// evaluates truthy, <paramref name="style"/> overrides the element's style. Multiple calls accumulate.</summary>
     public BandContent ConditionalFormat(string condition, Style style, bool enabled = true, bool stopIfTrue = false)

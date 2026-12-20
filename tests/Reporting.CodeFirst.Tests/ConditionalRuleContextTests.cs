@@ -12,6 +12,21 @@ namespace Reporting.CodeFirst.Tests;
 public sealed class ConditionalRuleContextTests
 {
     [Fact]
+    public void ConditionalFormat_TwoArguments_PreservesDeconstructionAndEvaluationDefaults()
+    {
+        var red = new Style(ForeColor: Color.Red);
+        var report = ReportBuilder.Create("Amounts")
+            .Detail(d => d.Height(8).Text("1").ConditionalFormat("true", red)).Build();
+        var rule = Assert.Single(report.Definition.Detail.Elements.Single().ConditionalFormats);
+        var (expression, style) = rule;
+        Assert.Equal("true", expression);
+        Assert.Equal(red, style);
+        Assert.Equal(new ConditionalFormat(expression, style), rule);
+        Assert.True(rule.Enabled);
+        Assert.False(rule.StopIfTrue);
+    }
+
+    [Fact]
     public async Task PaginateAsync_AlternatingBandWithGrowingText_RepeatsHeaderAndFillsActualHeight()
     {
         var rows = Enumerable.Range(1, 40).Select(i => new { Amount = -i, Description = "Large item with a long description" });
