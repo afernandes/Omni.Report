@@ -40,6 +40,9 @@ internal sealed class PageAccumulator
     }
 
     public int PageNumber { get; private set; } = 1;
+
+    internal Func<int, int, bool, PageSetup>? ResolveSetup { get; set; }
+    internal int? FirstDetailDepth { get; set; }
     public bool PreviousWasLabel { get; private set; }
     public Unit CurrentY { get; private set; }
     public Unit ContentBottom { get; set; }
@@ -112,11 +115,13 @@ internal sealed class PageAccumulator
     }
 
     /// <summary>Closes the current page and resets to a new one.</summary>
-    public void Flush()
+    public void Flush(bool isLastPage = false)
     {
         _cancellationToken.ThrowIfCancellationRequested();
         _budget?.Page();
-        var completed = PageColors.Create(PageNumber, _setup, _current.ToArray());
+        var setup = ResolveSetup?.Invoke(PageNumber, FirstDetailDepth ?? 0, isLastPage) ?? _setup;
+        var completed = PageColors.Create(PageNumber, setup, _current.ToArray());
+        FirstDetailDepth = null;
         if (_sink is null) _pages.Add(completed);
         else _sink(completed);
         Reporting.Diagnostics.ReportTelemetry.RecordPage();

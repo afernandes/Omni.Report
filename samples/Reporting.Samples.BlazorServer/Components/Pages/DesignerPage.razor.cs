@@ -28,10 +28,12 @@ public partial class DesignerPage
         // Rebind only public demo data. Report files contain the schema, not live rows.
         ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
             ? Sample28_OrderScripts.Build().DataSources
-            : definition.Name == "Vendas por Cliente" && definition.DataSources.Any(source => source.Name == "Vendas")
-                ? Sample01_VendasPorCliente.Build().DataSources
-                : RichTextExample.All.FirstOrDefault(e => definition.DataSources.Any(s => s.Name == e.Source))
-                    ?.Build().DataSources
+            : definition.DataSources.Any(source => source.Name == Sample26_WatermarkedInvoice.SourceName)
+                ? Sample26_WatermarkedInvoice.BuildCopies().DataSources
+                : definition.Name == "Vendas por Cliente" && definition.DataSources.Any(source => source.Name == "Vendas")
+                    ? Sample01_VendasPorCliente.Build().DataSources
+                    : RichTextExample.All.FirstOrDefault(e => definition.DataSources.Any(s => s.Name == e.Source))
+                        ?.Build().DataSources
     };
     private ReportDesigner? _designer;
     private Report? _trustedSample;
@@ -88,6 +90,7 @@ public partial class DesignerPage
                 "nfce" => Sample04_CupomNfce.Build(),
                 "dashboard" => Sample12_Dashboard.Build(),
                 "tablix" => Sample13_TabelaProdutos.Build(),
+                "watermarked-invoice" => Sample26_WatermarkedInvoice.BuildCopies(),
                 "receivables" => Sample35_Receivables.Build(),
                 "styles" => Sample17_EstilosVisuais.Build(),
                 "mapa" => Sample14_MapaFiliais.Build(),

@@ -93,6 +93,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
                 : null,
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
+            Watermarks = WatermarkPolicyCodec.ReadXml(root.Element("Watermarks")),
         };
     }
 

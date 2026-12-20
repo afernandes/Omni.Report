@@ -60,7 +60,15 @@ public partial class ExpressionEditorDialog : IDisposable
 
     [Parameter] public IReadOnlyList<ExpressionFunctionExample> ReportFunctions { get; set; } = [];
 
-    private IEnumerable<ExpressionFunctionExample> Suggestions =>
+    [Parameter] public bool PageContextOnly { get; set; }
+
+    private static readonly ExpressionFunctionExample[] PageValues =
+    [
+        new("Page", "Page.Number", "Page.Number", "Page.Number", "Page number"),
+        new("Page", "Page.Total", "Page.Total", "Page.Total", "Total pages")
+    ];
+
+    private IEnumerable<ExpressionFunctionExample> Suggestions => PageContextOnly ? PageValues :
         ExpressionFunctionCatalog.BuiltIns.Concat(Functions?.Functions.Select(f =>
             new ExpressionFunctionExample(f.Category, "Code." + f.Name, f.Signature, f.InsertText, f.Description)) ?? [])
             .Concat(ReportFunctions.DistinctBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
@@ -86,6 +94,14 @@ public partial class ExpressionEditorDialog : IDisposable
         new("( )", "()",    "Parentheses"),
         new("[ ]", "[]",    "Brackets"),
     };
+    private static readonly SnippetEntry[] PageSnippets =
+    [
+        new("First page", "Page.Number = 1", "Page.Number = 1", "First page"),
+        new("Even pages", "Page.Number % 2 = 0", "Page.Number % 2 = 0", "Even pages"),
+        new("Page X of Y", "Concat(Page.Number, ' / ', Page.Total)", "Concat(Page.Number, ' / ', Page.Total)", "Page number"),
+        new("Conditional expression", "IIf(Page.Number = 1, 'A', 'B')", "IIf(Page.Number = 1, 'A', 'B')", "Choose a value based on a condition.")
+    ];
+
     private static readonly SnippetEntry[] _snippets =
     {
         new("Grand total (sum in footer)",
@@ -134,6 +150,7 @@ public partial class ExpressionEditorDialog : IDisposable
         if (Visible && !_wasVisible)
         {
             _part = "Editor";
+            if (PageContextOnly) _expandedCategories.Add("Page");
             _initialSnapshot = InitialExpression ?? string.Empty;
             _value = _initialSnapshot;
             _validationResult = null;
@@ -178,7 +195,7 @@ public partial class ExpressionEditorDialog : IDisposable
             list.Add(new MonacoCompletionItem
             {
                 Label = fn.Name,
-                Kind = "function",
+                Kind = PageContextOnly ? "parameter" : "function",
                 InsertText = fn.Example,
                 Detail = fn.Signature,
                 Documentation = T(fn.Description),

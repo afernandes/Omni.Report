@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using Reporting.Common;
 using Reporting.Layout.Internal;
@@ -16,8 +17,11 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
     private bool _disposed;
     private int _readers;
 
-    internal PreparedReport(string name, PreparedReportOptions options)
+    private readonly bool _compress;
+
+    internal PreparedReport(string name, PreparedReportOptions options, bool compress = false)
     {
+        _compress = compress;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxStorageBytes);
         Name = name;
         _maxBytes = options.MaxStorageBytes;
@@ -101,6 +105,15 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
     internal void Append(RenderedPage page)
     {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(page, PreparedPageCache.Options);
+        if (_compress)
+        {
+            using var buffer = new MemoryStream();
+            using (var compressor = new BrotliStream(buffer, CompressionLevel.Fastest, leaveOpen: true))
+            {
+                compressor.Write(bytes);
+            }
+            bytes = buffer.ToArray();
+        }
         lock (_gate)
         {
             ThrowIfDisposed();
@@ -131,7 +144,9 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
             _storage.Position = offset;
             var bytes = new byte[length];
             _storage.ReadExactly(bytes);
-            var page = JsonSerializer.Deserialize<RenderedPage>(bytes, PreparedPageCache.Options)
+            using var input = _compress ? new BrotliStream(new MemoryStream(bytes), CompressionMode.Decompress) : null;
+            var page = (input is null ? JsonSerializer.Deserialize<RenderedPage>(bytes, PreparedPageCache.Options)
+                : JsonSerializer.Deserialize<RenderedPage>(input, PreparedPageCache.Options))
                 ?? throw new InvalidDataException("The prepared page was empty.");
             cancellationToken.ThrowIfCancellationRequested();
             return page;

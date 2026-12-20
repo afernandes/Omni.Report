@@ -122,9 +122,10 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         if (start > PageCount - count) throw new ArgumentOutOfRangeException(nameof(count));
         long bytes = 0;
+        var countedImages = new HashSet<string>(StringComparer.Ordinal);
         for (int i = start; i < start + count; i++)
         {
-            bytes += _reader.PageBytes(i);
+            bytes += _reader.PageBytes(i, countedImages);
             if (bytes > _limits.MaxMaterializedBytes) return false;
         }
         return true;

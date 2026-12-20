@@ -12,6 +12,8 @@ namespace Reporting.Designer.Blazor.Components;
 public partial class WatermarkEditor : IDisposable
 {
     [Parameter, EditorRequired] public PageSetup Setup { get; set; } = PageSetup.A4Portrait;
+    [Parameter] public bool Named { get; set; }
+    [Parameter] public bool PreviewOnly { get; set; }
     [Parameter] public PageWatermark? Value { get; set; }
     [Parameter] public EventCallback<PageWatermark?> ValueChanged { get; set; }
     [Parameter] public EventCallback<bool> BusyChanged { get; set; }

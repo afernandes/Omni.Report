@@ -133,8 +133,21 @@
         <div role="tabpanel" id="@(_id + "-watermark")" aria-labelledby="@(_id + "-watermark-tab")" hidden="@(!_editWatermark)">
             @if (_editWatermark)
             {
-                <WatermarkEditor Setup="BuildPageSetup()" Value="_watermark" ValueChanged="mark => _watermark = mark"
+                @if (_draft is not null && State is not null)
+                {
+                    <WatermarkWorkspace @ref="_workspace" Draft="_draft" Setup="BuildPageSetup()" State="State"
+                                        FixedChanged="mark => _watermark = mark" BusyChanged="busy => _imageLoading = busy"
+                                        Changed="() => _policyError = null" />
+                    @if (_policyError is not null)
+                    {
+                        <p role="alert">@_policyError</p>
+                    }
+                }
+                else
+                {
+                    <WatermarkEditor Setup="BuildPageSetup()" Value="_watermark" ValueChanged="mark => _watermark = mark"
                                  BusyChanged="busy => _imageLoading = busy" />
+                }
             }
         </div>
     </ChildContent>

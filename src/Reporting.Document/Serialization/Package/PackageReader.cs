@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 
 namespace Reporting.Layout.Internal;
 
@@ -7,15 +8,18 @@ internal sealed class PackageReader
 {
     private readonly ZipArchive _archive;
     private readonly PageDescriptor[] _pages;
+    private readonly Dictionary<string, long> _imageLengths = new(StringComparer.Ordinal);
+    // Live pages own the immutable arrays. Navigation alone must not pin every decoded logo.
+    private readonly Dictionary<string, WeakReference<byte[]>> _images = new(StringComparer.Ordinal);
 
     internal PackageManifest Manifest { get; }
     internal IReadOnlyList<ReportSection> Sections { get; }
     internal long ExpandedBytes { get; }
 
-    internal PackageReader(ZipArchive archive, int count, RepDocLimits limits, CancellationToken token)
+    internal PackageReader(ZipArchive archive, int payloadCount, RepDocLimits limits, CancellationToken token)
     {
         _archive = archive;
-        if (archive.Entries.Count != count + 3) throw new InvalidDataException("Inconsistent directory.");
+        if (archive.Entries.Count != payloadCount + 3) throw new InvalidDataException("Inconsistent directory.");
         long metadata = 0;
         long total = 0;
         var names = new HashSet<string>(StringComparer.Ordinal);
@@ -34,8 +38,9 @@ internal sealed class PackageReader
         }
         ExpandedBytes = total;
         Manifest = PackageJson.Parse<PackageManifest>(Read("manifest.json", null, token));
+        int count = Manifest.PageCount;
         if (Manifest.Format != PackageJson.Format || Manifest.Version != PackageJson.Version ||
-            Manifest.PageCount != count || Manifest.Name is null || Manifest.Diagnostics.Any(d => d is null) ||
+            count < 0 || count > limits.MaxPages || count > payloadCount || Manifest.Name is null || Manifest.Diagnostics.Any(d => d is null) ||
             Manifest.IndexHash is null || Manifest.SectionsHash is null)
         {
             throw new InvalidDataException("Invalid manifest or unsupported version.");
@@ -51,7 +56,18 @@ internal sealed class PackageReader
             {
                 throw new InvalidDataException("Invalid page descriptor.");
             }
+            if (descriptor.WatermarkImageHash is { } hash)
+            {
+                if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitUpper))
+                    throw new InvalidDataException("Invalid watermark image hash.");
+                long length = Entry(PackageJson.ImageName(hash)).Length;
+                if (length + descriptor.Length > limits.MaxPageBytes)
+                    throw new InvalidDataException("Watermark exceeds the page limit.");
+                _imageLengths.TryAdd(hash, length);
+            }
         }
+        if (payloadCount != count + _imageLengths.Count)
+            throw new InvalidDataException("Unexpected package entries.");
 
         var sections = PackageJson.Parse<ReportSection[]>(Read("sections.json", Manifest.SectionsHash, token));
         var occurrences = new HashSet<int>();
@@ -68,7 +84,8 @@ internal sealed class PackageReader
         Sections = Array.AsReadOnly(sections);
     }
 
-    internal long PageBytes(int index) => _pages[index].Length;
+    internal long PageBytes(int index, HashSet<string> countedImages) => _pages[index].Length +
+        (_pages[index].WatermarkImageHash is { } hash && countedImages.Add(hash) ? _imageLengths[hash] : 0);
 
     internal RenderedPage GetPage(int index, CancellationToken token)
     {
@@ -80,6 +97,19 @@ internal sealed class PackageReader
         if (page.PageSetup.PageWidth.Mils != descriptor.Width || page.PageSetup.PageHeight.Mils != descriptor.Height)
         {
             throw new InvalidDataException("Page dimensions differ from the index.");
+        }
+        if (descriptor.WatermarkImageHash is { } hash)
+        {
+            if (page.PageSetup.Watermark is not { Image: { Data.Count: 0 } image } mark)
+                throw new InvalidDataException("Missing or ambiguous watermark image reference.");
+            if (!_images.TryGetValue(hash, out var cached) || !cached.TryGetTarget(out var data))
+            {
+                data = Read(PackageJson.ImageName(hash), hash, token);
+                _images[hash] = new WeakReference<byte[]>(data);
+            }
+            // Read allocates a private array. Never mutate or expose it after verification.
+            var restored = mark with { Image = image with { Data = ImmutableCollectionsMarshal.AsImmutableArray(data) } };
+            return page with { PageSetup = page.PageSetup with { Watermark = restored } };
         }
         return page;
     }

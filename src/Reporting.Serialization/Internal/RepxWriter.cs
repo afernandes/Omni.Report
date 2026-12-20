@@ -23,6 +23,7 @@ internal static class RepxWriter
             new XAttribute("Name", definition.Name));
 
         root.Add(WritePageSetup(definition.PageSetup));
+        if (definition.Watermarks is { } policy) root.Add(WatermarkPolicyCodec.WriteXml(policy));
 
         if (definition.Parameters.Count > 0)
         {

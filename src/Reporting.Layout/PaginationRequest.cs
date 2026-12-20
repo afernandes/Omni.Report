@@ -14,6 +14,10 @@ public sealed class PaginationRequest
     /// An order violation during streaming aborts the execution.</summary>
     public IReadOnlyList<string> OrderedGroupFields { get; init; } = [];
 
+    /// <summary>Opt into compressed temporary pages for sequential reports where only the watermark
+    /// requires Page.Total. Null keeps the normal in-memory counting pass.</summary>
+    public PreparedReportOptions? WatermarkStorage { get; init; }
+
     /// <summary>Optional budgets for provider reads and layout work across the entire execution.</summary>
     public PaginationLimits? Limits { get; init; }
 

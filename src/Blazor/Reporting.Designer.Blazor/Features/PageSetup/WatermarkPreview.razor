@@ -1,0 +1,45 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+<div class="pair">
+    <label>@T("Test page")<input type="number" min="1" max="@_count" @bind="_page" @bind:after="Refresh" /></label>
+    <label>@T("Total pages")<input type="number" min="1" @bind="_count" @bind:after="Refresh" /></label>
+</div>
+@if (Draft.Report.Groups.Count > 0)
+{
+    <label>@T("Group")
+        <select @bind="_depth" @bind:after="Refresh">
+            <option value="0">@T("No group")</option>
+            @for (int i = 0; i < Draft.Report.Groups.Count; i++)
+            {
+                <option value="@(i + 1)">@Draft.Report.Groups[i].Name</option>
+            }
+        </select>
+    </label>
+}
+@if (Draft.Report.Parameters.Any(p => !p.Hidden && !p.AllowMultiple))
+{
+    <details>
+        <summary>@T("Test parameters")</summary>
+        <div class="pair">
+            @foreach (var parameter in Draft.Report.Parameters.Where(p => !p.Hidden && !p.AllowMultiple))
+            {
+                <label @key="parameter">@parameter.Name
+                    <input type="text" value="@Sample(parameter)" @onchange="e => Change(parameter.Name, e.Value?.ToString())" />
+                </label>
+            }
+        </div>
+        <small>@T("Sample values are not saved.")</small>
+    </details>
+}
+@if (_error is not null)
+{
+    <div role="alert">@_error</div>
+}
+else
+{
+    <strong role="status">@_result</strong>
+    @if (_mark is not null)
+    {
+        <WatermarkEditor PreviewOnly="true" Setup="@(Setup with { Watermark = _mark })" Value="_mark" />
+    }
+}

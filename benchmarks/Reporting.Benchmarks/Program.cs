@@ -1,5 +1,12 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--watermarks", "fixed" or "even" or "last" or "total" or "stored", var rowsText]
+    && int.TryParse(rowsText, out int watermarkRows) && watermarkRows > 0)
+{
+    await Reporting.Benchmarks.WatermarkMeasurement.RunAsync(watermarkRows, args[1]);
+    return;
+}
+
 if (args is ["--styles", "baseline" or "rules", var sizeText] && int.TryParse(sizeText, out int invoices) && invoices > 0)
 {
     await Reporting.Benchmarks.StyleMeasurement.RunAsync(invoices, args[1] == "rules");

@@ -80,6 +80,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             Analysis = root["analysis"] is { } projection ? AnalysisJson.Read(projection) : null,
             Metadata = new EquatableDictionary<string, string>(metadata),
             NamedStyles = new EquatableDictionary<string, Style>(namedStyles),
+            Watermarks = WatermarkPolicyCodec.ReadJson(root["watermarks"]),
         };
     }
 

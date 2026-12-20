@@ -27,6 +27,9 @@ public sealed partial class ReportDefinitionViewModel : Notifying
     private string _name;
     public string Name { get => _name; set => Set(ref _name, value); }
 
+    private WatermarkPolicy? _watermarks;
+    public WatermarkPolicy? Watermarks { get => _watermarks; set => Set(ref _watermarks, value); }
+
     private PageSetup _pageSetup = PageSetup.A4Portrait;
     public PageSetup PageSetup { get => _pageSetup; set => Set(ref _pageSetup, value); }
 
@@ -228,6 +231,7 @@ public sealed partial class ReportDefinitionViewModel : Notifying
             Metadata = _metadata,
             Scripts = Scripts,
             NamedStyles = this.NamedStyles,
+            Watermarks = Watermarks,
         };
     }
 
@@ -248,6 +252,9 @@ public sealed partial class ReportDefinitionViewModel : Notifying
         return list;
     }
 
+    // Code First groups can define a scope without drawing a header or footer.
+    private readonly List<(int Level, GroupBand Group)> _scopesWithoutBands = [];
+
     private EquatableArray<GroupBand> BuildGroups()
     {
         var groups = new List<GroupBand>();
@@ -260,6 +267,10 @@ public sealed partial class ReportDefinitionViewModel : Notifying
             groups.Add(MakeGroup(header, footer));
         }
         foreach (var footer in footers) groups.Add(MakeGroup(null, footer));
+        foreach (var (level, group) in _scopesWithoutBands)
+        {
+            if (!groups.Any(g => g.Name == group.Name)) groups.Insert(Math.Min(level, groups.Count), group);
+        }
         return new EquatableArray<GroupBand>(groups);
     }
 
@@ -293,7 +304,7 @@ public sealed partial class ReportDefinitionViewModel : Notifying
     public static ReportDefinitionViewModel FromDefinition(ReportDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup };
+        var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup, Watermarks = definition.Watermarks };
         vm._extensions = definition.Extensions;
         vm.Analysis = definition.Analysis;
         vm._metadata = definition.Metadata;       // preserved opaquely (no editor yet) so save doesn't drop them
@@ -312,8 +323,10 @@ public sealed partial class ReportDefinitionViewModel : Notifying
         // sequence consistent with the natural layout the user sees in the canvas
         // (RH → PH → GH₁ → GH₂ → … → Detail → GF₂ → GF₁ → PF → RF) — outer group footers
         // are emitted in reverse order, matching the inverse stack at runtime.
-        foreach (var grp in definition.Groups)
+        for (int level = 0; level < definition.Groups.Count; level++)
         {
+            var grp = definition.Groups[level];
+            if (grp.Header is null && grp.Footer is null) vm._scopesWithoutBands.Add((level, grp));
             if (grp.Header is { } gh)
             {
                 var gvm = BandViewModel.FromReportBand(gh, DesignerBandKind.GroupHeader);

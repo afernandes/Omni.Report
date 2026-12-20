@@ -1,0 +1,18 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+
+<div class="line">
+    <label>@Label<input type="text" value="@Value" @onchange="e => Apply(e.Value?.ToString())" placeholder="@T("Optional expression")" /></label>
+    <button class="fx" type="button" title="@T("Expression editor")" aria-label="@T("Expression for {0}", Label)"
+            @onclick="() => _open = true">fx</button>
+</div>
+@if (!string.IsNullOrWhiteSpace(Value) && Validate(Value) is { } error)
+{
+    <div role="alert">@error</div>
+}
+@if (_open)
+{
+    <ExpressionEditorDialog Visible="true" InitialExpression="@(Value ?? "")" IsFormula="true" PageContextOnly="true"
+                            Parameters="State.Parameters" Theme="@State.Theme" ValidateBinding="Validate"
+                            OnApplied="Apply" OnClosed="() => _open = false" />
+}

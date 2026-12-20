@@ -10,13 +10,17 @@ namespace Reporting.Output.Excel.Tests;
 
 public class ExcelExporterTests
 {
-    [Fact]
-    public async Task Export_WatermarkedInvoice_ContainsOnlyReportDataInCells()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Export_WatermarkedInvoice_ContainsOnlyReportDataInCells(bool dynamicMarks)
     {
-        var rendered = await Sample26_WatermarkedInvoice.Build().PaginateAsync();
+        var report = dynamicMarks ? Sample26_WatermarkedInvoice.BuildCopies() : Sample26_WatermarkedInvoice.Build();
+        var rendered = await report.PaginateAsync();
         using var bytes = new MemoryStream(new ExcelExporter().ExportToBytes(rendered));
         using var workbook = new XLWorkbook(bytes);
-        var cells = workbook.Worksheet(1).CellsUsed().Select(cell => cell.GetString()).ToArray();
+        var cells = workbook.Worksheets.SelectMany(sheet => sheet.CellsUsed()).Select(cell => cell.GetString()).ToArray();
+        Assert.DoesNotContain("END OF INVOICE", cells);
         Assert.Contains("Invoice 1042", cells);
         Assert.DoesNotContain("DRAFT", cells);
     }

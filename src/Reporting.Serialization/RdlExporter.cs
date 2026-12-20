@@ -48,7 +48,7 @@ public sealed class RdlExporter : IReportSerializer
             warnings.Add("RDL_EXTENSIONS: Report-level extensions cannot be exported to RDL.");
         }
         RdlStyleDiagnostics.Check(definition, warnings);
-        if (definition.PageSetup.Watermark is not null)
+        if (definition.PageSetup.Watermark is not null || definition.Watermarks is not null)
             warnings.Add("RDL_WATERMARK: Page watermarks cannot be represented by this RDL exporter.");
         if (definition.PageSetup.Labels is { } labels)
         {

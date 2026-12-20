@@ -19,6 +19,11 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PageSetupDialog
 {
+    [Parameter] public DesignerState? State { get; set; }
+    private WatermarkDraft? _draft;
+    private WatermarkWorkspace? _workspace;
+    private string? _policyError;
+
     [Parameter] public bool Visible { get; set; }
     [Parameter] public PageSetup InitialPageSetup { get; set; } = PageSetup.A4Portrait;
     [Parameter] public EventCallback<PageSetup> OnApplied { get; set; }
@@ -63,6 +68,9 @@ public partial class PageSetupDialog
         _editWatermark = false;
         var ps = InitialPageSetup;
         _watermark = ps.Watermark;
+        _policyError = null;
+        _workspace = null;
+        _draft = State is null ? null : new WatermarkDraft(State.ActiveTab.BuildDefinition());
         _useLabels = ps.Labels is not null;
         _labelHeight = ps.Labels?.Height.ToMm() ?? (DetailHeight > Unit.Zero ? DetailHeight.ToMm() : 42);
         _rowSpacing = ps.Labels?.RowSpacing.ToMm() ?? 0;
@@ -197,7 +205,32 @@ public partial class PageSetupDialog
         };
     }
 
-    private Task OnApply() => PaperError is null ? OnApplied.InvokeAsync(BuildPageSetup()) : Task.CompletedTask;
+    private async Task OnApply()
+    {
+        if (_imageLoading || PaperError is not null) return;
+        if (_editWatermark && _workspace?.HasNameError == true) return;
+        var setup = BuildPageSetup();
+        if (State is null || _draft is null)
+        {
+            await OnApplied.InvokeAsync(setup);
+            return;
+        }
+        WatermarkPolicy? policy;
+        try
+        {
+            policy = _draft.Build();
+            _ = new Reporting.Expressions.WatermarkResolver(_draft.Report with { Watermarks = policy });
+        }
+        catch (Exception error) when (WatermarkDraft.IsInvalid(error))
+        {
+            _editWatermark = true;
+            _policyError = T("Check watermark names, page ranges and expressions.");
+            return;
+        }
+        if (State.Report.PageSetup != setup || State.Report.Watermarks != policy)
+            State.History.Push(new PageSetupCommand(State.Report, setup, policy));
+        await OnClosed.InvokeAsync();
+    }
 
     private Task OnCancel() => OnClosed.InvokeAsync();
 }
