@@ -154,7 +154,16 @@ public partial class RightPanel
     {
         if (Selected is not null)
         {
-            Report.SetNamedStyle(name, Selected.ToElement().Style);
+            var draft = new Reporting.Layout.ReportStyleEditor(Report.Build()).Set(name, Selected.LocalStyle);
+            var command = Report.StyleCommand(draft.Definition);
+            if (History is null)
+            {
+                command.Execute();
+            }
+            else
+            {
+                History.Push(command);
+            }
         }
     }
 }

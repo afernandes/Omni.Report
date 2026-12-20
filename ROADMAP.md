@@ -35,20 +35,30 @@ Revisão de 17/12/2026 após o [merge da G.3 na main](https://github.com/afernan
 
 Etapas A.1 a F concluídas no [plano de integração](docs/plano-p1-5-fontes-de-dados.md). O [catálogo](docs/fontes-catalogo.md) atende o Designer e o Code First com fontes da aplicação, JSON, [CSV](docs/importacao-csv.md), [XML e NF-e](docs/importacao-xml.md) e [HTTP](docs/servicos-http.md). A [validação integrada](docs/validacao-fontes.md) inclui um provedor externo e medições de 100 mil registros.
 
+## P3.1A a P3.1C e P3.2A a P3.2D · Estilos e regras
+
+A [base compartilhada de estilos](docs/estilos-e-formatacao-condicional.md) cobre A.1 a A.5. O Designer e o Code First preservam alterações parciais, herança e restauração de padrões nos formatos nativos. A paginação detecta ciclos antes de processar os dados.
+
+A P3.1B inclui o [editor de regras](docs/estilos-e-formatacao-condicional.md#editor-de-regras), a prévia por ocorrência, a ordenação, a ativação e a parada condicional. A [P3.1C](docs/estilos-e-formatacao-condicional.md#regras-em-bandas-e-células) cobre bandas, componentes compatíveis, comparação visual, valores de matriz, subtotais, totais e diagnóstico da regra vencedora por propriedade.
+
+A [P3.2B](docs/estilos-e-formatacao-condicional.md#gerenciador-de-estilos) inclui busca, amostras, criação pela seleção, edição de herança, referências diretas e indiretas, substituição e exclusão com preservação da aparência. O Designer aplica cada sessão como uma ação no histórico e compartilha as operações com o Code First.
+
+A [P3.2C](docs/estilos-e-formatacao-condicional.md#temas-por-empresa) oferece catálogo versionado por empresa, prévia no Designer, intercâmbio JSON de estilos e isolamento do cache por catálogo, versão e definição. O exemplo 17 demonstra a troca de versões sem alterar o modelo.
+
+A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber) cobre o exemplo 35, reprodução GDI em memória, SVG, PDF, Excel, formatos nativos, diagnósticos de perda em RDL e medições com até um milhão de registros. A impressão física depende da homologação do equipamento.
+
 ## Próximas entregas propostas para aprovação
 
 A ordem indica prioridade de execução. Os identificadores originais foram preservados. A divisão de P2.1 separa a leitura da fonte de dados da exportação de um documento já paginado.
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
-| 2 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
-| 3 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
-| 4 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
-| 5 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
-| 6 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
-| 7 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
-| 8 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
+| 2 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
+| 3 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
+| 4 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
+| 5 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
+| 6 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
 
 ### Trabalho que pode ser reaproveitado
 

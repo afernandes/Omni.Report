@@ -115,6 +115,8 @@ public partial class ReportDesigner
             else if (_preferences.LeftCollapsed || _maximized) await TogglePanelAsync("left");
             _leftPanel?.ShowParameters();
         });
+        bindings.Bind("report.themes", () => _themesOpen = true);
+        bindings.Bind("report.styles", OpenStyleManager);
         bindings.Bind("report.colors", () => _replaceColorsOpen = true);
         bindings.Bind("report.pagesetup", OnOpenPageSetup);
         bindings.Bind("report.code", OpenScripts);

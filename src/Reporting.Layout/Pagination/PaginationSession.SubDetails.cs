@@ -96,7 +96,7 @@ internal sealed partial class PaginationSession
             // For each child row: set source context + live Fields + render the sub-detail
             // elements via a transient DetailBand (BandRenderer's existing path).
             var childDefinition = def.DataSources.FirstOrDefault(source => source.Name == childSourceName);
-            var transient = new DetailBand(sub.Height, sub.Elements, sub.Visible, sub.PropertyExpressions, BackgroundColor: sub.BackgroundColor);
+            var transient = new DetailBand(sub.Height, sub.Elements, sub.Visible, sub.PropertyExpressions, BackgroundColor: sub.BackgroundColor, ConditionalFormats: sub.ConditionalFormats);
             var calculatedRows = sub.Footer is not null && childDefinition?.CalculatedFields.Count > 0
                 ? new List<IReadOnlyList<KeyValuePair<string, object?>>>() : null;
             foreach (var childRow in matchedChildren)

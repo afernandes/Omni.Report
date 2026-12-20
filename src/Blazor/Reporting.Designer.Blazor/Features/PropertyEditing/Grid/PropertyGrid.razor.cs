@@ -36,30 +36,7 @@ public partial class PropertyGrid
     [Parameter] public IReadOnlyList<string>? NamedStyleNames { get; set; }
     /// <summary>Raised when the user saves the selected element's style as a named style; the arg is the chosen name.</summary>
     [Parameter] public EventCallback<string> OnCreateNamedStyle { get; set; }
-    /// <summary>Raised to rename a named style (Old → New) — the host re-points every reference.</summary>
-    [Parameter] public EventCallback<(string OldName, string NewName)> OnRenameNamedStyle { get; set; }
-    /// <summary>Raised to delete a named style by name — the host clears every reference.</summary>
-    [Parameter] public EventCallback<string> OnDeleteNamedStyle { get; set; }
-
-    private string? _renamingStyle;   // the named style currently being renamed inline (null = none)
-    private string _renameBuffer = string.Empty;
-
-    private void StartRename(string name)
-    {
-        _renamingStyle = name;
-        _renameBuffer = name;
-    }
-
-    private async Task CommitRename()
-    {
-        var from = _renamingStyle;
-        var to = _renameBuffer?.Trim();
-        _renamingStyle = null;
-        if (!string.IsNullOrEmpty(from) && !string.IsNullOrWhiteSpace(to) && !string.Equals(from, to, StringComparison.Ordinal))
-        {
-            await OnRenameNamedStyle.InvokeAsync((from!, to!));
-        }
-    }
+    [CascadingParameter(Name = "OpenStyleManager")] public Action? OpenStyleManager { get; set; }
 
     // Derives a name (the element's Name if free, else "Estilo N") and asks the host to capture the current style.
     private async Task CreateNamedStyle()
@@ -106,8 +83,11 @@ public partial class PropertyGrid
             Report?.FindBand(DesignerBandKind.Detail)?.DataSetName ?? MasterDataSet, Relations);
 
     private Dictionary<string, object> SectionParameters(ElementViewModel element, ReportElement model, PropertyOptionContext options) =>
-        new() { [nameof(PropertySectionComponent.Context)] = new PropertySectionContext(element, model, options,
-            MasterDataSet, Relations ?? [], OnOpenExpressionEditor, OnEditMeasure) };
+        new()
+        {
+            [nameof(PropertySectionComponent.Context)] = new PropertySectionContext(element, model, options,
+            MasterDataSet, Relations ?? [], OnOpenExpressionEditor, OnEditMeasure)
+        };
 
     private ElementViewModel? _subscribed;
 
@@ -159,10 +139,7 @@ public partial class PropertyGrid
     }
 
     // ─── Conditional formats ───────────────────────────────────────────────────
-    private void AddConditionalFormat()
-    {
-        Element?.ConditionalFormats.Add(new ConditionalFormatRule());
-    }
+    [CascadingParameter(Name = "OpenRules")] private Action<ElementViewModel>? OpenRules { get; set; }
 
     // ─── RDL interactions (Bookmark / DocumentMap / Action) ────────────────────
 

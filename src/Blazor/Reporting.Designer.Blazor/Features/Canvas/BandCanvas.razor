@@ -69,7 +69,7 @@
                     {
                         var outside = area is not null && !area.Contains(el.Bounds);
                         var exprError = GetExpressionError(el);
-                        <div @key="(el, el.IsLocked)" class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(el.IsBold ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
+                        <div @key="(el, el.IsLocked)" class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(IsBold(el) ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
                              data-element-id="@el.Id"
                              data-ink-start="@el.BackgroundColor?.Resolve(Palette).ToHex()" data-ink-end="@el.BackgroundGradientEndColor?.Resolve(Palette).ToHex()"
                              data-ink-direction="@el.BackgroundGradient" data-ink-angle="@el.BackgroundGradientAngle"

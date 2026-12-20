@@ -11,6 +11,18 @@ public sealed class BandAppearanceBuilder
 
     internal BandAppearanceBuilder(BandContent owner) => _owner = owner;
 
+    private readonly List<ConditionalFormat> _rules = [];
+    internal EquatableArray<ConditionalFormat> Rules => new(_rules);
+
+    /// <summary>Applies a fill or border to this occurrence after the background binding.</summary>
+    public BandContent ConditionalFormat(string condition, Style style, bool enabled = true, bool stopIfTrue = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(condition);
+        ArgumentNullException.ThrowIfNull(style);
+        _rules.Add(new ConditionalFormat(condition, style, enabled, stopIfTrue));
+        return _owner;
+    }
+
     internal bool IsVisible { get; private set; } = true;
     internal Color? Fill { get; private set; }
     internal EquatableDictionary<string, string> Expressions { get; private set; }

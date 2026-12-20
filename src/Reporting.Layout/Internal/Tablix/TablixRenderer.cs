@@ -37,7 +37,7 @@ internal static partial class TablixRenderer
         IReportExpressionContext baseCtx,
         IReadOnlyDictionary<string, Style>? namedStyles,
         out Unit actualHeight,
-        MatrixPlan? matrixPlan = null, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null)
+        MatrixPlan? matrixPlan = null, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null, ExpressionTest? probe = null)
     {
         var list = new List<LayoutPrimitive>();
         actualHeight = bounds.Height;
@@ -66,14 +66,14 @@ internal static partial class TablixRenderer
         if (tablix.RowGroups.Count >= 1 && tablix.ColumnGroups.Count >= 1)
         {
             return matrixPlan is null ? list : RenderMatrixTile(tablix, matrixPlan, bounds, ev, baseCtx, namedStyles,
-                startRow: -1, maxHeight: Unit.Zero, startCol: -1, out _, out _, out actualHeight, measurer);
+                startRow: -1, maxHeight: Unit.Zero, startCol: -1, out _, out _, out actualHeight, measurer, probe);
         }
 
         // Flat table mode: a header template row (row 0) plus one detail row (row 1) per record. The full render
         // delegates to the windowing core with sliceStart < 0 (draw every row) — RenderFlatSlice reuses the same
         // core to paginate a table taller than a page by row (mirrors the matrix path).
         return RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight, measurer, formatted);
+            sliceStart: -1, sliceMaxHeightMm: 0, out _, out _, out actualHeight, measurer, formatted, probe);
     }
 
     /// <summary>Renders a vertical SLICE of a FLAT table beginning at detail-row <paramref name="startRow"/> that
@@ -93,9 +93,9 @@ internal static partial class TablixRenderer
         Unit maxHeight,
         out int consumedRows,
         out int nextRow,
-        out Unit sliceHeight, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null)
+        out Unit sliceHeight, ITextMeasurer? measurer = null, TextElementRenderer? formatted = null, ExpressionTest? probe = null)
         => RenderFlatCore(tablix, bounds, rows, ev, templates, baseCtx, namedStyles,
-            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight, measurer, formatted);
+            Math.Max(0, startRow), maxHeight.ToMm(), out consumedRows, out nextRow, out sliceHeight, measurer, formatted, probe);
 
     /// <summary>Flat-table renderer with row windowing. <paramref name="sliceStart"/> &lt; 0 draws every row (the
     /// classic full render); otherwise it draws <c>rows[windowStart..windowEnd]</c> — the rows that fit
@@ -114,7 +114,7 @@ internal static partial class TablixRenderer
         double sliceMaxHeightMm,
         out int consumedRows,
         out int nextRow,
-        out Unit actualHeight, ITextMeasurer? measurer, TextElementRenderer? formatted)
+        out Unit actualHeight, ITextMeasurer? measurer, TextElementRenderer? formatted, ExpressionTest? probe)
     {
         var list = new List<LayoutPrimitive>();
         consumedRows = 0;
@@ -124,7 +124,7 @@ internal static partial class TablixRenderer
         if (UsesTemplate(tablix))
         {
             return RenderTemplateSlice(tablix, bounds, rows, ev, templates, baseCtx, namedStyles, sliceStart,
-                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight, measurer, formatted);
+                sliceMaxHeightMm, out consumedRows, out nextRow, out actualHeight, measurer, formatted, probe);
         }
 
         // Split cells into the header template (row 0) and the detail template (row 1), indexed by column.
@@ -182,7 +182,9 @@ internal static partial class TablixRenderer
             {
                 cells.TryGetValue(c, out var cell);
                 int span = cell is null ? 1 : Math.Clamp(cell.ColumnSpan, 1, colCount - c);
-                EmitStyledCell(list, cell?.Content, templates,
+                var content = cell?.Content is { } source ? PropertyPathBinder.Evaluate(source, ev, ctx) : null;
+                if (content is not null) probe?.ObserveCell(content, content.Style, ev, ctx, namedStyles);
+                EmitStyledCell(list, content, templates,
                     colLeft[c], rowY, colLeft[c + span] - colLeft[c], bold, color, ev, ctx, tablix.Id, namedStyles);
                 for (int k = c + 1; k < c + span; k++)
                 {
@@ -250,7 +252,7 @@ internal static partial class TablixRenderer
     internal static List<LayoutPrimitive> RenderMatrixTile(
         TablixElement tablix, MatrixPlan matrix, Rectangle bounds, ExpressionEvaluator ev,
         IReportExpressionContext baseCtx, IReadOnlyDictionary<string, Style>? namedStyles,
-        int startRow, Unit maxHeight, int startCol, out int nextRow, out int nextCol, out Unit actualHeight, ITextMeasurer? measurer = null)
+        int startRow, Unit maxHeight, int startCol, out int nextRow, out int nextCol, out Unit actualHeight, ITextMeasurer? measurer = null, ExpressionTest? probe = null)
     {
         TextElementRenderer? formatted = null;
         var list = new List<LayoutPrimitive>();
@@ -306,6 +308,8 @@ internal static partial class TablixRenderer
 
         var cornerStyle = corner is null ? Style.Default :
             StyleResolver.Resolve(PropertyPathBinder.Evaluate(corner, ev, baseCtx), ev, baseCtx, namedStyles);
+        if (corner is not null && probe?.Rules is not null)
+            probe.ObserveCell(corner, PropertyPathBinder.Evaluate(corner, ev, baseCtx).Style, ev, baseCtx, namedStyles);
         var edgeWriter = cornerStyle.Border is not null || measures.Any(m => m.Style.Border is not null ||
             m.Template is { ConditionalFormats.Count: > 0 } or { PropertyExpressions.Count: > 0 })
             ? new TablixEdgeWriter(list, Enumerable.Range(0, tileCols + 1).Select(c => x0 + c * colW).ToArray(), tablix.Id)
@@ -391,19 +395,6 @@ internal static partial class TablixRenderer
                 list.Add(Fill(x0, y, tileW, RowHeightMm, HeaderBg, tablix.Id));
                 var role = rowPlan.ResetLevel == nRowLevels ? RowKind.Total : RowKind.Subtotal;
                 list.Add(CellText(rowPlan.Label, x0, y, nRowLevels * colW, bold: true, HeaderText, tablix.Id, role: role));
-                for (int vIdx = colStart; vIdx < colEnd; vIdx++)
-                {
-                    var value = matrix.GetValue(rowPlan.Start, rowPlan.End, vIdx);
-                    var format = measures[vIdx % measures.Length].Format;
-                    list.Add(CellText(FormatNumber(value, format, baseCtx.Culture), Vx(vIdx), y, colW,
-                        bold: true, HeaderText, tablix.Id) with
-                    {
-                        RowRole = role,
-                        SemanticValue = value,
-                        ValueFormat = string.IsNullOrEmpty(format) ? "N2" : format,
-                        ValueCultureName = baseCtx.Culture.Name
-                    });
-                }
                 sharedLevels = Math.Min(sharedLevels, rowPlan.ResetLevel);
             }
             else
@@ -418,59 +409,61 @@ internal static partial class TablixRenderer
                 }
                 previousPath = rowLeaves[i];
                 sharedLevels = nRowLevels;
-                for (int vIdx = colStart; vIdx < colEnd; vIdx++)
+            }
+
+            for (int vIdx = colStart; vIdx < colEnd; vIdx++)
+            {
+                var measure = measures[vIdx % measures.Length];
+                var role = rowPlan.IsTotal
+                    ? (rowPlan.ResetLevel == nRowLevels ? RowKind.Total : RowKind.Subtotal)
+                    : matrix.GetColumn(vIdx).IsSubtotal ? RowKind.Subtotal : RowKind.Detail;
+                var cellVal = rowPlan.IsTotal ? matrix.GetValue(rowPlan.Start, rowPlan.End, vIdx)
+                    : matrix.GetValue(rowPlan.Leaf, rowPlan.Leaf, vIdx);
+                double cellX = Vx(vIdx);
+                bool summary = role != RowKind.Detail;
+                var cellStyle = summary ? SummaryStyle : measure.Style;
+                if (measure.Template is { } template && (template.ConditionalFormats.Count > 0 ||
+                    template.PropertyExpressions.Count > 0 || probe?.Rules is not null))
                 {
-                    bool sub = matrix.GetColumn(vIdx).IsSubtotal;
-                    double cellX = Vx(vIdx);
-                    var measure = measures[vIdx % measures.Length];
-                    var cellVal = matrix.GetValue(i, i, vIdx);
-                    // Per-cell style: when the template carries conditional formats, evaluate them against THIS cell's
-                    // aggregate (exposed as `Value` / `Fields.Value`) so e.g. negative cells turn red or high cells
-                    // fill amber. No CF → the static template style/fill (cheap path). Subtotals keep the header look.
-                    var cellStyle = measure.Style;
-                    var cellBrush = measure.Background;
-                    if (!sub && measure.Template is { } template &&
-                        (template.ConditionalFormats.Count > 0 || template.PropertyExpressions.Count > 0))
+                    var context = new ValueScopedContext(baseCtx, cellVal);
+                    var declaration = summary ? template with { Style = SummaryStyle } : template;
+                    var resolved = PropertyPathBinder.Evaluate(declaration, ev, context);
+                    cellStyle = StyleResolver.Resolve(resolved, ev, context, namedStyles);
+                    if (probe?.Rules is not null)
                     {
-                        var valueContext = new ValueScopedContext(baseCtx, cellVal);
-                        var resolved = PropertyPathBinder.Evaluate(template, ev, valueContext);
-                        cellStyle = StyleResolver.Resolve(resolved, ev, valueContext, namedStyles);
-                        cellBrush = StyleResolver.BackgroundBrush(cellStyle);
+                        probe.ObserveCell(template, resolved.Style, ev, context, namedStyles, $"{role} · Value = {cellVal}");
                     }
-                    // FILL (solid or 2-colour gradient) drawn first so the value sits on top.
-                    if (!sub && cellBrush is not null)
-                    {
-                        list.Add(FillBrush(cellX, y, colW, RowHeightMm, cellBrush, tablix.Id));
-                    }
-                    var format = cellStyle.Format ?? measure.Format;
-                    string value = FormatNumber(cellVal, format, baseCtx.Culture);
-                    if (edgeWriter is not null && !sub)
-                    {
-                        owners[nRowLevels + vIdx - colStart] = list.Count;
-                        edgeWriter.Register(list.Count, cellStyle.Border);
-                    }
-                    // A numeric format alone must not change the baseline relative to row labels.
-                    bool formatOnly = cellStyle == Style.Default || cellStyle with { Format = null } == Style.Default;
-                    var text = sub || formatOnly && edgeWriter is null
-                        ? CellText(value, cellX, y, colW, sub, sub ? HeaderText : BodyText, tablix.Id)
-                        : StyledText(value, Rect(cellX, y, colW, RowHeightMm), false, tablix.Id,
-                            formatOnly ? Style.Default : cellStyle);
-                    if (!sub && measure.Template is { } box && (box.Paragraphs.Count > 0 || box.TextRuns.Count > 0))
-                    {
-                        formatted ??= new TextElementRenderer(ev, new TemplateRenderer(ev), measurer ?? new AverageWidthTextMeasurer());
-                        text = formatted.Compose(box, text, new ValueScopedContext(baseCtx, cellVal), measure.Format, resize: false);
-                    }
-                    else
-                    {
-                        text = text with
-                        {
-                            SemanticValue = cellVal,
-                            ValueFormat = string.IsNullOrEmpty(format) ? "N2" : format,
-                            ValueCultureName = baseCtx.Culture.Name
-                        };
-                    }
-                    list.Add(text with { Drillthrough = matrix.DetailAt(i, vIdx) });
                 }
+                var brush = ReferenceEquals(cellStyle, measure.Style) ? measure.Background : StyleResolver.BackgroundBrush(cellStyle);
+                if (brush is not null) list.Add(FillBrush(cellX, y, colW, RowHeightMm, brush, tablix.Id));
+                var format = cellStyle.Reset.HasFlag(StyleReset.Format) ? cellStyle.Format : cellStyle.Format ?? measure.Format;
+                string value = FormatNumber(cellVal, format, baseCtx.Culture);
+                if (edgeWriter is not null)
+                {
+                    owners[nRowLevels + vIdx - colStart] = list.Count;
+                    edgeWriter.Register(list.Count, cellStyle.Border);
+                }
+                bool formatOnly = cellStyle == Style.Default || cellStyle with { Format = null } == Style.Default;
+                var text = summary && cellStyle == SummaryStyle || formatOnly && edgeWriter is null
+                    ? CellText(value, cellX, y, colW, summary, summary ? HeaderText : BodyText, tablix.Id, role: role)
+                    : StyledText(value, Rect(cellX, y, colW, RowHeightMm), summary, tablix.Id,
+                        formatOnly ? Style.Default : cellStyle) with
+                    { RowRole = role };
+                if (!summary && measure.Template is { } box && (box.Paragraphs.Count > 0 || box.TextRuns.Count > 0))
+                {
+                    formatted ??= new TextElementRenderer(ev, new TemplateRenderer(ev), measurer ?? new AverageWidthTextMeasurer());
+                    text = formatted.Compose(box, text, new ValueScopedContext(baseCtx, cellVal), format, resize: false);
+                }
+                else
+                {
+                    text = text with
+                    {
+                        SemanticValue = cellVal,
+                        ValueFormat = string.IsNullOrEmpty(format) ? "N2" : format,
+                        ValueCultureName = baseCtx.Culture.Name
+                    };
+                }
+                list.Add(rowPlan.IsTotal ? text : text with { Drillthrough = matrix.DetailAt(rowPlan.Leaf, vIdx) });
             }
             edgeWriter?.Row(owners, y, y + RowHeightMm);
             y += RowHeightMm;
@@ -645,6 +638,9 @@ internal static partial class TablixRenderer
             Bounds = Rect(Math.Min(x1, x2), Math.Min(y1, y2), Math.Abs(x2 - x1), Math.Abs(y2 - y1)),
             SourceElementId = id,
         };
+
+    private static readonly Style SummaryStyle = new(Font: new Font("Arial", 8.5, FontStyle.Bold),
+        ForeColor: HeaderText, VerticalAlignment: VerticalAlignment.Middle, WordWrap: false);
 
     private static DrawTextPrimitive CellText(string text, double xMm, double yMm, double wMm, bool bold, Color color,
         string? id, Style? cellStyle = null, RowKind role = RowKind.Detail)

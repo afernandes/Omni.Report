@@ -5,6 +5,7 @@ using Reporting.Components;
 using Reporting.Data;
 using Reporting.Parameters;
 using Reporting.Paper;
+using Reporting.Styling;
 
 namespace Reporting.Serialization.Native;
 
@@ -50,6 +51,18 @@ internal static class NativeOptions
             {
                 info.Properties.Remove(member);
                 continue;
+            }
+            if (info.Type == typeof(Style))
+            {
+                member.ShouldSerialize = member.Name switch
+                {
+                    "horizontalAlignment" => (item, _) => ((Style)item).LocalHorizontalAlignment.HasValue,
+                    "verticalAlignment" => (item, _) => ((Style)item).LocalVerticalAlignment.HasValue,
+                    "wordWrap" => (item, _) => ((Style)item).LocalWordWrap.HasValue,
+                    "fontParts" => (item, _) => ((Style)item).FontParts != FontParts.All,
+                    "borderEdges" => (item, _) => ((Style)item).BorderEdges != BorderEdges.All,
+                    _ => member.ShouldSerialize
+                };
             }
             if (info.Type == typeof(DelimitedTextOptions) && member.Name == "quote")
             {

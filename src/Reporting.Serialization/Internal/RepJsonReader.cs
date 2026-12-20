@@ -216,6 +216,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                Visible: (bool?)o["visible"] ?? true,
                PropertyExpressions: ReadPropertyExpressions(o),
                BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
+               ConditionalFormats: ReadRules(o),
                PrintOnFirstPage: (bool?)o["printOnFirstPage"] ?? true,
                PrintOnLastPage: (bool?)o["printOnLastPage"] ?? true,
                PageBreak: Enum.Parse<PageBreak>((string?)o["pageBreak"] ?? nameof(PageBreak.None)));
@@ -226,6 +227,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                Visible: (bool?)o["visible"] ?? true,
                PropertyExpressions: ReadPropertyExpressions(o),
                BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
+               ConditionalFormats: ReadRules(o),
                CanGrow: (bool?)o["canGrow"] ?? false,
                CanShrink: (bool?)o["canShrink"] ?? false,
                SubDetails: new EquatableArray<SubDetailBand>(
@@ -246,6 +248,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
                Visible: (bool?)o["visible"] ?? true,
                PropertyExpressions: ReadPropertyExpressions(o),
                BackgroundColor: (string?)o["backgroundColor"] is { } background ? Formats.ParseColor(background) : null,
+               ConditionalFormats: ReadRules(o),
                PrintIfEmpty: (bool?)o["printIfEmpty"] ?? false,
                NoRowsMessage: (string?)o["noRowsMessage"],
                FilterExpression: (string?)o["filterExpression"],
@@ -295,7 +298,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         var bounds = Formats.ParseRectangle((string?)o["bounds"]);
         var visible = (bool?)o["visible"] ?? true;
         var style = ReadStyle(o["style"]?.AsObject());
-        var conditionalFormats = ReadArray(o, "conditionalFormats", ReadConditionalFormat);
+        var conditionalFormats = ReadRules(o);
 
         // RDL-style extensions on the abstract base — optional; round-trip losslessly when absent.
         var bookmark = (string?)o["bookmark"];
@@ -396,7 +399,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             Name = name,
             Visible = visible,
             Style = style,
-            ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
+            ConditionalFormats = conditionalFormats,
             Extensions = ExtensionPayload.Read(o),
             PropertyExpressions = ReadPropertyExpressions(o),
             Bookmark = bookmark,
@@ -592,10 +595,11 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
     internal static ConditionalFormat ReadConditionalFormat(JsonNode node)
     {
         var rule = node.AsObject();
-        return new ConditionalFormat((string?)rule["condition"] ?? "true", ReadStyle(rule["style"]?.AsObject()));
+        return new ConditionalFormat((string?)rule["condition"] ?? "true", ReadStyle(rule["style"]?.AsObject()),
+            (bool?)rule["enabled"] ?? true, (bool?)rule["stopIfTrue"] ?? false);
     }
 
-    private static Style ReadStyle(JsonObject? o)
+    internal static Style ReadStyle(JsonObject? o)
     {
         if (o is null)
         {
@@ -619,15 +623,20 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             (string?)o["backgroundColor"] is { } bc ? Formats.ParseColor(bc) : null,
             border,
             padding,
-            Enum.Parse<HorizontalAlignment>((string?)o["horizontalAlignment"] ?? nameof(HorizontalAlignment.Left)),
-            Enum.Parse<VerticalAlignment>((string?)o["verticalAlignment"] ?? nameof(VerticalAlignment.Top)),
-            (bool?)o["wordWrap"] ?? true,
+            (string?)o["horizontalAlignment"] is { } h ? Enum.Parse<HorizontalAlignment>(h) : null,
+            (string?)o["verticalAlignment"] is { } v ? Enum.Parse<VerticalAlignment>(v) : null,
+            (bool?)o["wordWrap"],
             (string?)o["format"],
             backgroundImage,
             (string?)o["backgroundGradientEndColor"] is { } bce ? Formats.ParseColor(bce) : null,
             Enum.TryParse<BackgroundGradientType>((string?)o["backgroundGradient"], out var bg) ? bg : BackgroundGradientType.None,
             (string?)o["basedOn"],
-            (int?)o["backgroundGradientAngle"] ?? 0);
+            (int?)o["backgroundGradientAngle"] ?? 0)
+        {
+            FontParts = Enum.Parse<FontParts>((string?)o["fontParts"] ?? nameof(FontParts.All)),
+            BorderEdges = Enum.Parse<BorderEdges>((string?)o["borderEdges"] ?? nameof(BorderEdges.All)),
+            Reset = Enum.Parse<StyleReset>((string?)o["reset"] ?? nameof(StyleReset.None))
+        };
     }
 
     private static Border ReadBorder(JsonObject o)
@@ -653,4 +662,6 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         }
         return new(propertyExpressions);
     }
+    private static EquatableArray<ConditionalFormat> ReadRules(JsonObject o) =>
+        new(ReadArray(o, "conditionalFormats", ReadConditionalFormat));
 }

@@ -44,6 +44,7 @@ public partial class ExpressionEditorDialog : IDisposable
     /// <summary>Data source for unqualified field references in this band.</summary>
     [Parameter] public string? CurrentSource { get; set; }
     /// <summary>Whether the edited property requires a raw formula.</summary>
+    [Parameter] public bool MatrixValue { get; set; }
     [Parameter] public bool IsFormula { get; set; }
 
     /// <summary>Whether the target displays literal text rather than a formula.</summary>
@@ -344,7 +345,7 @@ public partial class ExpressionEditorDialog : IDisposable
     {
         await ReadEditorAsync();
         var error = ValidateBinding?.Invoke(_value) ??
-            (LiteralText ? null : ExpressionValidator.Validate(_value, DataSources, Parameters, T, IsFormula, CurrentSource, Functions));
+            (LiteralText ? null : ExpressionValidator.Validate(_value, DataSources, Parameters, T, IsFormula, CurrentSource, Functions, MatrixValue));
         _validationResult = new(error is null, error ?? T("The expression is syntactically valid."));
     }
 

@@ -88,6 +88,8 @@ public partial class DesignerPage
                 "nfce" => Sample04_CupomNfce.Build(),
                 "dashboard" => Sample12_Dashboard.Build(),
                 "tablix" => Sample13_TabelaProdutos.Build(),
+                "receivables" => Sample35_Receivables.Build(),
+                "styles" => Sample17_EstilosVisuais.Build(),
                 "mapa" => Sample14_MapaFiliais.Build(),
                 "sales-matrix" => Sample20_SalesMatrix.Build(),
                 "store-directory" => Sample31_StoreDirectory.Build(),

@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--styles", "baseline" or "rules", var sizeText] && int.TryParse(sizeText, out int invoices) && invoices > 0)
+{
+    await Reporting.Benchmarks.StyleMeasurement.RunAsync(invoices, args[1] == "rules");
+    return;
+}
+
 if (args is ["--grouped-pages", "stream" or "snapshot" or "cancel", var groupedCount, var groupSize] &&
     int.TryParse(groupedCount, out int groupedRows) && int.TryParse(groupSize, out int batch) && groupedRows > 0 && batch > 0)
 {

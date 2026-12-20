@@ -1,0 +1,142 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Reporting.Styling
+
+<DesignerModal Visible="true" Title="@T("Style manager")" OnClose="OnClose">
+    <ChildContent>
+        <div class="manager">
+            <aside>
+                <div class="panel-field panel-search">
+                    <Icon Name="search" Size="12" CssClass="icon icon-12" />
+                    <input aria-label="@T("Search styles…")" placeholder="@T("Search styles…")" type="text" @bind="_filter" @bind:event="oninput" />
+                </div>
+                <button type="button" class="btn add" disabled="@(_operation is not null)" @onclick='() => Start("New style")'>+ @T("New style")</button>
+                @if (_capture is not null)
+                {
+                    <button type="button" class="btn add" disabled="@(_operation is not null)" @onclick='() => Start("From selection")'>@T("From selection")</button>
+                }
+                <div class="list">
+                    @if (_filter.Length > 0 && !Matches.Any())
+                    {
+                        <p>@T("No matching styles.")</p>
+                    }
+                    @foreach (var name in Matches)
+                    {
+                        <button type="button" class="entry" aria-pressed="@(name == _selected ? "true" : "false")"
+                                disabled="@(_operation is not null)" @onclick="() => Select(name)">
+                            <strong>@name</strong>
+                            <RuleSample Value="@_resolver.Resolve(_editor.Definition.NamedStyles[name])" />
+                            @if (_editor.Definition.NamedStyles[name].BasedOn is { } parent)
+                            {
+                                <small>@T("Base style") · @parent</small>
+                            }
+                        </button>
+                    }
+                </div>
+            </aside>
+            <section>
+                @if (_error is not null)
+                {
+                    <p role="alert">@_error</p>
+                }
+                @if (_operation is not null)
+                {
+                    <div class="prompt">
+                        <strong>@T(_operation) @(_operation is "New style" or "From selection" ? "" : _selected)</strong>
+                        @if (_operation == "Delete")
+                        {
+                            <label>@T("References") · @_uses.Count
+                                <select @bind="_replacement">
+                                    <option value="">@T("Preserve appearance")</option>
+                                    @foreach (var name in _bases)
+                                    {
+                                        <option value="@name">@T("Replace with style") · @name</option>
+                                    }
+                                </select>
+                            </label>
+                        }
+                        else
+                        {
+                            <label>@T("Style name")<input @bind="_name" @bind:event="oninput" @onkeydown='e => { if (e.Key == "Enter") Confirm(); }' /></label>
+                        }
+                        <div class="tools">
+                            <button type="button" class="btn" @onclick="() => Start(null)">@T("Back")</button>
+                            <button type="button" class="btn primary" @onclick="Confirm">@T("Confirm")</button>
+                        </div>
+                    </div>
+                }
+                else if (_selected is null)
+                {
+                    <p>@T("Create a style to reuse formatting across the report.")</p>
+                }
+                else
+                {
+                    <div class="tools">
+                        <strong>@_selected</strong>
+                        @foreach (var action in new[] { "Rename", "Duplicate", "Delete" })
+                        {
+                            <button type="button" class="btn" @onclick="() => Start(action)">@T(action)</button>
+                        }
+                    </div>
+                    <RuleSample Value="Effective" />
+                    <details class="uses">
+                        <summary>@T("References") · @_uses.Count</summary>
+                        @foreach (var usage in _uses)
+                        {
+                            <div class="line">
+                                <span>@usage.Path @(usage.Inherited ? $"· {T("Indirect")}" : "")</span>
+                                @if (usage.ElementId is not null)
+                                {
+                                    <button type="button" class="btn" @onclick="() => ApplyAsync(usage.ElementId)">@T(Changed ? "Apply and locate" : "Locate")</button>
+                                }
+                            </div>
+                        }
+                    </details>
+                    <RuleAppearance @key="_selected" Value="Current" ValueChanged="Change" Names="_bases" />
+                    <div class="fields">
+                        <label>@T("Format")
+                            <input value="@Current.Format" placeholder="@T("Inherit")" @onchange="e => Change(Current with { Format = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value.ToString() })" />
+                        </label>
+                        <label>@T("Word wrap")
+                            <select value="@Current.LocalWordWrap?.ToString()" @onchange="e => Change(Current with { LocalWordWrap = bool.TryParse(e.Value?.ToString(), out var wrap) ? wrap : null })">
+                                <option value="">@T("Inherit")</option>
+                                <option value="True">@T("On")</option>
+                                <option value="False">@T("Off")</option>
+                            </select>
+                        </label>
+                        <label>@T("Horizontal alignment")
+                            <select value="@(Current.LocalHorizontalAlignment?.ToString() ?? "")" @onchange="e => Change(Current with { LocalHorizontalAlignment = Alignment<HorizontalAlignment>(e) })">
+                                <option value="">@T("Inherit")</option>
+                                @foreach (var value in Enum.GetValues<HorizontalAlignment>()) { <option value="@value">@T(value.ToString())</option> }
+                            </select>
+                        </label>
+                        <label>@T("Vertical alignment")
+                            <select value="@(Current.LocalVerticalAlignment?.ToString() ?? "")" @onchange="e => Change(Current with { LocalVerticalAlignment = Alignment<VerticalAlignment>(e) })">
+                                <option value="">@T("Inherit")</option>
+                                @foreach (var value in Enum.GetValues<VerticalAlignment>()) { <option value="@value">@T(value.ToString())</option> }
+                            </select>
+                        </label>
+                    </div>
+                    <details>
+                        <summary>@T("Inheritance")</summary>
+                        @foreach (var (property, label) in Properties)
+                        {
+                            var local = Current.Inherit(property) != Current;
+                            <div class="line">
+                                <span>@T(label)</span>
+                                <small>@(local ? T("Overridden") : Current.BasedOn ?? T("Default"))</small>
+                                <button class="btn" type="button" @onclick="() => Change(local ? Current.Inherit(property) : Current.RestoreDefaults(property))">
+                                    @T(local ? "Inherit" : "Restore defaults")
+                                </button>
+                            </div>
+                        }
+                    </details>
+                }
+            </section>
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+        <button type="button" class="btn primary" disabled="@(!Changed || _operation is not null || _error is not null)" @onclick="() => ApplyAsync()">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

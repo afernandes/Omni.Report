@@ -160,9 +160,9 @@ public sealed partial class TablixBuilder
     /// <c>.CellConditionalFormat("Value &lt; 0", Style.Default with { ForeColor = Color.Red })</c> paints the
     /// negative cells red, or a <c>BackgroundColor</c> overlay makes a heat-map. Call more than once; formats apply in
     /// declaration order. Matrix mode only.</summary>
-    public TablixBuilder CellConditionalFormat(string condition, Style style)
+    public TablixBuilder CellConditionalFormat(string condition, Style style, bool enabled = true, bool stopIfTrue = false)
     {
-        _cellConditionalFormats.Add(new ConditionalFormat(condition, style));
+        _cellConditionalFormats.Add(new ConditionalFormat(condition, style, enabled, stopIfTrue));
         return this;
     }
 

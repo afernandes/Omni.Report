@@ -90,6 +90,12 @@
                     <Icon Name="eye" Size="14" CssClass="icon icon-14" />
                     <span>@T("Appearance")</span>
                 </div>
+                <div class="bp-row">
+                    <label>@T("Conditional Format")</label>
+                    <button type="button" class="bp-formula band-rules" @onclick="() => OnRules.InvokeAsync(Band)">
+                        @T("Edit rules ({0})", Band.ConditionalFormats.Count)
+                    </button>
+                </div>
                 @foreach (var path in AppearanceProperties)
                 {
                     var formula = Band.PropertyExpressions.GetValueOrDefault(path);

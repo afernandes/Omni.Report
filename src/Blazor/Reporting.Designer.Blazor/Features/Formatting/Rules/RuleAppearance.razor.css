@@ -1,0 +1,13 @@
+.appearance { display: grid; gap: 12px; margin-top: 14px; }
+.row, label { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.row { border-top: 1px solid var(--border-soft); padding-top: 9px; }
+.flags { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 6px; }
+.flags label { display: grid; }
+.row ::deep .font-family-picker { min-width: 90px; flex: 1; }
+.row ::deep .font-size-picker { width: 72px; }
+.row ::deep .uniform-sides > div { display: flex; gap: 4px; flex-wrap: wrap; }
+select { min-width: 0; max-width: 100%; }
+.row .btn { border: 1px solid var(--border); padding: 3px 7px; min-height: 28px; border-radius: var(--r-2); background: var(--bg-surface); }
+.row .btn:hover { border-color: var(--border-strong); }
+.row input[type=checkbox] { accent-color: var(--accent); }
+.row input[type=number] { width: 66px; }

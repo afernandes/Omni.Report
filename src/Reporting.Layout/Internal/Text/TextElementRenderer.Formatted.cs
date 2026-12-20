@@ -9,6 +9,8 @@ namespace Reporting.Layout.Internal;
 
 internal sealed partial class TextElementRenderer
 {
+    internal IReadOnlyDictionary<string, Style>? NamedStyles { get; init; }
+
     private readonly TextComposer _composer = new(measurer);
 
     // Per band occurrence. A growing cell can be measured before pagination and again for a page slice.
@@ -54,6 +56,8 @@ internal sealed partial class TextElementRenderer
         var navigation = new List<InlineNavigation>();
         InlineText Resolve(TextRun run)
         {
+            if (run.Style?.BasedOn is not null)
+                run = run with { Style = StyleResolver.WithNamedBase(run.Style, NamedStyles) };
             var style = ResolveStyle(run, basis, context);
             var displayFormat = Bound(run, "Style.Format", run.Style?.Format ?? format, context);
             string value;

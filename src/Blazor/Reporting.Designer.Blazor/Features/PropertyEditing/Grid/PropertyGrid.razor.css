@@ -1,0 +1,11 @@
+
+.edit-styles, .edit-rules {
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    border-radius: var(--r-2);
+    color: var(--text-primary);
+    min-height: 28px;
+    padding: 4px 10px;
+    margin: 4px 0;
+}
+.edit-styles:hover, .edit-rules:hover { border-color: var(--border-strong); }

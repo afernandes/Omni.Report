@@ -30,6 +30,11 @@ internal sealed partial class TextElementRenderer
     private TextStyle ResolveStyle(TextRun run, TextStyle basis, IReportExpressionContext context)
     {
         var font = run.Style?.Font ?? basis.Font;
+        if (run.Style is { Font: not null, FontParts: not FontParts.All and not FontParts.None } declaration
+            && !declaration.Reset.HasFlag(StyleReset.Font))
+        {
+            font = new Style(Font: basis.Font).WithFont(font, declaration.FontParts).Font!;
+        }
         var size = Bound(run, "Style.Font.Size", font.Size, context);
         var family = Bound(run, "Style.Font.Family", font.Family, context);
         if (string.IsNullOrWhiteSpace(family)) family = font.Family;

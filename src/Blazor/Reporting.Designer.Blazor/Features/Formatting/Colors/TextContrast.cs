@@ -29,8 +29,8 @@ internal readonly record struct TextContrast(double Ratio, double Minimum)
             return null;
         }
 
-        var size = item.IsFontInherited && style.Font is { } font ? font.Size : item.FontSize;
-        var bold = item.IsFontInherited && style.Font is { } inherited ? inherited.Style.HasFlag(FontStyle.Bold) : item.IsBold;
+        var size = style.Font?.Size ?? item.FontSize;
+        var bold = style.Font?.Style.HasFlag(FontStyle.Bold) ?? item.IsBold;
         var ratio = Calculate((style.ForeColor ?? Color.Black).Resolve(palette), fill, (band.BackgroundColor ?? Color.White).Resolve(palette));
         return new(ratio, size >= 18 || (bold && size >= 14) ? 3 : 4.5);
     }

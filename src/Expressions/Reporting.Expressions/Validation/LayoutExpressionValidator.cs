@@ -60,6 +60,20 @@ public sealed class LayoutExpressionValidator
                 var error = CheckGraph(target.Name + "." + path, formula, descriptor.Phase, target.Source, target.GroupCount, token, verified);
                 if (error is not null) yield return error;
             }
+            var bandRules = target.Owner switch
+            {
+                IBand band => band.ConditionalFormats,
+                SubDetailBand sub => sub.ConditionalFormats,
+                _ => default
+            };
+            for (int i = 0; i < bandRules.Count; i++)
+            {
+                var rule = bandRules[i];
+                if (!rule.Enabled) continue;
+                var error = CheckGraph($"{target.Name}.ConditionalFormats[{i}].Condition", rule.Condition,
+                    ReportEvaluationPhase.Drawing, target.Source, target.GroupCount, token, verified);
+                if (error is not null) yield return error;
+            }
             if (target.Owner is ReportElement visual)
             {
                 bool measuresText = visual is TextBoxElement measured && TextPhase(measured) == ReportEvaluationPhase.Layout;
@@ -72,15 +86,17 @@ public sealed class LayoutExpressionValidator
                 for (int i = 0; i < visual.ConditionalFormats.Count; i++)
                 {
                     var rule = visual.ConditionalFormats[i];
+                    if (!rule.Enabled) continue;
                     var style = rule.Style;
                     bool changesTextSize = style.Font is not null || style.Padding is not null || style.Format is not null
-                        || (style.WordWrap ? mayNotWrap : mayWrap);
+                        || style.BasedOn is not null || (style.Reset & (Styling.StyleReset.Font | Styling.StyleReset.Padding | Styling.StyleReset.Format)) != 0
+                        || (style.LocalWordWrap is { } wrap && (wrap ? mayNotWrap : mayWrap));
                     var phase = measuresText && changesTextSize ? ReportEvaluationPhase.Layout : ReportEvaluationPhase.Drawing;
                     var error = CheckGraph($"{target.Name}.ConditionalFormats[{i}].Condition", rule.Condition, phase, target.Source,
                         target.GroupCount, token, verified);
                     if (error is not null) yield return error;
-                    mayWrap |= style.WordWrap;
-                    mayNotWrap |= !style.WordWrap;
+                    mayWrap |= style.LocalWordWrap == true || style.BasedOn is not null;
+                    mayNotWrap |= style.LocalWordWrap == false || style.BasedOn is not null;
                 }
             }
             if (target.Owner is TextBoxElement box)
@@ -254,6 +270,11 @@ public sealed class LayoutExpressionValidator
 
         foreach (var reference in parsed.GetParameterNames())
         {
+            if (reference is "Fields.Value" or "Value" && PropertyOwner(node.Name)?.IsMeasure == true &&
+                (node.Name.Contains(".ConditionalFormats[", StringComparison.Ordinal) || node.Name.Contains(".Style.", StringComparison.Ordinal)))
+            {
+                continue;
+            }
             var data = FindSource(node.Source);
             var name = reference;
             if (!ExpressionRewriter.TrySplitScope(reference, out var scope, out var member))

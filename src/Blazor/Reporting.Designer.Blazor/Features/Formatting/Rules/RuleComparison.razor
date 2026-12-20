@@ -1,0 +1,33 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+
+@if (Operands.Count > 0)
+{
+    <details class="comparison-builder">
+        <summary>@T("Build a comparison")</summary>
+        <div class="inputs">
+            <select aria-label="@T("Field")" @bind="_operand">
+                @foreach (var operand in Operands) { <option value="@operand">@operand</option> }
+            </select>
+            <select aria-label="@T("Operator")" @bind="_operator">
+                @foreach (var op in Operators) { <option value="@op">@op</option> }
+            </select>
+            <select aria-label="@T("Type")" @bind="_type">
+                @foreach (var type in Types) { <option value="@type">@T(type)</option> }
+            </select>
+            @if (_type == "Boolean")
+            {
+                <select aria-label="@T("Value")" @bind="_boolean">
+                    <option value="true">@T("True")</option>
+                    <option value="false">@T("False")</option>
+                </select>
+            }
+            else
+            {
+                <input aria-label="@T("Value")" @bind="_value" @bind:event="oninput" />
+            }
+            <button type="button" class="btn" disabled="@(Literal is null)" @onclick="CreateAsync">@T("Use comparison")</button>
+        </div>
+        @if (Literal is null) { <small>@T("Enter a valid number.")</small> }
+    </details>
+}

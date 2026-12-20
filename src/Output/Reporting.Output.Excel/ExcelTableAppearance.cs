@@ -16,34 +16,20 @@ internal static class ExcelTableAppearance
             double height = 0;
             foreach (var (column, source) in current.Sources)
             {
-                if (source.TableCell is not { } layout) continue;
+                if (source.TableCell is not { } layout)
+                {
+                    if (current.Kind == RowKind.Detail)
+                    {
+                        ApplyText(sheet.Cell(row + 1, column + 1).Style, source.Style);
+                    }
+                    continue;
+                }
                 if (layout.RowSpan == 1) height = Math.Max(height, layout.Bounds.Height.ToPoints());
                 var range = CellRange(sheet, grid, row, column, layout);
                 var style = range.Style;
                 var text = source.Style;
-                style.Font.FontName = text.Font.Family;
-                style.Font.FontSize = text.Font.Size;
-                style.Font.Bold = text.Font.Style.HasFlag(FontStyle.Bold);
-                style.Font.Italic = text.Font.Style.HasFlag(FontStyle.Italic);
-                style.Font.Strikethrough = text.Font.Style.HasFlag(FontStyle.Strikeout);
-                style.Font.Underline = text.Font.Style.HasFlag(FontStyle.Underline)
-                    ? XLFontUnderlineValues.Single : XLFontUnderlineValues.None;
-                style.Font.FontColor = Rgb(text.ForeColor);
+                ApplyText(style, text);
                 if (layout.Background is { A: > 0 } fill) style.Fill.BackgroundColor = Rgb(fill);
-                style.Alignment.WrapText = text.WordWrap;
-                style.Alignment.Horizontal = text.HorizontalAlignment switch
-                {
-                    HorizontalAlignment.Right => XLAlignmentHorizontalValues.Right,
-                    HorizontalAlignment.Center => XLAlignmentHorizontalValues.Center,
-                    HorizontalAlignment.Justify => XLAlignmentHorizontalValues.Justify,
-                    _ => XLAlignmentHorizontalValues.Left
-                };
-                style.Alignment.Vertical = text.VerticalAlignment switch
-                {
-                    VerticalAlignment.Top => XLAlignmentVerticalValues.Top,
-                    VerticalAlignment.Bottom => XLAlignmentVerticalValues.Bottom,
-                    _ => XLAlignmentVerticalValues.Center
-                };
                 if (layout.Padding != default && text.HorizontalAlignment is HorizontalAlignment.Left or HorizontalAlignment.Right)
                 {
                     var inset = text.HorizontalAlignment == HorizontalAlignment.Left ? layout.Padding.Left : layout.Padding.Right;
@@ -107,5 +93,31 @@ internal static class ExcelTableAppearance
         if (border.Right.IsVisible) target.RightBorderColor = Rgb(border.Right.Color);
         if (border.Top.IsVisible) target.TopBorderColor = Rgb(border.Top.Color);
         if (border.Bottom.IsVisible) target.BottomBorderColor = Rgb(border.Bottom.Color);
+    }
+
+    private static void ApplyText(IXLStyle style, Reporting.Rendering.TextStyle text)
+    {
+        style.Font.FontName = text.Font.Family;
+        style.Font.FontSize = text.Font.Size;
+        style.Font.Bold = text.Font.Style.HasFlag(FontStyle.Bold);
+        style.Font.Italic = text.Font.Style.HasFlag(FontStyle.Italic);
+        style.Font.Strikethrough = text.Font.Style.HasFlag(FontStyle.Strikeout);
+        style.Font.Underline = text.Font.Style.HasFlag(FontStyle.Underline)
+            ? XLFontUnderlineValues.Single : XLFontUnderlineValues.None;
+        style.Font.FontColor = Rgb(text.ForeColor);
+        style.Alignment.WrapText = text.WordWrap;
+        style.Alignment.Horizontal = text.HorizontalAlignment switch
+        {
+            HorizontalAlignment.Right => XLAlignmentHorizontalValues.Right,
+            HorizontalAlignment.Center => XLAlignmentHorizontalValues.Center,
+            HorizontalAlignment.Justify => XLAlignmentHorizontalValues.Justify,
+            _ => XLAlignmentHorizontalValues.Left
+        };
+        style.Alignment.Vertical = text.VerticalAlignment switch
+        {
+            VerticalAlignment.Top => XLAlignmentVerticalValues.Top,
+            VerticalAlignment.Bottom => XLAlignmentVerticalValues.Bottom,
+            _ => XLAlignmentVerticalValues.Center
+        };
     }
 }

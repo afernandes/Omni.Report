@@ -75,6 +75,10 @@
         <button type="button" class="sandbox-btn" data-testid="load-sample-@example.Slug"
                 @onclick="() => LoadSample(example.Slug)">@example.Number · @example.Title</button>
     }
+    <button type="button" class="sandbox-btn" data-testid="load-sample-receivables"
+            @onclick='() => LoadSample("receivables")'>35 · @T("Receivables")</button>
+    <button type="button" class="sandbox-btn" data-testid="load-sample-styles"
+            @onclick='() => LoadSample("styles")'>17 · @T("Report themes")</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-mapa"
             @onclick='() => LoadSample("mapa")'
             title="Map — projeção Web Mercator, contorno do Brasil + graticule.">14 · Mapa</button>
@@ -88,7 +92,8 @@
 </div>
 
 <div class="designer-host" data-testid="designer-host">
-    <ReportDesigner ResolveExcelAnalysis="ResolveExcelAnalysis" WizardPreview="@(new Reporting.Designer.Blazor.Features.Creation.WizardPreviewPolicy(100, AllowFullRun: true))"
+    <ReportDesigner ThemeCatalog="SampleThemes" AllowThemeImport="true"
+                    ResolveExcelAnalysis="ResolveExcelAnalysis" WizardPreview="@(new Reporting.Designer.Blazor.Features.Creation.WizardPreviewPolicy(100, AllowFullRun: true))"
                     @ref="_designer" InitialState="_state" OnSaved="OnReportSaved" ResolveSubreportAsync="ResolveChildAsync"
                     OpenDetailAsync="RichTextPreview.OpenAsync" />
 </div>

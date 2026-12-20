@@ -256,7 +256,7 @@ internal sealed partial class PaginationSession
     {
         var def = request.Definition;
         // Pre-flatten the named-style BasedOn chains once (independent of row data) so per-element resolution is O(1).
-        var namedStyles = def.NamedStyles.Count > 0 ? StyleResolver.FlattenNamedStyles(def.NamedStyles) : null;
+        var namedStyles = _namedStyles ??= def.NamedStyles.Count > 0 ? StyleResolver.FlattenNamedStyles(def.NamedStyles) : null;
         return new BandRenderer(_evaluator, _templates, measurer, allSources,
             ResolveDefaultRegionSource(def, request.PrimaryDataSource, request.DataSources.Names),
             renderSubreport: (sub, subBounds, subCtx) => RenderSubreport(sub, subBounds, subCtx, request, measurer),

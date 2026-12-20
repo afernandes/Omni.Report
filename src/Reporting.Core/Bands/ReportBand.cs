@@ -21,7 +21,8 @@ public sealed record ReportBand(
     bool PrintOnLastPage = true,
     PageBreak PageBreak = PageBreak.None,
     [property: Reporting.Metadata.DrawingProperty]
-    Reporting.Styling.Color? BackgroundColor = null)
+    Reporting.Styling.Color? BackgroundColor = null,
+    EquatableArray<Reporting.Styling.ConditionalFormat> ConditionalFormats = default)
     : IBand
 {
     /// <summary>A zero-height band of the given kind with no elements — a placeholder that renders nothing.</summary>

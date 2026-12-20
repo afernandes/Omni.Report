@@ -258,19 +258,19 @@ public sealed class BandContent
 
     /// <summary>Sets the pending element's font family, point size, and style in one call, replacing any existing font.</summary>
     public BandContent Font(string family, double size, FontStyle style = FontStyle.Regular)
-        => MutateStyle(s => s with { Font = new Font(family, size, style) });
+        => MutateStyle(s => s with { Font = new Font(family, size, style), FontParts = FontParts.All });
 
     /// <summary>Adds bold to the pending element's font, preserving its other style flags.</summary>
-    public BandContent Bold() => MutateStyle(s => s with { Font = (s.Font ?? Reporting.Styling.Font.Default).AddStyle(FontStyle.Bold) });
+    public BandContent Bold() => MutateStyle(s => s.WithFontStyle(FontStyle.Bold));
 
     /// <summary>Adds italic to the pending element's font, preserving its other style flags.</summary>
-    public BandContent Italic() => MutateStyle(s => s with { Font = (s.Font ?? Reporting.Styling.Font.Default).AddStyle(FontStyle.Italic) });
+    public BandContent Italic() => MutateStyle(s => s.WithFontStyle(FontStyle.Italic));
 
     /// <summary>Adds underline to the pending element's font, preserving its other style flags.</summary>
-    public BandContent Underline() => MutateStyle(s => s with { Font = (s.Font ?? Reporting.Styling.Font.Default).AddStyle(FontStyle.Underline) });
+    public BandContent Underline() => MutateStyle(s => s.WithFontStyle(FontStyle.Underline));
 
     /// <summary>Sets the pending element's font point size, keeping its family and style flags.</summary>
-    public BandContent FontSize(double size) => MutateStyle(s => s with { Font = (s.Font ?? Reporting.Styling.Font.Default).WithSize(size) });
+    public BandContent FontSize(double size) => MutateStyle(s => s.WithFont(Reporting.Styling.Font.Default.WithSize(size), FontParts.Size));
 
     /// <summary>Sets the pending element's foreground (text/line) colour.</summary>
     public BandContent Color(Color color) => MutateStyle(s => s with { ForeColor = color });
@@ -313,17 +313,29 @@ public sealed class BandContent
     public BandContent AlignBottom() => MutateStyle(s => s with { VerticalAlignment = VerticalAlignment.Bottom });
 
     /// <summary>Disables word wrap on the pending element so text is kept on a single line.</summary>
-    public BandContent NoWrap() => MutateStyle(s => s with { WordWrap = false });
+    public BandContent NoWrap() => WordWrap(false);
+
+    /// <summary>Explicitly set wrapping, even when the parent disables it.</summary>
+    public BandContent WordWrap(bool enabled = true) => MutateStyle(s => s with { WordWrap = enabled });
 
     /// <summary>Sets the .NET/SSRS format string applied to the pending element's value (e.g. <c>"C2"</c>, <c>"yyyy-MM-dd"</c>).</summary>
     public BandContent Format(string format) => MutateStyle(s => s with { Format = format });
 
     /// <summary>Applies a fully-specified <see cref="Reporting.Styling.Border"/> to the pending element.</summary>
-    public BandContent Border(Border border) => MutateStyle(s => s with { Border = border });
+    public BandContent Border(Border border) => MutateStyle(s => s with { Border = border, BorderEdges = BorderEdges.All });
+
+    /// <summary>Override selected edges without changing other inherited edges.</summary>
+    public BandContent Border(Border border, BorderEdges edges) => MutateStyle(s => s.WithBorder(border, edges));
+
+    /// <summary>Clear selected inherited properties on the current element.</summary>
+    public BandContent ResetStyle(StyleReset properties) => MutateStyle(s => s.RestoreDefaults(properties));
+
+    /// <summary>Remove local overrides and restore inheritance for the selected properties.</summary>
+    public BandContent InheritStyle(StyleReset properties) => MutateStyle(s => s.Inherit(properties));
 
     /// <summary>Applies a uniform border to all four sides of the pending element with the given line style, thickness (points), and colour.</summary>
     public BandContent Border(BorderLineStyle style, double thicknessPt, Color color)
-        => MutateStyle(s => s with { Border = Reporting.Styling.Border.Uniform(style, Unit.FromPoint(thicknessPt), color) });
+        => MutateStyle(s => s with { Border = Reporting.Styling.Border.Uniform(style, Unit.FromPoint(thicknessPt), color), BorderEdges = BorderEdges.All });
 
     // ── TextBox-specific ────────────────────────────────────────────────────────
 
@@ -337,11 +349,11 @@ public sealed class BandContent
 
     /// <summary>Adds a conditional format to the pending element: when <paramref name="condition"/>
     /// evaluates truthy, <paramref name="style"/> overrides the element's style. Multiple calls accumulate.</summary>
-    public BandContent ConditionalFormat(string condition, Style style)
+    public BandContent ConditionalFormat(string condition, Style style, bool enabled = true, bool stopIfTrue = false)
         => MutatePending(e => e with
         {
             ConditionalFormats = new EquatableArray<ConditionalFormat>(
-            e.ConditionalFormats.Concat(new[] { new ConditionalFormat(condition, style) }))
+            e.ConditionalFormats.Concat(new[] { new ConditionalFormat(condition, style, enabled, stopIfTrue) }))
         });
 
     // ── RDL element-level extensions ────────────────────────────────────────────

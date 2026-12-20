@@ -19,11 +19,42 @@ public sealed class Report
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(dataSources);
         Definition = definition;
+        TemplateDefinition = definition;
         DataSources = dataSources;
     }
 
     /// <summary>The immutable report definition AST (page setup, bands, parameters, data source metadata).</summary>
     public ReportDefinition Definition { get; }
+
+    /// <summary>Original declarations for persistence and switching between company themes.</summary>
+    public ReportDefinition TemplateDefinition { get; private init; }
+
+    private Func<ReportDefinition, ReportDefinition>? ThemeProjection { get; init; }
+
+    /// <summary>Creates a themed execution from this template, preserving data sources, maps and functions.</summary>
+    public Report WithTheme(Layout.ReportThemeCatalog catalog, string id, string version, Action<string>? onMissing = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        return Project(TemplateDefinition, source => catalog.Resolve(source, id, version, onMissing));
+    }
+
+    /// <summary>Returns a report with the requested style edits and the same runtime registrations.</summary>
+    public Report WithStyles(Action<Layout.ReportStyleEditor> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var editor = new Layout.ReportStyleEditor(TemplateDefinition);
+        configure(editor);
+        return Project(editor.Definition, ThemeProjection);
+    }
+
+    private Report Project(ReportDefinition source, Func<ReportDefinition, ReportDefinition>? projection) =>
+        new(projection?.Invoke(source) ?? source, DataSources)
+        {
+            TemplateDefinition = source,
+            ThemeProjection = projection,
+            Functions = Functions,
+            MapShapes = MapShapes
+        };
 
     /// <summary>The registry of live data sources backing the report's <c>Fields.*</c> resolution at render time.</summary>
     public DataSourceRegistry DataSources { get; }

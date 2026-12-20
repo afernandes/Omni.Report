@@ -18,6 +18,7 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class BandPropertiesDialog
 {
+    [Parameter] public EventCallback<BandViewModel> OnRules { get; set; }
     [Parameter] public bool Visible { get; set; }
     [Parameter] public bool UsesLabelLayout { get; set; }
     [Parameter] public BandViewModel? Band { get; set; }

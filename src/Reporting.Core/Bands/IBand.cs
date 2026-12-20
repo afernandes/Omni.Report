@@ -20,6 +20,9 @@ public interface IBand
     /// <summary>Expression bindings evaluated for this band occurrence.</summary>
     EquatableDictionary<string, string> PropertyExpressions { get; }
 
+    /// <summary>Rules for this section. Group containers render their header and footer separately.</summary>
+    EquatableArray<Styling.ConditionalFormat> ConditionalFormats => default;
+
     /// <summary>The elements drawn inside the band, positioned relative to its top-left corner.</summary>
     EquatableArray<ReportElement> Elements { get; }
 }

@@ -19,6 +19,7 @@ namespace Reporting.Layout.Internal;
 internal sealed class BandRenderer
 {
     private readonly ExpressionEvaluator _evaluator;
+    private readonly StyleCompositionCache _styleCache = new();
     private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
     private readonly ImageDataResolver _images;
     private readonly CancellationToken _cancellationToken;
@@ -86,7 +87,7 @@ internal sealed class BandRenderer
         _cancellationToken = cancellationToken;
         _templates = templates;
         _measurer = measurer;
-        _text = new TextElementRenderer(evaluator, templates, measurer);
+        _text = new TextElementRenderer(evaluator, templates, measurer) { NamedStyles = namedStyles };
         _navigation = new ElementNavigation(_text, templates);
         _dataSources = dataSources ?? new Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>>();
         _primarySource = primarySource;
@@ -161,6 +162,20 @@ internal sealed class BandRenderer
             }
             color = (Color?)value;
         }
+        if (band.ConditionalFormats.Count > 0)
+        {
+            var style = StyleResolver.ResolveRules(new Style(BackgroundColor: color), band.ConditionalFormats,
+                _evaluator, context, _namedStyles);
+            var bounds = new Rectangle(origin.X, origin.Y, width, height);
+            var output = new List<LayoutPrimitive>(content.Count + 5);
+            if (StyleResolver.BackgroundBrush(style) is { IsVisible: true } brush)
+            {
+                output.Add(new DrawRectanglePrimitive { Bounds = bounds, Fill = brush, IsBackground = true });
+            }
+            output.AddRange(content);
+            ShapeRenderer.EmitBorder(output, style.Border, bounds, band.Kind.ToString());
+            return output;
+        }
         if (color is not { A: > 0 } fill) return content;
         return [new DrawRectanglePrimitive
         {
@@ -228,7 +243,7 @@ internal sealed class BandRenderer
             else
             {
                 prims = TablixRenderer.RenderMatrixTile(template, plan, bounds, _evaluator, ctx, _namedStyles,
-                    startRow, maxHeight, startCol, out nextRow, out nextCol, out height, _measurer);
+                    startRow, maxHeight, startCol, out nextRow, out nextCol, out height, _measurer, _expressionTest);
             }
         }
         else if (rows.Count == 0 && !string.IsNullOrEmpty(template.NoRowsMessage))
@@ -239,12 +254,23 @@ internal sealed class BandRenderer
         else
         {
             prims = TablixRenderer.RenderFlatSlice(template, bounds, rows, _evaluator, _templates, ctx, _namedStyles,
-                startRow, maxHeight, out _, out nextRow, out height, _measurer, _text);
+                startRow, maxHeight, out _, out nextRow, out height, _measurer, _text, _expressionTest);
         }
         // Same Style.Border the whole-table path draws in RenderElement, around each page slice / column tile, so a
         // bordered table keeps its outline once it starts paginating.
         var tileBounds = new Rectangle(bounds.X, bounds.Y, DrawnWidth(prims, bounds.X, widthBudget), height);
-        ShapeRenderer.EmitBorder(prims, ResolveEffectiveStyle(tablix, ctx).Border, tileBounds, tablix.Id);
+        var tileStyle = ResolveEffectiveStyle(tablix, ctx);
+        if (StyleResolver.BackgroundBrush(tileStyle) is { IsVisible: true } tileFill)
+        {
+            prims.Insert(0, new DrawRectanglePrimitive
+            {
+                Bounds = tileBounds,
+                Fill = tileFill,
+                IsBackground = true,
+                SourceElementId = tablix.Id
+            });
+        }
+        ShapeRenderer.EmitBorder(prims, tileStyle.Border, tileBounds, tablix.Id);
         return (prims, height, nextRow, nextCol);
     }
 
@@ -395,7 +421,7 @@ internal sealed class BandRenderer
             element.Bounds.Height);
 
         var effectiveStyle = ResolveEffectiveStyle(element, ctx);
-        ObserveExpression(rawElement, ctx, effectiveStyle.Format);
+        ObserveExpression(_expressionTest?.Rules is null ? rawElement : element, ctx, effectiveStyle.Format);
         var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
 
         // Style.BackgroundColor paints as a background fill behind the element (previously dropped everywhere
@@ -404,7 +430,8 @@ internal sealed class BandRenderer
         int bgIndex = -1;
         // BackgroundColor (start) → BackgroundGradientEndColor (end) along BackgroundGradient; BackgroundBrush centralises the
         // null-start fallback so an imported gradient without a BackgroundColor still paints.
-        if (StyleResolver.BackgroundBrush(effectiveStyle) is { } bgBrush)
+        var conditionalShape = element is RectangleElement or EllipseElement && element.ConditionalFormats.Count > 0;
+        if (!conditionalShape && StyleResolver.BackgroundBrush(effectiveStyle) is { } bgBrush)
         {
             bgIndex = primitives.Count;
             primitives.Add(new DrawRectanglePrimitive
@@ -495,7 +522,7 @@ internal sealed class BandRenderer
                     Bounds = elementBounds,
                     SourceElementId = rect.Id,
                     Pen = uniformBorder ? PenStyle.FromBorderSide(effectiveStyle.Border!.Top) : null,
-                    Fill = rect.FillColor is { } c ? new BrushStyle(c) : null,
+                    Fill = conditionalShape ? StyleResolver.BackgroundBrush(effectiveStyle) : rect.FillColor is { } c ? new BrushStyle(c) : null,
                     CornerRadius = rect.CornerRadius,
                 });
                 if (!uniformBorder)
@@ -532,7 +559,7 @@ internal sealed class BandRenderer
                     Bounds = elementBounds,
                     SourceElementId = ellipse.Id,
                     Pen = ShapeRenderer.EllipsePen(effectiveStyle.Border),
-                    Fill = ellipse.FillColor is { } cf ? new BrushStyle(cf) : null,
+                    Fill = conditionalShape ? StyleResolver.BackgroundBrush(effectiveStyle) : ellipse.FillColor is { } cf ? new BrushStyle(cf) : null,
                 });
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, null);
                 break;
@@ -606,12 +633,16 @@ internal sealed class BandRenderer
                 var (template, rows) = ResolveTablix(tablix, rawElement, ctx);
                 var matrix = template.IsMatrix() ? GetMatrixPlan(rawElement, template, rows, ctx, matrixPlans) : null;
                 var tablixPrims = TablixRenderer.Render(template, elementBounds, rows,
-                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix, _measurer, _text);
+                                                        _evaluator, _templates, ctx, _namedStyles, out var tablixHeight, matrix, _measurer, _text, _expressionTest);
                 foreach (var p in tablixPrims)
                 {
                     primitives.Add(p);
                 }
                 var tablixGrown = new Rectangle(elementBounds.X, elementBounds.Y, elementBounds.Width, tablixHeight);
+                if (bgIndex >= 0)
+                {
+                    primitives[bgIndex] = ((DrawRectanglePrimitive)primitives[bgIndex]) with { Bounds = tablixGrown };
+                }
                 borderBounds = tablixGrown;
                 actualHeight = MaxHeight(actualHeight, tablixGrown, bandOrigin, tablixGrown);
                 break;
@@ -774,7 +805,7 @@ internal sealed class BandRenderer
     // The effective Core style after applying any matching conditional formats. Carries Format (the
     // value-format spec), which the drawing-only TextStyle drops — so the textbox value can honour it.
     private Style ResolveEffectiveStyle(ReportElement element, IReportExpressionContext ctx)
-        => StyleResolver.Resolve(element, _evaluator, ctx, _namedStyles);
+        => StyleResolver.Resolve(element, _evaluator, ctx, _namedStyles, _styleCache);
 
     private static Unit MaxHeight(Unit current, Rectangle bounds, Point origin, Rectangle? growsTo)
     {
