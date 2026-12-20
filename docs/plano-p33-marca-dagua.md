@@ -62,10 +62,17 @@ A impressão usou um driver virtual do Windows. A conferência de uma impressora
 - Validar SVG e PNG no navegador, PDF, GDI em memória, impressão por seleção e reprodução do REPDOC. As grades CSV e XLSX continuam sem decoração. Registrar separadamente qualquer teste em impressora física.
 - Medir primeira página, memória, leituras da fonte e tamanho do arquivo em 100 mil e 1 milhão de registros, separando marca fixa, pares, última folha e texto com total. Bloquear regressões que materializem todos os registros para regras locais.
 
-## Rotação de controles · aprovação independente
+## Rotação de controles
 
 [FastReport](https://www.fast-report.com/public_download/docs/FRNet/online/en/UserManual/en-US/Fundamentals/ReportObjectsFundamentals/TextObjectFundamentals/TextObjectProperties.html) e [Telerik](https://www.telerik.com/products/reporting/documentation/report-items/textbox) expõem Angle para texto. O [DevExpress](https://docs.devexpress.com/XtraReports/DevExpress.XtraReports.UI.XRLabel.Angle) desativa o efeito de CanGrow e CanShrink com ângulo diferente de zero.
 
-Propor um protótipo com Label e TextBox, usando `Angle` em graus no sentido horário, como em [WatermarkPart](../src/Reporting.Drawing/Paper/WatermarkPart.cs). Girar o conteúdo em torno do centro, preservando caixa, bordas e posição. Começar por 0°, 90°, 180° e 270°. Trocar os eixos de medição em 90° e 270°. Preservar crescimento normal em 0° e testar 180°. Diagnosticar combinações sem suporte antes de paginar, sem ignorar propriedades silenciosamente.
+A [rotação de texto](rotacao-de-texto.md) usa `Angle` em graus no sentido horário, como [WatermarkPart](../src/Reporting.Drawing/Paper/WatermarkPart.cs). A caixa permanece na posição original.
 
-Antes de ampliar o escopo, validar recorte, seleção, pesquisa, links, quebra, replay, PDF, SVG, GDI e perdas em planilhas. Decidir ângulos livres, Rich Text, imagens e rotação geométrica da caixa após o protótipo. Não introduzir uma propriedade universal sem comportamento definido.
+| Etapa | Situação e escopo |
+| --- | --- |
+| R.1 | Implementada. Contrato dos controles de texto, propriedade por expressão, validação e persistência. |
+| R.2 | Implementada. Composição, alinhamento e recorte em quartos de volta, com prévia no Designer e desenho pelo Canvas. |
+| R.3 | Implementada. [Provas de fidelidade](rotacao-de-texto.md#verificação-de-fidelidade) em PDF, SVG, PNG, GDI, impressão parcial, etiquetas, papel contínuo e consumidores independentes de REPDOC. |
+| R.4 | Implementada. [Atalhos na barra de formatação](rotacao-de-texto.md#atalhos-na-barra-de-formatação), seleção múltipla, histórico e avisos de dimensionamento. |
+| R.5 | Implementada. Pesquisa, seleção, ações, exportação para Word e Excel, interoperabilidade com RDL, [exemplo 36](rotacao-de-texto.md#exemplo-36--etiquetas-rotacionadas) e [medições](benchmarks.md#rotação-de-etiquetas). |
+| R.6 | Estudar ângulos livres, Rich Text e outros tipos de controle. |

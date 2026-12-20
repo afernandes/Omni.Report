@@ -7,6 +7,12 @@ if (args is ["--watermarks", "fixed" or "even" or "last" or "total" or "stored",
     return;
 }
 
+if (args is ["--rotation", "baseline" or "turns", var countText] && int.TryParse(countText, out int labels) && labels > 0)
+{
+    await Reporting.Benchmarks.RotationMeasurement.RunAsync(labels, args[1] == "turns");
+    return;
+}
+
 if (args is ["--styles", "baseline" or "rules", var sizeText] && int.TryParse(sizeText, out int invoices) && invoices > 0)
 {
     await Reporting.Benchmarks.StyleMeasurement.RunAsync(invoices, args[1] == "rules");

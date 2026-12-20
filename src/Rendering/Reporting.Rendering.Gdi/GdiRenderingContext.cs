@@ -215,6 +215,36 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         {
             return;
         }
+        if (style.Angle == 0)
+        {
+            DrawLocalText(text, bounds, style, null);
+            return;
+        }
+
+        var frame = new TextRotation(bounds, style.Angle);
+        var clip = bounds.ToRectF(_dpi);
+        var state = _graphics!.Save();
+        try
+        {
+            _graphics.SetClip(clip, CombineMode.Intersect);
+            using var transform = new Matrix();
+            transform.Translate(frame.Origin.X.Px(_dpi), frame.Origin.Y.Px(_dpi));
+            transform.Rotate((float)style.Angle);
+            _graphics.MultiplyTransform(transform);
+            DrawLocalText(text, frame.LocalBounds, style, ink =>
+            {
+                PointF[] corners = [new(ink.Left, ink.Top), new(ink.Right, ink.Bottom)];
+                transform.TransformPoints(corners);
+                var mapped = RectangleF.FromLTRB(Math.Min(corners[0].X, corners[1].X), Math.Min(corners[0].Y, corners[1].Y),
+                    Math.Max(corners[0].X, corners[1].X), Math.Max(corners[0].Y, corners[1].Y));
+                return RectangleF.Intersect(clip, mapped);
+            });
+        }
+        finally { _graphics.Restore(state); }
+    }
+
+    private void DrawLocalText(string text, ReportingRectangle bounds, TextStyle style, Func<RectangleF, RectangleF>? map)
+    {
         using var font = CreateFont(style.Font);
         using var brush = new GdiBrush(style.ForeColor.ToGdiColor());
         using var format = new StringFormat(StringFormat.GenericTypographic)
@@ -232,7 +262,12 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
             var regions = _graphics!.MeasureCharacterRanges(text, font, bounds.ToRectF(_dpi), format);
             try
             {
-                foreach (var region in regions) Track(region.GetBounds(_graphics));
+                foreach (var region in regions)
+                {
+                    var ink = region.GetBounds(_graphics);
+                    var mapped = map is null ? ink : map(ink);
+                    if (!mapped.IsEmpty) Track(mapped);
+                }
             }
             finally { foreach (var region in regions) region.Dispose(); }
         }
@@ -457,9 +492,9 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
                 font,
                 layoutArea,
                 StringFormat.GenericTypographic);
-            return new ReportingSize(
+            return style.PhysicalSize(new ReportingSize(
                 Unit.FromPixels(measured.Width, _dpi),
-                Unit.FromPixels(measured.Height, _dpi));
+                Unit.FromPixels(measured.Height, _dpi)));
         }
         finally
         {

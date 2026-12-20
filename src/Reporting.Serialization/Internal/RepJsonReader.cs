@@ -310,9 +310,10 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
 
         ReportElement element = kind switch
         {
-            "Label" => new LabelElement { Text = (string?)o["text"] ?? "", Bounds = bounds },
+            "Label" => new LabelElement { Angle = (double?)o["angle"] ?? 0, Text = (string?)o["text"] ?? "", Bounds = bounds },
             "TextBox" => new TextBoxElement
             {
+                Angle = (double?)o["angle"] ?? 0,
                 Expression = (string?)o["expression"] ?? "",
                 Bounds = bounds,
                 CanGrow = (bool?)o["canGrow"] ?? false,

@@ -165,7 +165,7 @@
 ::deep .el-content > * {
     overflow: hidden;
     text-overflow: clip;
-    white-space: nowrap;
+    white-space: var(--angle-wrap, nowrap);
     max-width: 100%;
 }
 

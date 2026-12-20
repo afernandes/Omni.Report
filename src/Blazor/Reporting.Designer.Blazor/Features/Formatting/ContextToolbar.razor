@@ -27,6 +27,10 @@
             }
             @if (text)
             {
+                @if (Items.All(item => item.CellOwner is null && item.Kind is DesignerElementKind.Label or DesignerElementKind.TextBox))
+                {
+                    <TextRotationPicker Items="Items" State="State" />
+                }
                 <FontPicker Family="@Common(i => i.FontFamily)" FamilyChanged='value => Change("Style.Font.Family", i => i.FontFamily = value)' />
                 <FontPicker Size="@(Items.All(i => i.FontSize == First.FontSize) ? First.FontSize : (double?)null)"
                             SizeChanged='value => Change("Style.Font.Size", i => i.FontSize = value)' />

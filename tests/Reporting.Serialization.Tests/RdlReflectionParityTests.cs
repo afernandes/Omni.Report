@@ -63,7 +63,9 @@ public class RdlReflectionParityTests
         ["LineElement"] = ["Direction", "Pen"],                         // direction is re-derived from geometry
         ["RectangleElement"] = ["FillColor", "CornerRadius", "Children"], // fill/radius/nesting not projected
         ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths", "MasterRelation"], // reshaped by the Tablix projection
-        ["TextBoxElement"] = ["Expression", "TextRuns", "Paragraphs", "CanBreak"], // Relative styles, custom markers and line spacing are lossy. RDL has no line splitting flag.
+        // WritingMode does not preserve the clockwise rotation contract (RDL_TEXT_ANGLE).
+        ["LabelElement"] = ["Angle"],
+        ["TextBoxElement"] = ["Angle", "Expression", "TextRuns", "Paragraphs", "CanBreak"], // Relative styles, custom markers and line spacing are lossy. RDL has no line splitting flag.
     };
 
     public static TheoryData<Type> ElementTypes()

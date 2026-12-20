@@ -27,9 +27,18 @@ internal sealed class ElementNavigation(TextElementRenderer text, TemplateRender
             // Scope to THIS element's own primitives — a container rect's children (appended after
             // linkTo during recursion) keep their own link/bookmark and never inherit the parent's.
             int linkEnd = linkTo < 0 ? primitives.Count : linkTo;
+            var detail = element is TextElement { Action: { Kind: ActionKind.DrillthroughReport } action }
+                && !string.IsNullOrWhiteSpace(action.DrillthroughReportName)
+                ? text.ResolveDetail(action, action.DrillthroughReportName, ctx)
+                : null;
             for (int li = linkFrom; li < linkEnd; li++)
             {
-                primitives[li] = primitives[li] with
+                var primitive = primitives[li];
+                if (detail is not null && primitive is DrawTextPrimitive caption)
+                {
+                    primitive = caption with { Drillthrough = detail };
+                }
+                primitives[li] = primitive with
                 {
                     LinkTarget = linkTarget ?? primitives[li].LinkTarget,
                     BookmarkId = bookmarkId ?? primitives[li].BookmarkId,

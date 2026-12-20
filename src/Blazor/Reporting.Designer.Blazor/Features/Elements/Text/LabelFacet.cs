@@ -9,8 +9,12 @@ internal sealed class LabelFacet : ElementFacet
     internal override bool Owns(ReportElement element) => element is LabelElement;
 
     internal override ReportElement Build(ElementViewModel vm) =>
-        new LabelElement { Text = vm.Content.Text, Bounds = vm.Bounds };
+        new LabelElement { Text = vm.Content.Text, Angle = vm.Content.Angle, Bounds = vm.Bounds };
 
-    internal override void Read(ElementViewModel vm, ReportElement element) =>
-        vm.Content.Text = ((LabelElement)element).Text;
+    internal override void Read(ElementViewModel vm, ReportElement element)
+    {
+        var label = (LabelElement)element;
+        vm.Content.Text = label.Text;
+        vm.Content.Angle = label.Angle;
+    }
 }

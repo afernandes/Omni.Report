@@ -105,6 +105,44 @@ public class WindowsSpoolerPrinterTests
     }
 
     [Fact]
+    public async Task PrintAsync_RotatedTextRange_PrintsOnlyRequestedRecordsWithInk()
+    {
+        var printer = new WindowsSpoolerPrinter();
+        if (!(await printer.ListPrintersAsync()).Any(p => p.Name == PrintToPdf)) return;
+
+        var rows = Enumerable.Range(0, 4).Select(i => new { Code = $"ID{i}", Degrees = i * 90 }).ToArray();
+        var report = await ReportBuilder.Create("Orders")
+            .Page(p => p.A4().Margins(15))
+            .DataSource("Rows", rows).DetailDataSet("Rows")
+            .Detail(b => b.Height(245)
+                .Text("Fields.Code").Bounds(0, 0, 40, 10)
+                .Label("AXIS").Bounds(55, 70, 40, 55).Bind("Angle", "Fields.Degrees"))
+            .Build().PaginateAsync();
+        Assert.Equal(4, report.Pages.Count);
+        var path = Path.Combine(Path.GetTempPath(), $"omni-rotation-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var result = await printer.PrintAsync(report, new PrintOptions(PrintToPdf)
+            {
+                OutputFile = path,
+                PageRange = (2, 3)
+            });
+            Assert.True(result.Succeeded, result.ErrorMessage);
+            Assert.Equal(2, result.PagesPrinted);
+            using var pdf = await PdfPrintOutput.OpenCompletedAsync(path);
+            Assert.Equal(2, pdf.NumberOfPages);
+            for (int number = 1; number <= 2; number++)
+            {
+                var page = pdf.GetPage(number);
+                Assert.Contains($"ID{number}", page.Text);
+                Assert.True(page.Text.Contains("AXIS", StringComparison.Ordinal)
+                    || page.Paths.Any(p => p.IsFilled) || page.GetImages().Any());
+            }
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task PrintAsync_SelectedInvoiceCopies_PrintsOnlyOriginalDraftPagesWithDecoration()
     {
         var printer = new WindowsSpoolerPrinter();

@@ -81,6 +81,36 @@ public static partial class SkiaPrimitiveRenderer
         {
             return;
         }
+        if (style.Angle != 0)
+        {
+            var frame = new TextRotation(bounds, style.Angle);
+            var clip = bounds.ToSKRect(dpi);
+            float x = frame.Origin.X.Px(dpi);
+            float y = frame.Origin.Y.Px(dpi);
+            canvas.Save();
+            try
+            {
+                canvas.ClipRect(clip);
+                canvas.Translate(x, y);
+                canvas.RotateDegrees((float)style.Angle);
+                Action<SKRect>? rotatedTrack = null;
+                if (track is not null)
+                {
+                    var transform = SKMatrix.CreateRotationDegrees((float)style.Angle);
+                    rotatedTrack = ink =>
+                    {
+                        var mapped = transform.MapRect(ink);
+                        mapped.Offset(x, y);
+                        mapped.Intersect(clip);
+                        if (!mapped.IsEmpty) track(mapped);
+                    };
+                }
+                DrawText(canvas, text, frame.LocalBounds, style with { Angle = 0 }, dpi,
+                    rotatedTrack, substituteTypeface, drawRun);
+            }
+            finally { canvas.Restore(); }
+            return;
+        }
         drawRun ??= DrawUnicodeText;
         using var font = CreateFont(style.Font, dpi, substituteTypeface);
         using var paint = new SKPaint
@@ -491,6 +521,9 @@ public static partial class SkiaPrimitiveRenderer
     }
 
     internal static Size MeasureText(string text, TextStyle style, Unit? maxWidth, float dpi, SKFont font)
+        => style.PhysicalSize(MeasureLocal(text, style, maxWidth, dpi, font));
+
+    private static Size MeasureLocal(string text, TextStyle style, Unit? maxWidth, float dpi, SKFont font)
     {
         var metrics = font.Metrics;
         float lineHeightPx = metrics.Descent - metrics.Ascent + metrics.Leading;

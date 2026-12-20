@@ -7,7 +7,7 @@ internal static class NativeBindings
 {
     private static readonly string[] Paths =
     [
-        "Visible", "Height", "BackgroundColor", "CanGrow", "CanShrink", "Text",
+        "Visible", "Height", "BackgroundColor", "CanGrow", "CanShrink", "Angle", "Text",
         "Bounds.X", "Bounds.Y", "Bounds.Width", "Bounds.Height",
         "Style.ForeColor", "Style.BackgroundColor", "Style.Format", "Style.WordWrap",
         "Style.Font.Family", "Style.Font.Size", "Style.Font.Bold", "Style.Font.Italic",

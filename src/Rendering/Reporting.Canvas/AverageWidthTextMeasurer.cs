@@ -21,6 +21,11 @@ public sealed class AverageWidthTextMeasurer : ITextMeasurer
     public Size Measure(string text, TextStyle style, Unit? maxWidth = null)
     {
         ArgumentNullException.ThrowIfNull(style);
+        return style.PhysicalSize(MeasureLocal(text, style, maxWidth));
+    }
+
+    private Size MeasureLocal(string text, TextStyle style, Unit? maxWidth)
+    {
         if (string.IsNullOrEmpty(text))
         {
             return new Size(Unit.Zero, Unit.FromPoint(style.Font.Size * LineHeightRatio));

@@ -430,9 +430,11 @@ internal static class RepJsonWriter
         switch (element)
         {
             case LabelElement lbl:
+                if (lbl.Angle != 0) o["angle"] = lbl.Angle;
                 o["text"] = lbl.Text;
                 break;
             case TextBoxElement tb:
+                if (tb.Angle != 0) o["angle"] = tb.Angle;
                 o["expression"] = tb.Expression;
                 o["canGrow"] = tb.CanGrow;
                 o["canShrink"] = tb.CanShrink;

@@ -47,6 +47,11 @@ public sealed class LayoutExpressionValidator
         {
             token.ThrowIfCancellationRequested();
             var bindings = target.Bindings;
+            if (target.Owner is TextElement text && text.GetRotationError(beforeEvaluation: true) is { } reason)
+            {
+                yield return new LayoutExpressionDiagnostic(target.Name + ".Angle",
+                    ReportEvaluationPhase.Layout, "InvalidRotation", [reason]);
+            }
             foreach (var (path, formula) in bindings)
             {
                 if (target.Owner is DetailBand && path == nameof(DetailBand.Height) && _report.PageSetup.Labels is not null) continue;

@@ -94,6 +94,7 @@ var samples = new (string Name, Func<Report> Build)[]
     ("23-store-sales-matrix",   Sample23_StoreSalesMatrix.Build),
     ("26-watermarked-invoice",  () => Sample26_WatermarkedInvoice.BuildCopies()),
     ("27-inventory-labels",     Sample27_InventoryLabels.Build),
+    ("36-rotated-labels", () => Sample36_RotatedLabels.Build()),
     ("35-receivables", () => Sample35_Receivables.Build().WithTheme(
         new ReportThemeCatalog("Demo", [Sample35_Receivables.Theme("Ocean", "2", Reporting.Styling.Color.FromHex("#B6D9FF"))]),
         "Ocean", "2")),

@@ -9,6 +9,7 @@ public sealed record LayoutExpressionDiagnostic(string Property, ReportEvaluatio
     /// <summary>Formats the same diagnostic for a host or a localized designer.</summary>
     public string Format(Func<string, string>? translate = null)
     {
+        if (Code == "InvalidRotation") return Property + ": " + (translate?.Invoke(Chain[0]) ?? Chain[0]);
         var template = Code switch
         {
             "BindingConflict" => "{0} ({1}): conflicting property bindings: {2}.",

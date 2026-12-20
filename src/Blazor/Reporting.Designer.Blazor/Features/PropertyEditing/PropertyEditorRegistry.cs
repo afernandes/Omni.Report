@@ -66,6 +66,8 @@ public sealed class PropertyEditorRegistry
     {
         [(typeof(TablixElement), nameof(TablixElement.DataSetName))] = context => new(
             context.DataSources.Select(source => new PropertyOption<object?>(source.Name, source.Name)).ToArray(), true),
+        [(typeof(TextElement), nameof(TextElement.Angle))] = _ => new(
+            [new(0d, "0°"), new(90d, "90°"), new(180d, "180°"), new(270d, "270°")], false),
         [(typeof(ImageElement), nameof(ImageElement.Expression))] = FieldOptions,
         [(typeof(TextBoxElement), nameof(TextBoxElement.Expression))] = FieldOptions,
         [(typeof(BarcodeElement), nameof(BarcodeElement.Expression))] = FieldOptions

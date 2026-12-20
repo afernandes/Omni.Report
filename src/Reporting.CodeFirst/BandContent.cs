@@ -702,6 +702,21 @@ public sealed class BandContent
     public BandContent SubreportData(string dataExpression)
         => MutatePending(e => e is SubreportElement s ? s with { DataExpression = dataExpression } : e);
 
+    /// <summary>Sets the clockwise text angle and clears any previous binding.</summary>
+    public BandContent Angle(double angle)
+    {
+        if (_pending is not TextElement text)
+        {
+            throw new InvalidOperationException("Angle requires a label or text box.");
+        }
+        _pending = text with
+        {
+            Angle = TextRotation.Validate(angle),
+            PropertyExpressions = text.PropertyExpressions.Remove(nameof(TextElement.Angle))
+        };
+        return this;
+    }
+
     /// <summary>Binds a property of the pending element to a report <b>expression</b> evaluated per
     /// instance at render time, overriding the property's static value (SSRS-style). The
     /// <paramref name="propertyPath"/> may be nested: <c>"Direction"</c>, <c>"FillColor"</c>,

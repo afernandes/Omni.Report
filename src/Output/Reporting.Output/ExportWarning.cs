@@ -16,6 +16,9 @@ public sealed record ExportWarning(string Code, string Message, int Count = 1)
     /// <summary>Code used when a layout primitive has no representation in the target format.</summary>
     public const string PrimitiveNotRepresentable = "primitive-not-representable";
 
+    /// <summary>The target cell cannot display upside-down text.</summary>
+    public const string TextRotationNotRepresentable = "text-rotation-not-representable";
+
     /// <inheritdoc/>
     public override string ToString() => $"[{Code}] {Message}";
 }

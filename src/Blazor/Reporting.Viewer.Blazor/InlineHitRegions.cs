@@ -1,3 +1,4 @@
+using Reporting.Elements;
 using Reporting.Layout.Primitives;
 
 namespace Reporting.Viewer.Blazor;
@@ -6,9 +7,15 @@ internal static class InlineHitRegions
 {
     internal static IEnumerable<DrawTextPrimitive> Create(DrawTextPrimitive block)
     {
-        if (block.Navigation.Count == 0 && block.Drillthrough is not null)
+        if (block.Navigation.Count == 0 && (block.Drillthrough is not null || block.Lines.Count == 0))
         {
-            yield return block;
+            bool linkAllowed = ReportLinkPolicy.IsAllowed(block.LinkTarget) &&
+                !block.LinkTarget!.StartsWith("?drillthrough=", StringComparison.OrdinalIgnoreCase);
+            if ((block.Drillthrough is not null || linkAllowed) &&
+                block.VisibleBounds() is { } bounds)
+            {
+                yield return block with { Bounds = bounds };
+            }
             yield break;
         }
         if (block.Navigation.Count == 0 && block.LinkTarget is null) yield break;

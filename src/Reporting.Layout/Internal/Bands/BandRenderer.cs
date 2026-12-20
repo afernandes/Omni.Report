@@ -304,11 +304,13 @@ internal sealed class BandRenderer
             return Unit.Zero;
         }
         element = ProjectComponent(element, ctx);
+        ValidateRotation(element);
         shrinkSafe = IsShrinkSafe(element);
         if (element is TextBoxElement tb && (tb.CanGrow || tb.CanShrink))
         {
             var effectiveStyle = ResolveEffectiveStyle(element, ctx);
             var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
+            if (tb.Angle != 0) style = style with { Angle = tb.Angle };
             if (TextElementRenderer.IsFormatted(tb))
             {
                 var measured = FormattedBlock(tb, element.Bounds, style, ctx, effectiveStyle.Format, true);
@@ -370,6 +372,16 @@ internal sealed class BandRenderer
 
     private static Unit Max(Unit a, Unit b) => a > b ? a : b;
 
+    private static void ValidateRotation(ReportElement element)
+    {
+        if (element is TextElement caption && caption.GetRotationError() is { } reason)
+        {
+            throw new LayoutExpressionValidationException(new LayoutExpressionDiagnostic(
+                (caption.Name ?? caption.Id) + ".Angle", Reporting.Metadata.ReportEvaluationPhase.Layout,
+                "InvalidRotation", [reason]));
+        }
+    }
+
     private static ReportElement ProjectComponent(ReportElement element, IReportExpressionContext context)
     {
         if (element is not Reporting.Components.ReportComponentElement component) return element;
@@ -413,6 +425,7 @@ internal sealed class BandRenderer
             return actualHeight;
         }
         element = ProjectComponent(element, ctx);
+        ValidateRotation(element);
         shrinkSafe = IsShrinkSafe(element);
         var elementBounds = new Rectangle(
             parentOffset.X + element.Bounds.X,
@@ -423,6 +436,7 @@ internal sealed class BandRenderer
         var effectiveStyle = ResolveEffectiveStyle(element, ctx);
         ObserveExpression(_expressionTest?.Rules is null ? rawElement : element, ctx, effectiveStyle.Format);
         var style = TextElementRenderer.BuildTextStyle(effectiveStyle);
+        if (element is TextElement { Angle: not 0 } caption) style = style with { Angle = caption.Angle };
 
         // Style.BackgroundColor paints as a background fill behind the element (previously dropped everywhere
         // except Tablix cells). Emitted before the content so text/image draws on top; its bounds are

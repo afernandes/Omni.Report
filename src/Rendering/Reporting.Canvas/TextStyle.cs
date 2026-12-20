@@ -18,6 +18,21 @@ public sealed record TextStyle(
     bool WordWrap = true,
     Thickness Padding = default)
 {
+    private readonly double _angle;
+
+    /// <summary>Clockwise text orientation inside the original drawing bounds.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public double Angle
+    {
+        get => _angle;
+        init => _angle = TextRotation.Validate(value);
+    }
+
+    /// <summary>Maps a measured line box to its physical dimensions after rotation.</summary>
+    public Size PhysicalSize(Size measured) => Angle is 90 or 270
+        ? new Size(measured.Height, measured.Width)
+        : measured;
+
     /// <summary>Black text in the default font.</summary>
     public static readonly TextStyle Default = new(Font.Default, Color.Black);
 

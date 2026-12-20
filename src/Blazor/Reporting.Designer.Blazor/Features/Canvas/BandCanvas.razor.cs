@@ -328,6 +328,30 @@ public partial class BandCanvas
         _ => string.Empty,
     };
 
+    private string? TextOrientation(ElementViewModel item)
+    {
+        if (item.Kind is not (DesignerElementKind.Label or DesignerElementKind.TextBox)
+            || item.Content.Angle == 0 || !Reporting.Geometry.TextRotation.IsSupported(item.Content.Angle))
+        {
+            return null;
+        }
+
+        var frame = new Reporting.Geometry.TextRotation(item.Bounds, item.Content.Angle);
+        var width = PxStr(frame.LocalBounds.Width.ToMm());
+        var height = PxStr(frame.LocalBounds.Height.ToMm());
+        var style = Report.DesignColors(item);
+        var alignment = style.VerticalAlignment switch
+        {
+            VerticalAlignment.Middle => "center",
+            VerticalAlignment.Bottom => "flex-end",
+            _ => "flex-start"
+        };
+        var wrap = style.WordWrap ? "pre-wrap" : "pre";
+        return $"inset:auto;left:50%;top:50%;width:{width}px;height:{height}px;" +
+            $"align-items:{alignment};white-space:{wrap};--angle-wrap:{wrap};" +
+            $"transform:translate(-50%,-50%) rotate({item.Content.Angle}deg);";
+    }
+
     private string ElementStyle(ElementViewModel e)
     {
         // All CSS numerics must be invariant-formatted — see PxStr docstring above.
@@ -401,13 +425,14 @@ public partial class BandCanvas
         builder.AddEventStopPropagationAttribute(8, "ondblclick", true);
         builder.OpenElement(9, "div");
         builder.AddAttribute(10, "class", "el-content");
-        builder.AddContent(11, ElementInner(child));
+        builder.AddAttribute(11, "style", TextOrientation(child));
+        builder.AddContent(12, ElementInner(child));
         builder.CloseElement();
 
         if (child.Kind == DesignerElementKind.Rectangle && child.Children.Count > 0 && depth < MaxNestDepth)
         {
-            builder.OpenElement(12, "div");
-            builder.AddAttribute(13, "class", "el-children");
+            builder.OpenElement(13, "div");
+            builder.AddAttribute(14, "class", "el-children");
             foreach (var grand in child.Children)
             {
                 RenderChildCore(builder, grand, depth + 1);
@@ -417,9 +442,9 @@ public partial class BandCanvas
 
         if (child.IsSelected)
         {
-            builder.OpenElement(14, "div");
-            builder.AddAttribute(15, "class", "selection-ring");
-            builder.AddAttribute(16, "aria-hidden", "true");
+            builder.OpenElement(15, "div");
+            builder.AddAttribute(16, "class", "selection-ring");
+            builder.AddAttribute(17, "aria-hidden", "true");
             builder.CloseElement();
         }
 

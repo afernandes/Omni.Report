@@ -187,10 +187,12 @@ def verify_consumers(root, version, android, print_pdf):
         program = consumer(name, expected)
         pdf = root / "export.pdf"
         selected = root / "selected.pdf"
-        run(root, program, document, *([pdf, selected] if name == "Output.Pdf" else []))
+        proof = root / "rotated.pdf"
+        run(root, program, document, *([pdf, selected, orders, proof] if name == "Output.Pdf" else []))
         if name == "Output.Pdf":
             verify_pdf(pdf, 2)
             verify_pdf(selected, 1)
+            verify_pdf(proof, 1)
     modes = [("net10.0", SKIA)]
     if os.name == "nt":
         modes.append(("net10.0-windows", SKIA | {"Rendering.Gdi"}))

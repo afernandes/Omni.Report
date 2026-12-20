@@ -469,6 +469,7 @@ internal static class RepxWriter
         WritePropertyExpressions(el, element.PropertyExpressions);
         // TextBox autosize — read back as attributes (see RepxReader.ReadTextBoxElement); emitted
         // only when set so the common element shape stays cheap.
+        if (element is TextElement { Angle: not 0 } caption) el.SetAttributeValue("Angle", caption.Angle);
         if (element is TextBoxElement tbAuto)
         {
             if (tbAuto.CanGrow) el.SetAttributeValue("CanGrow", true);
