@@ -12,6 +12,7 @@ internal sealed class TextBoxFacet : ElementFacet
     {
         Expression = vm.Content.Expression,
         Bounds = vm.Bounds,
+        Angle = vm.Content.Angle,
         CanGrow = vm.Content.CanGrow,
         CanShrink = vm.Content.CanShrink,
         CanBreak = vm.Content.CanBreak,
@@ -23,6 +24,7 @@ internal sealed class TextBoxFacet : ElementFacet
     {
         var tb = (TextBoxElement)element;
         vm.Content.Expression = tb.Expression;
+        vm.Content.Angle = tb.Angle;
         vm.Content.CanGrow = tb.CanGrow;
         vm.Content.CanShrink = tb.CanShrink;
         vm.Content.CanBreak = tb.CanBreak;

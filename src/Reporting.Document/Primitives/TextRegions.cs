@@ -33,7 +33,8 @@ public static class TextRegions
             Y = text.Bounds.Y + part.Bounds.Y
         }) : null;
 
-    internal static Rectangle? VisibleBounds(this DrawTextPrimitive text)
+    /// <summary>Returns the physical box after applying all enclosing rectangular clips.</summary>
+    public static Rectangle? VisibleBounds(this DrawTextPrimitive text)
     {
         Rectangle? bounds = text.Bounds;
         if (text.ClipBounds is { } outer) bounds = Intersect(text.Bounds, outer);

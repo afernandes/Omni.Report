@@ -13,6 +13,9 @@ internal sealed class ElementTextContent : Notifying
     private string _expression = string.Empty;
     public string Expression { get => _expression; set => Set(ref _expression, value); }
 
+    private double _angle;
+    public double Angle { get => _angle; set => Set(ref _angle, value); }
+
     private bool _canGrow;
     public bool CanGrow { get => _canGrow; set => Set(ref _canGrow, value); }
 
@@ -26,6 +29,7 @@ internal sealed class ElementTextContent : Notifying
 
     public void CopyTo(ElementTextContent target)
     {
+        target.Angle = Angle;
         target.Text = Text;
         target.Expression = Expression;
         target.CanGrow = CanGrow;

@@ -7,6 +7,19 @@ namespace Reporting.Layout.Internal;
 
 internal sealed partial class TextElementRenderer
 {
+    internal ReportDrillthrough ResolveDetail(ElementAction action, string target, IReportExpressionContext context)
+    {
+        var parameters = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var parameter in action.DrillthroughParameters)
+        {
+            if (!parameter.Omit)
+            {
+                parameters[parameter.Name] = evaluator.Evaluate(parameter.Value, context);
+            }
+        }
+        return new ReportDrillthrough(target, parameters);
+    }
+
     private T Bound<T>(TextRun run, string path, T fallback, IReportExpressionContext context)
     {
         if (!run.PropertyExpressions.TryGetValue(path, out var expression)) return fallback;
@@ -80,12 +93,7 @@ internal sealed partial class TextElementRenderer
                     link = "#" + Anchor(target);
                     break;
                 case ActionKind.DrillthroughReport:
-                    var parameters = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var parameter in action.DrillthroughParameters)
-                    {
-                        if (!parameter.Omit) parameters[parameter.Name] = evaluator.Evaluate(parameter.Value, context);
-                    }
-                    detail = new ReportDrillthrough(target, parameters);
+                    detail = ResolveDetail(action, target, context);
                     break;
             }
         }

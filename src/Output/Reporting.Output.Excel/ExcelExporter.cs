@@ -175,6 +175,15 @@ public sealed class ExcelExporter : IExcelExporter
 
     private void WriteGrid(IXLWorksheet ws, LayoutPrimitiveGrid grid, CancellationToken cancellationToken)
     {
+        if (_options.OnWarning is { } warn)
+        {
+            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => text.Style.Angle == 180));
+            if (count > 0)
+            {
+                warn(new ExportWarning(ExportWarning.TextRotationNotRepresentable,
+                    "Upside-down text was exported horizontally. Use PDF or SVG to preserve the rotation.", count));
+            }
+        }
         for (int r = 0; r < grid.Rows.Count; r++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -190,6 +199,11 @@ public sealed class ExcelExporter : IExcelExporter
                 var cell = ws.Cell(xlRow, xlCol);
                 gridRow.Sources.TryGetValue(kv.Key, out var source);
                 ExcelCellWriter.Write(cell, source, kv.Value, _options.EmitFormulas);
+                if (source?.Style.Angle is 90 or 270)
+                {
+                    // ClosedXML uses negative angles for clockwise rotation.
+                    cell.Style.Alignment.TextRotation = source.Style.Angle == 90 ? -90 : 90;
+                }
                 if (gridRow.Kind == RowKind.Title)
                 {
                     cell.Style.Font.Bold = true;

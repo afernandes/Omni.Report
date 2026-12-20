@@ -858,6 +858,15 @@ internal static partial class RdlWriter
 
     // ── Common attributes: Name, bounds, style, visibility, bookmark, action ──────
 
+    private static void WriteTextDirection(ref XElement? style, ReportElement? element)
+    {
+        if (element is TextElement { Angle: 90 or 270 } text)
+        {
+            style ??= new XElement(Rdl + "Style");
+            style.Add(new XElement(Rdl + "WritingMode", text.Angle == 90 ? "Vertical" : "Rotate270"));
+        }
+    }
+
     private static void WriteCommon(XElement item, ReportElement el, List<string> warnings)
     {
         // RDL requires @Name on every report item (XSD minOccurs + ReportItems!Name references). When the model
@@ -867,6 +876,7 @@ internal static partial class RdlWriter
         var style = StyleElement(el.Style, warnings);
         // Style sub-properties driven by an expression (conditional formatting) — inverse of ReadStyleExpressions.
         WriteStyleExpressions(ref style, el.PropertyExpressions);
+        WriteTextDirection(ref style, el);
         if (style is not null)
         {
             item.Add(style);

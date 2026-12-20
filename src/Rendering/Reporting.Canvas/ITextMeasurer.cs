@@ -9,7 +9,8 @@ namespace Reporting.Rendering;
 public interface ITextMeasurer
 {
     /// <summary>Measures the space <paramref name="text"/> would occupy in <paramref name="style"/>,
-    /// wrapping within <paramref name="maxWidth"/> when one is given.</summary>
+    /// wrapping within <paramref name="maxWidth"/> on the local text axis when one is given.
+    /// The result uses physical page axes. For vertical text pass the height of the control.</summary>
     Size Measure(string text, TextStyle style, Unit? maxWidth = null);
 
     /// <summary>Distance from the top of a line to its baseline. Font backends can supply exact metrics.</summary>

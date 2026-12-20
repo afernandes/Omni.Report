@@ -19,5 +19,8 @@ public sealed record DocxExportOptions
     /// <summary>Resolution for rasterised visuals. ~150 balances sharpness vs file size for print.</summary>
     public float RasterizeDpi { get; init; } = 150f;
 
+    /// <summary>Receives diagnostics when the document cannot preserve cell orientation.</summary>
+    public ExportWarningHandler? OnWarning { get; init; }
+
     public static readonly DocxExportOptions Default = new();
 }

@@ -12,7 +12,12 @@ public sealed class CanvasFormattedTextBuilder : CanvasBoxBuilder<CanvasFormatte
     /// <summary>Sets the base text style.</summary>
     public CanvasFormattedTextBuilder Style(TextStyle style)
     {
-        _style = style ?? throw new ArgumentNullException(nameof(style));
+        ArgumentNullException.ThrowIfNull(style);
+        if (style.Angle != 0)
+        {
+            throw new ArgumentException("Rotated text requires plain text without page breaks.", nameof(style));
+        }
+        _style = style;
         return this;
     }
 

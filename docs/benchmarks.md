@@ -289,3 +289,22 @@ foreach ($rows in 100000, 1000000) {
 ```
 
 Em ensaio separado, um consumidor externo com referência direta apenas a Reporting.Document gravou mil folhas A4 com o PNG `assets/sample-dashboard.png` (51.047 bytes) e a numeração de cada folha como texto da marca. Outro processo abriu, materializou e leu o arquivo em ordem inversa. O pacote ocupou 518.490 bytes, com uma entrada de imagem, mil entradas de página e três de metadados.
+
+## Rotação de etiquetas
+
+O [exemplo 36](../samples/Reporting.Samples.CodeFirst/Reports/Sample36_RotatedLabels.cs) permite comparar uma folha sem rotação com outra de mesmas dimensões, dois rótulos verticais por etiqueta e código orientado por expressão. Os dois cenários avaliam a expressão. O teste percorre as páginas incrementalmente e confere o ângulo de cada código.
+
+```powershell
+dotnet build benchmarks/Reporting.Benchmarks -c Release
+dotnet benchmarks/Reporting.Benchmarks/bin/Release/net10.0/Reporting.Benchmarks.dll --rotation baseline 10000
+dotnet benchmarks/Reporting.Benchmarks/bin/Release/net10.0/Reporting.Benchmarks.dll --rotation turns 10000
+```
+
+Medição local no Windows com .NET 10 em Release. Medianas de três processos por cenário, com aquecimento de 1.000 etiquetas em cada processo e 10.000 etiquetas medidas em 834 páginas.
+
+| Cenário | Primeira página | Paginação total | Alocação por etiqueta | Pico do processo |
+| --- | ---: | ---: | ---: | ---: |
+| Horizontal | 17,92 ms | 722 ms | 7.297 bytes | 59,1 MiB |
+| Com rotação | 16,14 ms | 766 ms | 7.519 bytes | 59,6 MiB |
+
+A diferença mediana foi de 222 bytes alocados por etiqueta. Os tempos variaram de 619 a 742 ms na versão horizontal e de 563 a 881 ms na versão com rotação. A sobreposição dos intervalos impede concluir uma diferença estável de velocidade. A medição cobre a paginação, sem renderização, exportação ou impressão. O pico de memória inclui o aquecimento.

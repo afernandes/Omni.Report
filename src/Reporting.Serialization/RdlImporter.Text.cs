@@ -19,7 +19,30 @@ public sealed partial class RdlImporter
         return TextItem(box, bounds) with { Style = ReadStyle(box) ?? Style.Default };
     }
 
-    private ReportElement TextItem(XElement item, Rectangle bounds)
+    private TextElement TextItem(XElement item, Rectangle bounds)
+    {
+        var text = ReadTextContent(item, bounds);
+        var mode = Val(El(item, "Style"), "WritingMode");
+        if (mode is null or "Horizontal" or "lr-tb") return text;
+
+        var rotated = text with
+        {
+            Angle = mode switch
+            {
+                "Vertical" or "tb-rl" => 90,
+                "Rotate270" => 270,
+                _ => 0
+            }
+        };
+        if (rotated.Angle == 0 || rotated.GetRotationError() != null)
+        {
+            _warnings.Add($"RDL_TEXT_ANGLE: Cannot preserve WritingMode '{mode}' for this text box.");
+            return text;
+        }
+        return rotated;
+    }
+
+    private TextElement ReadTextContent(XElement item, Rectangle bounds)
     {
         var paragraphs = new List<TextParagraph>();
         int number = 0;

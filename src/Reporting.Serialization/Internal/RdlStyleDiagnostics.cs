@@ -11,6 +11,11 @@ internal static class RdlStyleDiagnostics
         {
             warnings.Add("RDL_NAMED_STYLES: Named styles and their inheritance are not exported to RDL.");
         }
+        if (report.Detail.SubDetails.Any(sub => sub.Elements.Any(HasRotation))
+            || Bands(report).Any(band => band is not null && band.Elements.Any(HasRotation)))
+        {
+            warnings.Add("RDL_TEXT_ANGLE: RDL cannot preserve upside-down text or angle expressions.");
+        }
         if (report.Detail.SubDetails.Any(sub => sub.ConditionalFormats.Count > 0 || sub.Elements.Any(HasRules))
             || Bands(report).Any(band => band is not null &&
             (band.ConditionalFormats.Count > 0 || band.Elements.Any(HasRules))))
@@ -18,6 +23,14 @@ internal static class RdlStyleDiagnostics
             warnings.Add("RDL_STYLE_RULES: Conditional rules are not translated into SSRS property expressions.");
         }
     }
+
+    private static bool HasRotation(ReportElement element) => element switch
+    {
+        TextElement text => text.Angle is not (0 or 90 or 270) || text.PropertyExpressions.ContainsKey(nameof(TextElement.Angle)),
+        RectangleElement box => box.Children.Any(HasRotation),
+        TablixElement table => table.Cells.Any(cell => cell.Content is { } content && HasRotation(content)),
+        _ => false
+    };
 
     private static bool HasRules(ReportElement element) =>
         element.ConditionalFormats.Count > 0 || element switch

@@ -10,6 +10,38 @@ namespace Reporting.Output.Pdf.Tests;
 
 public sealed class ContinuousPdfCanvasTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void EndPage_RotatedThermalText_FitsVisibleInkAndPreservesVectorText(int angle)
+    {
+        using var stream = new MemoryStream();
+        using (var context = new SkiaPdfRenderingContext(stream, leaveOpen: true))
+        {
+            context.BeginPage(new PageSetup(PaperSize.Thermal80, Margins: Thickness.Uniform(5.Mm())));
+            var style = TextStyle.Default with
+            {
+                Angle = angle,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Middle
+            };
+            context.DrawText("ABC", new Rectangle(10.Mm(), 60.Mm(), 20.Mm(), 30.Mm()), style);
+            context.EndPage();
+        }
+        using var pdf = PdfDocument.Open(stream.ToArray());
+        var page = Assert.Single(pdf.GetPages());
+        Assert.Equal("ABC", page.Text);
+        Assert.Empty(page.GetImages());
+        Assert.InRange(page.Height, 80.Mm().ToPoints(), 91.Mm().ToPoints());
+        Assert.All(page.Letters, letter =>
+        {
+            Assert.InRange(letter.BoundingBox.Bottom, 4.Mm().ToPoints(), page.Height);
+            Assert.InRange(letter.BoundingBox.Top, 0, page.Height);
+        });
+    }
+
     [Fact]
     public void EndPage_Thermal80Conteudo110mm_PreservaTamanhoFisicoETextoVetorial()
     {

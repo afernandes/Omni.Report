@@ -77,6 +77,8 @@
         <button type="button" class="sandbox-btn" data-testid="load-sample-@example.Slug"
                 @onclick="() => LoadSample(example.Slug)">@example.Number · @example.Title</button>
     }
+    <button type="button" class="sandbox-btn" data-testid="load-sample-rotated-labels"
+            @onclick='() => LoadSample("rotated-labels")'>36 · @T("Rotated labels")</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-receivables"
             @onclick='() => LoadSample("receivables")'>35 · @T("Receivables")</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-styles"

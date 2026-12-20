@@ -19,6 +19,10 @@ foreach (var id in new[] { "101", "102" })
         var block = page.MeasureFormattedText(text =>
             text.At(10, 15).Width(120).Literal("Order ").Literal(id, run => run.Bold().Color(Color.Blue)));
         block.Draw(page.Context);
+        foreach (int angle in new[] { 0, 90, 180, 270 })
+        {
+            page.Text($"Axis {angle}", text => text.At(10 + angle / 3, 40).Size(25, 50).Angle(angle));
+        }
     });
 }
 var original = rich.ToRenderedReport("Orders");
@@ -28,7 +32,7 @@ package.Validate();
 using var pages = package.OpenPages([1, 0, 1]);
 if (package.CanMaterialize(0, 2) || pages.Count != 3 ||
     pages[0] != original.Pages[1] || pages[1] != original.Pages[0] || pages[2] != original.Pages[1] ||
-    pages[0].Primitives.OfType<DrawTextPrimitive>().Single().Lines.Single().Fragments.Count < 2 ||
+    pages[0].Primitives.OfType<DrawTextPrimitive>().Single(t => t.Lines.Count > 0).Lines.Single().Fragments.Count < 2 ||
     new ReportTextSearch("Order 102").Find(package).SelectMany(batch => batch.Matches).Single().PageIndex != 1)
 {
     throw new InvalidDataException("Indexed rich text did not round-trip.");

@@ -53,7 +53,7 @@ A ordem indica prioridade de execução. Os identificadores originais foram pres
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | [P3.3 · Marca-d’água B e rotação](docs/plano-p33-marca-dagua.md) | B.1 a B.5 concluídas com o [exemplo 26](docs/marca-dagua.md#exemplo-26-em-cinco-folhas) e [medições até um milhão de registros](docs/benchmarks.md#marcas-por-página). Rotação de controles com aprovação independente. |
+| 1 | [P3.3 · Marca-d’água B e rotação](docs/plano-p33-marca-dagua.md) | B.1 a B.5 concluídas com o [exemplo 26](docs/marca-dagua.md#exemplo-26-em-cinco-folhas) e [medições até um milhão de registros](docs/benchmarks.md#marcas-por-página). [Rotação de texto](docs/rotacao-de-texto.md) R.1 a R.5 implementadas com o [exemplo 36](docs/rotacao-de-texto.md#exemplo-36--etiquetas-rotacionadas). R.6 em estudo. |
 | 2 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
 | 3 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
 | 4 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |

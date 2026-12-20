@@ -88,6 +88,7 @@ internal static partial class RdlWriter
             ? cellName
             : SyntheticNamePrefix + (content?.Id ?? Guid.NewGuid().ToString("n")));
         var style = content is null ? null : StyleElement(content.Style, warnings);
+        WriteTextDirection(ref style, content);
         if (style is not null)
         {
             textbox.Add(style);

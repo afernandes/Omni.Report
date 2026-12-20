@@ -94,7 +94,7 @@ window.omniViewer = window.omniViewer || {
         button.click();
     }, true);
 
-    // Refine the block only for a single, unambiguous horizontal SVG text run.
+    // Refine the block only for a single, unambiguous SVG text run in page coordinates.
     function refine(block, fragment) {
         const page = block.closest(".page-wrap");
         const bounds = block.getBoundingClientRect();
@@ -108,13 +108,18 @@ window.omniViewer = window.omniViewer || {
             if (node.childElementCount || text.slice(start, end) !== found ||
                 text.length !== node.getNumberOfChars()) continue;
             const matrix = node.getScreenCTM();
-            if (!matrix || matrix.b || matrix.c || matrix.a <= 0 || matrix.d <= 0) continue;
+            if (!matrix) continue;
             const first = node.getExtentOfChar(start);
             const last = node.getExtentOfChar(end - 1);
-            const left = Math.max(bounds.left, matrix.a * first.x + matrix.e);
-            const right = Math.min(bounds.right, matrix.a * (last.x + last.width) + matrix.e);
-            const top = Math.max(bounds.top, matrix.d * first.y + matrix.f);
-            const bottom = Math.min(bounds.bottom, matrix.d * (first.y + first.height) + matrix.f);
+            // Quarter turns swap or reverse the axes. Clip after projecting into screen space.
+            const points = [first, last].flatMap(rect => [
+                new DOMPoint(rect.x, rect.y).matrixTransform(matrix),
+                new DOMPoint(rect.x + rect.width, rect.y + rect.height).matrixTransform(matrix)
+            ]);
+            const left = Math.max(bounds.left, Math.min(...points.map(p => p.x)));
+            const right = Math.min(bounds.right, Math.max(...points.map(p => p.x)));
+            const top = Math.max(bounds.top, Math.min(...points.map(p => p.y)));
+            const bottom = Math.min(bounds.bottom, Math.max(...points.map(p => p.y)));
             if (right <= left || bottom <= top) continue;
             if (target) return;
             target = {

@@ -12,6 +12,33 @@ public abstract class ContinuousCanvasTests
     protected abstract (int Width, int Height) Size(IRenderingContext context, int index = 0);
     protected abstract bool IsBlack(IRenderingContext context, int x, int y);
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void EndPage_RotatedInk_TracksVisibleBoundsAndExcludesClippedText(int angle)
+    {
+        using var context = Create(96, new());
+        context.BeginPage(new PageSetup(PaperSize.Thermal80, Margins: Thickness.Uniform(0.Mm())));
+        var style = TextStyle.Default with
+        {
+            Angle = angle,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Middle
+        };
+        context.DrawText("ABC", new Rectangle(10.Mm(), 60.Mm(), 20.Mm(), 30.Mm()), style);
+        context.DrawText("Outside", new Rectangle(95.Mm(), 160.Mm(), 25.Mm(), 40.Mm()), style);
+        context.PushClip(new Rectangle(0.Mm(), 0.Mm(), 70.Mm(), 100.Mm()), Unit.Zero);
+        context.DrawText("Hidden", new Rectangle(0.Mm(), 220.Mm(), 30.Mm(), 30.Mm()), style);
+        context.PopClip();
+        context.EndPage();
+        var size = Size(context);
+        Assert.InRange(size.Height, (int)75.Mm().ToPixels(), (int)90.Mm().ToPixels() + 2);
+        Assert.Contains(Enumerable.Range(size.Height - 12, 12),
+            y => Enumerable.Range(36, 80).Any(x => IsBlack(context, x, y)));
+    }
+
     [Fact]
     public void EndPage_ImagemGravada_PreservaPixelsAposLiberarBufferDoChamador()
     {

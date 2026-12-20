@@ -10,6 +10,38 @@ namespace Reporting.Viewer.Blazor.Tests;
 public partial class ReportViewerTests
 {
     [Fact]
+    public async Task Navigate_RotatedControls_RespectLinkPolicyAndOpenDetail()
+    {
+        var source = ReportBuilder.Create("Labels")
+            .DataSource("Products", new[] { new { Id = 36 } }).DetailDataSet("Products")
+            .Detail(d => d.Height(45)
+                .Label("Home").Bounds(0, 0, 15, 40).Angle(90).Bookmark("home")
+                .Label("Back").Bounds(20, 0, 15, 40).Angle(270).LinkToBookmark("home")
+                .Label("Details").Bounds(40, 0, 15, 40).Angle(90).Drillthrough("Product", new DrillthroughParameter("Id", "Fields.Id"))
+                .Label("Blocked").Bounds(60, 0, 15, 40).Angle(270).Hyperlink("https://example.org"))
+            .Build();
+        var report = await source.PaginateAsync();
+        ReportDrillthrough? opened = null;
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.AllowHyperlink, _ => false)
+            .Add(v => v.OpenDetailAsync, (target, token) =>
+            {
+                opened = target;
+                return new ReportPaginator().PrepareAsync(new PaginationRequest
+                {
+                    Definition = source.Definition,
+                    DataSources = source.DataSources
+                }, cancellationToken: token);
+            }));
+        Assert.Empty(viewer.FindAll(".inline-link"));
+        await viewer.Find(".inline-bookmark").ClickAsync(new MouseEventArgs());
+        Assert.Single(viewer.FindAll(".section-target"));
+        await viewer.Find("button.detail-cell:not(.inline-bookmark)").ClickAsync(new MouseEventArgs());
+        Assert.Equal("Product", opened?.ReportName);
+        Assert.Equal(36, opened!.Parameters["Id"]);
+    }
+
+    [Fact]
     public async Task Navigate_InlineActions_HonorHostAndOverrideParentOnlyInsideSpan()
     {
         var source = ReportBuilder.Create("Orders")

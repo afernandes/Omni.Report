@@ -186,7 +186,7 @@ public sealed class DocxExporter : IReportExporter
 
     // ── Table writer ──────────────────────────────────────────────────────────────
 
-    private static Table BuildTable(LayoutPrimitiveGrid grid, WordTextWriter writer, CancellationToken cancellationToken)
+    private Table BuildTable(LayoutPrimitiveGrid grid, WordTextWriter writer, CancellationToken cancellationToken)
     {
         int columnCount = grid.ColumnCount;
 
@@ -205,6 +205,15 @@ public sealed class DocxExporter : IReportExporter
                 new InsideVerticalBorder { Val = BorderValues.Single, Size = 4 })));
 
         // CT_Tbl requires a <tblGrid> declaring the columns, right after <tblPr>.
+        if (_options.OnWarning is { } warn)
+        {
+            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => text.Style.Angle == 180));
+            if (count > 0)
+            {
+                warn(new ExportWarning(ExportWarning.TextRotationNotRepresentable,
+                    "Upside-down text was exported horizontally. Use PDF or SVG to preserve the rotation.", count));
+            }
+        }
         var tableGrid = new TableGrid();
         for (int c = 0; c < columnCount; c++)
         {
@@ -220,7 +229,20 @@ public sealed class DocxExporter : IReportExporter
             {
                 gridRow.Cells.TryGetValue(col, out var text);
                 var cell = BuildCell(text ?? string.Empty, gridRow.Kind);
-                if (gridRow.Sources.TryGetValue(col, out var source)) writer.Apply(cell, source);
+                if (gridRow.Sources.TryGetValue(col, out var source))
+                {
+                    if (source.Style.Angle is 90 or 270)
+                    {
+                        var properties = cell.TableCellProperties ??= new TableCellProperties();
+                        properties.AddChild(new TextDirection
+                        {
+                            Val = source.Style.Angle == 90
+                                ? TextDirectionValues.TopToBottomRightToLeft
+                                : TextDirectionValues.BottomToTopLeftToRight
+                        });
+                    }
+                    writer.Apply(cell, source);
+                }
                 tr.AppendChild(cell);
             }
             table.AppendChild(tr);

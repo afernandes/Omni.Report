@@ -52,6 +52,6 @@ public interface IRenderingContext : IDisposable
 
     /// <summary>Measures the space <paramref name="text"/> would occupy in <paramref name="style"/>.
     /// When <paramref name="maxWidth"/> is given and the style wraps, the result accounts for the wrapping
-    /// and the height grows by whole lines.</summary>
+    /// on the local text axis. Pass the physical height for 90 or 270 degrees. The returned size uses page axes.</summary>
     Size MeasureText(string text, TextStyle style, Unit? maxWidth = null);
 }

@@ -343,7 +343,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
 
         ReportElement element = el.Name.LocalName switch
         {
-            "Label" => new LabelElement { Text = el.Element("Text")?.Value ?? string.Empty, Bounds = bounds },
+            "Label" => new LabelElement { Angle = (double?)el.Attribute("Angle") ?? 0, Text = el.Element("Text")?.Value ?? string.Empty, Bounds = bounds },
             "TextBox" => ReadTextBoxElement(el, bounds),
             "Line" => ReadLineElement(el, bounds),
             "Rectangle" => ReadRectangleElement(el, bounds),
@@ -524,6 +524,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         return new TextBoxElement
         {
             Expression = el.Element("Expression")?.Value ?? string.Empty,
+            Angle = (double?)el.Attribute("Angle") ?? 0,
             Bounds = bounds,
             CanGrow = bool.Parse(Attr(el, "CanGrow") ?? "false"),
             CanShrink = bool.Parse(Attr(el, "CanShrink") ?? "false"),

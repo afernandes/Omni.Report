@@ -19,6 +19,25 @@ public partial class ReportViewerTests
     [Theory]
     [InlineData(ReportViewerPageFormat.Svg)]
     [InlineData(ReportViewerPageFormat.Png)]
+    public async Task Search_RotatedLabels_PreservesLinksAndFindsVerticalCode(ReportViewerPageFormat format)
+    {
+        var report = await Sample36_RotatedLabels.Build(4).PaginateAsync();
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.Report, report)
+            .Add(v => v.Options, new ReportViewerOptions { PageFormat = format }));
+        Assert.Equal(4, viewer.FindAll("a.inline-link[href='https://example.org/catalog']").Count);
+        viewer.Find(".search-trigger").Click();
+        viewer.Find(".search-query input").Input("SKU-000002");
+        await viewer.Find(".run-search").ClickAsync(new MouseEventArgs());
+        Assert.Single(viewer.FindAll(".search-hit"));
+        var match = Assert.Single(new ReportTextSearch("SKU-000002").Find(report).SelectMany(b => b.Matches));
+        var text = Assert.IsType<DrawTextPrimitive>(report.Pages[0].Primitives[match.PrimitiveIndex]);
+        Assert.Equal(90, text.Style.Angle);
+        Assert.Equal(text.Bounds, match.Bounds);
+    }
+
+    [Theory]
+    [InlineData(ReportViewerPageFormat.Svg)]
+    [InlineData(ReportViewerPageFormat.Png)]
     public async Task Search_PartialTextAcrossStyles_MapsOneMatchToBothFragments(ReportViewerPageFormat format)
     {
         var report = await ReportBuilder.Create("Invoice")
