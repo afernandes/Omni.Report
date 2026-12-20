@@ -137,6 +137,37 @@ public sealed class StyleRuleEditingTests : BunitContext
     }
 
     [Fact]
+    public void Test_DesignerSelection_ResolvesRowRulesAndDiscardsPreviewOnEdit()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var report = ReportBuilder.Create("Payments")
+            .DataSource("Items", new[] { new { Amount = -1m }, new { Amount = 2m } })
+            .DetailDataSet("Items")
+            .Detail(d => d.Height(8).Text("Fields.Amount").Bounds(0, 0, 50, 6)
+                .ConditionalFormat("Fields.Amount < 0", new Style(ForeColor: Color.Red)))
+            .Build();
+        var state = new DesignerState();
+        state.LoadDefinition(report.Definition);
+        state.PreviewDataRegistry = report.DataSources;
+        var item = state.Report.AllElements().Single();
+        state.SelectMany([item]);
+        var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
+        designer.Find(".edit-rules").Click();
+        designer.Find(".test button").Click();
+        designer.WaitForAssertion(() => Assert.Single(designer.FindAll(".winners button")));
+        Assert.Equal(2, designer.FindAll(".comparison .sample").Count);
+        designer.Find(".winners button").Click();
+        designer.Find(".test select").Change("1");
+        designer.WaitForAssertion(() => Assert.Empty(designer.FindAll(".winners button")));
+        designer.Find(".condition input").Input("Fields.Amount > 0");
+        designer.WaitForAssertion(() => Assert.Empty(designer.FindAll(".test .comparison")));
+        designer.Find(".rules button[aria-label=Remove]").Click();
+        Assert.Empty(designer.FindAll(".rule-list .rule"));
+        designer.Find(".dlg-foot .btn").Click();
+        Assert.Equal("Fields.Amount < 0", Assert.Single(item.ConditionalFormats).Condition);
+    }
+
+    [Fact]
     public void OpenRules_DesignerSelection_CancelDiscardsDraft()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
