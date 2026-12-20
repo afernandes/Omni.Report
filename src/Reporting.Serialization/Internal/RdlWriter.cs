@@ -1070,17 +1070,17 @@ internal static partial class RdlWriter
         }
         WriteBorder(s, style.Border);
         WritePadding(s, style.Padding);
-        if (style.HorizontalAlignment != HorizontalAlignment.Left)
+        if (style.LocalHorizontalAlignment.HasValue)
         {
             s.Add(new XElement(Rdl + "TextAlign", style.HorizontalAlignment.ToString()));
         }
-        if (style.VerticalAlignment != VerticalAlignment.Top)
+        if (style.LocalVerticalAlignment.HasValue)
         {
             s.Add(new XElement(Rdl + "VerticalAlign", style.VerticalAlignment.ToString()));
         }
-        if (!style.WordWrap)
+        if (style.LocalWordWrap.HasValue)
         {
-            s.Add(new XElement(Rdl + "WrapMode", "NoWrap"));
+            s.Add(new XElement(Rdl + "WrapMode", style.WordWrap ? "WordWrap" : "NoWrap"));
         }
         if (!string.IsNullOrEmpty(style.Format))
         {

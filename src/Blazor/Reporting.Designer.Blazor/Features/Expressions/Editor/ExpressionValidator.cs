@@ -20,7 +20,7 @@ public static class ExpressionValidator
         string? expression,
         IEnumerable<DesignerDataSource> dataSources,
         IEnumerable<DesignerParameter> parameters,
-        Func<string, object?[], string> translate, bool formula = false, string? currentSource = null, Reporting.Expressions.ExpressionFunctionRegistry? functions = null)
+        Func<string, object?[], string> translate, bool formula = false, string? currentSource = null, Reporting.Expressions.ExpressionFunctionRegistry? functions = null, bool matrixValue = false)
     {
         if (string.IsNullOrEmpty(expression)) return null;
 
@@ -46,7 +46,7 @@ public static class ExpressionValidator
                     error = translate("Invalid arguments at position {0}. Expected {1}.", [start + 1, signature]);
                     return;
                 }
-                error = ValidateReferences(parsed.GetParameterNames(), dataSources, parameters, translate, currentSource);
+                error = ValidateReferences(parsed.GetParameterNames().Where(name => !matrixValue || name != "Fields.Value"), dataSources, parameters, translate, currentSource);
             }
             catch (Exception ex) when (ex is Reporting.Expressions.ExpressionParseException or ArgumentException)
             {

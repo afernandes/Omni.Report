@@ -9,6 +9,8 @@ public partial class BorderPropertyEditor
     [Microsoft.AspNetCore.Components.CascadingParameter]
     private Features.Tablix.TablixSelection? Grid { get; set; }
 
+    [Microsoft.AspNetCore.Components.Parameter] public string? Summary { get; set; }
+
     private bool IsTableCell => Grid?.Targets.Count > 0;
 
     private static BorderSide? FirstVisibleSide(Border? b)

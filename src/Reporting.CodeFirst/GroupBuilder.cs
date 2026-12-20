@@ -134,14 +134,14 @@ public sealed class GroupBuilder
             return null;
         }
         var elements = _detail.BuildElements();
-        return new DetailBand(_detail.BandHeight, elements, CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink, Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill);
+        return new DetailBand(_detail.BandHeight, elements, CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink, Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill, ConditionalFormats: _detail.Band.Rules);
     }
 
     internal static ReportBand BuildReportBand(BandContent content, BandKind kind)
     {
         var elements = content.BuildElements();
         return new ReportBand(kind, content.BandHeight, elements,
-            Visible: content.Band.IsVisible, PropertyExpressions: content.Band.Expressions, BackgroundColor: content.Band.Fill,
+            Visible: content.Band.IsVisible, PropertyExpressions: content.Band.Expressions, BackgroundColor: content.Band.Fill, ConditionalFormats: content.Band.Rules,
             PrintOnFirstPage: content.PrintOnFirstPage, PrintOnLastPage: content.PrintOnLastPage,
             PageBreak: content.PageBreakRule);
     }

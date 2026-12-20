@@ -124,15 +124,27 @@ public sealed class HttpResourceTests
     }
 
     [Fact]
-    public async Task DiscoverAsync_StalledServer_HonorsTimeoutAndCallerCancellation()
+    public async Task DiscoverAsync_StalledServer_HonorsCallerCancellation()
+    {
+        using var server = new LoopbackService();
+        using var endpoint = new HttpReportEndpoint(server.Origin, IPAddress.Loopback, true);
+        var entry = HttpResource.Create("api", "API", _ => true, endpoint, "items", WebServiceResponseFormat.Json);
+        var catalog = new SourceCatalog([entry]);
+        using var cancellation = new CancellationTokenSource();
+        using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var request = catalog.DiscoverAsync(entry.Bind(), Empty, cancellationToken: cancellation.Token);
+        using var client = await server.AcceptAsync(guard.Token);
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => request);
+    }
+
+    [Fact]
+    public async Task DiscoverAsync_StalledServer_HonorsTimeout()
     {
         using var server = new LoopbackService();
         using var endpoint = new HttpReportEndpoint(server.Origin, IPAddress.Loopback, true, timeout: TimeSpan.FromMilliseconds(400));
         var entry = HttpResource.Create("api", "API", _ => true, endpoint, "items", WebServiceResponseFormat.Json);
         var catalog = new SourceCatalog([entry]);
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => catalog.DiscoverAsync(entry.Bind(), Empty,
-            cancellationToken: cancellation.Token));
         var error = await Assert.ThrowsAsync<HttpSourceException>(() => catalog.DiscoverAsync(entry.Bind(), Empty));
         Assert.Contains("timed out", error.Message);
     }

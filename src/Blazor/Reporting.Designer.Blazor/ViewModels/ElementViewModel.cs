@@ -136,15 +136,18 @@ public sealed partial class ElementViewModel : Notifying
     public Unit Width { get => Common.Width; set => Common.Width = value; }
     public Unit Height { get => Common.Height; set => Common.Height = value; }
 
-    public bool IsBold { get => _appearance.Typography.IsBold; set => _appearance.Typography.IsBold = value; }
-    public bool IsItalic { get => _appearance.Typography.IsItalic; set => _appearance.Typography.IsItalic = value; }
-    public bool IsUnderline { get => _appearance.Typography.IsUnderline; set => _appearance.Typography.IsUnderline = value; }
-    public bool IsStrikethrough { get => _appearance.Typography.IsStrikethrough; set => _appearance.Typography.IsStrikethrough = value; }
-    public string FontFamily { get => _appearance.Typography.FontFamily; set => _appearance.Typography.FontFamily = value; }
-    public double FontSize { get => _appearance.Typography.FontSize; set => _appearance.Typography.FontSize = value; }
+    /// <summary>The local declaration, including explicit defaults and partial font or border edits.</summary>
+    public Style LocalStyle { get => _appearance.ToStyle(); set => _appearance.LoadFrom(value); }
+
+    public bool IsBold { get => _appearance.IsBold; set => _appearance.IsBold = value; }
+    public bool IsItalic { get => _appearance.IsItalic; set => _appearance.IsItalic = value; }
+    public bool IsUnderline { get => _appearance.IsUnderline; set => _appearance.IsUnderline = value; }
+    public bool IsStrikethrough { get => _appearance.IsStrikethrough; set => _appearance.IsStrikethrough = value; }
+    public string FontFamily { get => _appearance.FontFamily; set => _appearance.FontFamily = value; }
+    public double FontSize { get => _appearance.FontSize; set => _appearance.FontSize = value; }
 
     internal bool HasBackgroundImage => _appearance.HasBackgroundImage;
-    internal bool IsFontInherited => _appearance.Typography.IsFontInherited;
+    internal bool IsFontInherited => _appearance.IsFontInherited;
     internal bool IsForeColorInherited => _appearance.IsForeColorInherited;
     public Color ForeColor { get => _appearance.ForeColor; set => _appearance.ForeColor = value; }
 
@@ -161,9 +164,9 @@ public sealed partial class ElementViewModel : Notifying
     /// <summary>Named style this element inherits as a base (<see cref="Style.BasedOn"/>). Preserved across edits
     /// even without a dedicated editor, so editing other properties doesn't drop it.</summary>
     public string? BasedOn { get => _appearance.BasedOn; set => _appearance.BasedOn = value; }
-    public HorizontalAlignment HorizontalAlignment { get => _appearance.Typography.HorizontalAlignment; set => _appearance.Typography.HorizontalAlignment = value; }
-    public VerticalAlignment VerticalAlignment { get => _appearance.Typography.VerticalAlignment; set => _appearance.Typography.VerticalAlignment = value; }
-    public bool WordWrap { get => _appearance.Typography.WordWrap; set => _appearance.Typography.WordWrap = value; }
+    public HorizontalAlignment HorizontalAlignment { get => _appearance.HorizontalAlignment; set => _appearance.HorizontalAlignment = value; }
+    public VerticalAlignment VerticalAlignment { get => _appearance.VerticalAlignment; set => _appearance.VerticalAlignment = value; }
+    public bool WordWrap { get => _appearance.WordWrap; set => _appearance.WordWrap = value; }
     public Thickness? Padding { get => _appearance.Padding; set => _appearance.Padding = value; }
 
     public bool IsSelected { get => Common.IsSelected; set => Common.IsSelected = value; }
@@ -187,7 +190,7 @@ public sealed partial class ElementViewModel : Notifying
 
     /// <summary>Default format string for the rendered value (e.g. <c>"C"</c>, <c>"N2"</c>,
     /// <c>"dd/MM/yyyy"</c>). Persisted into <see cref="Style.Format"/>.</summary>
-    public string? Format { get => _appearance.Typography.Format; set => _appearance.Typography.Format = value; }
+    public string? Format { get => _appearance.Format; set => _appearance.Format = value; }
     /// <summary>Box border (uniform; per-side borders go through <see cref="Border"/>).</summary>
     public Border? Border { get => _appearance.Border; set => _appearance.Border = value; }
 

@@ -15,7 +15,7 @@ internal static partial class TablixRenderer
         TablixElement table, Rectangle bounds, IReadOnlyList<IReadOnlyList<KeyValuePair<string, object?>>> records,
         ExpressionEvaluator evaluator, TemplateRenderer templates, IReportExpressionContext context,
         IReadOnlyDictionary<string, Style>? namedStyles, int start, double maxHeightMm,
-        out int consumed, out int next, out Unit height, ITextMeasurer? measurer, TextElementRenderer? formatted)
+        out int consumed, out int next, out Unit height, ITextMeasurer? measurer, TextElementRenderer? formatted, ExpressionTest? probe)
     {
         var result = new List<LayoutPrimitive>();
         int recordIndex = -1;
@@ -84,6 +84,7 @@ internal static partial class TablixRenderer
                 double width = edges[col + cell.ColumnSpan] - edges[col];
                 double cellHeight = lines[to - first] - y;
                 var content = cell.Content is null ? null : PropertyPathBinder.Evaluate(cell.Content, evaluator, rowContext);
+                if (content is not null) probe?.ObserveCell(content, content.Style, evaluator, rowContext, namedStyles);
                 var style = content is null ? Style.Default : StyleResolver.Resolve(content, evaluator, rowContext, namedStyles);
                 var rich = content is TextBoxElement boxContent && TextElementRenderer.IsFormatted(boxContent);
                 var value = rich ? new ResolvedText("") :

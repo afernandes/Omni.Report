@@ -1,4 +1,3 @@
-using Reporting.Designer.Blazor.Features.Elements.Text;
 using System.Collections.ObjectModel;
 using Reporting.Common;
 using Reporting.Designer.Blazor.ViewModels;
@@ -7,51 +6,78 @@ using Reporting.Styling;
 
 namespace Reporting.Designer.Blazor.Features.Elements;
 
-/// <summary>Shared style values and the distinction between inherited values and editor defaults.</summary>
-internal sealed class ElementAppearance : Notifying
+/// <summary>Keep the authored declaration separate from the values shown as editor fallbacks.</summary>
+internal sealed partial class ElementAppearance : Notifying
 {
-    // Style.BackgroundImage: complex record with no dedicated editor yet — preserved verbatim across edit→save
-    // so editing an unrelated property (via ToElement) never silently drops an element's background image.
-    private Reporting.Styling.BackgroundImage? _backgroundImage;
+    private bool _newElement = true;
+    private Style _declaration = Style.Default;
+    private Style Declaration { get => _declaration; set => Set(ref _declaration, value); }
 
-    internal ElementTypography Typography { get; } = new();
+    internal bool HasBackgroundImage => Declaration.BackgroundImage is not null;
+    internal bool IsForeColorInherited => Declaration.ForeColor is null;
 
-    public ElementAppearance() => Typography.Changed += RaiseChanged;
-
-    private bool _foreColorInherited;
-    internal bool HasBackgroundImage => _backgroundImage is not null;
-    private Color _foreColor = Color.Black;
-    internal bool IsForeColorInherited => _foreColorInherited;
     public Color ForeColor
     {
-        get => _foreColor;
-        set
-        {
-            _foreColorInherited = false;
-            Set(ref _foreColor, value);
-        }
+        get => Declaration.ForeColor ?? Color.Black;
+        set => Declaration = Declaration with { ForeColor = value };
     }
 
-    private Color? _backgroundColor;
-    public Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
+    public Color? BackgroundColor
+    {
+        get => Declaration.BackgroundColor;
+        set => Declaration = Declaration with { BackgroundColor = value };
+    }
 
-    private Color? _backgroundGradientEndColor;
-    public Color? BackgroundGradientEndColor { get => _backgroundGradientEndColor; set => Set(ref _backgroundGradientEndColor, value); }
+    public Color? BackgroundGradientEndColor
+    {
+        get => Declaration.BackgroundGradientEndColor;
+        set => Declaration = Declaration with { BackgroundGradientEndColor = value };
+    }
 
-    private int _backgroundGradientAngle;
-    public int BackgroundGradientAngle { get => _backgroundGradientAngle; set => Set(ref _backgroundGradientAngle, value); }
+    public int BackgroundGradientAngle
+    {
+        get => Declaration.BackgroundGradientAngle;
+        set => Declaration = Declaration with { BackgroundGradientAngle = value };
+    }
 
-    private BackgroundGradientType _backgroundGradient = BackgroundGradientType.None;
-    public BackgroundGradientType BackgroundGradient { get => _backgroundGradient; set => Set(ref _backgroundGradient, value); }
+    public BackgroundGradientType BackgroundGradient
+    {
+        get => Declaration.BackgroundGradient;
+        set => Declaration = Declaration with { BackgroundGradient = value };
+    }
 
-    private string? _basedOn;
-    public string? BasedOn { get => _basedOn; set => Set(ref _basedOn, value); }
+    public string? BasedOn
+    {
+        get => Declaration.BasedOn;
+        set => Declaration = Declaration with { BasedOn = value };
+    }
 
-    private Thickness? _padding;
-    public Thickness? Padding { get => _padding; set => Set(ref _padding, value); }
+    public Thickness? Padding
+    {
+        get => Declaration.Padding;
+        set => Declaration = Declaration with { Padding = value };
+    }
 
-    private Border? _border;
-    public Border? Border { get => _border; set => Set(ref _border, value); }
+    public Border? Border
+    {
+        get => Declaration.Border;
+        set
+        {
+            if (value is null)
+            {
+                Declaration = Declaration with { Border = null, BorderEdges = BorderEdges.All };
+                return;
+            }
+            var current = Border ?? Styling.Border.None;
+            var edges = BorderEdges.None;
+            if (value.Left != current.Left) edges |= BorderEdges.Left;
+            if (value.Top != current.Top) edges |= BorderEdges.Top;
+            if (value.Right != current.Right) edges |= BorderEdges.Right;
+            if (value.Bottom != current.Bottom) edges |= BorderEdges.Bottom;
+            if (edges != BorderEdges.None) Declaration = Declaration.WithBorder(value, edges);
+            else if (Border is null) Declaration = Declaration with { Border = value };
+        }
+    }
 
     public ObservableCollection<ConditionalFormatRule> ConditionalFormats { get; } = new();
 
@@ -66,42 +92,20 @@ internal sealed class ElementAppearance : Notifying
 
     public Style ToStyle()
     {
-        return new Style(
-            Font: Typography.BuildFont(),
-            ForeColor: _foreColorInherited ? null : ForeColor,
-            BackgroundColor: BackgroundColor,
-            Border: Border,
-            Padding: Padding,
-            HorizontalAlignment: Typography.HorizontalAlignment,
-            VerticalAlignment: Typography.VerticalAlignment,
-            WordWrap: Typography.WordWrap,
-            Format: Typography.Format,
-            BackgroundImage: _backgroundImage,
-            BackgroundGradientEndColor: BackgroundGradientEndColor,
-            BackgroundGradientAngle: BackgroundGradientAngle,
-            BackgroundGradient: BackgroundGradient,
-            BasedOn: BasedOn);
+        if (!_newElement || BasedOn is not null) return Declaration;
+        return Declaration with { Font = Declaration.Font ?? Font.Default, ForeColor = ForeColor };
     }
 
     public void LoadFrom(Style style)
     {
-        Typography.LoadFrom(style);
-        ForeColor = style.ForeColor ?? Color.Black;
-        BackgroundColor = style.BackgroundColor;
-        BackgroundGradientEndColor = style.BackgroundGradientEndColor;
-        BackgroundGradientAngle = style.BackgroundGradientAngle;
-        BackgroundGradient = style.BackgroundGradient;
-        BasedOn = style.BasedOn;
-        _backgroundImage = style.BackgroundImage; // preserved (no editor yet) so edits don't drop it
-        Padding = style.Padding;
-        Border = style.Border;
-        // Restore inheritance after assigning the editor fallback.
-        _foreColorInherited = style.ForeColor is null;
+        _newElement = false;
+        Declaration = style;
     }
 
     public void CopyTo(ElementAppearance target)
     {
-        target.LoadFrom(ToStyle());
+        target.LoadFrom(Declaration);
+        target._newElement = _newElement;
         foreach (var rule in ConditionalFormats) target.ConditionalFormats.Add(rule.Clone());
     }
 }

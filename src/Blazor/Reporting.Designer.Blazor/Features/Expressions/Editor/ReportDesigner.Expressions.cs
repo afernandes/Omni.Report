@@ -52,7 +52,7 @@ public partial class ReportDesigner
     private IReadOnlyList<LayoutExpressionDiagnostic>? _layoutDiagnostics;
 
     private IReadOnlyList<LayoutExpressionDiagnostic> LayoutDiagnostics => _layoutDiagnostics ??=
-        new LayoutExpressionValidator(State.BuildDefinition(), BindingParameterOverrides(), _bindingCompiler).Validate().ToArray();
+        new LayoutExpressionValidator(PreviewDefinition(), BindingParameterOverrides(), _bindingCompiler).Validate().ToArray();
 
     private IEnumerable<string> ExpressionProblems()
     {
@@ -93,7 +93,7 @@ public partial class ReportDesigner
             return ExpressionValidator.Validate(expression, State.DataSources, State.Parameters,
                 T, true, SourceFor(grid.Owner, true), ActiveFunctions);
         }
-        var definition = State.BuildDefinition();
+        var definition = PreviewDefinition();
         // A named text box can be referenced by another box. Check the graph with the draft value installed.
         if (path is null && State.SelectedElement is { Kind: DesignerElementKind.TextBox } selected)
         {
@@ -175,7 +175,7 @@ public partial class ReportDesigner
         CancellationToken cancellationToken)
     {
         var registry = BuildRuntimeRegistry();
-        var copy = ReportDefinitionViewModel.FromDefinition(State.BuildDefinition());
+        var copy = ReportDefinitionViewModel.FromDefinition(PreviewDefinition());
         var cell = _bindingBand is null && _componentEdit is null && PropertyTarget?.CellOwner is not null
             ? PropertyTarget : null;
         var measureIndex = _measureIndex;

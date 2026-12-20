@@ -83,7 +83,7 @@ public sealed class SubDetailBuilder
             Footer: footer,
             Visible: detail.Band.IsVisible,
             PropertyExpressions: detail.Band.Expressions,
-            BackgroundColor: detail.Band.Fill,
+            BackgroundColor: detail.Band.Fill, ConditionalFormats: detail.Band.Rules,
             PrintIfEmpty: _printIfEmpty);
     }
 }

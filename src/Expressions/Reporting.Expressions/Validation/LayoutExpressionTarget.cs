@@ -7,6 +7,9 @@ namespace Reporting.Expressions;
 /// <summary>A property owner with its actual row source and its name in diagnostics.</summary>
 public sealed record LayoutExpressionTarget(object Owner, string Name, string? Source, string? Band = null, int GroupCount = int.MaxValue)
 {
+    /// <summary>True when a rule runs against an aggregated matrix value.</summary>
+    public bool IsMeasure { get; init; }
+
     internal EquatableDictionary<string, string> Bindings => Owner switch
     {
         IBand band => band.PropertyExpressions,
@@ -30,21 +33,23 @@ public sealed record LayoutExpressionTarget(object Owner, string Name, string? S
                 SubDetailBand sub => sub.Elements,
                 _ => default
             };
-            var pending = new Stack<(ReportElement Element, string? Source)>(elements.Reverse().Select(e => (e, band.Source)));
+            var pending = new Stack<(ReportElement Element, string? Source, bool Measure)>(elements.Reverse().Select(e => (e, band.Source, false)));
             while (pending.TryPop(out var entry))
             {
-                var (element, source) = entry;
-                yield return new(element, element.Name ?? element.Id, source, band.Name, band.GroupCount);
+                var (element, source, measure) = entry;
+                yield return new(element, element.Name ?? element.Id, source, band.Name, band.GroupCount) { IsMeasure = measure };
                 if (element is RectangleElement rectangle)
                 {
-                    foreach (var child in rectangle.Children.Reverse()) pending.Push((child, source));
+                    foreach (var child in rectangle.Children.Reverse()) pending.Push((child, source, false));
                 }
                 if (element is TablixElement matrix)
                 {
                     var cellSource = matrix.DataSetName ?? matrix.ResolveMasterRelation(report)?.ChildSource ?? source;
+                    var measures = matrix.RowGroups.Count > 0 && matrix.ColumnGroups.Count > 0
+                        ? matrix.GetMeasureCells().ToHashSet(ReferenceEqualityComparer.Instance) : null;
                     foreach (var cell in matrix.Cells.Reverse())
                     {
-                        if (cell.Content is { } child) pending.Push((child, cellSource));
+                        if (cell.Content is { } child) pending.Push((child, cellSource, measures?.Contains(cell) == true));
                     }
                 }
             }

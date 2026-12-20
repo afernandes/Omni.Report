@@ -9,7 +9,7 @@ using Reporting.Styling;
 namespace Reporting.Designer.Blazor.ViewModels;
 
 /// <summary>Top-level mutable wrapper around a <see cref="ReportDefinition"/>.</summary>
-public sealed class ReportDefinitionViewModel : Notifying
+public sealed partial class ReportDefinitionViewModel : Notifying
 {
     private AnalysisProjection? _analysis;
     public AnalysisProjection? Analysis { get => _analysis; set => Set(ref _analysis, value); }
@@ -54,12 +54,9 @@ public sealed class ReportDefinitionViewModel : Notifying
 
     internal Style DesignColors(ElementViewModel item)
     {
-        var style = new Style(ForeColor: item.IsForeColorInherited ? null : item.ForeColor,
-            BackgroundColor: item.BackgroundColor, BackgroundGradientEndColor: item.BackgroundGradientEndColor,
-            BackgroundGradientAngle: item.BackgroundGradientAngle,
-            BackgroundGradient: item.BackgroundGradient, BasedOn: item.BasedOn);
+        var style = item.LocalStyle;
         if (item.BasedOn is null) return style;
-        _styleResolver ??= new Layout.NamedStyleResolver(NamedStyles);
+        _styleResolver ??= new Layout.NamedStyleResolver(PreviewStyles, _ => { }); // ReportAnalyzer surfaces cycles without breaking the canvas.
         return _styleResolver.Resolve(style);
     }
 
@@ -82,54 +79,23 @@ public sealed class ReportDefinitionViewModel : Notifying
         RaiseChanged();
     }
 
-    /// <summary>Deletes a named style and clears every reference to it (element <c>BasedOn</c> and any other
-    /// named style based on it), so no element is left pointing at a style that no longer exists.</summary>
+    /// <summary>Deletes a named style while preserving the effective appearance of its users.</summary>
     public void RemoveNamedStyle(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) || !NamedStyles.ContainsKey(name))
+        if (!string.IsNullOrWhiteSpace(name) && NamedStyles.ContainsKey(name))
         {
-            return;
+            StyleCommand(new Layout.ReportStyleEditor(Build()).Remove(name).Definition).Execute();
         }
-        var dict = NamedStyles
-            .Where(kv => !string.Equals(kv.Key, name, StringComparison.Ordinal))
-            .ToDictionary(
-                kv => kv.Key,
-                kv => string.Equals(kv.Value.BasedOn, name, StringComparison.Ordinal) ? kv.Value with { BasedOn = null } : kv.Value,
-                StringComparer.Ordinal);
-        NamedStyles = new EquatableDictionary<string, Style>(dict);
-        foreach (var el in AllElements())
-        {
-            if (string.Equals(el.BasedOn, name, StringComparison.Ordinal))
-            {
-                el.BasedOn = null;
-            }
-        }
-        RaiseChanged();
     }
 
-    /// <summary>Renames a named style, re-pointing every reference (element <c>BasedOn</c> and named-style chains)
-    /// from the old name to the new. No-op when the name is blank, unchanged, missing, or already taken.</summary>
+    /// <summary>Renames the style and its references together.</summary>
     public void RenameNamedStyle(string oldName, string newName)
     {
-        if (string.IsNullOrWhiteSpace(oldName) || string.IsNullOrWhiteSpace(newName)
-            || string.Equals(oldName, newName, StringComparison.Ordinal)
-            || !NamedStyles.ContainsKey(oldName) || NamedStyles.ContainsKey(newName))
+        if (!string.IsNullOrWhiteSpace(oldName) && !string.IsNullOrWhiteSpace(newName)
+            && NamedStyles.ContainsKey(oldName) && !NamedStyles.ContainsKey(newName))
         {
-            return;
+            StyleCommand(new Layout.ReportStyleEditor(Build()).Rename(oldName, newName).Definition).Execute();
         }
-        var dict = NamedStyles.ToDictionary(
-            kv => string.Equals(kv.Key, oldName, StringComparison.Ordinal) ? newName : kv.Key,
-            kv => string.Equals(kv.Value.BasedOn, oldName, StringComparison.Ordinal) ? kv.Value with { BasedOn = newName } : kv.Value,
-            StringComparer.Ordinal);
-        NamedStyles = new EquatableDictionary<string, Style>(dict);
-        foreach (var el in AllElements())
-        {
-            if (string.Equals(el.BasedOn, oldName, StringComparison.Ordinal))
-            {
-                el.BasedOn = newName;
-            }
-        }
-        RaiseChanged();
     }
 
     // Every element in the report, walking into nested Rectangle children.

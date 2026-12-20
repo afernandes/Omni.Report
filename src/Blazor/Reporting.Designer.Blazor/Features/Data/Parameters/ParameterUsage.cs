@@ -143,6 +143,11 @@ internal sealed record ParameterUsage(string Location, Func<string, IDesignerCom
             var bandLabel = translate(band.DisplayLabel);
             Add(bandLabel, () => band.GroupExpression, v => band.GroupExpression = v);
             Add(bandLabel, () => band.FilterExpression, v => band.FilterExpression = v);
+            for (int i = 0; i < band.ConditionalFormats.Count; i++)
+            {
+                int indexOfRule = i;
+                Add(bandLabel, () => band.ConditionalFormats[indexOfRule].Condition, v => band.SetRuleCondition(indexOfRule, v));
+            }
             foreach (var key in band.PropertyExpressions.Keys)
                 Add($"{bandLabel} / {key}", () => band.PropertyExpressions[key], v => band.SetExpression(key, v));
             foreach (var variable in band.Variables)

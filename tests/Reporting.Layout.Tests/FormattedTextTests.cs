@@ -30,6 +30,28 @@ public sealed class FormattedTextTests
     };
 
     [Fact]
+    public async Task PaginateAsync_NamedRunRetainsParentFont_BeforeAndAfterRemoval()
+    {
+        var box = Box(new TextRun("Total", new Style(BasedOn: "Accent"))) with
+        {
+            Style = new Style(Font: new Font("Inter", 17))
+        };
+        var editor = new ReportStyleEditor(new ReportDefinition("Payments", PageSetup.A4Portrait,
+            new DetailBand(12.Mm(), new([box]))))
+            .Set("Accent", new Style(ForeColor: Color.Red).WithFontStyle(FontStyle.Bold));
+
+        foreach (var definition in new[] { editor.Definition, editor.Remove("Accent").Definition })
+        {
+            var report = await new ReportPaginator().PaginateAsync(TestData.BuildRequest(definition,
+                [new Venda("Central", "Notebook", 1250m)]));
+            var text = Assert.Single(report.Pages[0].Primitives.OfType<DrawTextPrimitive>());
+            var fragment = Assert.Single(Assert.Single(text.Lines).Fragments);
+            Assert.Equal(Color.Red, fragment.Style.ForeColor);
+            Assert.Equal(new Font("Inter", 17, FontStyle.Bold), fragment.Style.Font);
+        }
+    }
+
+    [Fact]
     public async Task PaginateAsync_MixedStyles_RetainsLogicalSearchAndAlignedBaselinesAfterReload()
     {
         var box = Box(new TextRun("Paid by ") { Kind = TextRunKind.Literal },

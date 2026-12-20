@@ -94,6 +94,9 @@ var samples = new (string Name, Func<Report> Build)[]
     ("23-store-sales-matrix",   Sample23_StoreSalesMatrix.Build),
     ("26-watermarked-invoice",  () => Sample26_WatermarkedInvoice.BuildCopies()),
     ("27-inventory-labels",     Sample27_InventoryLabels.Build),
+    ("35-receivables", () => Sample35_Receivables.Build().WithTheme(
+        new ReportThemeCatalog("Demo", [Sample35_Receivables.Theme("Ocean", "2", Reporting.Styling.Color.FromHex("#B6D9FF"))]),
+        "Ocean", "2")),
 };
 
 foreach (var (name, build) in samples)
@@ -160,8 +163,8 @@ foreach (var (name, build) in samples)
     new JsonExporter().ExportToFile(rendered, jsonPath);
 
     // Serialization (round-trippable XML + JSON)
-    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
-    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
+    report.TemplateDefinition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
+    report.TemplateDefinition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
     new RepxSerializer().SaveToFile(report.Definition, repxPath);
     new RepJsonSerializer().SaveToFile(report.Definition, repJsonPath);
 
@@ -324,8 +327,8 @@ foreach (var (name, build) in samples)
     new SvgHtmlExporter(new HtmlExportOptions { Title = report.Definition.Name }).ExportToFile(rendered, htmlPath);
 
     var repxPath = Path.Combine(outputDir, name + ".repx");
-    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
-    report.Definition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
+    report.TemplateDefinition.SaveReport(Path.Combine(outputDir, name + ReportFormats.PackageExtension));
+    report.TemplateDefinition.SaveReport(Path.Combine(outputDir, name + ReportFormats.JsonExtension));
     new RepxSerializer().SaveToFile(report.Definition, repxPath);
 
     sw.Stop();

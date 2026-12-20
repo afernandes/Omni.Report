@@ -261,6 +261,7 @@ internal static class RepxWriter
             new XAttribute("PrintOnFirstPage", band.PrintOnFirstPage),
             new XAttribute("PrintOnLastPage", band.PrintOnLastPage));
         WritePropertyExpressions(el, band.PropertyExpressions);
+        WriteRules(el, band.ConditionalFormats);
         if (band.BackgroundColor is { } background)
         {
             el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
@@ -281,6 +282,7 @@ internal static class RepxWriter
             new XAttribute("CanGrow", band.CanGrow),
             new XAttribute("CanShrink", band.CanShrink));
         WritePropertyExpressions(el, band.PropertyExpressions);
+        WriteRules(el, band.ConditionalFormats);
         if (band.BackgroundColor is { } background)
         {
             el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
@@ -325,6 +327,7 @@ internal static class RepxWriter
             new XAttribute("Visible", sd.Visible),
             new XAttribute("PrintIfEmpty", sd.PrintIfEmpty));
         WritePropertyExpressions(el, sd.PropertyExpressions);
+        WriteRules(el, sd.ConditionalFormats);
         if (sd.BackgroundColor is { } background)
         {
             el.SetAttributeValue("BackgroundColor", Formats.FormatColor(background));
@@ -491,11 +494,7 @@ internal static class RepxWriter
             el.SetAttributeValue("InitiallyHidden", element.InitiallyHidden);
         }
         el.Add(WriteStyle(element.Style));
-        if (element.ConditionalFormats.Count > 0)
-        {
-            el.Add(new XElement("ConditionalFormats", element.ConditionalFormats.Select(cf =>
-                new XElement("ConditionalFormat", new XAttribute("Condition", cf.Condition), WriteStyle(cf.Style)))));
-        }
+        WriteRules(el, element.ConditionalFormats);
 
         // Action is serialized as a child element (rather than attribute) because it has
         // its own sub-tree for drillthrough parameters.
@@ -656,10 +655,13 @@ internal static class RepxWriter
 
     private static XElement WriteStyle(Style style)
     {
-        var el = new XElement("Style",
-            new XAttribute("HorizontalAlignment", style.HorizontalAlignment),
-            new XAttribute("VerticalAlignment", style.VerticalAlignment),
-            new XAttribute("WordWrap", style.WordWrap));
+        var el = new XElement("Style");
+        el.SetAttributeValue("HorizontalAlignment", style.LocalHorizontalAlignment);
+        el.SetAttributeValue("VerticalAlignment", style.LocalVerticalAlignment);
+        el.SetAttributeValue("WordWrap", style.LocalWordWrap);
+        if (style.FontParts != FontParts.All) el.SetAttributeValue("FontParts", style.FontParts);
+        if (style.BorderEdges != BorderEdges.All) el.SetAttributeValue("BorderEdges", style.BorderEdges);
+        if (style.Reset != StyleReset.None) el.SetAttributeValue("Reset", style.Reset);
         if (style.Format is not null)
         {
             el.SetAttributeValue("Format", style.Format);
@@ -852,6 +854,15 @@ internal static class RepxWriter
         {
             el.Add(new XElement("PropertyExpressions", bindings.Select(kv =>
                 new XElement("PropertyExpression", new XAttribute("Path", kv.Key), new XAttribute("Expression", kv.Value)))));
+        }
+    }
+    private static void WriteRules(XElement el, Reporting.Common.EquatableArray<ConditionalFormat> rules)
+    {
+        if (rules.Count > 0)
+        {
+            el.Add(new XElement("ConditionalFormats", rules.Select(cf =>
+                new XElement("ConditionalFormat", new XAttribute("Condition", cf.Condition),
+                    new XAttribute("Enabled", cf.Enabled), new XAttribute("StopIfTrue", cf.StopIfTrue), WriteStyle(cf.Style)))));
         }
     }
 }

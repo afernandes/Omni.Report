@@ -58,6 +58,17 @@ public sealed partial class ReportPaginator : IReportPaginator
         return RunExpressionTestAsync(request, test, cancellationToken);
     }
 
+    /// <summary>Evaluates draft rules at one emitted band occurrence using the report expression context.</summary>
+    public Task<ExpressionTestResult> TestConditionalFormatsAsync(PaginationRequest request, string elementId,
+        IReadOnlyList<Styling.ConditionalFormat> rules, int recordIndex = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentOutOfRangeException.ThrowIfNegative(recordIndex);
+        var test = new ExpressionTest(elementId, "true", recordIndex, false, null, false) { Rules = rules.ToArray() };
+        return RunExpressionTestAsync(request, test, cancellationToken);
+    }
+
     /// <summary>Tests the detail height binding using the nominal height actually resolved for a flow row.</summary>
     public Task<ExpressionTestResult> TestDetailHeightAsync(PaginationRequest request, int recordIndex = 0,
         CancellationToken cancellationToken = default)

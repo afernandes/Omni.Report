@@ -224,6 +224,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
             PropertyExpressions: ReadPropertyExpressions(el),
             BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
+            ConditionalFormats: ReadRules(el),
             PrintOnFirstPage: bool.Parse(Attr(el, "PrintOnFirstPage") ?? "true"),
             PrintOnLastPage: bool.Parse(Attr(el, "PrintOnLastPage") ?? "true"),
             PageBreak: ParsePageBreak(Attr(el, "PageBreak")));
@@ -238,6 +239,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
                    Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
                    PropertyExpressions: ReadPropertyExpressions(el),
                    BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
+                   ConditionalFormats: ReadRules(el),
                    CanGrow: bool.Parse(Attr(el, "CanGrow") ?? "false"),
                    CanShrink: bool.Parse(Attr(el, "CanShrink") ?? "false"),
                    SubDetails: new EquatableArray<SubDetailBand>(subs),
@@ -274,6 +276,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Visible: bool.Parse(Attr(el, "Visible") ?? "true"),
             PropertyExpressions: ReadPropertyExpressions(el),
             BackgroundColor: Attr(el, "BackgroundColor") is { } background ? Formats.ParseColor(background) : null,
+            ConditionalFormats: ReadRules(el),
             PrintIfEmpty: bool.Parse(Attr(el, "PrintIfEmpty") ?? "false"),
             NoRowsMessage: Attr(el, "NoRowsMessage"),
             FilterExpression: Attr(el, "FilterExpression"),
@@ -328,11 +331,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         var bounds = Formats.ParseRectangle(Attr(el, "Bounds"));
         var visible = bool.Parse(Attr(el, "Visible") ?? "true");
         var style = ReadStyle(el.Element("Style"));
-        var conditionalFormats = el.Element("ConditionalFormats")?.Elements("ConditionalFormat")
-            .Select(cf => new ConditionalFormat(
-                Attr(cf, "Condition") ?? "true",
-                ReadStyle(cf.Element("Style"))))
-            .ToArray() ?? Array.Empty<ConditionalFormat>();
+        var conditionalFormats = ReadRules(el);
 
         // RDL-style extensions on the abstract base — optional attrs/child reflecting
         // the additions in ReportElement. Round-trips losslessly when not present.
@@ -383,7 +382,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Name = name,
             Visible = visible,
             Style = style,
-            ConditionalFormats = new EquatableArray<ConditionalFormat>(conditionalFormats),
+            ConditionalFormats = conditionalFormats,
             Extensions = ExtensionPayload.Read(el),
             PropertyExpressions = ReadPropertyExpressions(el),
             Bookmark = bookmark,
@@ -631,9 +630,9 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         {
             return Style.Default;
         }
-        var horizontal = Enum.Parse<HorizontalAlignment>(Attr(el, "HorizontalAlignment") ?? nameof(HorizontalAlignment.Left));
-        var vertical = Enum.Parse<VerticalAlignment>(Attr(el, "VerticalAlignment") ?? nameof(VerticalAlignment.Top));
-        var wordWrap = bool.Parse(Attr(el, "WordWrap") ?? "true");
+        HorizontalAlignment? horizontal = Attr(el, "HorizontalAlignment") is { } h ? Enum.Parse<HorizontalAlignment>(h) : null;
+        VerticalAlignment? vertical = Attr(el, "VerticalAlignment") is { } v ? Enum.Parse<VerticalAlignment>(v) : null;
+        bool? wordWrap = Attr(el, "WordWrap") is { } w ? bool.Parse(w) : null;
         var format = Attr(el, "Format");
         var font = el.Element("Font") is { } fontEl ? ReadFont(fontEl) : null;
         var foreColor = ReadOptionalColor(el.Element("ForeColor"));
@@ -649,7 +648,12 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         var backgroundGradientEndColor = ReadOptionalColor(el.Element("BackgroundGradientEndColor"));
         var basedOn = Attr(el, "BasedOn");
         return new Style(font, foreColor, backgroundColor, border, padding, horizontal, vertical, wordWrap, format, backgroundImage, backgroundGradientEndColor, backgroundGradient, basedOn,
-            int.TryParse(Attr(el, "BackgroundGradientAngle"), System.Globalization.NumberStyles.Integer, Inv, out var angle) ? angle : 0);
+            int.TryParse(Attr(el, "BackgroundGradientAngle"), System.Globalization.NumberStyles.Integer, Inv, out var angle) ? angle : 0)
+        {
+            FontParts = Enum.Parse<FontParts>(Attr(el, "FontParts") ?? nameof(FontParts.All)),
+            BorderEdges = Enum.Parse<BorderEdges>(Attr(el, "BorderEdges") ?? nameof(BorderEdges.All)),
+            Reset = Enum.Parse<StyleReset>(Attr(el, "Reset") ?? nameof(StyleReset.None))
+        };
     }
 
     private static Font ReadFont(XElement el)
@@ -681,4 +685,10 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             ?? new Dictionary<string, string>();
         return new(propertyExpressions);
     }
+    private static EquatableArray<ConditionalFormat> ReadRules(XElement el) =>
+        new(el.Element("ConditionalFormats")?.Elements("ConditionalFormat")
+            .Select(cf => new ConditionalFormat(
+                Attr(cf, "Condition") ?? "true",
+                ReadStyle(cf.Element("Style")), (bool?)cf.Attribute("Enabled") ?? true, (bool?)cf.Attribute("StopIfTrue") ?? false))
+            .ToArray() ?? Array.Empty<ConditionalFormat>());
 }

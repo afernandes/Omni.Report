@@ -1,0 +1,72 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Microsoft.AspNetCore.Components.Forms
+
+<DesignerModal Visible="true" Title="@T("Report themes")" OnClose="OnClose">
+    <ChildContent>
+        <div class="themes">
+            <p>@T("Themes affect the preview and its outputs. The saved template stays unchanged.")</p>
+            <div class="gallery">
+                <aside>
+                    <button type="button" class="choice" aria-pressed="@(_selected is null ? "true" : "false")"
+                            @onclick="() => Select(null)">@T("Report styles only")</button>
+                    @if (Catalog is not null)
+                    {
+                        @foreach (var theme in Catalog.Themes.OrderBy(t => t.Id).ThenBy(t => t.Version))
+                        {
+                            <button type="button" class="choice" aria-pressed="@(_selected == theme ? "true" : "false")"
+                                    @onclick="() => Select(theme)">@theme.Id <small>@($"v{theme.Version}")</small></button>
+                        }
+                    }
+                    @if (_imported is not null)
+                    {
+                        <button type="button" class="choice" aria-pressed="@(_selected == _imported ? "true" : "false")"
+                                @onclick="() => Select(_imported)">@_imported.Id · @($"v{_imported.Version}") <small>@T("Imported")</small></button>
+                    }
+                </aside>
+                <section>
+                    <strong>@T("Effective styles") · @_samples.Count</strong>
+                    @if (_samples.Count == 0)
+                    {
+                        <p>@T("No named styles in this report.")</p>
+                    }
+                    <div class="samples">
+                        @foreach (var (name, style) in _samples)
+                        {
+                            <div><small>@name</small><RuleSample Value="style" /></div>
+                        }
+                    </div>
+                    @if (_selected is not null)
+                    {
+                        <details class="affected" open>
+                            <summary>@T("Changed references") · @_changes.Count</summary>
+                            @foreach (var usage in _changes)
+                            {
+                                <div>@usage.Path</div>
+                            }
+                        </details>
+                    }
+                </section>
+            </div>
+            <div class="files">
+                @if (AllowImport)
+                {
+                    <label class="btn upload">@T("Import theme…")
+                        <InputFile OnChange="ImportAsync" accept=".json" disabled="@_busy" />
+                    </label>
+                }
+                <button type="button" class="btn export" disabled="@(_busy || _invalid || _samples.Count == 0)" @onclick="ExportAsync">
+                    @T(_selected is null ? "Export report styles" : "Export theme")
+                </button>
+            </div>
+            @if (_error is not null)
+            {
+                <p role="alert">@_error</p>
+            }
+        </div>
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+        <button type="button" class="btn primary" disabled="@(_busy || _invalid)" @onclick="() => OnApply.InvokeAsync(_selected)">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

@@ -216,7 +216,12 @@ public static class PropertyGridDescriptors
         {
             return obj; // can't navigate into a null nested record — leave the element unchanged
         }
-        chain[index].SetValue(copy, SetChain(child, chain, index + 1, leaf));
+        var updated = SetChain(child, chain, index + 1, leaf);
+        if (obj is Style style && chain[index].Name is nameof(Style.Font) or nameof(Style.Border) && updated is not null)
+        {
+            return style.WithCompoundMember(chain[index].Name, chain[index + 1].Name, updated);
+        }
+        chain[index].SetValue(copy, updated);
         return copy;
     }
 

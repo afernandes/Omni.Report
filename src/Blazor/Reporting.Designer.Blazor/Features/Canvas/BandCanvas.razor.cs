@@ -319,7 +319,9 @@ public partial class BandCanvas
     private static bool IsDataKind(ElementViewModel e)
         => e.Kind == DesignerElementKind.TextBox && (e.Content.IsFormatted || !string.IsNullOrEmpty(e.Expression));
 
-    private static string AlignClass(ElementViewModel e) => e.HorizontalAlignment switch
+    private bool IsBold(ElementViewModel item) => Report.DesignColors(item).Font?.Style.HasFlag(FontStyle.Bold) == true;
+
+    private string AlignClass(ElementViewModel e) => Report.DesignColors(e).HorizontalAlignment switch
     {
         HorizontalAlignment.Right => "txt-right",
         HorizontalAlignment.Center => "txt-center",
@@ -333,21 +335,22 @@ public partial class BandCanvas
         var y = PxStr(e.Y.ToMm());
         var w = PxStr(e.Width.ToMm());
         var h = PxStr(e.Height.ToMm());
-        var sizePx = (e.FontSize * 25.4 * PxPerMm / 72).ToString("F3", CultureInfo.InvariantCulture);
-        var decoration = (e.IsUnderline, e.IsStrikethrough) switch
+        var style = Report.DesignColors(e);
+        var font = style.Font ?? Reporting.Styling.Font.Default;
+        var sizePx = (font.Size * 25.4 * PxPerMm / 72).ToString("F3", CultureInfo.InvariantCulture);
+        var decoration = (font.Style.HasFlag(FontStyle.Underline), font.Style.HasFlag(FontStyle.Strikeout)) switch
         {
             (true, true) => "underline line-through",
             (true, false) => "underline",
             (false, true) => "line-through",
             _ => "none"
         };
-        var style = Report.DesignColors(e);
         var color = ColorCssConverter.Css((style.ForeColor ?? e.ForeColor).Resolve(Palette));
         var start = style.BackgroundColor ?? style.BackgroundGradientEndColor;
         var fill = ColorCssConverter.Fill(start?.Resolve(Palette), style.BackgroundGradientEndColor?.Resolve(Palette), style.BackgroundGradient, style.BackgroundGradientAngle);
         var background = start is null ? "" : $"background:{fill};";
         return $"left:{x}px;top:{y}px;width:{w}px;height:{h}px;font-size:{sizePx}px;color:{color};{background}" +
-            $"font-family:{Reporting.Fonts.ReportFontCss.Quote(e.FontFamily)};font-style:{(e.IsItalic ? "italic" : "normal")};text-decoration:{decoration};";
+            $"font-family:{Reporting.Fonts.ReportFontCss.Quote(font.Family)};font-style:{(font.Style.HasFlag(FontStyle.Italic) ? "italic" : "normal")};text-decoration:{decoration};";
     }
 
     /// <summary>If the element has bound text/expression, surface its raw value as a tooltip
@@ -382,7 +385,7 @@ public partial class BandCanvas
         var cls = "el el-child"
             + (child.IsSelected ? " is-selected" : null)
             + (IsDataKind(child) ? " is-data" : null)
-            + (child.IsBold ? " bold" : null)
+            + (IsBold(child) ? " bold" : null)
             + (AlignClass(child) is { Length: > 0 } a ? " " + a : null);
         builder.AddAttribute(1, "class", cls);
         builder.AddAttribute(1, "data-child-id", child.Id);

@@ -29,6 +29,14 @@ internal static class RenameComponent
             edits.Add(new ChangePropertyCommand<string>("Rename reference", () => read()!, write, updated));
         }
 
+        foreach (var band in report.Bands)
+        {
+            for (int i = 0; i < band.ConditionalFormats.Count; i++)
+            {
+                int index = i;
+                Update(() => band.ConditionalFormats[index].Condition, value => band.SetRuleCondition(index, value));
+            }
+        }
         foreach (var element in report.AllElements())
         {
             var count = edits.Count;

@@ -34,7 +34,8 @@ public sealed record DetailBand(
     // A named dataset drives detail iteration. An unbound detail has one virtual row with no fields.
     string? DataSetName = null,
     [property: Reporting.Metadata.DrawingProperty]
-    Reporting.Styling.Color? BackgroundColor = null)
+    Reporting.Styling.Color? BackgroundColor = null,
+    EquatableArray<Reporting.Styling.ConditionalFormat> ConditionalFormats = default)
     : IBand
 {
     /// <summary>Always <see cref="BandKind.Detail"/>.</summary>

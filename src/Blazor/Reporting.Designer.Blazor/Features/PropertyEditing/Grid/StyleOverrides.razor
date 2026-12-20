@@ -1,0 +1,20 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits DesignerEditComponent
+
+<div class="prop-row" data-search-property="StyleOverrides">
+    <div class="p-label">@T("Local overrides")</div>
+    <div class="p-editor style-overrides">
+        <select aria-label="@T("Style property")" @bind="_property">
+            @foreach (var (property, label) in Properties)
+            {
+                <option value="@property">@T(label)</option>
+            }
+        </select>
+        <div class="actions">
+            <button class="btn" type="button" disabled="@IsBound" title="@T("Use the value from the base style")"
+                    @onclick="() => Apply(true)">@T("Inherit")</button>
+            <button class="btn" type="button" disabled="@IsBound" title="@T("Restore default value")"
+                    @onclick="() => Apply(false)">@T("Default")</button>
+        </div>
+    </div>
+</div>

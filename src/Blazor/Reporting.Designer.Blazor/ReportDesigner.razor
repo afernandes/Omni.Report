@@ -260,19 +260,23 @@
                           PreviewZoom="_preview.Zoom"
                           PreviewZoomChanged="OnPreviewZoomChanged" />
 
-            <RightPanel @ref="_rightPanel" Report="State.Report" PaletteOpen="State.CommandPaletteOpen"
-                        OnSearchProperties="OnSearchProperties"
-                        FieldDataSet="@SourceFor(State.SelectedElement, measure: ActiveGrid?.Focus is not null)"
-                        Selected="PropertyTarget"
-                        Selection="PropertyTargets"
-                        BandLabel="@PropertyCaption"
-                        ActiveBand="State.ActiveBand"
-                        OnBandActivated="OnActiveBandChanged"
-                        DataSources="State.DataSources"
-                        Relations="State.Relations"
-                        Parameters="State.Parameters"
-                        OnSelect="OnSelectionChanged"
-                        OnOpenExpressionEditor="OpenExpressionEditor" OnEditMeasure="OpenMeasureEditor" />
+            <CascadingValue Name="OpenRules" Value="@((Action<ElementViewModel>)OpenRules)" IsFixed="true">
+                <CascadingValue Name="OpenStyleManager" Value="@((Action)OpenStyleManager)" IsFixed="true">
+                    <RightPanel @ref="_rightPanel" Report="State.Report" PaletteOpen="State.CommandPaletteOpen"
+                            OnSearchProperties="OnSearchProperties"
+                            FieldDataSet="@SourceFor(State.SelectedElement, measure: ActiveGrid?.Focus is not null)"
+                            Selected="PropertyTarget"
+                            Selection="PropertyTargets"
+                            BandLabel="@PropertyCaption"
+                            ActiveBand="State.ActiveBand"
+                            OnBandActivated="OnActiveBandChanged"
+                            DataSources="State.DataSources"
+                            Relations="State.Relations"
+                            Parameters="State.Parameters"
+                            OnSelect="OnSelectionChanged"
+                            OnOpenExpressionEditor="OpenExpressionEditor" OnEditMeasure="OpenMeasureEditor" />
+                </CascadingValue>
+            </CascadingValue>
             </CascadingValue>
         </div>
 
@@ -360,6 +364,15 @@
         {
             <ReplaceColorsDialog State="State" OnClose="() => _replaceColorsOpen = false" />
         }
+        @if (_themesOpen)
+        {
+            <ReportThemeDialog @key="State.Report" Report="State.Report" Catalog="ThemeCatalog"
+                               AllowImport="AllowThemeImport" OnApply="ApplyTheme" OnClose="() => _themesOpen = false" />
+        }
+        @if (_stylesOpen)
+        {
+            <StyleManagerDialog State="State" OnClose="() => _stylesOpen = false" />
+        }
         <PageSetupDialog Visible="_pageSetupOpen"
                          PageHeaderHeight="@(State.Report.FindBand(DesignerBandKind.PageHeader)?.Height ?? Unit.Zero)"
                          DetailHeight="@(State.Report.FindBand(DesignerBandKind.Detail)?.Height ?? Unit.Zero)"
@@ -399,6 +412,19 @@
                                    Master="@(BandFor(State.SelectedElement)?.Kind == DesignerBandKind.Detail ? BandFor(State.SelectedElement)?.DataSetName : null)"
                                    EditExpression="OpenExpressionEditor" EditMeasure="OpenMeasureEditor"
                                    OnClose="CloseComponentEditor" />
+        }
+        @if (_ruleTarget is not null || _ruleBand is not null)
+        {
+            <ConditionalRulesDialog Element="_ruleTarget" Band="_ruleBand" Operands="RuleOperands" Report="State.Report"
+                                    Validate="ValidateRule" Test="TestRulesAsync" OnClose="CloseRules"
+                                    OnFormula="EditRuleFormula" />
+            @if (_formulaRule is { } formulaRule)
+            {
+                <ExpressionEditorDialog Visible="true" InitialExpression="@formulaRule.Condition" IsFormula="true"
+                                        TestExpression="TestRuleFormulaAsync" MatrixValue="IsMeasureRule" CurrentSource="@RuleSource" Functions="ActiveFunctions" ReportFunctions="_reportFunctions"
+                                        DataSources="State.DataSources" Parameters="State.Parameters" Theme="@State.Theme"
+                                        OnApplied="ApplyRuleFormula" OnClosed="@(() => _formulaRule = null)" />
+            }
         }
         <ExpressionEditorDialog OnGoToDefinition="GoToScriptAsync" ReportFunctions="_reportFunctions" Visible="_expressionEditorOpen"
                                 InitialExpression="@(_expressionEditorOpen ? (_expressionDraft ?? CurrentEditedExpression()) : string.Empty)"
@@ -454,7 +480,7 @@
         @* RDL band properties — opens via context menu / command palette / outline.
            Surfaces PageBreak (every band), NoRowsMessage (Detail/SubDetail), Filter +
            Sort (Detail/SubDetail/Group), Variables (Group). *@
-        <BandPropertiesDialog Visible="@(_bandPropsOpen && !_expressionEditorOpen)" OnEditExpression="OpenBandExpression"
+        <BandPropertiesDialog OnRules="OpenBandRules" Visible="@(_bandPropsOpen && !_expressionEditorOpen && _ruleBand is null)" OnEditExpression="OpenBandExpression"
                               UsesLabelLayout="@(State.Report.PageSetup.Labels is not null)"
                               Band="_bandPropsEditing"
                               DataSetNames="State.DataSources.Select(source => source.Name)"

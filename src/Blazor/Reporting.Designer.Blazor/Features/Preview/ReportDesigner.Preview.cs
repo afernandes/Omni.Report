@@ -87,7 +87,7 @@ public partial class ReportDesigner
         catch (InvalidOperationException) { /* Prerendering: retain the last known density. */ }
         token.ThrowIfCancellationRequested();
 
-        var definition = State.BuildDefinition();
+        var definition = PreviewDefinition();
         var values = CoerceParameterValues(prompted);
         var document = await PrepareDefinitionAsync(definition, prompted, token);
         if (!token.IsCancellationRequested)

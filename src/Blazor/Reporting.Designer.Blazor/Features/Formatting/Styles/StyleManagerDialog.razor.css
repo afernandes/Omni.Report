@@ -1,0 +1,57 @@
+.manager {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(0, 2.6fr);
+    gap: 16px;
+    width: min(790px, 82vw);
+    min-height: min(340px, 50vh);
+    overflow-wrap: anywhere;
+}
+aside, section { min-width: 0; }
+aside { border-right: 1px solid var(--border); padding-right: 12px; }
+.panel-search { min-width: 0; }
+.manager .panel-field.panel-search input[type=text] { border: none; min-height: 0; padding: 0; background: transparent; }
+.add { margin-top: 6px; }
+.entry ::deep .sample { max-height: 34px; overflow: hidden; padding: 3px; margin: 3px 0; }
+.list { margin-top: 6px; max-height: 48vh; overflow: auto; }
+.entry, .add { width: 100%; }
+.entry {
+    display: grid;
+    gap: 3px;
+    padding: 9px;
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid var(--border-soft);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+.entry:hover { background: var(--bg-surface); }
+.entry[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); background: var(--accent-soft); }
+.tools, .line { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tools { margin-bottom: 10px; }
+.tools strong, .line span { flex: 1; }
+.line { padding: 5px 0; }
+small { color: var(--text-secondary); }
+.fields, .prompt, label { display: grid; gap: 6px; min-width: 0; }
+.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+.prompt { gap: 12px; }
+.prompt .tools { justify-content: flex-end; }
+input, select, .manager .btn {
+    min-width: 0;
+    background: var(--bg-surface);
+    color: inherit;
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    min-height: 28px;
+    padding: 3px 7px;
+}
+.manager .btn:hover { border-color: var(--accent); }
+.manager .primary { background: var(--accent); color: white; }
+details { margin-top: 10px; border-top: 1px solid var(--border-soft); }
+summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
+[role=alert] { color: var(--danger); }
+@media (max-width: 680px) {
+    .manager { display: block; }
+    aside { border: none; padding: 0 0 12px; }
+    .list { max-height: 16vh; }
+}

@@ -449,7 +449,7 @@ public sealed class ReportBuilderRoot
             : new DetailBand(
                 _detail.BandHeight, _detail.BuildElements(),
                 CanGrow: _detail.DetailCanGrow, CanShrink: _detail.DetailCanShrink,
-                Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill,
+                Visible: _detail.Band.IsVisible, PropertyExpressions: _detail.Band.Expressions, BackgroundColor: _detail.Band.Fill, ConditionalFormats: _detail.Band.Rules,
                 SubDetails: subDetails,
                 NoRowsMessage: _detailNoRows,
                 FilterExpression: _detailFilter,

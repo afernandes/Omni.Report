@@ -78,31 +78,14 @@ else
                         }
                     </select>
                 </ElementPropertyRow>
-                @* Manage the report's named styles: rename (re-points every BasedOn) or delete (clears refs). *@
-                <div class="prop-row" data-search-property="NamedStyles">
-                    <div class="p-label">@T("Manage")</div>
-                    <div class="p-editor" style="flex-direction:column;gap:2px;align-items:stretch;">
-                        @foreach (var n in NamedStyleNames)
-                        {
-                            var captured = n;
-                            <div style="display:flex;gap:4px;align-items:center;">
-                                @if (string.Equals(_renamingStyle, captured, StringComparison.Ordinal))
-                                {
-                                    <input value="@_renameBuffer" @oninput="@(e => _renameBuffer = e.Value?.ToString() ?? string.Empty)"
-                                           style="flex:1;font-family:var(--font-mono);font-size:10.5px;" />
-                                    <button class="icon-btn" type="button" title="@T("Confirm rename")" @onclick="CommitRename" style="font-size:10px;padding:1px 5px;">✓</button>
-                                    <button class="icon-btn" type="button" title="@T("Cancel")" @onclick="@(() => _renamingStyle = null)" style="font-size:10px;padding:1px 5px;">✕</button>
-                                }
-                                else
-                                {
-                                    <span style="flex:1;font-family:var(--font-mono);font-size:11px;">@captured</span>
-                                    <button class="icon-btn" type="button" title="@T("Rename")" @onclick="@(() => StartRename(captured))" style="font-size:10px;padding:1px 5px;">✎</button>
-                                    <button class="icon-btn" type="button" title="@T("Delete named style")" @onclick="@(() => OnDeleteNamedStyle.InvokeAsync(captured))" style="font-size:10px;padding:1px 5px;">×</button>
-                                }
-                            </div>
-                        }
-                    </div>
-                </div>
+                @if (element.BasedOn is not null)
+                {
+                    <StyleOverrides Element="element" @key="element" />
+                }
+            }
+            @if (OpenStyleManager is not null)
+            {
+                <button type="button" class="btn edit-styles" @onclick="OpenStyleManager">@T("Style manager…")</button>
             }
             <div class="prop-row style-command">
                 <div class="p-editor">
@@ -188,40 +171,9 @@ else
     @* ── Conditional Formatting ──────────────────────────────────────────────── *@
     <PropertyCategory Title="Conditional Format">
         <ElementPropertyRow Element="element" Model="model" Path="ConditionalFormats" Label="Rules" Expanded="true" OnEditExpression="OnOpenExpressionEditor">
-            <div style="padding:6px 10px;">
-                @foreach (var (rule, i) in element.ConditionalFormats.Select((r, i) => (r, i)).ToArray())
-                {
-                    <div style="border:1px solid var(--border-soft);padding:6px;margin-bottom:6px;border-radius:var(--r-2);background:var(--bg-panel);">
-                        <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
-                            <span style="font-size:10.5px;color:var(--text-tertiary);flex:1;">@T("Rule {0}", i + 1)</span>
-                            <button class="icon-btn" type="button" title="@T("Remove")"
-                                    @onclick="@(() => element.ConditionalFormats.Remove(rule))"
-                                    style="width:18px;height:18px;color:var(--danger);">×</button>
-                        </div>
-                        <input type="text" value="@rule.Condition" placeholder="Fields.X > 100"
-                               @onchange="@(e => rule.Condition = e.Value?.ToString() ?? string.Empty)"
-                               style="width:100%;font-family:var(--font-mono);font-size:11px;margin-bottom:4px;" />
-                        <div style="display:flex;align-items:center;gap:6px;font-size:11px;">
-                            <label><input type="checkbox" checked="@rule.Bold"
-                                          @onchange="@(e => rule.Bold = (bool)(e.Value ?? false))" /> @T("Bold")</label>
-                            <label><input type="checkbox" checked="@rule.Italic"
-                                          @onchange="@(e => rule.Italic = (bool)(e.Value ?? false))" /> @T("Italic")</label>
-                            <ColorPicker Compact Clearable Label="@T("Fore")" Value="rule.ForeColor" ValueChanged="value => rule.ForeColor = value" />
-                            <ColorPicker Compact Clearable Label="@T("Background (start)")" Value="rule.BackgroundColor" ValueChanged="value => rule.BackgroundColor = value" />
-                            <ColorPicker Compact Clearable Label="@T("Background (gradient end)")" Value="rule.BackgroundGradientEndColor" ValueChanged="value => rule.BackgroundGradientEndColor = value" />
-                            <select title="@T("Gradient")" style="font-size:10px;"
-                                    @onchange="@(e => rule.BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value?.ToString() ?? nameof(BackgroundGradientType.None)))">
-                                @foreach (var g in Enum.GetValues<BackgroundGradientType>())
-                                {
-                                    <option value="@g" selected="@(rule.BackgroundGradient == g)">@T(g.ToString()!)</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                }
-                <button class="btn" type="button" style="font-size:11px;padding:3px 8px;cursor:pointer;border:1px dashed var(--border);background:transparent;color:var(--text-secondary);width:100%;"
-                        @onclick="AddConditionalFormat">@T("+ Add rule")</button>
-            </div>
+            <button type="button" class="btn edit-rules" @onclick="() => OpenRules?.Invoke(element)">
+                @T("Edit rules ({0})", element.ConditionalFormats.Count)
+            </button>
         </ElementPropertyRow>
     </PropertyCategory>
 

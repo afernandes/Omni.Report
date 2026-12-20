@@ -274,6 +274,7 @@ internal static class RepJsonWriter
             ["elements"] = new JsonArray(band.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
         WritePropertyExpressions(o, band.PropertyExpressions);
+        WriteRules(o, band.ConditionalFormats);
         if (band.BackgroundColor is { } background)
         {
             o["backgroundColor"] = Formats.FormatColor(background);
@@ -293,6 +294,7 @@ internal static class RepJsonWriter
             ["elements"] = new JsonArray(band.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
         WritePropertyExpressions(o, band.PropertyExpressions);
+        WriteRules(o, band.ConditionalFormats);
         if (band.BackgroundColor is { } background)
         {
             o["backgroundColor"] = Formats.FormatColor(background);
@@ -332,6 +334,7 @@ internal static class RepJsonWriter
             ["elements"] = new JsonArray(sd.Elements.Select(e => (JsonNode?)WriteElement(e)).ToArray()),
         };
         WritePropertyExpressions(o, sd.PropertyExpressions);
+        WriteRules(o, sd.ConditionalFormats);
         if (sd.BackgroundColor is { } background)
         {
             o["backgroundColor"] = Formats.FormatColor(background);
@@ -399,10 +402,7 @@ internal static class RepJsonWriter
         }
         ExtensionPayload.Write(o, element.Extensions);
         WritePropertyExpressions(o, element.PropertyExpressions);
-        if (element.ConditionalFormats.Count > 0)
-        {
-            o["conditionalFormats"] = new JsonArray(element.ConditionalFormats.Select(WriteConditionalFormat).ToArray());
-        }
+        WriteRules(o, element.ConditionalFormats);
 
         // RDL-style extensions on the abstract base — emitted only when set so the common
         // shape stays compact for elements that don't use them (parity with the .repx writer).
@@ -749,16 +749,17 @@ internal static class RepJsonWriter
     }
 
     internal static JsonObject WriteConditionalFormat(ConditionalFormat rule) =>
-        new() { ["condition"] = rule.Condition, ["style"] = WriteStyle(rule.Style) };
+        new() { ["condition"] = rule.Condition, ["enabled"] = rule.Enabled, ["stopIfTrue"] = rule.StopIfTrue, ["style"] = WriteStyle(rule.Style) };
 
-    private static JsonObject WriteStyle(Style style)
+    internal static JsonObject WriteStyle(Style style)
     {
-        var o = new JsonObject
-        {
-            ["horizontalAlignment"] = style.HorizontalAlignment.ToString(),
-            ["verticalAlignment"] = style.VerticalAlignment.ToString(),
-            ["wordWrap"] = style.WordWrap,
-        };
+        var o = new JsonObject();
+        if (style.LocalHorizontalAlignment is { } horizontal) o["horizontalAlignment"] = horizontal.ToString();
+        if (style.LocalVerticalAlignment is { } vertical) o["verticalAlignment"] = vertical.ToString();
+        if (style.LocalWordWrap is { } wrap) o["wordWrap"] = wrap;
+        if (style.FontParts != FontParts.All) o["fontParts"] = style.FontParts.ToString();
+        if (style.BorderEdges != BorderEdges.All) o["borderEdges"] = style.BorderEdges.ToString();
+        if (style.Reset != StyleReset.None) o["reset"] = style.Reset.ToString();
         if (style.Format is not null)
         {
             o["format"] = style.Format;
@@ -841,6 +842,13 @@ internal static class RepJsonWriter
                 pe[kv.Key] = kv.Value;
             }
             o["propertyExpressions"] = pe;
+        }
+    }
+    private static void WriteRules(JsonObject o, Reporting.Common.EquatableArray<ConditionalFormat> rules)
+    {
+        if (rules.Count > 0)
+        {
+            o["conditionalFormats"] = new JsonArray(rules.Select(WriteConditionalFormat).ToArray());
         }
     }
 }

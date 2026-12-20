@@ -23,6 +23,7 @@ namespace Reporting.Bands;
 /// <param name="NoRowsMessage">RDL-style message shown when the child source has zero rows.</param>
 /// <param name="FilterExpression">Boolean expression — false rows skipped.</param>
 /// <param name="SortExpressions">Local sort applied before iteration.</param>
+/// <param name="ConditionalFormats">Ordered appearance rules for each emitted occurrence.</param>
 public sealed record SubDetailBand(
     string Name,
     string DataMember,
@@ -37,7 +38,8 @@ public sealed record SubDetailBand(
     string? FilterExpression = null,
     EquatableArray<SortDescriptor> SortExpressions = default,
     [property: Reporting.Metadata.DrawingProperty]
-    Reporting.Styling.Color? BackgroundColor = null)
+    Reporting.Styling.Color? BackgroundColor = null,
+    EquatableArray<Reporting.Styling.ConditionalFormat> ConditionalFormats = default)
 {
     /// <summary>A zero-height sub-detail band bound to <paramref name="dataMember"/>, with no elements.</summary>
     public static SubDetailBand Empty(string name, string dataMember)

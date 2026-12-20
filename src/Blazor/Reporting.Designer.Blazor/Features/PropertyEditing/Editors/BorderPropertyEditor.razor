@@ -8,7 +8,7 @@
     var bside = FirstVisibleSide(border);
 }
 <details class="uniform-sides">
-    <summary>@T("All sides")</summary>
+    <summary>@(Summary ?? T("All sides"))</summary>
     <div>
         <select style="flex:1;font-size:11.5px;"
                 @onchange="@(e => Context.SetValueAsync(WithBorderStyle(border, e.Value?.ToString())))">

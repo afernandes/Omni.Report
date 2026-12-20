@@ -13,10 +13,13 @@ internal sealed class LoopbackService : IDisposable
     internal Uri Origin => new($"http://127.0.0.1:{((IPEndPoint)_listener.LocalEndpoint).Port}");
     internal bool Pending => _listener.Pending();
 
+    internal ValueTask<TcpClient> AcceptAsync(CancellationToken cancellationToken)
+        => _listener.AcceptTcpClientAsync(cancellationToken);
+
     internal async Task<string> RespondAsync(string status, string headers, byte[] body)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        using var client = await _listener.AcceptTcpClientAsync(timeout.Token);
+        using var client = await AcceptAsync(timeout.Token);
         using var stream = client.GetStream();
         using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
         var request = new StringBuilder();

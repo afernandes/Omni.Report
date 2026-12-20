@@ -30,4 +30,7 @@
     <ProjectReference Include="..\..\src\Output\Reporting.Output.Pdf\Reporting.Output.Pdf.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Sample35_Receivables.cs" Link="Reports/Sample35_Receivables.cs" />
+  </ItemGroup>
 </Project>

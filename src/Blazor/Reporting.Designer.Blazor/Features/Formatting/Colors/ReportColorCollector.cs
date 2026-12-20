@@ -13,7 +13,10 @@ internal static class ReportColorCollector
         var result = new HashSet<Color>();
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
         foreach (var band in report.Bands)
+        {
             if (band.BackgroundColor is { } color) result.Add(color);
+            foreach (var rule in band.ConditionalFormats) Visit(rule.Style);
+        }
         foreach (var style in report.NamedStyleValues) Visit(style);
         if (report.PageSetup.Watermark?.Text is { } text) result.Add(text.Color);
         foreach (var item in report.AllElements())

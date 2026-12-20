@@ -1,0 +1,59 @@
+.rules {
+    display: grid;
+    grid-template-columns: minmax(240px, 2fr) minmax(320px, 3fr);
+    gap: 16px;
+    width: min(760px, 82vw);
+}
+.rules section { min-width: 0; }
+.tools, .tools label, .condition { display: flex; align-items: center; gap: 6px; }
+.tools { flex-wrap: wrap; margin-bottom: 10px; }
+.tools label { margin-right: 10px; }
+.rule-list { overflow: auto; max-height: 38vh; }
+.rule {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 9px 6px;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+.rule:hover { background: var(--bg-panel); }
+.rule[aria-pressed=true] { box-shadow: inset 2px 0 var(--accent); background: var(--accent-soft); }
+.rule code { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rule small { color: var(--text-secondary); }
+.condition input { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.test { border-top: 1px solid var(--border); padding-top: 12px; margin: 14px 0 0; }
+.test select { max-width: 180px; }
+p[role=alert] { color: var(--danger); overflow-wrap: anywhere; }
+@media (max-width: 740px) {
+    .rules { grid-template-columns: minmax(0, 1fr); width: min(78vw, 450px); }
+    .rule-list { max-height: 130px; }
+}
+
+.rules .btn, .test .btn, .condition input {
+    min-height: 28px;
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-radius: var(--r-2);
+}
+.rules .btn { min-width: 26px; }
+.rules .btn:hover, .test .btn:hover { border-color: var(--border-strong); background: var(--bg-panel); }
+.rules .btn:disabled { opacity: .45; cursor: default; }
+.rules .add, .condition .btn { color: var(--accent); }
+.rules input[type=checkbox] { accent-color: var(--accent); }
+.comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.comparison > div { display: grid; gap: 4px; min-width: 0; font-size: var(--fs-xs); color: var(--text-secondary); }
+@media (max-width: 480px) {
+    .rules .btn, .test .btn { min-height: 36px; min-width: 34px; }
+    .rules, .test { width: 100%; max-width: 100%; }
+    .test select { flex: 1; min-width: 0; }
+}
+.winners { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+.winners .btn { font-size: var(--fs-xs); }

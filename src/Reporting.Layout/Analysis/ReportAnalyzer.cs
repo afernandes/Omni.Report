@@ -41,7 +41,23 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
             }
         }
         var fonts = Fonts.ReportFonts.Current;
-        var named = fonts is null ? null : Internal.StyleResolver.FlattenNamedStyles(report.NamedStyles);
+        var cycles = new List<string>();
+        var named = Internal.StyleResolver.FlattenNamedStyles(report.NamedStyles, cycles.Add);
+        foreach (var message in cycles)
+        {
+            const string label = "Named style cycle";
+            var localized = translate is null ? message : translate(label) + message[label.Length..];
+            yield return new("STYLE002", IssueSeverity.Error, "Resources", localized,
+                "Remove a circular style reference.", Property: "Style.BasedOn");
+        }
+        foreach (var (name, declaration) in report.NamedStyles)
+        {
+            if (declaration.BasedOn is { } parent && !report.NamedStyles.ContainsKey(parent))
+            {
+                yield return new("STYLE001", IssueSeverity.Warning, "Resources",
+                    (translate?.Invoke("Named style was not found.") ?? "Named style was not found.") + $" {name} → {parent}", "Choose an existing style.", Property: "Style.BasedOn");
+            }
+        }
         if (page.Watermark is { Enabled: true, Text: { Enabled: true } mark } &&
             FontProblem(mark.Font, null, "Watermark.Text.Font") is { } watermarkIssue)
         {
@@ -115,6 +131,14 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                 if (!ids.Add(item.Id))
                 {
                     yield return new("ID001", IssueSeverity.Error, "Components", "Duplicate component identifier.", "Use a unique name.", item.Id);
+                }
+                foreach (var rule in item.ConditionalFormats)
+                {
+                    if (rule.Style.BasedOn is { Length: > 0 } reference && !report.NamedStyles.ContainsKey(reference))
+                    {
+                        yield return new("STYLE001", IssueSeverity.Warning, "Resources", "Named style was not found.",
+                            "Choose an existing style.", item.Id, "ConditionalFormats");
+                    }
                 }
                 if (item.Style.BasedOn is { Length: > 0 } style && !report.NamedStyles.ContainsKey(style))
                 {

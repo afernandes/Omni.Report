@@ -1,0 +1,90 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+
+<DesignerModal Visible="true" Title="@T("Conditional Format")" OnClose="OnClose">
+    <ChildContent>
+        <div class="rules">
+            <section>
+                <div class="tools">
+                    <button type="button" class="btn add" @onclick='() => Insert(new() { Condition = "true" })'>@T("+ Add rule")</button>
+                    @if (Current is { } selected)
+                    {
+                        <button type="button" class="btn" title="@T("Duplicate")" @onclick="() => Insert(selected.Clone())">@T("Duplicate")</button>
+                        <button type="button" class="btn" aria-label="@T("Move up")" title="@T("Move up")" disabled="@(_selected == 0)" @onclick="() => Move(-1)">↑</button>
+                        <button type="button" class="btn" aria-label="@T("Move down")" title="@T("Move down")" disabled="@(_selected == _rules.Count - 1)" @onclick="() => Move(1)">↓</button>
+                        <button type="button" class="btn" aria-label="@T("Remove")" title="@T("Remove")" @onclick="Remove"><Icon Name="trash-2" Size="14" /></button>
+                    }
+                </div>
+                <div class="rule-list">
+                    @for (int i = 0; i < _rules.Count; i++)
+                    {
+                        var index = i;
+                        var item = _rules[i];
+                        <button type="button" class="rule" aria-pressed="@(index == _selected ? "true" : "false")"
+                                title="@item.Condition" @onclick="() => _selected = index">
+                            <span>@(index + 1)</span><code>@item.Condition</code>
+                            @if (!item.Enabled) { <small>@T("Disabled")</small> }
+                            else if (_result?.MatchedRules.Contains(index) == true)
+                            {
+                                <small>@(item.StopIfTrue ? T("Stopped") : T("Matched"))</small>
+                            }
+                        </button>
+                    }
+                </div>
+            </section>
+            @if (Current is { } rule)
+            {
+                <section @key="rule">
+                    <div class="tools">
+                        <label><input type="checkbox" @bind="rule.Enabled" /> @T("Enabled")</label>
+                        <label><input type="checkbox" @bind="rule.StopIfTrue" /> @T("Stop if true")</label>
+                    </div>
+                    <div class="condition">
+                        <input aria-label="@T("Condition")" @bind="rule.Condition" @bind:event="oninput" />
+                        <button type="button" class="btn" title="@T("Expression editor")" @onclick="() => OnFormula.InvokeAsync(rule)">fx</button>
+                    </div>
+                    <RuleComparison Operands="Operands" OnCreate="condition => rule.Condition = condition" />
+                    <RuleAppearance TextOptions="@(Band is null && Element!.IsTextStyled)" Value="rule.Declaration" ValueChanged="value => rule.Declaration = value" Names="Report.NamedStyleNames" />
+                </section>
+            }
+            else
+            {
+                <p>@T("Add a rule to change the appearance when a condition is true.")</p>
+            }
+        </div>
+        <div class="tools test">
+            <button class="btn" type="button" disabled="@(_pending is not null)" @onclick="() => TestAsync(_record)">@T(_pending is null ? "Test" : "Testing…")</button>
+            @if (_result is { EffectiveStyle: { } style } result)
+            {
+                <select aria-label="@T("Record")" value="@_record" @onchange="e => TestAsync(int.Parse(e.Value!.ToString()!))">
+                    @for (int i = 0; i < result.Records.Count; i++)
+                    {
+                        <option value="@i">@RecordLabel(result.Records[i])</option>
+                    }
+                </select>
+                <span>@T("Matched rules: {0}", result.MatchedRules.Count)</span>
+                @if (result.IsLimited) { <small>@T("Showing the first 100 records.")</small> }
+                <div class="comparison">
+                    <div>@T("Before")<RuleSample Value="@(result.BaseStyle!)" /></div>
+                    <div>@T("After")<RuleSample Value="style" /></div>
+                </div>
+                @if (result.WinningRules.Count > 0)
+                {
+                    <div class="winners">
+                        @foreach (var (path, index) in result.WinningRules)
+                        {
+                            <button type="button" class="btn" @onclick="() => _selected = index">
+                                @string.Join(" · ", path.Split('.').Select(part => T(part))) → @T("Rule {0}", index + 1)
+                            </button>
+                        }
+                    </div>
+                }
+            }
+        </div>
+        @if (_error is not null) { <p role="alert">@_error</p> }
+    </ChildContent>
+    <Footer>
+        <button type="button" class="btn" @onclick="OnClose">@T("Cancel")</button>
+        <button type="button" class="btn primary" @onclick="ApplyAsync">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

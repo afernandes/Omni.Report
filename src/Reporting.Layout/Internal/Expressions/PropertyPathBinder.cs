@@ -113,6 +113,11 @@ internal static partial class PropertyPathBinder
             }
             newComponent = SetRecursive(child, plan, i + 1, leafValue);
         }
+        if (obj is Style style && i + 1 < plan.Levels.Length && level.Prop.Name is nameof(Style.Font) or nameof(Style.Border)
+            && newComponent is not null)
+        {
+            return style.WithCompoundMember(level.Prop.Name, plan.Levels[i + 1].Prop.Name, newComponent);
+        }
         if (level.CloneFn is not null)
         {
             var copy = level.CloneFn.Invoke(obj, null)!; // record `with`-clone of this level

@@ -1,0 +1,80 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Reporting.Designer.Blazor.PropertyEditing.Editors
+
+<div class="appearance">
+    @if (Names.Count > 0)
+    {
+        <label>@T("Base style")
+            <select value="@Value.BasedOn" @onchange="e => Change(Value with { BasedOn = string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value.ToString() })">
+                <option value="">@T("(none)")</option>
+                @foreach (var name in Names) { <option value="@name">@name</option> }
+            </select>
+        </label>
+    }
+    @if (TextOptions)
+    {
+        <div class="row">
+            <strong>@T("Font")</strong>
+            <FontPicker Family="@(Has(FontParts.Family) ? Typeface.Family : T("Inherit"))"
+                        FamilyChanged="family => Change(Value.WithFont(Typeface with { Family = family }, FontParts.Family))" />
+            <FontPicker Size="@(Has(FontParts.Size) ? Typeface.Size : null)"
+                        SizeChanged="size => Change(Value.WithFont(Typeface.WithSize(size), FontParts.Size))" />
+            <button class="btn" type="button" title="@T("Inherit font")" @onclick="() => Change(Value.Inherit(StyleReset.Font))">↶</button>
+        </div>
+        <div class="flags">
+            @foreach (var (flag, label) in Flags)
+            {
+                <label>@T(label)
+                    <select value="@(!Has((FontParts)flag) ? "" : Typeface.Style.HasFlag(flag) ? "on" : "off")" @onchange="e => SetFlag(flag, e.Value?.ToString())">
+                        <option value="">@T("Inherit")</option>
+                        <option value="on">@T("On")</option>
+                        <option value="off">@T("Off")</option>
+                    </select>
+                </label>
+            }
+        </div>
+    }
+    <div class="row">
+        @if (TextOptions)
+        {
+            <span>@T("Text color")</span>
+            <ColorPicker Compact Clearable Label="@T("Text color")" Value="Value.ForeColor" ValueChanged="c => Change(Value with { ForeColor = c })" />
+        }
+        <span>@T("Background color")</span>
+        <ColorPicker Compact Clearable Label="@T("Background color")" Value="Value.BackgroundColor"
+                     ValueChanged="c => Change(Value with { BackgroundColor = c, Reset = Value.Reset & ~StyleReset.BackgroundColor })" />
+        <label><input type="checkbox" checked="@Value.Reset.HasFlag(StyleReset.BackgroundColor)"
+                      @onchange="e => Change(e.Value is true ? Value.RestoreDefaults(StyleReset.BackgroundColor) : Value.Inherit(StyleReset.BackgroundColor))" /> @T("Clear fill")</label>
+    </div>
+    @if (!Value.Reset.HasFlag(StyleReset.BackgroundColor))
+    {
+        <div class="row">
+            <label>@T("Gradient")
+                <select value="@Value.BackgroundGradient" @onchange="e => Change(Value with { BackgroundGradient = Enum.Parse<BackgroundGradientType>(e.Value!.ToString()!) })">
+                    @foreach (var gradient in Enum.GetValues<BackgroundGradientType>()) { <option value="@gradient">@T(gradient.ToString())</option> }
+                </select>
+            </label>
+            @if (Value.BackgroundGradient is BackgroundGradientType.Angled or BackgroundGradientType.Reflected or BackgroundGradientType.Split)
+            {
+                <label>@T("Angle")<input type="number" min="0" max="359" value="@Value.BackgroundGradientAngle"
+                    @onchange="e => SetAngle(e.Value?.ToString())" /></label>
+            }
+            <ColorPicker Compact Clearable Label="@T("Background (gradient end)")" Value="Value.BackgroundGradientEndColor"
+                         ValueChanged="c => Change(Value with { BackgroundGradientEndColor = c })" />
+        </div>
+    }
+    <div class="row">
+        <label>@T("Border")
+            <select @bind="_edge">
+                @foreach (var edge in new[] { BorderEdges.All, BorderEdges.Top, BorderEdges.Right, BorderEdges.Bottom, BorderEdges.Left })
+                {
+                    <option value="@edge">@T(edge.ToString())</option>
+                }
+            </select>
+        </label>
+        <BorderPropertyEditor @key="_edge" Context="BorderContext" Summary="@T("Line style")" />
+        <button class="btn" type="button" @onclick="() => Change(Value.WithBorder(Border.None, _edge))">@T("No border")</button>
+        <button class="btn" type="button" title="@T("Inherit border")" @onclick="() => Change(Value.Inherit(StyleReset.Border))">↶</button>
+    </div>
+</div>

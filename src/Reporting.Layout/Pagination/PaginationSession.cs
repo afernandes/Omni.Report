@@ -17,6 +17,7 @@ internal sealed partial class PaginationSession
     private readonly ExpressionCompiler _compiler;
     private readonly ExpressionEvaluator _evaluator;
     private readonly TemplateRenderer _templates;
+    private IReadOnlyDictionary<string, Styling.Style>? _namedStyles;
     private ExpressionTest? _expressionTest;
     private CancellationToken _cancellationToken;
     private PaginationBudget _budget = new(null);
@@ -77,6 +78,10 @@ internal sealed partial class PaginationSession
         ValidateLayoutExpressions(request, ct);
         if (request.SubreportDepth == 0 && request.Definition.Watermarks is not null)
             _watermarks = new WatermarkResolver(request.Definition, _compiler);
+        if (request.Definition.NamedStyles.Count > 0)
+        {
+            _namedStyles = StyleResolver.FlattenNamedStyles(request.Definition.NamedStyles);
+        }
         _cancellationToken = ct;
         // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
         _evaluator.CodeFunctionResolver = ResolveFunctions(request);

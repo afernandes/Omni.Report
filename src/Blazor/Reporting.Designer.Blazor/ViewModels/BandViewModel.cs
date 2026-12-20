@@ -70,6 +70,18 @@ public sealed class BandViewModel : Notifying
     private EquatableDictionary<string, string> _propertyExpressions;
     private Reporting.Styling.Color? _backgroundColor;
 
+    internal void SetRuleCondition(int index, string expression)
+    {
+        ConditionalFormats = new(ConditionalFormats.Select((rule, i) => i == index ? rule with { Condition = expression } : rule));
+    }
+
+    private EquatableArray<Reporting.Styling.ConditionalFormat> _rules;
+    public EquatableArray<Reporting.Styling.ConditionalFormat> ConditionalFormats
+    {
+        get => _rules;
+        set => Set(ref _rules, value);
+    }
+
     public Reporting.Styling.Color? BackgroundColor { get => _backgroundColor; set => Set(ref _backgroundColor, value); }
 
     public EquatableDictionary<string, string> PropertyExpressions
@@ -137,6 +149,7 @@ public sealed class BandViewModel : Notifying
             Visible: BandVisible,
             PropertyExpressions: PropertyExpressions,
             BackgroundColor: BackgroundColor,
+            ConditionalFormats: ConditionalFormats,
             PageBreak: PageBreak);
 
     internal DetailBand BuildDetailBand()
@@ -152,6 +165,7 @@ public sealed class BandViewModel : Notifying
             CanShrink: CanShrink,
             PropertyExpressions: PropertyExpressions,
             BackgroundColor: BackgroundColor,
+            ConditionalFormats: ConditionalFormats,
             NoRowsMessage: string.IsNullOrWhiteSpace(NoRowsMessage) ? null : NoRowsMessage,
             FilterExpression: string.IsNullOrWhiteSpace(FilterExpression) ? null : FilterExpression,
             SortExpressions: sorts,
@@ -176,6 +190,7 @@ public sealed class BandViewModel : Notifying
             Visible: BandVisible,
             PropertyExpressions: PropertyExpressions,
             BackgroundColor: BackgroundColor,
+            ConditionalFormats: ConditionalFormats,
             PrintIfEmpty: PrintIfEmpty);
 
     /// <summary>Loads a <see cref="SubDetailBand"/> into a designer band of kind
@@ -192,6 +207,7 @@ public sealed class BandViewModel : Notifying
             BandVisible = band.Visible,
             PropertyExpressions = band.PropertyExpressions,
             BackgroundColor = band.BackgroundColor,
+            ConditionalFormats = band.ConditionalFormats,
         };
         foreach (var e in band.Elements)
         {
@@ -208,6 +224,7 @@ public sealed class BandViewModel : Notifying
             BandVisible = band.Visible,
             PropertyExpressions = band.PropertyExpressions,
             BackgroundColor = band.BackgroundColor,
+            ConditionalFormats = band.ConditionalFormats,
         };
         foreach (var e in band.Elements)
         {
@@ -225,6 +242,7 @@ public sealed class BandViewModel : Notifying
             BandVisible = band.Visible,
             PropertyExpressions = band.PropertyExpressions,
             BackgroundColor = band.BackgroundColor,
+            ConditionalFormats = band.ConditionalFormats,
             NoRowsMessage = band.NoRowsMessage,
             FilterExpression = band.FilterExpression,
             PageBreak = band.PageBreak,
