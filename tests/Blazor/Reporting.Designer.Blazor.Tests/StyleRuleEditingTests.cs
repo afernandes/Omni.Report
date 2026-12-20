@@ -137,7 +137,7 @@ public sealed class StyleRuleEditingTests : BunitContext
     }
 
     [Fact]
-    public void Test_DesignerSelection_ResolvesRowRulesAndDiscardsPreviewOnEdit()
+    public async Task Test_DesignerSelection_ResolvesRowRulesAndDiscardsPreviewOnEdit()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var report = ReportBuilder.Create("Payments")
@@ -152,18 +152,18 @@ public sealed class StyleRuleEditingTests : BunitContext
         var item = state.Report.AllElements().Single();
         state.SelectMany([item]);
         var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, state));
-        designer.Find(".edit-rules").Click();
-        designer.Find(".test button").Click();
-        designer.WaitForAssertion(() => Assert.Single(designer.FindAll(".winners button")));
+        await designer.Find(".edit-rules").ClickAsync(new());
+        await designer.Find(".test button").ClickAsync(new());
+        Assert.Single(designer.FindAll(".winners button"));
         Assert.Equal(2, designer.FindAll(".comparison .sample").Count);
-        designer.Find(".winners button").Click();
-        designer.Find(".test select").Change("1");
-        designer.WaitForAssertion(() => Assert.Empty(designer.FindAll(".winners button")));
-        designer.Find(".condition input").Input("Fields.Amount > 0");
-        designer.WaitForAssertion(() => Assert.Empty(designer.FindAll(".test .comparison")));
-        designer.Find(".rules button[aria-label=Remove]").Click();
+        await designer.Find(".winners button").ClickAsync(new());
+        await designer.Find(".test select").ChangeAsync("1");
+        Assert.Empty(designer.FindAll(".winners button"));
+        await designer.Find(".condition input").InputAsync(new() { Value = "Fields.Amount > 0" });
+        Assert.Empty(designer.FindAll(".test .comparison"));
+        await designer.Find(".rules button[aria-label=Remove]").ClickAsync(new());
         Assert.Empty(designer.FindAll(".rule-list .rule"));
-        designer.Find(".dlg-foot .btn").Click();
+        await designer.Find(".dlg-foot .btn").ClickAsync(new());
         Assert.Equal("Fields.Amount < 0", Assert.Single(item.ConditionalFormats).Condition);
     }
 
