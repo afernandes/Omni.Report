@@ -34,4 +34,7 @@
   <ItemGroup>
     <None Include="../../Fixtures/Designer/*.repx" Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../samples/Reporting.Samples.CodeFirst/Reports/Sample26_WatermarkedInvoice.cs" Link="Samples/Sample26_WatermarkedInvoice.cs" />
+  </ItemGroup>
 </Project>

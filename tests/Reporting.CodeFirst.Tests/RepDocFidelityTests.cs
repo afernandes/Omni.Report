@@ -1,4 +1,6 @@
 using Reporting.Layout;
+using Reporting.Paper;
+using System.IO.Compression;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
@@ -9,6 +11,101 @@ namespace Reporting.CodeFirst.Tests;
 
 public sealed class RepDocFidelityTests
 {
+    [Fact]
+    public async Task OpenPackage_DynamicInvoice_ReplaysIdenticalPixelsForEveryCopy()
+    {
+        var report = await Sample26_WatermarkedInvoice.BuildCopies().PaginateAsync();
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(report, stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream);
+        Assert.Equal(5, package.PageCount);
+        for (int i = 0; i < report.PageCount; i++)
+        {
+            var page = package.GetPage(i);
+            Assert.Equal(report.Pages[i].PageSetup.Watermark, page.PageSetup.Watermark);
+            Assert.True(Pixels(report.Pages[i]).AsSpan().SequenceEqual(Pixels(page)));
+        }
+    }
+
+    [Fact]
+    public void ToRenderedReport_CompletedCanvas_ResolvesOnceAndSharesEmbeddedImage()
+    {
+        using var surface = new SkiaRenderingContext();
+        using var canvas = new RecordingRenderingContext(surface);
+        for (int i = 0; i < 5; i++)
+        {
+            canvas.BeginPage(PhysicalPageSetup.A4Portrait);
+        }
+        int calls = 0;
+        var original = canvas.ToRenderedReport("Copy", (number, count) =>
+        {
+            calls++;
+            Assert.Equal(5, count);
+            return WatermarkPages.Last.Matches(number, count) ? null : Sample26_WatermarkedInvoice.Watermark;
+        });
+        Assert.All(canvas.Pages, p => Assert.Null(p.PageSetup.Watermark));
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(original, stream);
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("wm/", StringComparison.Ordinal));
+        }
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream);
+        Assert.Null(package.GetPage(4).PageSetup.Watermark);
+        Assert.Equal(Pixels(original.Pages[3]), Pixels(package.GetPage(3)));
+        Assert.Equal(original.Pages, package.Materialize().Pages);
+        Assert.Equal(5, calls);
+    }
+
+    [Fact]
+    public void CanMaterialize_RepeatedResource_ChargesImageOnceAndEnforcesPageBudget()
+    {
+        using var surface = new SkiaRenderingContext();
+        using var canvas = new RecordingRenderingContext(surface);
+        var data = new byte[16384];
+        var setup = PhysicalPageSetup.A4Portrait with
+        {
+            Watermark = new PageWatermark { Image = new WatermarkImage(data) }
+        };
+        for (int i = 0; i < 10; i++) canvas.BeginPage(setup);
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(canvas.ToRenderedReport(), stream);
+        var limits = new RepDocLimits { MaxMaterializedBytes = 40000 };
+        stream.Position = 0;
+        using (var package = RenderedReportFile.OpenPackage(stream, limits))
+        {
+            Assert.True(package.CanMaterialize(0, 10));
+            Assert.Equal(10, package.Materialize().PageCount);
+        }
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => RenderedReportFile.OpenPackage(stream,
+            limits with { MaxPageBytes = data.Length }));
+    }
+
+    [Fact]
+    public void GetPage_DamagedSharedImage_RejectsOnlyReferencingPages()
+    {
+        using var surface = new SkiaRenderingContext();
+        using var canvas = new RecordingRenderingContext(surface);
+        canvas.BeginPage(PhysicalPageSetup.A4Portrait);
+        canvas.BeginPage(PhysicalPageSetup.A4Portrait);
+        var original = canvas.ToRenderedReport("Document", (n, _) => n == 1 ? Sample26_WatermarkedInvoice.Watermark : null);
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(original, stream);
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = Assert.Single(archive.Entries, e => e.FullName.StartsWith("wm/", StringComparison.Ordinal));
+            using var image = entry.Open();
+            image.WriteByte(0);
+        }
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream);
+        Assert.Equal(2, package.GetPage(1).PageNumber);
+        Assert.Throws<InvalidDataException>(() => package.GetPage(0));
+    }
+
     [Theory]
     [InlineData("32")]
     [InlineData("32-canvas")]

@@ -4,7 +4,11 @@
 @using Reporting.Paper
 @using Reporting.Styling
 
-@if (Value is not { } mark)
+@if (PreviewOnly)
+{
+    <div class="preview"><img src="@_preview" alt="@T("Watermark preview")" /></div>
+}
+else if (Value is not { } mark)
 {
     <button type="button" class="btn" @onclick="AddWatermark">@T("Add watermark")</button>
 }
@@ -13,7 +17,10 @@ else
     <div class="watermark-editor">
         <div class="actions">
             <label class="toggle"><input type="checkbox" @bind:get="mark.Enabled" @bind:set="(bool value) => Change(Value! with { Enabled = value })" /> @T("Enable watermark")</label>
-            <button type="button" class="btn" @onclick="() => Change(null)">@T("Remove watermark")</button>
+            @if (!Named)
+            {
+                <button type="button" class="btn" @onclick="() => Change(null)">@T("Remove watermark")</button>
+            }
         </div>
         <div class="preview"><img src="@_preview" alt="@T("Watermark preview")" /></div>
         <label>@T("Watermark area")

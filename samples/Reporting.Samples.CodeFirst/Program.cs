@@ -31,6 +31,27 @@ if (args is ["--sample", "rich-text" or "32" or "33" or "34", ..] && args.Length
     return;
 }
 
+if (args is ["--sample", "26"] or ["--sample", "26", _])
+{
+    var folder = Directory.CreateDirectory(args.Length == 3 ? args[2] : "out");
+    var prefix = Path.Combine(folder.FullName, "26-watermarked-invoice");
+    var invoice = Sample26_WatermarkedInvoice.BuildCopies();
+    var copies = await invoice.PaginateAsync();
+    File.WriteAllBytes(prefix + ".omnireport", new OmniPackageSerializer().SaveToBytes(invoice.Definition));
+    RenderedReportFile.Save(copies, prefix + ".repdoc");
+    using var metrics = new SkiaRenderingContext();
+    RenderedReportFile.Save(Sample26_WatermarkedInvoice.RecordCopies(metrics), prefix + "-canvas.repdoc");
+    new SkiaPdfExporter().ExportToFile(copies, prefix + ".pdf");
+    new CsvExporter().ExportToFile(copies, prefix + ".csv");
+    new ExcelExporter().ExportToFile(copies, prefix + ".xlsx");
+    using var reopened = RenderedReportFile.OpenPackage(prefix + ".repdoc");
+    await using var selection = File.Create(prefix + "-2-4.pdf");
+    IReportExporter pdf = new SkiaPdfExporter();
+    await pdf.ExportAsync(reopened, selection, PageRange.Parse("2-4"));
+    Console.WriteLine($"Invoice copies written to {folder.FullName}");
+    return;
+}
+
 if (args is ["--sample", "28"] or ["--sample", "28", _])
 {
     await OrderScriptExample.RunAsync(args.Length == 3 ? args[2] : "out");
@@ -71,7 +92,7 @@ var samples = new (string Name, Func<Report> Build)[]
     ("20-sales-matrix",         () => Sample20_SalesMatrix.Build()),
     ("21-order-schedule",       Sample21_OrderSchedule.Build),
     ("23-store-sales-matrix",   Sample23_StoreSalesMatrix.Build),
-    ("26-watermarked-invoice",  Sample26_WatermarkedInvoice.Build),
+    ("26-watermarked-invoice",  () => Sample26_WatermarkedInvoice.BuildCopies()),
     ("27-inventory-labels",     Sample27_InventoryLabels.Build),
 };
 

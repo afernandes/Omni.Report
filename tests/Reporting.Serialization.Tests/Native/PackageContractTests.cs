@@ -52,10 +52,13 @@ public sealed class PackageContractTests
         Assert.Equal(definition, Package.LoadFromBytes(Package.SaveToBytes(definition)));
     }
 
-    [Fact]
-    public void Save_InvoiceWithWatermark_RestoresPageAndElements()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Save_InvoiceWithWatermark_RestoresPageAndElements(bool dynamicMarks)
     {
-        var original = Sample26_WatermarkedInvoice.Build().Definition;
+        var report = dynamicMarks ? Sample26_WatermarkedInvoice.BuildCopies() : Sample26_WatermarkedInvoice.Build();
+        var original = report.Definition;
         Assert.Equal(original, Package.LoadFromBytes(Package.SaveToBytes(original)));
     }
 

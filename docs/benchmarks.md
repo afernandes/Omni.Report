@@ -254,3 +254,38 @@ dotnet $bench --pdf-pages indexed orders.repdoc indexed.pdf
 dotnet $bench --pdf-pages indexed orders.repdoc selection.pdf 1136-1138
 Get-FileHash reference.pdf, indexed.pdf
 ```
+
+## Marcas por página
+
+Medição local no Windows, .NET 10 Release. Uma execução por cenário em processo novo, precedida de aquecimento com mil registros. A listagem sequencial de uma coluna contém 38 registros por folha completa. A medição inclui a leitura da fonte, paginação e consumo por `StreamPagesAsync`. O pico corresponde à memória residente máxima do processo. O tempo até a primeira folha termina quando o consumidor recebe a página. Os resultados variam com a carga e o disco da máquina.
+
+| Registros | Marca | Páginas | Registros lidos até a primeira | Primeira (ms) | Total (s) | Pico (MiB) | REPDOC (bytes) |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 100.000 | Fixa | 2.632 | 39 | 10,58 | 1,351 | 62,3 | 3.233.804 |
+| 100.000 | Pares | 2.632 | 39 | 20,31 | 1,483 | 62,1 | 3.111.158 |
+| 100.000 | Última | 2.632 | 39 | 5,06 | 1,511 | 62,8 | 2.986.128 |
+| 100.000 | Total em memória | 2.632 | 100.000 | 1593,91 | 2,039 | 284,2 | 3.233.346 |
+| 100.000 | Total com temporários | 2.632 | 100.000 | 3049,64 | 5,870 | 79,4 | 3.229.796 |
+| 1.000.000 | Fixa | 26.316 | 40 | 10,75 | 5,423 | 63,4 | 32.397.936 |
+| 1.000.000 | Pares | 26.316 | 39 | 11,64 | 5,704 | 63,6 | 31.151.488 |
+| 1.000.000 | Última | 26.316 | 40 | 12,77 | 6,363 | 63,8 | 29.897.867 |
+| 1.000.000 | Total em memória | 26.316 | 1.000.000 | 12613,35 | 17,142 | 1706,3 | 32.341.747 |
+| 1.000.000 | Total com temporários | 26.316 | 1.000.000 | 18935,22 | 33,491 | 80,6 | 32.330.579 |
+
+O tamanho é medido em uma segunda execução da mesma consulta, depois de registrar o pico e o tempo da paginação incremental. O ensaio confere a contagem de registros e páginas, grava o pacote completo e remove o arquivo temporário. Os tempos da tabela excluem essa segunda execução. Para repetir o ensaio, use uma fonte que possa ser enumerada novamente.
+
+O caso de um milhão excede os limites padrão de 10.000 páginas por pacote e de 256 MiB para preparar o documento em disco. Somente o benchmark eleva a cota de preparação para 2 GiB, permite 65.531 páginas, 256 MiB de arquivo e até `int.MaxValue` bytes expandidos. São limites para dados sintéticos locais. Eles não alteram a política de abertura de documentos do aplicativo.
+
+Para marcar somente a última página, prefira `WatermarkPages.Last`. Com `Page.Total`, a opção [WatermarkStorage](marca-dagua.md#total-de-páginas-e-memória) reduziu o pico em cerca de 95% no maior caso, com aumento do tempo total. O ensaio verifica a quantidade de registros lidos, a seleção das folhas e o total resolvido.
+
+```powershell
+$project = "benchmarks/Reporting.Benchmarks"
+dotnet build $project -c Release
+foreach ($rows in 100000, 1000000) {
+    foreach ($mode in "fixed", "even", "last", "total", "stored") {
+        dotnet "$project/bin/Release/net10.0/Reporting.Benchmarks.dll" --watermarks $mode $rows
+    }
+}
+```
+
+Em ensaio separado, um consumidor externo com referência direta apenas a Reporting.Document gravou mil folhas A4 com o PNG `assets/sample-dashboard.png` (51.047 bytes) e a numeração de cada folha como texto da marca. Outro processo abriu, materializou e leu o arquivo em ordem inversa. O pacote ocupou 518.490 bytes, com uma entrada de imagem, mil entradas de página e três de metadados.

@@ -26,6 +26,8 @@ public readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadO
 
     private ImmutableArray<T> Items => _items.IsDefault ? ImmutableArray<T>.Empty : _items;
 
+    internal ReadOnlySpan<T> AsSpan() => Items.AsSpan();
+
     /// <summary>Number of elements.</summary>
     public int Count => Items.Length;
 

@@ -59,8 +59,24 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
         return new RenderedReport(name, new EquatableArray<RenderedPage>([.. _pages]));
     }
 
+    /// <summary>Resolves one decoration per recorded page using the original page number and final count.
+    /// Returning null suppresses the decoration. The recording remains unchanged.</summary>
+    public RenderedReport ToRenderedReport(string name, Func<int, int, PageWatermark?> resolveWatermark)
+    {
+        ArgumentNullException.ThrowIfNull(resolveWatermark);
+        EndPage();
+        var pages = _pages.ToArray();
+        for (int i = 0; i < pages.Length; i++)
+        {
+            var page = pages[i];
+            var mark = resolveWatermark(page.PageNumber, pages.Length);
+            pages[i] = page with { PageSetup = PageColors.Freeze(page.PageSetup with { Watermark = mark }) };
+        }
+        return new RenderedReport(name, pages);
+    }
+
     /// <summary>Pages closed so far. A page still being drawn is not in here until
-    /// <see cref="EndPage"/> or <see cref="ToRenderedReport"/> closes it.</summary>
+    /// <see cref="EndPage"/> or <see cref="ToRenderedReport(string)"/> closes it.</summary>
     public IReadOnlyList<RenderedPage> Pages => _pages;
 
     /// <summary>Starts a page with the given setup, closing the previous one if it is still open.</summary>

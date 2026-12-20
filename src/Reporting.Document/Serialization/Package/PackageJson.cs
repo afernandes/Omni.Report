@@ -10,6 +10,8 @@ internal static class PackageJson
     internal const int Version = 3;
     internal static readonly JsonSerializerOptions Options = CreateOptions();
 
+    internal static string ImageName(string hash) => $"wm/{hash}";
+
     internal static string PageName(int index) => FormattableString.Invariant($"pages/{index:D6}.json");
 
     internal static T Parse<T>(byte[] data) where T : class

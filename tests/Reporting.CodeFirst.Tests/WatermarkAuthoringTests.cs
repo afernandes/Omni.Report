@@ -34,9 +34,40 @@ public sealed class WatermarkAuthoringTests
         }
         using var prepared = await new ReportPaginator().PrepareAsync(new PaginationRequest
         {
-            Definition = invoice.Definition, DataSources = invoice.DataSources
+            Definition = invoice.Definition,
+            DataSources = invoice.DataSources
         });
         Assert.Equal(authored, prepared.GetPage(0));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RecordCopies_DraftParameter_MatchesCodeFirstOnEveryPhysicalPage(bool isDraft)
+    {
+        using var measure = new SkiaRenderingContext();
+        var canvas = Sample26_WatermarkedInvoice.RecordCopies(measure, isDraft);
+        var report = await Sample26_WatermarkedInvoice.BuildCopies(isDraft).PaginateAsync();
+        string? draft = isDraft ? "DRAFT" : null;
+        Assert.Equal(new[] { null, null, draft, draft, "END OF INVOICE" },
+            report.Pages.Select(page => page.PageSetup.Watermark?.Text?.Value));
+        Assert.NotNull(report.Pages[0].PageSetup.Watermark!.Image);
+        Assert.Null(report.Pages[1].PageSetup.Watermark);
+        Assert.Equal(report.PageCount, canvas.PageCount);
+        for (int i = 0; i < report.PageCount; i++)
+        {
+            var expected = report.Pages[i];
+            var actual = canvas.Pages[i];
+            Assert.Equal(expected.PageSetup, actual.PageSetup);
+            var labels = expected.Primitives.OfType<DrawTextPrimitive>().ToArray();
+            var draws = actual.Primitives.OfType<DrawTextPrimitive>().ToArray();
+            Assert.Equal(labels.Select(t => t.Text), draws.Select(t => t.Text));
+            for (int j = 0; j < labels.Length; j++)
+            {
+                Assert.Equal(labels[j].Bounds, draws[j].Bounds);
+                Assert.Equal(labels[j].Style, draws[j].Style);
+            }
+        }
     }
 
     [Theory]
@@ -48,6 +79,7 @@ public sealed class WatermarkAuthoringTests
             .Select(column => new { Store = $"Store {row:D2}", Period = $"P{column:D2}", Sales = row * column })).ToArray();
         Report Build(PageWatermark? mark) => ReportBuilder.Create("Sales")
             .Page(page => page.CustomPaper("Matrix", 120, 90).Margins(5).Columns(columns).Watermark(mark))
+            .Parameters(parameters => parameters.Add("IsDraft", defaultValue: true))
             .DataSource("Sales", rows)
             .ReportHeader(band => band.Height(10).Tablix(matrix => matrix.DataSet("Sales")
                 .RowGroup("Fields.Store").ColumnGroup("Fields.Period").Cell("Fields.Sales").MinColumnWidth(20))
@@ -55,10 +87,16 @@ public sealed class WatermarkAuthoringTests
             .Detail(band => band.Height(0)).Build();
 
         var marked = Build(Sample26_WatermarkedInvoice.Watermark);
+        var policy = Sample26_WatermarkedInvoice.BuildCopies().Definition.Watermarks;
         var original = marked.Definition with { PageSetup = marked.Definition.PageSetup with { Watermark = null } };
         var expected = await new Report(original, marked.DataSources).PaginateAsync();
         var actual = await marked.PaginateAsync();
+        var dynamicPages = await new Report(original with { Watermarks = policy }, marked.DataSources).PaginateAsync();
         Assert.True(expected.PageCount > 2);
+        Assert.Equal(expected.Pages.Select(p => p.Primitives), dynamicPages.Pages.Select(p => p.Primitives));
+        Assert.NotNull(dynamicPages.Pages[0].PageSetup.Watermark!.Image);
+        Assert.Null(dynamicPages.Pages[1].PageSetup.Watermark);
+        Assert.Equal("END OF INVOICE", dynamicPages.Pages[^1].PageSetup.Watermark!.Text!.Value);
         Assert.Equal(expected.PageCount, actual.PageCount);
         for (int index = 0; index < actual.PageCount; index++)
         {

@@ -1,6 +1,6 @@
 # P5 · Marca-d’água por página
 
-Plano do [item 46 do roadmap](../ROADMAP.md#p3--produtividade). A etapa A permite pôr o timbre da empresa atrás dos dados e a palavra **CONFIDENCIAL** à frente, na mesma folha, pelo Designer, Code First e Canvas Low Level. A rotação de elementos arbitrários tem escopo próprio no item 46.
+Plano original da [P3.3](plano-p33-marca-dagua.md). A etapa A permite pôr o timbre da empresa atrás dos dados e a palavra **CONFIDENCIAL** à frente, na mesma folha, pelo Designer, Code First e Canvas Low Level. A rotação de outros elementos requer aprovação separada.
 
 ## O que os outros motores oferecem
 
@@ -65,6 +65,6 @@ flowchart TD
 | Dados e outros formatos (A e C) | Em A, verificar que CSV, Markdown e células de negócio no XLSX não ganhem registros fictícios. JSON de layout representa páginas e primitivas e deve distinguir decoração de conteúdo. Declarar o comportamento observado de cada formato. Em C, validar recursos nativos de Word/Excel, impressão gráfica versus impressoras em modo texto e perdas na interoperabilidade RDL, com diagnóstico no modo estrito. |
 | Formulário pré-impresso e acessibilidade (C) | Usar o mesmo relatório para alinhar os campos no Designer, imprimir somente os dados e gerar uma cópia digital com o timbre. Conferir que o leitor de tela reconheça o aviso significativo, sem anunciar cada repetição de um logotipo decorativo. |
 
-A etapa **A** está implementada. Consulte o [guia de autoria e saídas](marca-dagua.md). As etapas **B** e **C** permanecem no roadmap.
+A etapa **A** está implementada. Consulte o [guia de autoria e saídas](marca-dagua.md). A [etapa B](plano-p33-marca-dagua.md) está em andamento, com B.1 e B.2 implementadas. A etapa C permanece no roadmap.
 
 Pontos de integração no repositório: [configuração de página](../src/Reporting.Core/Paper/PageSetup.cs), [builder](../src/Reporting.CodeFirst/PageSetupBuilder.cs), [diálogo do Designer](../src/Blazor/Reporting.Designer.Blazor/Features/PageSetup/PageSetupDialog.razor), [Canvas](https://github.com/afernandes/Omni.Report/blob/b02403c651288a8f732f653dec006af06fee68fb/src/Rendering/Reporting.Rendering/Fluent/CanvasPage.cs), [gravação](../src/Reporting.Document/Recording/RecordingRenderingContext.cs), [reprodução](../src/Reporting.Document/Playback/RenderedReportPlayer.cs) e [HTML paginado](../src/Output/Reporting.Output.Html/SvgHtmlExporter.cs).

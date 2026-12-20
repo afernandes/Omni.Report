@@ -18,7 +18,10 @@ internal sealed partial class PaginationSession
 
     private IReportDataSource? TryGetSequentialSource(PaginationRequest request, SequentialGroupPlan? groupPlan = null)
     {
-        var definition = request.Definition;
+        if (_watermarks?.RequiresTotalPages == true && request.WatermarkStorage is null) return null;
+        // A verified page decoration cannot affect row history or geometry.
+        var definition = request.Definition.Watermarks is null
+            ? request.Definition : request.Definition with { Watermarks = null };
         var detail = definition.Detail;
         if ((definition.Groups.Count > 0 && groupPlan is null) || detail.SubDetails.Count > 0 || definition.DataSources.Count > 1 ||
             detail.SortExpressions.Count > 0 || !string.IsNullOrEmpty(detail.FilterExpression) ||
@@ -45,7 +48,7 @@ internal sealed partial class PaginationSession
                 return null;
             }
         }
-        if (UsesTotalPages(definition) || RequiredSources(request).Any(required =>
+        if (DefinitionInspection.Walk(definition).OfType<string>().Any(ReferencesPageTotal) || RequiredSources(request).Any(required =>
             !string.Equals(required, name, StringComparison.OrdinalIgnoreCase)))
         {
             return null;

@@ -46,7 +46,7 @@ internal static class NativeOptions
         if (info.Kind != JsonTypeInfoKind.Object) return;
         foreach (var member in info.Properties.ToArray())
         {
-            if (member.Set is null && info.Type != typeof(ReportScript))
+            if (member.Set is null && info.Type != typeof(ReportScript) && info.Type != typeof(WatermarkPages))
             {
                 info.Properties.Remove(member);
                 continue;
@@ -82,7 +82,9 @@ internal static class NativeOptions
             {
                 member.Name = "source";
             }
-            if (member.PropertyType == typeof(string) && member.Name is "expression" or "groupExpression"
+            if (info.Type == typeof(NamedWatermark) && member.Name is "textExpression" or "imageKeyExpression" or "enabledExpression"
+                || info.Type == typeof(WatermarkRule) && member.Name == "condition"
+                || member.PropertyType == typeof(string) && member.Name is "expression" or "groupExpression"
                 or "filterExpression" or "sortExpression" or "defaultValueExpression")
             {
                 member.CustomConverter = new NativeExpression();

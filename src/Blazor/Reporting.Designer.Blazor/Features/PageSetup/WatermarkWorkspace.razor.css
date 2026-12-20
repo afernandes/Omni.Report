@@ -1,0 +1,53 @@
+.wm {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    container-type: inline-size;
+}
+.modes {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+}
+.wm button, .wm ::deep .line > button {
+    min-height: 30px;
+    padding: 4px 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    font: inherit;
+}
+.modes span { margin-inline-start: 5px; padding: 1px 4px; border: 1px solid var(--border); border-radius: var(--r-2); font-size: var(--fs-sm); }
+.wm .modes button { flex: 1; background: transparent; border-color: transparent; color: var(--text-secondary); }
+.wm .modes [aria-pressed=true] { background: var(--bg-surface); border-color: var(--border-strong); font-weight: 600; color: var(--accent); }
+.wm button:enabled:hover, .wm ::deep .line > button:enabled:hover { color: var(--accent); border-color: var(--accent); }
+.wm button:disabled { opacity: .5; cursor: default; }
+.wm ::deep :is(button,summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wm ::deep .line { display: flex; align-items: end; gap: 6px; min-width: 0; }
+.wm ::deep .line > :first-child { flex: 1; min-width: 0; }
+.wm ::deep .line strong { align-self: center; }
+.wm ::deep .line .fx { font-family: monospace; color: var(--accent); }
+.wm ::deep .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wm label, .wm ::deep .line label, .wm ::deep .pair label { display: grid; gap: 4px; min-width: 0; }
+.wm ::deep .line input, .wm ::deep .pair input, .wm select, .wm label input[type=text] { min-width: 0; width: 100%; min-height: 30px; box-sizing: border-box; }
+.wm label.check { display: flex; align-items: center; gap: 6px; }
+.wm ::deep small { color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.45; }
+.wm ::deep [role=alert] { color: var(--danger); overflow-wrap: anywhere; }
+.wm ::deep details, .rule { padding: 10px; border: 1px solid var(--border); }
+.wm ::deep summary { cursor: pointer; font-weight: 600; }
+.wm ::deep details[open] > * + * { margin-top: 9px; }
+.wm ::deep details small { display: block; }
+.rule { display: grid; gap: 9px; grid-template-columns: minmax(0, 1fr); }
+.resource { overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.wm .add { border-style: dashed; }
+@container (max-width: 400px) {
+    .wm ::deep .pair { grid-template-columns: minmax(0, 1fr); }
+    .wm .modes button { padding: 4px; }
+    .wm button, .wm ::deep .line > button { min-height: 36px; }
+}

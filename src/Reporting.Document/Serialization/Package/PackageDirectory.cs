@@ -20,7 +20,7 @@ internal static class PackageDirectory
             BinaryPrimitives.ReadUInt32LittleEndian(end[4..]) != 0 ||
             BinaryPrimitives.ReadUInt16LittleEndian(end[8..]) != count ||
             BinaryPrimitives.ReadUInt16LittleEndian(end[20..]) != 0 ||
-            count < 3 || count > limits.MaxPages + 3 || size > count * 128L ||
+            count < 3 || count > 2 * limits.MaxPages + 3 || count == ushort.MaxValue || size > count * 128L ||
             offset + size != input.Length - end.Length)
         {
             throw new InvalidDataException("Invalid document directory.");

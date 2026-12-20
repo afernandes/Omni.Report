@@ -42,7 +42,14 @@ internal sealed partial class PaginationSession
                 string.Equals(d.Name, primarySourceName, StringComparison.Ordinal));
 
         var bandRenderer = CreateBandRenderer(request, allSources, measurer);
-        var page = new PageAccumulator(def.PageSetup, _budget, _cancellationToken, _pageSink, _measurementLimit);
+        var storage = reader is not null && _watermarks?.RequiresTotalPages == true ? request.WatermarkStorage : null;
+        using var marks = analysis is null && _watermarks is { } resolver &&
+            (!resolver.RequiresTotalPages || totalPagesHint > 0 || storage is not null)
+            ? new WatermarkPass(def, resolver, ctx, _pageNumberOffset, totalPagesHint, storage, _cancellationToken)
+            : null;
+        var page = new PageAccumulator(def.PageSetup, _budget, _cancellationToken,
+            marks?.SelectSink(_pageSink) ?? _pageSink, _measurementLimit);
+        if (marks is not null) page.ResolveSetup = marks.Resolve;
 
         var flow = new PageFlow(def, page, bandRenderer, ctx, IsBandVisible, _pageNumberOffset, _cancellationToken);
         if (analysis is null) flow.Initialize();
@@ -155,6 +162,7 @@ internal sealed partial class PaginationSession
             }
             if (detailBreakStartPending) StartDetailSection();
             emittedDetail = true;
+            emitter.MainDetailDepth = groups.OpenCount;
             if (def.PageSetup.Labels is { } labels)
             {
                 emitter.EmitLabel(detail, labels);
@@ -168,6 +176,7 @@ internal sealed partial class PaginationSession
                 }
                 emitter.EmitFlowBand(occurrence);
             }
+            emitter.MainDetailDepth = null;
 
             // Phase 6: emit every declared sub-detail band — each one runs a nested loop over
             // its own DataMember (relation name or registered source). The parent context
@@ -199,10 +208,10 @@ internal sealed partial class PaginationSession
 
         emitter.EndReport(def, emittedDetail);
         _completedHeight = page.CurrentY - def.PageSetup.Margins.Top;
-        page.Flush();
+        page.Flush(isLastPage: true);
 
         _completedPages = page.PageNumber - 1;
-        return page.Pages.ToList();
+        return marks?.Replay(_pageSink, _cancellationToken) ?? page.Pages.ToList();
     }
 
     private (ReportExpressionContext Context, IReadOnlyList<IterationRow> Rows) PreparePass(

@@ -129,8 +129,13 @@ internal sealed partial class BandEmitter(
         }
     }
 
+    internal int? MainDetailDepth { get; set; }
+
     private void EmitContent(IEnumerable<LayoutPrimitive> primitives, Unit height, bool isLabel = false)
-        => page.Emit(flow.Sections.Content(primitives), height, isLabel);
+    {
+        page.FirstDetailDepth ??= MainDetailDepth;
+        page.Emit(flow.Sections.Content(primitives), height, isLabel);
+    }
 
     internal void EmitLabel(DetailBand detail, Reporting.Paper.LabelLayout labels)
     {
