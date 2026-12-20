@@ -90,15 +90,15 @@ public sealed class WizardPreviewTests : BunitContext
     }
 
     [Fact]
-    public void Preview_EmptySource_DisablesFinishWhenDataRequired()
+    public async Task Preview_EmptySource_DisablesFinishWhenDataRequired()
     {
         var view = Render<NewReportWizard>(p => p.Add(x => x.Schema, Schema)
             .Add(x => x.Policy, new WizardPreviewPolicy(5, true, false))
             .Add(x => x.Prepare, (input, _) => Prepare(input.Definition, input.Session.Wrap(Registry(0)))));
         view.Find("[data-template=Tabular]").Click();
         view.Find(".dlg-foot .primary").Click();
-        view.Find(".dlg-foot .primary").Click();
-        view.WaitForAssertion(() => Assert.Contains("no rows", view.Find(".sample-status").TextContent));
+        await view.Find(".dlg-foot .primary").ClickAsync(new());
+        Assert.Contains("no rows", view.Find(".sample-status").TextContent);
         Assert.True(view.Find(".dlg-foot .primary").HasAttribute("disabled"));
     }
 
