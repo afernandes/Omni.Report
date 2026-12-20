@@ -22,6 +22,7 @@ internal sealed partial class PaginationSession
     private PaginationBudget _budget = new(null);
     private Action<RenderedPage>? _pageSink;
     private int _completedPages;
+    private WatermarkResolver? _watermarks;
     private Dictionary<string, List<IReadOnlyList<KeyValuePair<string, object?>>>> _preparedSources = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ReportDefinition?> _resolvedSubreports = new(StringComparer.Ordinal);
     private readonly ExpressionFunctionRegistry? _functions;
@@ -74,6 +75,8 @@ internal sealed partial class PaginationSession
         ct.ThrowIfCancellationRequested();
         ValidatePageSetup(request.Definition);
         ValidateLayoutExpressions(request, ct);
+        if (request.SubreportDepth == 0 && request.Definition.Watermarks is not null)
+            _watermarks = new WatermarkResolver(request.Definition, _compiler);
         _cancellationToken = ct;
         // Opt-in: wire the report's Code.X(...) resolver (null unless the host enabled it).
         _evaluator.CodeFunctionResolver = ResolveFunctions(request);
@@ -192,8 +195,9 @@ internal sealed partial class PaginationSession
 
     /// <summary>Checks whether the definition references <c>Page.Total</c> anywhere — used to
     /// decide whether a second pass is necessary.</summary>
-    private static bool UsesTotalPages(ReportDefinition def)
-        => DefinitionInspection.Walk(def).OfType<string>().Any(ReferencesPageTotal);
+    private bool UsesTotalPages(ReportDefinition def)
+        => _watermarks?.RequiresTotalPages == true ||
+            DefinitionInspection.Walk(def).OfType<string>().Any(ReferencesPageTotal);
 
     private static bool ReferencesPageTotal(string text)
         => Regex.IsMatch(text, @"\b(?:Page\.(?:Total|TotalPages)|TotalPages|Globals[!.]TotalPages)\b",

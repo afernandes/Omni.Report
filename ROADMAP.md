@@ -43,7 +43,7 @@ A ordem indica prioridade de execução. Os identificadores originais foram pres
 |---|---|---|
 | 1 | P3.1 · Formatação condicional | Criar regras visuais com as expressões existentes e desfazê-las sem perder propriedades. |
 | 2 | P3.2 · Estilos reutilizáveis | Aplicar estilos e temas por empresa com precedência previsível entre herança e configuração local. |
-| 3 | P3.3 · Marca-d’água B e rotação | Selecionar páginas e conteúdo dinâmico. Tratar a rotação de outros elementos como escopo independente. |
+| 3 | [P3.3 · Marca-d’água B e rotação](docs/plano-p33-marca-dagua.md) | B.1 a B.5 concluídas com o [exemplo 26](docs/marca-dagua.md#exemplo-26-em-cinco-folhas) e [medições até um milhão de registros](docs/benchmarks.md#marcas-por-página). Rotação de controles com aprovação independente. |
 | 4 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
 | 5 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
 | 6 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Reporting.Common;
+using Reporting.Paper;
 
 namespace Reporting.Layout.Internal;
 
@@ -22,6 +23,9 @@ internal static class PackageWriter
         using var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         var index = new List<PageDescriptor>(count);
         var sections = new ReportSectionIndex();
+        var images = new HashSet<string>(StringComparer.Ordinal);
+        WatermarkImage? previous = null;
+        string? previousHash = null;
         long expanded = 0;
         long metadata = 0;
         foreach (var page in pages)
@@ -31,11 +35,31 @@ internal static class PackageWriter
             if (i >= count) throw new InvalidDataException("Unexpected page.");
             DocumentValidator.ValidatePage(page, i);
             sections.AddPage(page, i);
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(page, PackageJson.Options);
-            if (bytes.Length > limits.MaxPageBytes) throw new InvalidDataException("Page exceeds the configured limit.");
             var setup = page.PageSetup;
+            var stored = page;
+            string? imageHash = null;
+            int imageLength = 0;
+            if (setup.Watermark is { Image: { Data.Count: > 0 } image } mark)
+            {
+                if (image.Data.Count > limits.MaxPageBytes) throw new InvalidDataException("Watermark exceeds the page limit.");
+                var hash = ReferenceEquals(image, previous) ? previousHash! : Convert.ToHexString(SHA256.HashData(image.Data.AsSpan()));
+                previous = image;
+                previousHash = hash;
+                // Reserve entries for every page and the three headers in classic ZIP.
+                if (images.Contains(hash) || count + images.Count < 65_531)
+                {
+                    imageHash = hash;
+                    imageLength = image.Data.Count;
+                    if (images.Add(hash)) WriteEntry(PackageJson.ImageName(hash), image.Data.AsSpan(), hash);
+                    var detached = mark with { Image = image with { Data = default } };
+                    stored = page with { PageSetup = setup with { Watermark = detached } };
+                }
+            }
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(stored, PackageJson.Options);
+            if ((long)bytes.Length + imageLength > limits.MaxPageBytes) throw new InvalidDataException("Page exceeds the configured limit.");
             index.Add(new PageDescriptor(bytes.Length, setup.PageWidth.Mils, setup.PageHeight.Mils,
-                WriteEntry(PackageJson.PageName(i), bytes)));
+                WriteEntry(PackageJson.PageName(i), bytes))
+            { WatermarkImageHash = imageHash });
         }
         if (index.Count != count) throw new InvalidDataException("Incomplete page sequence.");
 
@@ -52,7 +76,7 @@ internal static class PackageWriter
             return WriteEntry(path, bytes);
         }
 
-        string WriteEntry(string path, byte[] data)
+        string WriteEntry(string path, ReadOnlySpan<byte> data, string? hash = null)
         {
             token.ThrowIfCancellationRequested();
             expanded += data.Length;
@@ -61,7 +85,7 @@ internal static class PackageWriter
             entry.LastWriteTime = new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
             using var stream = entry.Open();
             stream.Write(data);
-            return Convert.ToHexString(SHA256.HashData(data));
+            return hash ?? Convert.ToHexString(SHA256.HashData(data));
         }
     }
 }

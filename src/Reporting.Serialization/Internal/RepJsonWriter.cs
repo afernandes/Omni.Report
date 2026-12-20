@@ -68,6 +68,7 @@ internal static class RepJsonWriter
             }).ToArray());
         }
         ExtensionPayload.Write(obj, def.Extensions);
+        if (def.Watermarks is { } policy) obj["watermarks"] = WatermarkPolicyCodec.WriteJson(policy);
         if (def.Analysis is { } projection)
         {
             obj["analysis"] = AnalysisJson.Write(projection);

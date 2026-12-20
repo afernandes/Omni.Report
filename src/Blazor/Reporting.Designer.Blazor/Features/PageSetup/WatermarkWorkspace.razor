@@ -1,0 +1,147 @@
+@inherits LocalizedDesignerComponent
+@namespace Reporting.Designer.Blazor.Components
+
+<div class="wm">
+    <div class="modes" role="group" aria-label="@T("Watermark")">
+        @foreach (var mode in Modes)
+        {
+            <button @key="mode" type="button" aria-pressed="@(_mode == mode ? "true" : "false")"
+                    disabled="@(_busy || _invalidName is not null)" @onclick="() => Switch(mode)">
+                @T(mode) @if (mode == "Rules" && Draft.Rules.Count > 0) { <span>@Draft.Rules.Count</span> }
+            </button>
+        }
+    </div>
+    @if (_mode == "Appearance")
+    {
+        <div class="line">
+            <select aria-label="@T("Edit watermark")" disabled="@(_busy || _invalidName is not null)" @bind="Draft.Index" @bind:after="ResetName">
+                <option value="-1">@T("Fixed watermark")</option>
+                @for (int i = 0; i < Draft.Marks.Count; i++)
+                {
+                    <option value="@i">@Draft.Marks[i].Name</option>
+                }
+            </select>
+            <button type="button" disabled="@(_busy || _invalidName is not null)" @onclick="() => Add(false)">+ @T("New")</button>
+            <button type="button" disabled="@(_busy || _invalidName is not null || Appearance is null)" @onclick="() => Add(true)"
+                    aria-label="@T("Duplicate")" title="@T("Duplicate")"><Icon Name="copy" Size="15" /></button>
+        </div>
+        @if (Draft.Current is { } mark)
+        {
+            <div class="line">
+                <label>@T("Name")<input type="text" class="wm-name" @ref="_nameInput" value="@(_invalidName ?? mark.Name)"
+                    disabled="@_busy" @onchange="Rename" aria-invalid="@(_invalidName is not null ? "true" : "false")" /></label>
+                <button type="button" disabled="@(_busy || Draft.InUse(mark.Name))" title="@T("Delete")"
+                        aria-label="@T("Delete")" @onclick="Delete"><Icon Name="trash-2" Size="15" /></button>
+            </div>
+            @if (_invalidName is not null)
+            {
+                <div role="alert">@T("Enter a unique watermark name.")</div>
+            }
+            <label class="check"><input type="checkbox" checked="@IsDefault" @onchange="SetDefault" /> @T("Use as default")</label>
+            @if (Draft.InUse(mark.Name))
+            {
+                <small>@T("Remove references before deleting this watermark.")</small>
+            }
+            else
+            {
+                <small>@T("Choose a default or assign this watermark in Rules.")</small>
+            }
+            <details class="bindings" open="@(mark.EnabledExpression is not null || mark.TextExpression is not null || mark.ImageKeyExpression is not null)">
+                <summary>@T("Dynamic content") · fx</summary>
+                <WatermarkFormula Draft="Draft" State="State" Label="@T("Enable watermark")" Value="@mark.EnabledExpression"
+                    ValueChanged="v => Update(mark with { EnabledExpression = v })" />
+                <WatermarkFormula Draft="Draft" State="State" Label="@T("Watermark text")" Value="@mark.TextExpression"
+                    ValueChanged="v => Update(mark with { TextExpression = v })" />
+                <WatermarkFormula Draft="Draft" State="State" Label="@T("Image key")" Value="@mark.ImageKeyExpression"
+                    ValueChanged="v => Update(mark with { ImageKeyExpression = v })" />
+                <small>@T("Expressions override fixed values. Clear a field to use its fixed value.")</small>
+                <div class="line">
+                    <label>@T("Embedded images")<input type="text" @bind="_key" placeholder="@T("Image key")" /></label>
+                    <button type="button" disabled="@(mark.Appearance.Image is null || _busy)" @onclick="Register">@T("Save image")</button>
+                </div>
+                <small>@T("Upload an image below, then save it with a unique key.")</small>
+                @if (_imageError) { <div role="alert">@T("Enter a unique image key.")</div> }
+                @foreach (var key in Draft.Images.Keys)
+                {
+                    <div @key="key" class="line">
+                        <button type="button" class="resource" @onclick="() => UseImage(key)">@key</button>
+                        <button type="button" aria-label="@T("Delete {0}", key)" @onclick="() => Draft.Images.Remove(key)">
+                            <Icon Name="trash-2" Size="14" />
+                        </button>
+                    </div>
+                }
+            </details>
+        }
+        <WatermarkEditor @key="Draft.Index" Setup="@(Setup with { Watermark = Appearance })" Named="@(Draft.Current is not null)"
+                         Value="Appearance" ValueChanged="ChangeAppearance" BusyChanged="SetBusy" />
+    }
+    else if (_mode == "Rules")
+    {
+        <small>@T("The first matching rule wins. Group and default watermarks apply afterwards.")</small>
+        @for (int i = 0; i < Draft.Rules.Count; i++)
+        {
+            int index = i;
+            var rule = Draft.Rules[index];
+            <div class="rule" @key="rule">
+                <div class="line">
+                    <strong>@T("Rule {0}", index + 1)</strong>
+                    <button type="button" title="@T("Move up")" aria-label="@T("Move up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
+                    <button type="button" title="@T("Move down")" aria-label="@T("Move down")" disabled="@(index + 1 == Draft.Rules.Count)" @onclick="() => Move(index, 1)">↓</button>
+                    <button type="button" title="@T("Delete")" aria-label="@T("Delete")" @onclick="() => Draft.Rules.Remove(rule)"><Icon Name="trash-2" Size="15" /></button>
+                </div>
+                <div class="pair">
+                    <label>@T("Apply to")
+                        <select @bind="rule.Mode">
+                            @foreach (var choice in Choices)
+                            {
+                                <option value="@choice.Key">@T(choice.Value)</option>
+                            }
+                        </select>
+                    </label>
+                    <label>@T("Watermark")
+                        <select @bind="rule.Name">
+                            <option value="">@T("Suppress watermark")</option>
+                            @foreach (var item in Draft.Marks)
+                            {
+                                <option value="@item.Name">@item.Name</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                @if (rule.Mode == "Range")
+                {
+                    <label>@T("Page range")<input type="text" placeholder="1,3-5,8" @bind="rule.Range" /></label>
+                    @if (!ValidRange(rule)) { <div role="alert">@T("Enter pages like 1,3-5,8.")</div> }
+                }
+                <WatermarkFormula Draft="Draft" State="State" Label="@T("Condition")" @bind-Value="rule.Condition" />
+            </div>
+        }
+        <button type="button" class="add" @onclick="AddRule">@T("+ Add rule")</button>
+        <label>@T("Default watermark")
+            <select @bind="Draft.DefaultName">
+                <option value="">@T("Fixed watermark")</option>
+                @foreach (var mark in Draft.Marks) { <option value="@mark.Name">@mark.Name</option> }
+            </select>
+        </label>
+        @foreach (var missing in Draft.Groups.Keys.Where(key => !Draft.Report.Groups.Any(g => string.Equals(g.Name, key, StringComparison.OrdinalIgnoreCase))))
+        {
+            <div class="line" @key="missing">
+                <strong role="alert">@T("Missing group {0}", missing)</strong>
+                <button type="button" @onclick="() => Draft.Groups.Remove(missing)">@T("Remove")</button>
+            </div>
+        }
+        @foreach (var group in Draft.Report.Groups)
+        {
+            <label @key="group">@T("Group {0}", group.Name)
+                <select value="@Draft.Groups.GetValueOrDefault(group.Name)" @onchange="e => SetGroup(group.Name, e.Value?.ToString())">
+                    <option value="">@T("Inherit")</option>
+                    @foreach (var item in Draft.Marks) { <option value="@item.Name">@item.Name</option> }
+                </select>
+            </label>
+        }
+    }
+    else
+    {
+        <WatermarkPreview Draft="Draft" Setup="Setup" />
+    }
+</div>

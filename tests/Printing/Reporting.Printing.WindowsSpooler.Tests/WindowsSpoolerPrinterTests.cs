@@ -105,6 +105,32 @@ public class WindowsSpoolerPrinterTests
     }
 
     [Fact]
+    public async Task PrintAsync_SelectedInvoiceCopies_PrintsOnlyOriginalDraftPagesWithDecoration()
+    {
+        var printer = new WindowsSpoolerPrinter();
+        if (!(await printer.ListPrintersAsync()).Any(p => p.Name == PrintToPdf)) return;
+
+        var report = await Sample26_WatermarkedInvoice.BuildCopies().PaginateAsync();
+        var path = Path.Combine(Path.GetTempPath(), $"omni-copies-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var result = await printer.PrintAsync(report, new PrintOptions(PrintToPdf)
+            {
+                OutputFile = path,
+                PageRange = (2, 4)
+            });
+            Assert.True(result.Succeeded, result.ErrorMessage);
+            Assert.Equal(3, result.PagesPrinted);
+            using var pdf = await PdfPrintOutput.OpenCompletedAsync(path);
+            // The Windows driver can convert rotated glyphs to filled vector outlines.
+            Assert.Equal(new[] { false, true, true }, pdf.GetPages().Select(page =>
+                page.Text.Contains("DRAFT", StringComparison.Ordinal) || page.GetImages().Any()
+                || page.Paths.Any(path => path.IsFilled)));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task PrintAsync_WatermarkedInvoice_PrintsOneDecoratedPage()
     {
         var printer = new WindowsSpoolerPrinter();

@@ -5,6 +5,7 @@ using Reporting.Data;
 using Reporting.DataSources;
 using Reporting.DataSources.Enumerable;
 using Reporting.Parameters;
+using Reporting.Paper;
 using Reporting.Styling;
 
 namespace Reporting.CodeFirst;
@@ -14,6 +15,7 @@ public sealed class ReportBuilderRoot
 {
     private readonly string _name;
     private readonly PageSetupBuilder _pageSetup = new();
+    private WatermarkPolicy? _watermarks;
     private readonly ParameterListBuilder _parameters = new();
     private readonly DataSourceRegistry _dataSources = new();
     private Reporting.Expressions.ExpressionFunctionRegistry? _functions;
@@ -57,6 +59,22 @@ public sealed class ReportBuilderRoot
         ArgumentNullException.ThrowIfNull(configure);
         configure(_pageSetup);
         return this;
+    }
+
+    /// <summary>Sets the ordered rules and named watermarks for this report.</summary>
+    public ReportBuilderRoot Watermarks(WatermarkPolicy policy)
+    {
+        _watermarks = policy ?? throw new ArgumentNullException(nameof(policy));
+        return this;
+    }
+
+    /// <summary>Configures the local catalog and physical page rules.</summary>
+    public ReportBuilderRoot Watermarks(Action<WatermarkPolicyBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new WatermarkPolicyBuilder();
+        configure(builder);
+        return Watermarks(builder.Build());
     }
 
     /// <summary>Declares report parameters (RDL <c>&lt;ReportParameters&gt;</c>) via the supplied builder
@@ -442,6 +460,7 @@ public sealed class ReportBuilderRoot
         var definition = new ReportDefinition(_name, _pageSetup.Build(), detail)
         {
             Parameters = _parameters.Build(),
+            Watermarks = _watermarks,
             DataSources = new EquatableArray<DataSourceDefinition>(_dataSourceDefinitions),
             Groups = new EquatableArray<GroupBand>(_groups.Select(g => g.BuildGroupBand())),
             ReportHeader = _reportHeader is null ? null : GroupBuilder.BuildReportBand(_reportHeader, BandKind.ReportHeader),
@@ -478,6 +497,8 @@ public sealed class ReportBuilderRoot
                 throw new InvalidOperationException(fieldError);
             }
         }
+        if (definition.Watermarks is not null)
+            _ = new Reporting.Expressions.WatermarkResolver(definition);
         return new Report(definition, _dataSources) { Functions = _functions, MapShapes = _mapShapes };
     }
 
