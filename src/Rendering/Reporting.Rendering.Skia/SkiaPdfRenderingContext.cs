@@ -168,10 +168,15 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
 
     public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds,
         Reporting.Elements.ImageSizing sizing = Reporting.Elements.ImageSizing.Fit)
+        => DrawImage(imageData, bounds, sizing, 0);
+
+    /// <inheritdoc />
+    public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds,
+        Reporting.Elements.ImageSizing sizing, double angle)
     {
         EnsurePage();
         _bounds?.CountOperation();
-        SkiaPrimitiveRenderer.DrawImage(_canvas!, imageData, bounds, PdfDpi, sizing, _bounds is null ? null : Track);
+        SkiaPrimitiveRenderer.DrawImage(_canvas!, imageData, bounds, PdfDpi, sizing, angle, _bounds is null ? null : Track);
     }
 
     public void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill)

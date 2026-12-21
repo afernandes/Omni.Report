@@ -173,15 +173,23 @@ public sealed class ExcelExporter : IExcelExporter
 
     // ── Worksheet writer ────────────────────────────────────────────────────────
 
+    private static bool TryGetRotation(double angle, out int degrees)
+    {
+        degrees = 0;
+        if (angle != Math.Truncate(angle) || angle is > 90 and < 270) return false;
+        degrees = angle > 90 ? 360 - (int)angle : -(int)angle;
+        return true;
+    }
+
     private void WriteGrid(IXLWorksheet ws, LayoutPrimitiveGrid grid, CancellationToken cancellationToken)
     {
         if (_options.OnWarning is { } warn)
         {
-            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => text.Style.Angle == 180));
+            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => !TryGetRotation(text.Style.Angle, out _)));
             if (count > 0)
             {
                 warn(new ExportWarning(ExportWarning.TextRotationNotRepresentable,
-                    "Upside-down text was exported horizontally. Use PDF or SVG to preserve the rotation.", count));
+                    "Unsupported text angles were exported horizontally. Use PDF or SVG to preserve the rotation.", count));
             }
         }
         for (int r = 0; r < grid.Rows.Count; r++)
@@ -199,10 +207,10 @@ public sealed class ExcelExporter : IExcelExporter
                 var cell = ws.Cell(xlRow, xlCol);
                 gridRow.Sources.TryGetValue(kv.Key, out var source);
                 ExcelCellWriter.Write(cell, source, kv.Value, _options.EmitFormulas);
-                if (source?.Style.Angle is 90 or 270)
+                if (source is not null && TryGetRotation(source.Style.Angle, out int rotation) && rotation != 0)
                 {
                     // ClosedXML uses negative angles for clockwise rotation.
-                    cell.Style.Alignment.TextRotation = source.Style.Angle == 90 ? -90 : 90;
+                    cell.Style.Alignment.TextRotation = rotation;
                 }
                 if (gridRow.Kind == RowKind.Title)
                 {

@@ -41,20 +41,24 @@ public partial class ReportViewerTests
         Assert.Equal(36, opened!.Parameters["Id"]);
     }
 
-    [Fact]
-    public async Task Navigate_InlineActions_HonorHostAndOverrideParentOnlyInsideSpan()
+    [Theory]
+    [InlineData(0, 120, 12)]
+    [InlineData(90, 12, 120)]
+    [InlineData(180, 120, 12)]
+    [InlineData(270, 12, 120)]
+    public async Task Navigate_InlineActions_HonorHostAndOverrideParentOnlyInsideSpan(int angle, int width, int height)
     {
         var source = ReportBuilder.Create("Orders")
             .DataSource("Orders", new[] { new { Id = 42 } })
             .DetailDataSet("Orders")
-            .Detail(d => d.Height(12).Text(t => t
+            .Detail(d => d.Height(height).Text(t => t
                 .Literal("Home", r => r.Bookmark("orders"))
                 .Literal("Blocked", r => r.Action(ElementAction.ToUrl("javascript:void(0)")))
                 .Literal("Help", r => r.Action(ElementAction.ToUrl("https://example.org/help")))
                 .Literal("Back", r => r.Action(ElementAction.ToBookmark("orders")))
                 .Literal("Details", r => r.Action(ElementAction.ToDrillthrough("Order",
                     new DrillthroughParameter("Id", "Fields.Id")))))
-                .At(0, 0).Size(120, 12).Hyperlink("https://example.org"))
+                .At(0, 0).Size(width, height).Angle(angle).Hyperlink("https://example.org"))
             .Build();
         var report = await source.PaginateAsync();
         var restricted = Render<ReportViewer>(p => p.Add(v => v.Report, report)

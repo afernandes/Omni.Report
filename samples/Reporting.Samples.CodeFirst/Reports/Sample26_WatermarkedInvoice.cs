@@ -20,7 +20,7 @@ public static class Sample26_WatermarkedInvoice
     private static readonly Rectangle NumberBounds = new(Margin + 155.Mm(), Margin + 225.Mm(), 10.Mm(), 8.Mm());
 
     // A transparent 32 x 32 PNG. A host can supply File.ReadAllBytes("logo.png") here.
-    private const string Logo = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAU0lEQVR4nO3RsQ0AIAwDwQzBiozB7KYhLUgIsEhcuP5TYqU2Y44aF0AAAW4AMEYBeFyAHACwALOIAPEAYALABOxGBBAgDuDpVhc4tb8A9BdYKkAHStpwpLynjgYAAAAASUVORK5CYII=";
+    internal const string Logo = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAU0lEQVR4nO3RsQ0AIAwDwQzBiozB7KYhLUgIsEhcuP5TYqU2Y44aF0AAAW4AMEYBeFyAHACwALOIAPEAYALABOxGBBAgDuDpVhc4tb8A9BdYKkAHStpwpLynjgYAAAAASUVORK5CYII=";
 
     public static PageWatermark Watermark { get; } = new()
     {

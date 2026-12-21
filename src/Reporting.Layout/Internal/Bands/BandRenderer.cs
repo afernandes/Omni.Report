@@ -304,7 +304,7 @@ internal sealed class BandRenderer
             return Unit.Zero;
         }
         element = ProjectComponent(element, ctx);
-        ValidateRotation(element);
+        TextElementRenderer.ValidateRotation(element);
         shrinkSafe = IsShrinkSafe(element);
         if (element is TextBoxElement tb && (tb.CanGrow || tb.CanShrink))
         {
@@ -372,22 +372,19 @@ internal sealed class BandRenderer
 
     private static Unit Max(Unit a, Unit b) => a > b ? a : b;
 
-    private static void ValidateRotation(ReportElement element)
-    {
-        if (element is TextElement caption && caption.GetRotationError() is { } reason)
-        {
-            throw new LayoutExpressionValidationException(new LayoutExpressionDiagnostic(
-                (caption.Name ?? caption.Id) + ".Angle", Reporting.Metadata.ReportEvaluationPhase.Layout,
-                "InvalidRotation", [reason]));
-        }
-    }
-
     private static ReportElement ProjectComponent(ReportElement element, IReportExpressionContext context)
     {
         if (element is not Reporting.Components.ReportComponentElement component) return element;
         var visual = component.CreateVisual(context.Culture);
         if (visual is null or Reporting.Components.ReportComponentElement)
             throw new InvalidOperationException($"Component '{component.GetType().Name}' must return a native visual.");
+        if (component is IRotationTarget target)
+        {
+            TextElementRenderer.ValidateRotation(component);
+            if (visual is not IRotationTarget native)
+                throw new InvalidOperationException($"Component '{component.GetType().Name}' must return a rotatable visual.");
+            visual = native.WithAngle(target.Angle);
+        }
         return visual with
         {
             Id = element.Id,
@@ -425,7 +422,7 @@ internal sealed class BandRenderer
             return actualHeight;
         }
         element = ProjectComponent(element, ctx);
-        ValidateRotation(element);
+        TextElementRenderer.ValidateRotation(element);
         shrinkSafe = IsShrinkSafe(element);
         var elementBounds = new Rectangle(
             parentOffset.X + element.Bounds.X,
@@ -588,6 +585,7 @@ internal sealed class BandRenderer
                         SourceElementId = image.Id,
                         Data = bytes,
                         Sizing = image.Sizing,
+                        Angle = image.Angle,
                     });
                 }
                 actualHeight = MaxHeight(actualHeight, elementBounds, bandOrigin, null);

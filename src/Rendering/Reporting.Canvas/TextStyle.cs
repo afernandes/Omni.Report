@@ -29,9 +29,15 @@ public sealed record TextStyle(
     }
 
     /// <summary>Maps a measured line box to its physical dimensions after rotation.</summary>
-    public Size PhysicalSize(Size measured) => Angle is 90 or 270
-        ? new Size(measured.Height, measured.Width)
-        : measured;
+    public Size PhysicalSize(Size measured)
+    {
+        if (Angle is 0 or 180) return measured;
+        if (Angle is 90 or 270) return new Size(measured.Height, measured.Width);
+        var transform = new RotationTransform(Angle, 0, 0, 0, 0);
+        var extent = transform.Extent(measured.Width.Mils, measured.Height.Mils);
+        return new Size(new Unit(checked((int)Math.Ceiling(extent.Width))),
+            new Unit(checked((int)Math.Ceiling(extent.Height))));
+    }
 
     /// <summary>Black text in the default font.</summary>
     public static readonly TextStyle Default = new(Font.Default, Color.Black);

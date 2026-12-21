@@ -195,6 +195,7 @@ public sealed class JsonExporter : IPageReportExporter
                 WriteBounds(writer, i.Bounds);
                 writer.WriteNumber("byteCount", i.Data.Count);
                 writer.WriteString("sizing", i.Sizing.ToString());
+                if (i.Angle != 0) writer.WriteNumber("angle", i.Angle);
                 writer.WriteEndObject();
                 break;
             case DrawPolygonPrimitive poly:

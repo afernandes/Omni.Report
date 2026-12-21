@@ -184,7 +184,7 @@ public sealed class SvgExporter : IReportExporter
                     {
                         copy[k] = i.Data[k];
                     }
-                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, SvgDpi, i.Sizing);
+                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, SvgDpi, i.Sizing, i.Angle);
                 }
                 break;
             case DrawPathPrimitive path:

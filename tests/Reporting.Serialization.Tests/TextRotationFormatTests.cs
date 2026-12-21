@@ -28,12 +28,26 @@ public sealed class TextRotationFormatTests
             .ImportXml(xml.TrimStart('\uFEFF').Replace($">{mode}<", ">=Fields!Angle.Value<")));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Save_RotatedText_ReportsLossBeforeWritingInStrictMode(bool useBinding)
+    [Fact]
+    public void Save_RotatedImage_ReportsLossBeforeWritingInStrictMode()
     {
-        var label = new LabelElement { Text = "Label", Bounds = Rectangle.Empty, Angle = useBinding ? 0 : 180 };
+        var image = new ImageElement { Bounds = Rectangle.Empty, Angle = 90, Path = "logo.png" };
+        var report = new ReportDefinition("Logo", PageSetup.A4Portrait,
+            DetailBand.Empty with { Elements = EquatableArray.Create<ReportElement>(image) });
+        using var output = new MemoryStream();
+        var exporter = new RdlExporter { StrictMode = true };
+        Assert.Throws<RdlMigrationException>(() => exporter.Save(report, output));
+        Assert.Contains(exporter.Warnings, warning => warning.StartsWith("RDL_GRAPHIC_ANGLE", StringComparison.Ordinal));
+        Assert.Equal(0, output.Length);
+    }
+
+    [Theory]
+    [InlineData(180, false)]
+    [InlineData(35.5, false)]
+    [InlineData(0, true)]
+    public void Save_RotatedText_ReportsLossBeforeWritingInStrictMode(double angle, bool useBinding)
+    {
+        var label = new LabelElement { Text = "Label", Bounds = Rectangle.Empty, Angle = angle };
         if (useBinding)
         {
             label = label with { PropertyExpressions = label.PropertyExpressions.SetItem("Angle", "180") };

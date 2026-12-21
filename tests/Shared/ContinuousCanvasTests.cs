@@ -17,7 +17,9 @@ public abstract class ContinuousCanvasTests
     [InlineData(90)]
     [InlineData(180)]
     [InlineData(270)]
-    public void EndPage_RotatedInk_TracksVisibleBoundsAndExcludesClippedText(int angle)
+    [InlineData(45)]
+    [InlineData(315.5)]
+    public void EndPage_RotatedInk_TracksVisibleBoundsAndExcludesClippedText(double angle)
     {
         using var context = Create(96, new());
         context.BeginPage(new PageSetup(PaperSize.Thermal80, Margins: Thickness.Uniform(0.Mm())));

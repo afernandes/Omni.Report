@@ -3,10 +3,15 @@ using Reporting.CodeFirst;
 using Reporting.Common;
 using Reporting.Components;
 using Reporting.Designer.Blazor.Components;
+using Reporting.Designer.Blazor.Features.Formatting;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
 using Reporting.Geometry;
+using Reporting.Layout;
 using Reporting.Layout.Primitives;
+using Reporting.Paper;
+using Reporting.Rendering;
+using Reporting.Rendering.Fluent;
 using Reporting.Output.Pdf;
 using Reporting.Samples.ExpiryBadge;
 using Reporting.Serialization;
@@ -19,6 +24,37 @@ namespace Reporting.Designer.Blazor.Tests;
 public sealed class ExpiryBadgeTests : BunitContext
 {
     private static readonly ReportComponentCatalog Catalog = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>();
+
+    [Theory]
+    [InlineData(".repx")]
+    [InlineData(".repjson")]
+    [InlineData(".omnireport")]
+    [InlineData(".omnireport.json")]
+    public async Task Rotate_ExternalComponent_RoundTripsThroughDesignerAndNativeVisual(string extension)
+    {
+        var report = ReportBuilder.Create("Tilt").Detail(b => b.Height(40)
+            .ExpiryBadge(new DateOnly(2030, 6, 30)).Bounds(1, 2, 64, 30).Angle(15)).Build();
+        var state = new DesignerState();
+        state.LoadDefinition(report.Definition);
+        var item = Assert.Single(state.Report.Bands.SelectMany(b => b.Elements));
+        Assert.Equal(0, RotationSelection.Step([item]));
+        Assert.True(RotationSelection.Apply([item], state.History, 23.5));
+        var serializer = ReportFormats.ForFile(extension, Catalog);
+        var copy = serializer.LoadFromBytes(serializer.SaveToBytes(state.BuildDefinition()));
+        var badge = Assert.IsType<ExpiryBadgeElement>(Assert.Single(copy.Detail.Elements));
+        Assert.Equal(23.5, badge.Angle);
+        var result = await new Report(copy, report.DataSources).PaginateAsync();
+        var native = Assert.Single(result.Pages[0].Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal(23.5, native.Style.Angle);
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        recorder.DrawPage(PageSetup.A4Portrait, page => page.ExpiryBadge(native.Bounds, badge.ExpiresOn, badge.Angle));
+        var drawn = Assert.Single(recorder.ToRenderedReport().Pages[0].Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal(native.Text, drawn.Text);
+        Assert.Equal(native.Bounds, drawn.Bounds);
+        Assert.Equal(native.Style.Angle, drawn.Style.Angle);
+        Assert.True(state.History.Undo());
+        Assert.Equal(15, Assert.IsType<ExpiryBadgeElement>(item.ToElement()).Angle);
+    }
 
     [Fact]
     public void Open_SalesContractExample_RequiresCatalogAndPreservesNestedComponent()

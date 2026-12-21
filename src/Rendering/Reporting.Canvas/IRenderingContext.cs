@@ -36,6 +36,13 @@ public interface IRenderingContext : IDisposable
     /// according to <paramref name="sizing"/>.</summary>
     void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds, ImageSizing sizing = ImageSizing.Fit);
 
+    /// <summary>Draws an image clockwise in quarter turns without rotating the outer clip.</summary>
+    void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds, ImageSizing sizing, double angle)
+    {
+        if (angle != 0) throw new NotSupportedException("This renderer does not support rotated images.");
+        DrawImage(imageData, bounds, sizing);
+    }
+
     /// <summary>Draws a vector path. The callback receives a builder; implementations
     /// allocate a backend-specific path object and stroke/fill it.</summary>
     void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill);

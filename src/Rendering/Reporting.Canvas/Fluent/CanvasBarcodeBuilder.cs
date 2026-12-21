@@ -1,0 +1,43 @@
+using Reporting.Geometry;
+using Reporting.Styling;
+
+namespace Reporting.Rendering.Fluent;
+
+/// <summary>Places an encoded vector symbol without requiring an encoder in the canvas package.</summary>
+public sealed class CanvasBarcodeBuilder : CanvasBoxBuilder<CanvasBarcodeBuilder>
+{
+    private double _angle;
+    private string? _caption;
+    private TextStyle _style = TextStyle.Default;
+
+    internal CanvasBarcodeBuilder() { }
+
+    /// <summary>Rotates both modules and caption clockwise in quarter turns.</summary>
+    public CanvasBarcodeBuilder Angle(double angle)
+    {
+        _angle = QuarterTurn.Validate(angle);
+        return this;
+    }
+
+    /// <summary>Sets the ink and optional caption font.</summary>
+    public CanvasBarcodeBuilder Style(TextStyle style)
+    {
+        _style = style ?? throw new ArgumentNullException(nameof(style));
+        return this;
+    }
+
+    /// <summary>Adds a human-readable strip to a linear symbol.</summary>
+    public CanvasBarcodeBuilder Caption(string text)
+    {
+        _caption = text;
+        return this;
+    }
+
+    internal void Draw(IRenderingContext context, IEnumerable<(double, double, double, double)> bars, bool square)
+    {
+        var layout = new BarcodeLayout(DrawingBounds, _angle, square, !string.IsNullOrEmpty(_caption));
+        var brush = new BrushStyle(_style.ForeColor);
+        foreach (var bar in layout.Project(bars)) context.DrawRectangle(bar, null, brush);
+        if (layout.Caption is { } strip) context.DrawText(_caption!, strip, layout.CaptionStyle(_style));
+    }
+}

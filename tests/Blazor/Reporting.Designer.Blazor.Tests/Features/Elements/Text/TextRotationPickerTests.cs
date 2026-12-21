@@ -1,6 +1,8 @@
 using Bunit;
 using Reporting.Designer.Blazor.Features.Formatting;
+using Reporting.Designer.Blazor.PropertyEditing;
 using Reporting.Designer.Blazor.ViewModels;
+using Reporting.Elements;
 using Xunit;
 
 namespace Reporting.Designer.Blazor.Tests;
@@ -13,6 +15,70 @@ public sealed class TextRotationPickerTests : BunitContext
 
     private IRenderedComponent<TextRotationPicker> Picker() =>
         Render<TextRotationPicker>(p => p.Add(c => c.State, _state).Add(c => c.Items, [_label, _box]));
+
+    [Fact]
+    public void Apply_MixedSelection_UsesStrictestStepAndOneUndo()
+    {
+        var image = new ElementViewModel(DesignerElementKind.Image, "logo");
+        ElementViewModel[] items = [_label, image];
+        _label.Content.Angle = 13;
+        Assert.Equal(90, RotationSelection.Step(items));
+        Assert.False(RotationSelection.Apply(items, _state.History, 45));
+        Assert.True(RotationSelection.Apply(items, _state.History, 270));
+        Assert.All(items, item => Assert.Equal(270, item.Content.Angle));
+        Assert.True(_state.History.Undo());
+        Assert.Equal(13, _label.Content.Angle);
+        Assert.Equal(0, image.Content.Angle);
+        Assert.False(_state.History.Undo());
+        Assert.True(_state.History.Redo());
+        Assert.All(items, item => Assert.Equal(270, item.Content.Angle));
+    }
+
+    [Fact]
+    public void Apply_ProtectedOrBoundSelection_RejectsEntireEdit()
+    {
+        _box.IsLocked = true;
+        Assert.False(RotationSelection.Apply([_box, _label], _state.History, 90));
+        _box.IsLocked = false;
+        _box.SetPropertyExpression("Angle", "Fields.Turn");
+        Assert.False(RotationSelection.Apply([_box, _label], _state.History, 90));
+        Assert.Equal(0, _label.Content.Angle);
+        Assert.False(_state.History.Undo());
+    }
+
+    [Fact]
+    public void Choose_FormattedText_OffersOnlyQuarterTurnsInToolbarAndGrid()
+    {
+        _box.Content.Paragraphs = new([new TextParagraph(new([new TextRun("Invoice")]))]);
+        var view = Picker();
+        Assert.Empty(view.FindAll("input"));
+        view.Find("select").Change("270");
+        Assert.Equal(270, _box.Content.Angle);
+        var context = new PropertyOptionContext(_box.ToElement(), [], null);
+        var options = new PropertyEditorRegistry().OptionsFor(context, "Angle", true);
+        Assert.NotNull(options);
+        Assert.False(options.AllowCustomText);
+        Assert.Equal([0d, 90d, 180d, 270d], options.Items.Select(item => (double)item.Value!).ToArray());
+        Assert.True(_state.History.Undo());
+        Assert.Equal(0, _box.Content.Angle);
+    }
+
+    [Fact]
+    public void Change_DecimalAngle_PreservesPrecisionAndRejectsOutOfRangeInput()
+    {
+        var view = Picker();
+        view.Find("input").Change("35.5");
+        Assert.Equal(35.5, _box.Content.Angle);
+        Assert.Equal(35.5, _label.Content.Angle);
+        Assert.NotEmpty(view.Find("[role=status]").TextContent);
+        view.Find("button").Click();
+        Assert.Equal(125.5, _box.Content.Angle);
+        view.Find("input").Change("360");
+        Assert.Single(view.FindAll("[role=alert]"));
+        Assert.Equal(125.5, _box.Content.Angle);
+        Assert.True(_state.History.Undo());
+        Assert.Equal(35.5, _label.Content.Angle);
+    }
 
     [Fact]
     public void Rotate_MixedAngles_UndoesAndRedoesAsOneOperation()

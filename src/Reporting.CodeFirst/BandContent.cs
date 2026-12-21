@@ -702,18 +702,23 @@ public sealed class BandContent
     public BandContent SubreportData(string dataExpression)
         => MutatePending(e => e is SubreportElement s ? s with { DataExpression = dataExpression } : e);
 
-    /// <summary>Sets the clockwise text angle and clears any previous binding.</summary>
+    /// <summary>Sets the clockwise content angle and clears any previous binding.</summary>
     public BandContent Angle(double angle)
     {
-        if (_pending is not TextElement text)
+        if (_pending is not IRotationTarget target)
+            throw new InvalidOperationException("The selected component does not support rotation.");
+        TextRotation.Validate(angle);
+        if (target is not TextElement && !target.SupportsFreeRotation) QuarterTurn.Validate(angle);
+        var rotated = target.WithAngle(angle) with
         {
-            throw new InvalidOperationException("Angle requires a label or text box.");
-        }
-        _pending = text with
-        {
-            Angle = TextRotation.Validate(angle),
-            PropertyExpressions = text.PropertyExpressions.Remove(nameof(TextElement.Angle))
+            PropertyExpressions = _pending.PropertyExpressions.Remove(nameof(IRotationTarget.Angle))
         };
+        if (target is Reporting.Components.ReportComponentElement &&
+            ((IRotationTarget)rotated).GetRotationError(true) is { } error)
+        {
+            throw new ArgumentOutOfRangeException(nameof(angle), error);
+        }
+        _pending = rotated;
         return this;
     }
 

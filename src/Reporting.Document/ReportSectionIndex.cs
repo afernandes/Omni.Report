@@ -1,3 +1,5 @@
+using Reporting.Layout.Primitives;
+
 namespace Reporting.Layout.Internal;
 
 internal sealed class ReportSectionIndex
@@ -24,12 +26,13 @@ internal sealed class ReportSectionIndex
                         int key = fragment.NavigationId;
                         if (key <= 0 || key > text.Navigation.Count ||
                             text.Navigation[key - 1].BookmarkId is not { Length: > 3 } idValue ||
+                            text.VisibleBounds(fragment) is not { } visible ||
                             !_seen.Add((idValue, idValue[3..], -1, null)))
                         {
                             continue;
                         }
                         _sections.Add(new ReportSection(idValue[3..], idValue, pageIndex,
-                            new(text.Bounds.X + fragment.Bounds.X, text.Bounds.Y + fragment.Bounds.Y)));
+                            visible.Location));
                     }
                 }
             }

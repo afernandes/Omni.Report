@@ -91,6 +91,8 @@ public partial class DesignerPage
                 "dashboard" => Sample12_Dashboard.Build(),
                 "tablix" => Sample13_TabelaProdutos.Build(),
                 "watermarked-invoice" => Sample26_WatermarkedInvoice.BuildCopies(),
+                "rotated-symbols" => Sample36_RotatedLabels.BuildSymbols(),
+                "rotated-rich" => Sample36_RotatedLabels.BuildRichText(),
                 "rotated-labels" => Sample36_RotatedLabels.Build(),
                 "receivables" => Sample35_Receivables.Build(),
                 "styles" => Sample17_EstilosVisuais.Build(),

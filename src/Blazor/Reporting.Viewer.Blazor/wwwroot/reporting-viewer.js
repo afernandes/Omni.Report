@@ -111,11 +111,12 @@ window.omniViewer = window.omniViewer || {
             if (!matrix) continue;
             const first = node.getExtentOfChar(start);
             const last = node.getExtentOfChar(end - 1);
-            // Quarter turns swap or reverse the axes. Clip after projecting into screen space.
-            const points = [first, last].flatMap(rect => [
-                new DOMPoint(rect.x, rect.y).matrixTransform(matrix),
-                new DOMPoint(rect.x + rect.width, rect.y + rect.height).matrixTransform(matrix)
-            ]);
+            const x1 = Math.min(first.x, last.x);
+            const x2 = Math.max(first.x + first.width, last.x + last.width);
+            const y1 = Math.min(first.y, last.y);
+            const y2 = Math.max(first.y + first.height, last.y + last.height);
+            const points = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]]
+                .map(([x, y]) => new DOMPoint(x, y).matrixTransform(matrix));
             const left = Math.max(bounds.left, Math.min(...points.map(p => p.x)));
             const right = Math.min(bounds.right, Math.max(...points.map(p => p.x)));
             const top = Math.max(bounds.top, Math.min(...points.map(p => p.y)));
@@ -126,7 +127,10 @@ window.omniViewer = window.omniViewer || {
                 left: (left - box.left) * 100 / box.width + "%",
                 top: (top - box.top) * 100 / box.height + "%",
                 width: (right - left) * 100 / box.width + "%",
-                height: (bottom - top) * 100 / box.height + "%"
+                height: (bottom - top) * 100 / box.height + "%",
+                clipPath: "polygon(" + points.map(p =>
+                    ((p.x - left) * 100 / (right - left)) + "% " +
+                    ((p.y - top) * 100 / (bottom - top)) + "%").join(", ") + ")"
             };
         }
         if (target) Object.assign(fragment.style, target);

@@ -17,11 +17,26 @@ internal sealed partial class TextElementRenderer
     private readonly Dictionary<(string Table, int Row, int Column, int Record, int Page),
         (TextBoxElement Box, TextStyle Style, Unit Width, string? Format, DrawTextPrimitive Block)> _cells = new();
 
+    internal static void ValidateRotation(ReportElement element)
+    {
+        if (element is IRotationTarget caption && caption.GetRotationError() is { } reason)
+        {
+            throw new LayoutExpressionValidationException(new LayoutExpressionDiagnostic(
+                (element.Name ?? element.Id) + ".Angle", Reporting.Metadata.ReportEvaluationPhase.Layout,
+                "InvalidRotation", [reason]));
+        }
+    }
+
     internal void BeginBand() => _cells.Clear();
 
     internal DrawTextPrimitive ComposeCell(string table, TablixCell cell, int record, TextBoxElement box,
         DrawTextPrimitive target, IReportExpressionContext context, string? format, bool measuring)
     {
+        if (box.Angle != 0)
+        {
+            ValidateRotation(box);
+            target = target with { Style = target.Style with { Angle = box.Angle } };
+        }
         if (!box.CanGrow) return Compose(box, target, context, format, resize: false);
         var key = (table, cell.RowIndex, cell.ColumnIndex, record, context.PageNumber);
         if (!_cells.TryGetValue(key, out var entry) || entry.Box != box || entry.Style != target.Style ||
@@ -52,7 +67,7 @@ internal sealed partial class TextElementRenderer
     {
         object? scalar = null;
         string? scalarFormat = null;
-        var basis = target.Style;
+        var basis = target.Style.Angle == 0 ? target.Style : target.Style with { Angle = 0 };
         var navigation = new List<InlineNavigation>();
         InlineText Resolve(TextRun run)
         {
@@ -122,7 +137,8 @@ internal sealed partial class TextElementRenderer
             }
         }
 
-        var result = _composer.Compose(ResolveParagraphs(), target.Bounds.Width, basis);
+        var local = TextRotation.GetLocalBounds(target.Bounds, target.Style.Angle);
+        var result = _composer.Compose(ResolveParagraphs(), local.Width, basis);
         var height = target.Bounds.Height;
         if (resize && (box.CanGrow && result.Height > height || box.CanShrink && result.Height < height))
         {
@@ -146,6 +162,7 @@ internal sealed partial class TextElementRenderer
     private static DrawTextPrimitive Position(DrawTextPrimitive block, Unit naturalHeight)
     {
         var content = new ComposedText(block.Text, naturalHeight, block.Lines);
-        return block with { Lines = content.PositionLines(block.Bounds.Height, block.Style.VerticalAlignment) };
+        var localHeight = TextRotation.GetLocalBounds(block.Bounds, block.Style.Angle).Height;
+        return block with { Lines = content.PositionLines(localHeight, block.Style.VerticalAlignment) };
     }
 }

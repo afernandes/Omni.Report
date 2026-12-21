@@ -59,7 +59,7 @@ public class RdlReflectionParityTests
     {
         ["ChartElement"] = ["Title", "ShowLegend", "Series"],          // <Chart> projection carries shape only
         ["GaugeElement"] = ["Ranges"],                                  // gauge ranges not projected
-        ["ImageElement"] = ["Source", "Path", "Expression", "InlineData"], // only one image source form survives
+        ["ImageElement"] = ["Source", "Path", "Expression", "InlineData", "Angle"], // one source, no image rotation
         ["LineElement"] = ["Direction", "Pen"],                         // direction is re-derived from geometry
         ["RectangleElement"] = ["FillColor", "CornerRadius", "Children"], // fill/radius/nesting not projected
         ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths", "MasterRelation"], // reshaped by the Tablix projection

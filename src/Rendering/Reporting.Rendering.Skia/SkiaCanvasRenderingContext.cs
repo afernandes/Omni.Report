@@ -65,7 +65,11 @@ public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
     public void DrawEllipse(Rectangle bounds, PenStyle? pen, BrushStyle? fill)
         => SkiaPrimitiveRenderer.DrawEllipse(Canvas, bounds, pen, fill, _dpi);
     public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds, ImageSizing sizing = ImageSizing.Fit)
-        => SkiaPrimitiveRenderer.DrawImage(Canvas, imageData, bounds, _dpi, sizing);
+        => DrawImage(imageData, bounds, sizing, 0);
+
+    /// <inheritdoc />
+    public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds, ImageSizing sizing, double angle)
+        => SkiaPrimitiveRenderer.DrawImage(Canvas, imageData, bounds, _dpi, sizing, angle);
     public void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill)
         => SkiaPrimitiveRenderer.DrawPath(Canvas, build, pen, fill, _dpi);
 

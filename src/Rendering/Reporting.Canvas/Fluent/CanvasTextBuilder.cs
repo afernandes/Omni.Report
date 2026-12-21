@@ -8,7 +8,7 @@ public sealed class CanvasTextBuilder : CanvasBoxBuilder<CanvasTextBuilder>
     internal CanvasTextBuilder() { }
     internal TextStyle TextStyle { get; private set; } = TextStyle.Default;
 
-    /// <summary>Rotates the text clockwise by 0, 90, 180 or 270 degrees.</summary>
+    /// <summary>Rotates the text clockwise by a finite angle in [0, 360) degrees.</summary>
     public CanvasTextBuilder Angle(double angle)
     {
         TextStyle = TextStyle with { Angle = angle };

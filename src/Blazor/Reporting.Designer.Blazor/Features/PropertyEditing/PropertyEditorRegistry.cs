@@ -66,8 +66,6 @@ public sealed class PropertyEditorRegistry
     {
         [(typeof(TablixElement), nameof(TablixElement.DataSetName))] = context => new(
             context.DataSources.Select(source => new PropertyOption<object?>(source.Name, source.Name)).ToArray(), true),
-        [(typeof(TextElement), nameof(TextElement.Angle))] = _ => new(
-            [new(0d, "0°"), new(90d, "90°"), new(180d, "180°"), new(270d, "270°")], false),
         [(typeof(ImageElement), nameof(ImageElement.Expression))] = FieldOptions,
         [(typeof(TextBoxElement), nameof(TextBoxElement.Expression))] = FieldOptions,
         [(typeof(BarcodeElement), nameof(BarcodeElement.Expression))] = FieldOptions
@@ -75,6 +73,8 @@ public sealed class PropertyEditorRegistry
 
     public PropertyEditorRegistry()
     {
+        ForProperty<Reporting.Components.RotatableReportComponentElement, double>(item => item.Angle, "text-angle");
+        ForProperty<RotatableElement, double>(text => text.Angle, "text-angle");
         Section<ImageElement, ImagePropertySection>();
         Section<BarcodeElement, BarcodePropertySection>();
         Section<TablixElement, TablixPropertySection>();
@@ -115,7 +115,16 @@ public sealed class PropertyEditorRegistry
     {
         for (Type? current = context.Model.GetType(); current is not null; current = current.BaseType)
         {
-            if (_properties.ContainsKey((current, path))) return null;
+            if (_properties.TryGetValue((current, path), out var editor))
+            {
+                if (editor == "text-angle" && !_editors.ContainsKey(editor) &&
+                    context.Model is IRotationTarget { SupportsFreeRotation: false })
+                {
+                    return new PropertyOptions(
+                        [new(0d, "→ 0°"), new(90d, "↓ 90°"), new(180d, "← 180°"), new(270d, "↑ 270°")], false);
+                }
+                return null;
+            }
             if (_options.TryGetValue((current, path), out var provider)) return provider(context);
         }
         if (editorOverride) return null;

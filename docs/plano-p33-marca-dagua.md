@@ -75,4 +75,9 @@ A [rotação de texto](rotacao-de-texto.md) usa `Angle` em graus no sentido hor�
 | R.3 | Implementada. [Provas de fidelidade](rotacao-de-texto.md#verificação-de-fidelidade) em PDF, SVG, PNG, GDI, impressão parcial, etiquetas, papel contínuo e consumidores independentes de REPDOC. |
 | R.4 | Implementada. [Atalhos na barra de formatação](rotacao-de-texto.md#atalhos-na-barra-de-formatação), seleção múltipla, histórico e avisos de dimensionamento. |
 | R.5 | Implementada. Pesquisa, seleção, ações, exportação para Word e Excel, interoperabilidade com RDL, [exemplo 36](rotacao-de-texto.md#exemplo-36--etiquetas-rotacionadas) e [medições](benchmarks.md#rotação-de-etiquetas). |
-| R.6 | Estudar ângulos livres, Rich Text e outros tipos de controle. |
+| R.6A | Implementada. Transformação pelo centro, projeção, inversão e medição da área envolvente em Reporting.Drawing. |
+| R.6B | Implementada. [Texto inclinado](rotacao-de-texto.md#texto-inclinado), ângulos decimais, aviso preventivo, busca e diagnósticos de saída. |
+| R.6C | Implementada. [Texto formatado](rotacao-de-texto.md#texto-formatado) em quartos de volta, com ações e seleção por trecho. |
+| R.6D | Implementada. [Imagens, códigos de barras e QR Codes](rotacao-de-imagens-e-codigos.md) com validação de leitura no exemplo 36C e no Canvas. |
+| R.6E | Implementada. [Manipulador visual, teclado e componentes externos](manipulador-de-rotacao.md). |
+| R.6F | Estudo de grupos e contêineres aninhados. |

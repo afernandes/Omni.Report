@@ -12,6 +12,118 @@ namespace Reporting.CodeFirst.Tests;
 
 public sealed class TextRotationTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(15)]
+    [InlineData(30)]
+    [InlineData(45)]
+    [InlineData(89.9)]
+    [InlineData(90)]
+    [InlineData(90.1)]
+    [InlineData(135)]
+    [InlineData(180)]
+    [InlineData(225)]
+    [InlineData(270)]
+    [InlineData(315)]
+    [InlineData(359.9)]
+    public void Project_OddSizedBox_PreservesCenterAndInvertsAllCorners(double angle)
+    {
+        var frame = new TextRotation(new Rectangle(new(17), new(33), new(121), new(73)), angle);
+        var width = frame.LocalBounds.Width.Mils;
+        var height = frame.LocalBounds.Height.Mils;
+        var center = frame.Transform.Project(width / 2d, height / 2d);
+        Assert.Equal(77.5, center.X, 9);
+        Assert.Equal(69.5, center.Y, 9);
+        foreach (int x in new[] { 0, width })
+        {
+            foreach (int y in new[] { 0, height })
+            {
+                var point = frame.Transform.Project(x, y);
+                var local = frame.Transform.Inverse(point.X, point.Y);
+                Assert.Equal(x, local.X, 9);
+                Assert.Equal(y, local.Y, 9);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void FormattedText_QuarterTurns_ReplaysSamePixelsAsDirectCanvas(int angle)
+    {
+        var setup = new PageSetup(new PaperSize("Card", 80.Mm(), 80.Mm()));
+        using var direct = new SkiaRenderingContext(96);
+        using var recorder = new RecordingRenderingContext(direct);
+        void Draw(IRenderingContext context) => context.DrawPage(setup, page =>
+            page.FormattedText(t => t.At(5, 6).Size(20, 60).Angle(angle)
+                .Paragraph(p => p.Literal("Inventory", r => r.Bold()))
+                .Paragraph(p => p.ListMarker("1.").Literal("Shelf", r => r.BackgroundColor(Styling.Color.Red)))));
+        Draw(direct);
+        Draw(recorder);
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(recorder.ToRenderedReport(), stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream);
+        var page = package.GetPage(0);
+        var block = Assert.Single(page.Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal(angle, block.Style.Angle);
+        Assert.True(block.Lines.Count >= 2);
+        Assert.All(block.Lines.SelectMany(line => line.Fragments), part =>
+        {
+            Assert.Equal(0, part.Style.Angle);
+            var frame = new TextRotation(block.Bounds, angle);
+            var mid = frame.Transform.Project(part.Bounds.X.Mils + part.Bounds.Width.Mils / 2d,
+                part.Bounds.Y.Mils + part.Bounds.Height.Mils / 2d);
+            var rect = QuarterTurn.Project(block.Bounds, angle, part.Bounds);
+            Assert.Equal(mid.X, rect.X.Mils + rect.Width.Mils / 2d, 6);
+            Assert.Equal(mid.Y, rect.Y.Mils + rect.Height.Mils / 2d, 6);
+        });
+        using var replay = new SkiaRenderingContext(96);
+        RenderedReportPlayer.PlayPage(page, replay);
+        Assert.Equal(direct.GetPagePng(0), replay.GetPagePng(0));
+    }
+
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    public async Task PaginateAsync_RotatedFormattedText_RejectsVariableLayout(bool grow, bool shrink, bool split)
+    {
+        var report = ReportBuilder.Create("Notes").Detail(b => b.Height(20)
+            .Text(t => t.Literal("Heading")).Bounds(0, 0, 25, 10).Angle(180)
+            .ElementCanGrow(grow).ElementCanShrink(shrink).ElementCanBreak(split)).Build();
+        await Assert.ThrowsAsync<LayoutExpressionValidationException>(() => report.PaginateAsync());
+    }
+
+    [Fact]
+    public async Task PaginateAsync_FormattedTablixCell_WrapsOnLocalWidthForEachRecord()
+    {
+        var cell = new FormattedTextBuilder().Literal("Item ", r => r.Bold()).Expression("Fields.Code").Build()
+            with
+        { Angle = 90 };
+        var report = ReportBuilder.Create("Stock")
+            .DataSource("Stock", new[] { new { Code = "A123" }, new { Code = "B456" } })
+            .ReportHeader(h => h.Height(20)
+                .Tablix(t => t.DataSet("Stock").TemplateRows(1, 1,
+                    new(0, 0, new Elements.LabelElement { Text = "ID" }),
+                    new(1, 0, cell)).RowHeights(8, 55))
+                .At(0, 0).Size(12, 20))
+            .Detail(d => d.Height(0)).Build();
+        var blocks = (await report.PaginateAsync()).Pages.SelectMany(p => p.Primitives)
+            .OfType<DrawTextPrimitive>().Where(block => block.Style.Angle == 90).ToArray();
+        Assert.Equal(["Item A123", "Item B456"], blocks.Select(block => block.Text).ToArray());
+        Assert.All(blocks, block => Assert.Single(block.Lines));
+    }
+
+    [Fact]
+    public void PhysicalSize_Diagonal_RoundsOutwardOnBothAxes()
+    {
+        var style = TextStyle.Default with { Angle = 45 };
+        Assert.Equal(new Size(new(142), new(142)), style.PhysicalSize(new Size(new(150), new(50))));
+    }
+
     [Fact]
     public async Task PaginateAsync_RotatedLabels_KeepRecordOrderAndPhysicalSlotsAcrossPages()
     {
@@ -51,8 +163,8 @@ public sealed class TextRotationTests
     }
 
     [Theory]
-    [InlineData(45)]
-    [InlineData(90.4)]
+    [InlineData(360)]
+    [InlineData(double.PositiveInfinity)]
     [InlineData(-90)]
     [InlineData(double.NaN)]
     public void Angle_InvalidTurn_RejectsBothAuthoringPaths(double angle)
@@ -65,7 +177,8 @@ public sealed class TextRotationTests
     [Theory]
     [InlineData(90)]
     [InlineData(270)]
-    public async Task PaginateAsync_VerticalAutoSize_RejectsBeforeReadingRows(int angle)
+    [InlineData(35)]
+    public async Task PaginateAsync_RotatedAutoSize_RejectsBeforeReadingRows(int angle)
     {
         bool read = false;
         var rows = Enumerable.Range(0, 3).Select(n => new { Number = n, Read = read = true });
@@ -79,20 +192,20 @@ public sealed class TextRotationTests
     }
 
     [Fact]
-    public void FormattedText_NonZeroAngle_RejectsUnsupportedCanvasStyle()
+    public void FormattedText_DiagonalAngle_RejectsUnsupportedCanvasStyle()
     {
         using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
         Assert.Throws<ArgumentException>(() => recorder.DrawPage(PageSetup.A4Portrait, page =>
-            page.FormattedText(t => t.Style(TextStyle.Default with { Angle = 90 }).Literal("Notes"))));
+            page.FormattedText(t => t.Style(TextStyle.Default with { Angle = 35.5 }).Literal("Notes"))));
     }
 
     [Fact]
     public async Task PaginateAsync_RotatedStructuredText_ReportsUnsupportedCombination()
     {
         var report = ReportBuilder.Create("Notes").Detail(b => b.Height(20)
-            .Text(t => t.Literal("Heading")).Bounds(0, 0, 25, 10).Angle(180)).Build();
+            .Text(t => t.Literal("Heading")).Bounds(0, 0, 25, 10).Angle(35.5)).Build();
         var error = await Assert.ThrowsAsync<LayoutExpressionValidationException>(() => report.PaginateAsync());
-        Assert.Contains("plain text", error.Message);
+        Assert.Contains("Formatted text", error.Message);
     }
 
     [Fact]
@@ -103,9 +216,9 @@ public sealed class TextRotationTests
             .Detail(b => b.Height(20).Label("Row").Bounds(0, 0, 15, 18).Bind("Angle", "Fields.Degrees"))
             .Build();
 
-        var page = Assert.Single((await Build(0, 90, 180, 270).PaginateAsync()).Pages);
-        Assert.Equal(new double[] { 0, 90, 180, 270 }, page.Primitives.OfType<DrawTextPrimitive>().Select(t => t.Style.Angle));
-        await Assert.ThrowsAsync<LayoutExpressionValidationException>(() => Build(90.25).PaginateAsync());
+        var page = Assert.Single((await Build(0, 90, 180, 270, 90.25).PaginateAsync()).Pages);
+        Assert.Equal(new double[] { 0, 90, 180, 270, 90.25 }, page.Primitives.OfType<DrawTextPrimitive>().Select(t => t.Style.Angle));
+        await Assert.ThrowsAsync<LayoutExpressionValidationException>(() => Build(360).PaginateAsync());
     }
 
     [Theory]
@@ -129,7 +242,9 @@ public sealed class TextRotationTests
     [InlineData(90)]
     [InlineData(180)]
     [InlineData(270)]
-    public void DrawText_RotatedBox_ClipsInkRestoresCanvasAndReplaysPixels(int angle)
+    [InlineData(35.5)]
+    [InlineData(315)]
+    public void DrawText_RotatedBox_ClipsInkRestoresCanvasAndReplaysPixels(double angle)
     {
         using var metrics = new SkiaRenderingContext();
         var style = TextStyle.Default with { Angle = angle };
@@ -137,7 +252,7 @@ public sealed class TextRotationTests
         var frame = new TextRotation(box, angle);
         const string value = "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z";
         var measured = metrics.Measure(value, TextStyle.Default, frame.LocalBounds.Width);
-        Assert.Equal(angle == 180 ? measured : new Size(measured.Height, measured.Width),
+        Assert.Equal(style.PhysicalSize(measured),
             metrics.Measure(value, style, frame.LocalBounds.Width));
         var setup = new PageSetup(new PaperSize("Card", 50.Mm(), 50.Mm()));
         using var recorder = new RecordingRenderingContext(metrics);

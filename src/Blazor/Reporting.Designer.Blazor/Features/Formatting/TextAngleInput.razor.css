@@ -1,0 +1,22 @@
+.angle-input {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    max-width: 100%;
+    color: inherit;
+}
+.angle-input input {
+    width: 74px;
+    min-width: 0;
+    box-sizing: border-box;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    height: 26px;
+    padding-inline: 4px;
+    color: inherit;
+    background: var(--surface, transparent);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.angle-error { font-size: 11px; color: var(--danger, var(--accent)); max-width: 24ch; white-space: normal; }

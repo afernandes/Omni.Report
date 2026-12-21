@@ -71,9 +71,13 @@ function copyFormattedSelection(event) {
     const selection = event.currentTarget.ownerDocument.getSelection();
     if (!event.clipboardData || !selection || selection.isCollapsed || selection.rangeCount !== 1) return;
     const range = selection.getRangeAt(0);
-    const group = range.startContainer.parentElement?.closest("g[clip-path]");
+    // Each rotated run can have its own clip inside the block clip.
+    let group = range.startContainer.parentElement?.closest("g[clip-path]");
+    while (group && !group.contains(range.endContainer)) {
+        group = group.parentElement?.closest("g[clip-path]");
+    }
     const layout = group?.closest(".page-svg")?.dataset.copyLayout;
-    if (!layout || !group.contains(range.endContainer)) return;
+    if (!layout) return;
 
     const nodes = Array.from(group.querySelectorAll("text"));
     const candidates = JSON.parse(layout).filter(({lengths}) =>

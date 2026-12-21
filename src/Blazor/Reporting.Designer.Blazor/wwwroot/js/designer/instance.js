@@ -1,5 +1,6 @@
 import { bindTablixResize } from "./interactions/tablixResize.js";
 import { bindZoom } from "./canvas/zoom.js";
+import { bindRotation } from "./interactions/rotation.js";
 import { bindKeyboard } from "./interactions/keyboard.js";
 import { bindOutline } from "./workspace/outline.js";
 import { createRulers } from "./canvas/rulers.js";
@@ -65,6 +66,7 @@ export function createInstance(root, anchorZoom) {
     function px2mm(px) { return px / mm; }
 
     const { getCanvasZoom, sizeZoomBox, offsetWithin } = bindZoom({ root, listen, state, anchorZoom });
+    bindRotation(root, state, lifetime.signal);
     const { isTextField } = bindKeyboard({ root, listen, later, state });
     bindOutline({ root, listen });
     const { setupRulers, teardownRulers, refreshRulers, setRulerUnit, getGuides } = createRulers({ root, listen, getCanvasZoom, sizeZoomBox });
@@ -133,7 +135,7 @@ export function createInstance(root, anchorZoom) {
             if (!element.dataset.omniMoveBound) {
                 element.dataset.omniMoveBound = "1";
                 listen(element, "pointerdown", ev => {
-                    if (ev.target.closest?.(".inline-frame, .tablix-surface, .handle")) return;
+                    if (ev.target.closest?.(".inline-frame, .tablix-surface, .handle, .rotation-handle")) return;
                     if (ev.button !== 0) return;
                     // Shift- or Ctrl/Cmd-click toggles multi-selection (industry standard).
                     // Both keys delegate to the same .NET method — selection semantics are

@@ -9,8 +9,10 @@ namespace Reporting.Samples.ExpiryBadge;
 
 [ReportComponent("sample.expiry-badge", "Expiry badge", "calendar")]
 [TextStyled]
-public sealed record ExpiryBadgeElement : ReportComponentElement
+public sealed record ExpiryBadgeElement : RotatableReportComponentElement
 {
+    protected override bool AllowFreeRotation => true;
+
     public ExpiryBadgeElement()
     {
         Bounds = new Rectangle(Unit.Zero, Unit.Zero, Unit.FromMm(64), Unit.FromMm(12));

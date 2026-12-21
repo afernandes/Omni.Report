@@ -4,7 +4,7 @@ namespace Reporting.Elements;
 
 /// <summary>RDL <c>Image</c> — a raster picture sourced inline, from a path, or from an expression (<see cref="Source"/>),
 /// scaled to its bounds per <see cref="Sizing"/>.</summary>
-public sealed record ImageElement : ReportElement
+public sealed record ImageElement : RotatableElement
 {
     /// <summary>Which of the three source properties below actually supplies the bytes.</summary>
     public ImageSourceKind Source { get; init; } = ImageSourceKind.Path;

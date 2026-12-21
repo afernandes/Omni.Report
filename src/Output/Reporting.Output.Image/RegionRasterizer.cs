@@ -77,7 +77,7 @@ public static class RegionRasterizer
                     {
                         copy[k] = i.Data[k];
                     }
-                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, dpi, i.Sizing);
+                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, dpi, i.Sizing, i.Angle);
                 }
                 break;
             case DrawPathPrimitive path:

@@ -108,11 +108,7 @@ public static class RenderedReportPlayer
         {
             foreach (var fragment in line.Fragments)
             {
-                var bounds = fragment.Bounds with
-                {
-                    X = block.Bounds.X + fragment.Bounds.X,
-                    Y = block.Bounds.Y + fragment.Bounds.Y
-                };
+                var bounds = QuarterTurn.Project(block.Bounds, block.Style.Angle, fragment.Bounds);
                 if (fragment.BackgroundColor is { } color)
                 {
                     draw(new DrawRectanglePrimitive { Bounds = bounds, Fill = new BrushStyle(color) });
@@ -122,7 +118,7 @@ public static class RenderedReportPlayer
                     Lines = default,
                     Bounds = bounds,
                     Text = block.Text.Substring(fragment.Start, fragment.Length),
-                    Style = fragment.Style
+                    Style = block.Style.Angle == 0 ? fragment.Style : fragment.Style with { Angle = block.Style.Angle }
                 });
             }
         }
@@ -170,7 +166,7 @@ public static class RenderedReportPlayer
                     }
                     span = copy;
                 }
-                context.DrawImage(span, i.Bounds, i.Sizing);
+                context.DrawImage(span, i.Bounds, i.Sizing, i.Angle);
                 break;
             case DrawPolygonPrimitive poly:
                 context.DrawPath(poly.BuildPath, poly.Pen, poly.Fill);
