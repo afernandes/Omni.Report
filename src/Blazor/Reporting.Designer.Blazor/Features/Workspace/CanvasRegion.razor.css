@@ -1,0 +1,33 @@
+
+.group-path {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    flex: none;
+    padding: 4px 8px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+}
+.group-path button {
+    flex: none;
+    padding: 4px 7px;
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.group-path button:hover, .group-path button:focus-visible { border-color: var(--border); }
+.group-path [aria-current] { font-weight: 600; border-bottom-color: var(--accent); }
+.group-path .leave-group {
+    position: sticky;
+    right: 0;
+    margin-left: auto;
+    background: var(--bg-panel);
+    border-color: var(--border);
+}
+
+.group-path button:hover, .group-path button:focus-visible {
+    background: var(--bg-panel-strong);
+}

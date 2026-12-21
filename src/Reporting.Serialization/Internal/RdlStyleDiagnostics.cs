@@ -20,7 +20,7 @@ internal static class RdlStyleDiagnostics
         }
         if (AnyRotation(true))
         {
-            warnings.Add("RDL_GRAPHIC_ANGLE: Image and barcode rotation cannot be exported to RDL.");
+            warnings.Add("RDL_GRAPHIC_ANGLE: Image, barcode and container rotation cannot be exported to RDL.");
         }
         if (report.Detail.SubDetails.Any(sub => sub.ConditionalFormats.Count > 0 || sub.Elements.Any(HasRules))
             || Bands(report).Any(band => band is not null &&
@@ -33,8 +33,8 @@ internal static class RdlStyleDiagnostics
     private static bool HasRotation(ReportElement element, bool graphics) => element switch
     {
         TextElement text => !graphics && (text.Angle is not (0 or 90 or 270) || text.PropertyExpressions.ContainsKey(nameof(TextElement.Angle))),
+        RectangleElement box when box.Children.Any(child => HasRotation(child, graphics)) => true,
         IRotationTarget symbol => graphics && (symbol.Angle != 0 || element.PropertyExpressions.ContainsKey(nameof(RotatableElement.Angle))),
-        RectangleElement box => box.Children.Any(child => HasRotation(child, graphics)),
         TablixElement table => table.Cells.Any(cell => cell.Content is { } content && HasRotation(content, graphics)),
         _ => false
     };

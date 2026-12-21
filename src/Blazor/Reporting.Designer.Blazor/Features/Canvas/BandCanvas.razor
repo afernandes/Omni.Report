@@ -5,6 +5,7 @@
 @inject IJSRuntime Js
 
 @{ var rotationStep = RotationStep(); }
+@{ var editing = Session?.EditingGroup; }
 <div class="page-shell" style="@($"width:{PxStr(PageWidthMm)}px;")">
     @* The white "paper" — its CSS padding mirrors PageSetup.Margins so bands stack
        INSIDE the safe content area on all four sides (FastReport / DevExpress layout).
@@ -62,104 +63,117 @@
                      data-band-kind="@band.Kind"
                      title="@T("Drag to resize ({0})", FormatMm(band.Height.ToMm()))"
                      @ref="_pendingBandHandles[band]"></div>
-                <div class="band-content" style="@BandContentStyle(band, area)"
-                     data-band-kind="@band.Kind"
-                     @onclick="@(e => OnBandClicked(band, e))"
-                     @onclick:stopPropagation="true">
-                    @foreach (var el in band.Elements)
-                    {
-                        var outside = area is not null && !area.Contains(el.Bounds);
-                        var exprError = GetExpressionError(el);
-                        <div @key="(el, el.IsLocked)" class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(IsBold(el) ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
-                             data-element-id="@el.Id"
-                             data-ink-start="@el.BackgroundColor?.Resolve(Palette).ToHex()" data-ink-end="@el.BackgroundGradientEndColor?.Resolve(Palette).ToHex()"
-                             data-ink-direction="@el.BackgroundGradient" data-ink-angle="@el.BackgroundGradientAngle"
-                             data-band-kind="@band.Kind"
-                             @ref="_pendingElements[el]"
-                             @onclick:stopPropagation="true"
-                             @onclick="@(e => OnElementClicked(el, e))"
-                             @ondblclick:stopPropagation="true"
-                             @ondblclick="@(e => OnElementDoubleClicked(el))"
-                             data-invisible="@(!el.IsVisible ? "true" : null)" style="@(ElementStyle(el) + (el.IsVisible ? string.Empty : "opacity:0.4;"))"
-                             title="@(outside ? T("Outside the editable area. Move or resize this object.") : exprError ?? OverflowTitle(el))">
-                            @* Content wrapper enforces the WYSIWYG clip — text that doesn't fit
-                               the designer bounds is hidden, matching Crystal Reports / SSRS / FastReport. *@
-                            @if (Grid is { Expanded: false, Cells.Count: > 0 } grid && grid.Owner == el)
-                            {
-                                <Reporting.Designer.Blazor.Features.Tablix.TablixSurface />
-                            }
-                            else
-                            {
-                                <div class="el-content" style="@ContentOrientation(el)">
-                                    @ElementInner(el)
-                                </div>
-                            }
-                            @* Container-rectangle children: rendered read-only-positioned and selectable
-                               (PR1). They carry no data-element-id / @ref, so the JS drag/resize/marquee
-                               never sees them — nested drag is a follow-up. *@
-                            @if (el.Kind == DesignerElementKind.Rectangle && el.Children.Count > 0)
-                            {
-                                <div class="el-children">
-                                    @foreach (var child in el.Children)
-                                    {
-                                        @RenderChild(child, 1)
-                                    }
-                                </div>
-                            }
-                            @if (_inlineEditElement == el)
-                            {
-                                <div class="inline-frame" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
-                                    <textarea class="inline-editor" rows="1" spellcheck="false"
-                                              aria-label="@(el.Kind == DesignerElementKind.Label ? T("Label") : T("Expression"))"
-                                              @ref="_inlineEditorRef"
-                                              @onblur="CommitInlineEdit"
-                                              @onkeydown="OnInlineEditKey"
-                                              @bind="_inlineEditValue" @bind:event="oninput"></textarea>
-                                    @if (EditExpression.HasDelegate)
-                                    {
-                                        <button type="button" class="inline-fx" tabindex="-1" aria-keyshortcuts="F8"
-                                                aria-label="@T("Expression editor (F8)")" title="@T("Expression editor (F8)")"
-                                                @onmousedown:preventDefault="true" @onclick="OpenInlineExpression">fx</button>
-                                    }
-                                </div>
-                            }
-                            @if (_inlineEditElement != el && IsDataKind(el))
-                            {
-                                <span class="fx-badge">@T("fx")</span>
-                            }
-                            @if (el.IsSelected && _inlineEditElement != el)
-                            {
-                                @if (el == SelectedElement && rotationStep >= 0)
+                @{ var local = editing is not null && band == Session?.ActiveBand; }
+                @if (editing is not null)
+                {
+                    <div class="band-content group-backdrop" inert style="@BandContentStyle(band, area)">
+                        @foreach (var sibling in band.Elements)
+                        {
+                            @RenderChild(sibling, 1)
+                        }
+                    </div>
+                }
+                @if (editing is null || local)
+                {
+                    <div class="band-content @(local ? "group-surface" : null)" style="@(local ? FrameStyle(editing!) : BandContentStyle(band, area))"
+                         data-frame-angle="@(local ? Features.Groups.GroupEdit.Frame(editing!).Angle : null)"
+                         data-frame-id="@editing?.Id"
+                         data-band-kind="@band.Kind"
+                         @onclick="@(e => OnBandClicked(band, e))"
+                         @onclick:stopPropagation="true">
+                        @foreach (var el in editing?.Children ?? band.Elements)
+                        {
+                            var outside = local ? !BandDesignArea.Local(editing!).Contains(el.Bounds) : area is not null && !area.Contains(el.Bounds);
+                            var exprError = GetExpressionError(el);
+                            <div @key="(el, el.IsLocked)" class="el @(outside ? "outside-design-area" : null) @(el.IsSelected ? "is-selected" : null) @(IsDataKind(el) ? "is-data" : null) @(IsBold(el) ? "bold" : null) @(el.IsLocked ? "is-locked" : null) @(AlignClass(el)) @(exprError is not null ? "has-expr-error" : null)"
+                                 data-element-id="@el.Id" data-container="@(Features.Groups.GroupEdit.CanEnter(el) ? "true" : null)"
+                                 data-ink-start="@el.BackgroundColor?.Resolve(Palette).ToHex()" data-ink-end="@el.BackgroundGradientEndColor?.Resolve(Palette).ToHex()"
+                                 data-ink-direction="@el.BackgroundGradient" data-ink-angle="@el.BackgroundGradientAngle"
+                                 data-band-kind="@band.Kind"
+                                 @ref="_pendingElements[el]"
+                                 @onclick:stopPropagation="true"
+                                 @onclick="@(e => OnElementClicked(el, e))"
+                                 @ondblclick:stopPropagation="true"
+                                 @ondblclick="@(e => OnElementDoubleClicked(el))"
+                                 data-invisible="@(!el.IsVisible ? "true" : null)" style="@(ElementStyle(el) + (el.IsVisible ? string.Empty : "opacity:0.4;"))"
+                                 title="@(outside ? T("Outside the editable area. Move or resize this object.") : exprError ?? OverflowTitle(el))">
+                                @* Content wrapper enforces the WYSIWYG clip — text that doesn't fit
+                                   the designer bounds is hidden, matching Crystal Reports / SSRS / FastReport. *@
+                                @if (Grid is { Expanded: false, Cells.Count: > 0 } grid && grid.Owner == el)
                                 {
-                                    var angle = ContentAngle(el).ToString(CultureInfo.InvariantCulture);
-                                    <button type="button" class="rotation-handle" role="slider"
-                                            aria-label="@T("Content rotation")" aria-valuemin="0"
-                                            aria-valuemax="@(rotationStep == 0 ? "360" : (360 - rotationStep).ToString())"
-                                            aria-valuenow="@angle" aria-valuetext="@($"{angle}°")"
-                                            title="@T("Drag to rotate. Arrows adjust, Shift snaps, Home resets, Escape cancels.")"
-                                            data-step="@rotationStep" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
-                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-                                             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M17 7A7.5 7.5 0 1 0 17 13M17 2.5V7H12.5" />
-                                        </svg>
-                                        <span class="rotation-value" aria-hidden="true">@angle°</span>
-                                    </button>
+                                    <Reporting.Designer.Blazor.Features.Tablix.TablixSurface />
                                 }
-                                <div class="selection-ring" aria-hidden="true"></div>
-                                <div class="handles">
-                                    <div class="handle nw"></div>
-                                    <div class="handle n"></div>
-                                    <div class="handle ne"></div>
-                                    <div class="handle e"></div>
-                                    <div class="handle se"></div>
-                                    <div class="handle s"></div>
-                                    <div class="handle sw"></div>
-                                    <div class="handle w"></div>
-                                </div>
-                            }
-                        </div>
-                    }
-                </div>
+                                else
+                                {
+                                    <div class="el-content" style="@ContentOrientation(el)">
+                                        @ElementInner(el)
+                                    </div>
+                                }
+                                @* Descendants become editable when their parent is opened. *@
+                                @if (el.Kind == DesignerElementKind.Rectangle && el.Children.Count > 0)
+                                {
+                                    <div class="el-children" inert="@(Session is not null)" style="@ContentOrientation(el)">
+                                        @foreach (var child in el.Children)
+                                        {
+                                            @RenderChild(child, 1)
+                                        }
+                                    </div>
+                                }
+                                @if (_inlineEditElement == el)
+                                {
+                                    <div class="inline-frame" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                        <textarea class="inline-editor" rows="1" spellcheck="false"
+                                                  aria-label="@(el.Kind == DesignerElementKind.Label ? T("Label") : T("Expression"))"
+                                                  @ref="_inlineEditorRef"
+                                                  @onblur="CommitInlineEdit"
+                                                  @onkeydown="OnInlineEditKey"
+                                                  @bind="_inlineEditValue" @bind:event="oninput"></textarea>
+                                        @if (EditExpression.HasDelegate)
+                                        {
+                                            <button type="button" class="inline-fx" tabindex="-1" aria-keyshortcuts="F8"
+                                                    aria-label="@T("Expression editor (F8)")" title="@T("Expression editor (F8)")"
+                                                    @onmousedown:preventDefault="true" @onclick="OpenInlineExpression">fx</button>
+                                        }
+                                    </div>
+                                }
+                                @if (_inlineEditElement != el && IsDataKind(el))
+                                {
+                                    <span class="fx-badge">@T("fx")</span>
+                                }
+                                @if (el.IsSelected && _inlineEditElement != el)
+                                {
+                                    @if (el == SelectedElement && rotationStep >= 0)
+                                    {
+                                        var angle = ContentAngle(el).ToString(CultureInfo.InvariantCulture);
+                                        <button type="button" class="rotation-handle" role="slider"
+                                                aria-label="@T("Content rotation")" aria-valuemin="0"
+                                                aria-valuemax="@(rotationStep == 0 ? "360" : (360 - rotationStep).ToString())"
+                                                aria-valuenow="@angle" aria-valuetext="@($"{angle}°")"
+                                                title="@T("Drag to rotate. Arrows adjust, Shift snaps, Home resets, Escape cancels.")"
+                                                data-step="@rotationStep" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                                                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M17 7A7.5 7.5 0 1 0 17 13M17 2.5V7H12.5" />
+                                            </svg>
+                                            <span class="rotation-value" aria-hidden="true">@angle°</span>
+                                        </button>
+                                    }
+                                    <div class="selection-ring" aria-hidden="true"></div>
+                                    <div class="handles">
+                                        <div class="handle nw"></div>
+                                        <div class="handle n"></div>
+                                        <div class="handle ne"></div>
+                                        <div class="handle e"></div>
+                                        <div class="handle se"></div>
+                                        <div class="handle s"></div>
+                                        <div class="handle sw"></div>
+                                        <div class="handle w"></div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
             </div>
             @* Sub-Detail "Data Member" footer caption — appears only when this band is
                the active (focused) one, mirroring DevExpress XtraReports' band properties

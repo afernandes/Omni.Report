@@ -1,4 +1,9 @@
+using Reporting.Elements;
+using Reporting.Geometry;
 using Reporting.Layout;
+using Reporting.Rendering;
+using Reporting.Rendering.Fluent;
+using Reporting.Styling;
 using Reporting.Paper;
 using System.IO.Compression;
 using Reporting.Layout.Primitives;
@@ -11,6 +16,83 @@ namespace Reporting.CodeFirst.Tests;
 
 public sealed class RepDocFidelityTests
 {
+    [Fact]
+    public async Task OpenPackage_RotatedRichText_UsesOnlyVisibleFragmentsForSearchAndNavigation()
+    {
+        var definition = ReportBuilder.Create("Locations")
+            .Detail(detail => detail.Height(90)
+                .Rectangle(parent => parent.Rectangle(child => child
+                    .Text(t => t.Literal("Stock", r => r.Bold().Bookmark("Stock"))
+                        .Literal(" Catalog", r => r.Action(ElementAction.ToUrl("https://example.org/"))))
+                    .Bounds(2, 3, 65, 10))
+                    .Bounds(3, 4, 70, 20).CornerRadius(1))
+                .Bounds(5, 5, 32, 80).CornerRadius(2).Angle(90)).Build();
+        var original = await definition.PaginateAsync();
+        var page = Assert.Single(original.Pages);
+        var block = Assert.Single(page.Primitives.OfType<DrawTextPrimitive>());
+        var fragments = block.Lines.SelectMany(line => line.Fragments).ToArray();
+        var first = block.VisibleBounds(fragments[0])!.Value;
+        var last = block.VisibleBounds(fragments[^1])!.Value;
+        Assert.Equal(90, block.Style.Angle);
+        Assert.Equal(2, block.AdditionalClips.Count);
+        Assert.True(first.Y < last.Y);
+        Assert.Equal("https://example.org/", block.ResolveNavigation(fragments[^1]).LinkTarget);
+
+        var cropped = block with { ClipBounds = last };
+        var hidden = block with { ClipBounds = Rectangle.Empty, BookmarkId = "bm-Hidden" };
+        var clipped = page with { PageNumber = 2, Primitives = new([cropped, hidden]) };
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Locations", new([page, clipped])), stream);
+        stream.Position = 0;
+        using var source = RenderedReportFile.OpenPackage(stream, new RepDocLimits { MaxMaterializedBytes = 1 });
+        source.Validate();
+        Assert.Throws<InvalidDataException>(() => source.Materialize());
+        var section = Assert.Single(source.Sections);
+        Assert.Equal("bm-Stock", section.BookmarkId);
+        Assert.Equal(first.Location, section.Position);
+        var match = Assert.Single(new ReportTextSearch("Stock").Find(source).SelectMany(batch => batch.Matches));
+        Assert.Equal(0, match.PageIndex);
+        Assert.Equal(first, match.Bounds);
+        var links = new ReportTextSearch("Catalog").Find(source).SelectMany(batch => batch.Matches).ToArray();
+        Assert.Equal(2, links.Length);
+        Assert.Equal(last, links[1].Bounds);
+        Assert.Equal(Pixels(page), Pixels(source.GetPage(0)));
+    }
+
+    [Fact]
+    public void OpenPackage_NestedCanvas_PreservesPathsGradientsAndImagesWithoutRedrawing()
+    {
+        using var surface = new SkiaRenderingContext();
+        surface.BeginPage(new PhysicalPageSetup(new PaperSize("Icon", 10.Mm(), 10.Mm())));
+        surface.DrawEllipse(new Rectangle(0.Mm(), 0.Mm(), 10.Mm(), 10.Mm()), null, BrushStyle.Black);
+        surface.EndPage();
+        var logo = surface.GetPagePng(0);
+        using var recorder = new RecordingRenderingContext(surface);
+        var calls = 0;
+        recorder.DrawPage(PhysicalPageSetup.A4Portrait, page =>
+            page.Container(new Rectangle(10.Mm(), 20.Mm(), 60.Mm(), 95.Mm()), 90, group =>
+                group.Context.DrawContainer(new Rectangle(3.Mm(), 4.Mm(), 80.Mm(), 45.Mm()), 180, local =>
+                {
+                    calls++;
+                    local.DrawRectangle(new Rectangle(0.Mm(), 0.Mm(), 80.Mm(), 45.Mm()), null,
+                        new BrushStyle(Color.Blue, Color.White, BackgroundGradientType.LeftRight));
+                    local.DrawPath(path => path.MoveTo(new(1.Mm(), 2.Mm()))
+                        .CubicTo(new(12.Mm(), 2.Mm()), new(20.Mm(), 30.Mm()), new(55.Mm(), 36.Mm())),
+                        PenStyle.Default, null);
+                    local.DrawImage(logo, new Rectangle(4.Mm(), 6.Mm(), 10.Mm(), 10.Mm()));
+                }, 1.Mm()), 2.Mm()));
+        var original = recorder.ToRenderedReport();
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(original, stream);
+        stream.Position = 0;
+        using var source = RenderedReportFile.OpenPackage(stream, new RepDocLimits { MaxMaterializedBytes = 1 });
+        using var selection = source.OpenPages([0, 0]);
+        Assert.Equal(original.Pages[0], selection[0]);
+        Assert.Equal(270, Assert.Single(selection[0].Primitives.OfType<DrawImagePrimitive>()).Angle);
+        Assert.Equal(Pixels(original.Pages[0]), Pixels(selection[1]));
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public async Task OpenPackage_DynamicInvoice_ReplaysIdenticalPixelsForEveryCopy()
     {

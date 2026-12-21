@@ -13,21 +13,26 @@ namespace Reporting.Benchmarks;
 
 internal static class RepDocMeasurement
 {
-    public static async Task RunAsync(string mode, int size, string? path)
+    public static async Task RunAsync(string mode, int size, string? path, string? sourcePath = null, bool largeFixture = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pt-BR");
         using var surface = new SkiaRenderingContext();
-        var report = mode is "plain" or "rich"
-            ? await new ReportPaginator().PaginateAsync(RichTextMeasurement.CreateRequest(mode, size, surface))
-            : Record(mode, size, surface);
+        var report = mode switch
+        {
+            "plain" or "rich" => await new ReportPaginator().PaginateAsync(RichTextMeasurement.CreateRequest(mode, size, surface)),
+            "repeat" => RepeatPage(sourcePath ?? throw new ArgumentNullException(nameof(sourcePath)), size),
+            "container" => await ContainerDocument.CreateAsync(size, surface),
+            _ => Record(mode, size, surface)
+        };
         if (mode is "plain" or "rich")
         {
             RichTextMeasurement.VerifyOrders(report, mode, size);
         }
+        var limits = FixtureLimits(largeFixture);
         using var file = TemporaryFile();
         var start = Stopwatch.GetTimestamp();
-        RenderedReportFile.Save(report, file);
+        RenderedReportFile.SavePackage(report, file, limits);
         file.Flush();
         double saveMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         if (path is not null)
@@ -50,7 +55,7 @@ internal static class RepDocMeasurement
             file.Position = 0;
             long before = GC.GetTotalAllocatedBytes(true);
             start = Stopwatch.GetTimestamp();
-            using var package = RenderedReportFile.OpenPackage(file);
+            using var package = RenderedReportFile.OpenPackage(file, limits with { MaxMaterializedBytes = 1 });
             var last = package.GetPage(package.PageCount - 1);
             double ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             long allocated = GC.GetTotalAllocatedBytes(true) - before;
@@ -62,7 +67,7 @@ internal static class RepDocMeasurement
         times.Sort();
         allocations.Sort();
         file.Position = 0;
-        using (var package = RenderedReportFile.OpenPackage(file)) package.Validate();
+        using (var package = RenderedReportFile.OpenPackage(file, limits)) package.Validate();
         file.Position = 0;
         using var archive = new ZipArchive(file, ZipArchiveMode.Read);
         var pages = archive.Entries.Where(e => e.FullName.StartsWith("pages/", StringComparison.Ordinal)).ToArray();
@@ -83,6 +88,19 @@ internal static class RepDocMeasurement
             block8 = Compress(pages, 8),
             block32 = Compress(pages, 32)
         }));
+    }
+
+    internal static RepDocLimits FixtureLimits(bool largeFixture) =>
+        largeFixture ? new RepDocLimits { MaxExpandedBytes = 640 * 1024 * 1024 } : new RepDocLimits();
+
+    private static RenderedReport RepeatPage(string path, int count)
+    {
+        using var source = RenderedReportFile.OpenPackage(path);
+        if (source.PageCount != 1)
+            throw new InvalidDataException("The repeat benchmark requires a single-page document.");
+        var template = source.GetPage(0);
+        return new RenderedReport(source.Name, new(Enumerable.Range(1, count)
+            .Select(number => template with { PageNumber = number })));
     }
 
     private static FileStream TemporaryFile() => new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()),

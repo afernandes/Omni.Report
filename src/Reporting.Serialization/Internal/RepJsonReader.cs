@@ -335,6 +335,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             "Line" => ReadLine(o, bounds),
             "Rectangle" => new RectangleElement
             {
+                Angle = (double?)o["angle"] ?? 0,
                 Bounds = bounds,
                 FillColor = (string?)o["fillColor"] is { } fc ? Formats.ParseColor(fc) : null,
                 CornerRadius = Formats.ParseUnit((string?)o["cornerRadius"]),

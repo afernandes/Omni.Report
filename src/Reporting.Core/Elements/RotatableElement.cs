@@ -23,6 +23,6 @@ public abstract record RotatableElement : ReportElement, IRotationTarget
     public virtual string? GetRotationError(bool beforeEvaluation = false)
     {
         if (beforeEvaluation && PropertyExpressions.ContainsKey(nameof(Angle))) return null;
-        return QuarterTurn.IsSupported(Angle) ? null : "Images and codes support only 0, 90, 180 or 270 degrees.";
+        return QuarterTurn.IsSupported(Angle) ? null : "This element supports only 0, 90, 180 or 270 degrees.";
     }
 }

@@ -28,6 +28,15 @@ public partial class ReportDesigner
 
     private void InsertElement(BandViewModel band, ElementViewModel element, bool activateBand)
     {
+        if (State.EditingGroup is { } parent)
+        {
+            if (band != State.ActiveBand || !Features.Groups.GroupEdit.CanEnter(parent)) return;
+            var bounds = BandDesignArea.Local(parent).Fit(element.Bounds);
+            State.History.Push(new Features.Groups.PlaceElementCommand(band, parent, element,
+                int.MaxValue, bounds, element.Content.Angle));
+            State.SelectedElement = element;
+            return;
+        }
         FitElementInBand(band, element);
         State.History.Push(new AddElementCommand(band, element));
         State.SelectedElement = element;

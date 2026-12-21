@@ -405,10 +405,10 @@ internal sealed class BandRenderer
     /// <see cref="RectangleElement.Children"/> recursively — at <paramref name="parentOffset"/>, appending the
     /// resulting primitives and returning the updated band height. Children are positioned RELATIVE to their
     /// rectangle (<paramref name="parentOffset"/> shifts to the rect's top-left for the nested call), while
-    /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. No clipping
-    /// — children that overflow the rectangle overflow (parity with the legacy flattened behaviour).</summary>
+    /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. Rotated frames measure locally and clip to their physical bounds.</summary>
     private Unit RenderElement(ReportElement rawElement, Point parentOffset, Point bandOrigin,
-        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe, DrawTextPrimitive? continuation = null)
+        List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe, DrawTextPrimitive? continuation = null,
+        bool insideRotation = false)
     {
         // Apply per-property expression bindings first, so visibility/bounds/style overrides take
         // effect before everything below. No bindings → zero cost, same instance.
@@ -422,6 +422,12 @@ internal sealed class BandRenderer
             return actualHeight;
         }
         element = ProjectComponent(element, ctx);
+        if (insideRotation && element is not (TextElement or LineElement or RectangleElement or EllipseElement or ImageElement or BarcodeElement))
+        {
+            throw new LayoutExpressionValidationException(new LayoutExpressionDiagnostic(
+                (element.Name ?? element.Id) + " (" + element.GetType().Name + ").Angle", Reporting.Metadata.ReportEvaluationPhase.Layout,
+                "InvalidRotation", ["This control cannot be placed in a rotated container."]));
+        }
         TextElementRenderer.ValidateRotation(element);
         shrinkSafe = IsShrinkSafe(element);
         var elementBounds = new Rectangle(
@@ -544,23 +550,19 @@ internal sealed class BandRenderer
                 // The rect owns ONLY its fill for link/bookmark purposes — children below get their own.
                 linkTo = primitives.Count;
                 int clipFrom = primitives.Count;
-                // Container: draw children ON TOP of the fill (z-order by construction), positioned
-                // RELATIVE to this rectangle's top-left.
+                var frame = new ContainerTransform(elementBounds, rect.Angle);
+                var origin = rect.Angle == 0 ? elementBounds.Location : new Point(Unit.Zero, Unit.Zero);
                 foreach (var child in rect.Children)
                 {
-                    actualHeight = RenderElement(child, new Point(elementBounds.X, elementBounds.Y),
-                                                 bandOrigin, primitives, ctx, actualHeight, matrixPlans, out _);
+                    var extent = RenderElement(child, origin, rect.Angle == 0 ? bandOrigin : origin,
+                        primitives, ctx, rect.Angle == 0 ? actualHeight : Unit.Zero, matrixPlans, out _,
+                        insideRotation: insideRotation || rect.Angle != 0);
+                    if (rect.Angle == 0) actualHeight = extent;
                 }
-                // Clip every child primitive to this rectangle so overflow is cut. For a rect nested in a
-                // rect, intersect with the inner clip already set so the tighter of the two wins. The corner
-                // radius rounds the clip for a DIRECT child; on a nested intersection the rounded-rect∩rect
-                // shape is ill-defined, so fall back to a square clip (radius 0) — a minor visual edge.
                 for (int i = clipFrom; i < primitives.Count; i++)
                 {
-                    var existing = primitives[i].ClipBounds;
-                    var clip = existing is { } e ? IntersectRect(e, elementBounds) : elementBounds;
-                    var radius = existing is null ? rect.CornerRadius : Unit.Zero;
-                    primitives[i] = primitives[i] with { ClipBounds = clip, ClipCornerRadius = radius };
+                    var item = rect.Angle == 0 ? primitives[i] : primitives[i].Project(frame);
+                    primitives[i] = ContainerClip.Apply(item, elementBounds, rect.CornerRadius);
                 }
                 break;
 
@@ -823,16 +825,5 @@ internal sealed class BandRenderer
     {
         var bottomRelative = (growsTo ?? bounds).Bottom - origin.Y;
         return bottomRelative > current ? bottomRelative : current;
-    }
-
-    /// <summary>Axis-aligned intersection of two rectangles (empty when they don't overlap). Used to combine a
-    /// nested container's clip with its parent's so the tighter bound wins.</summary>
-    private static Rectangle IntersectRect(Rectangle a, Rectangle b)
-    {
-        var x = a.X > b.X ? a.X : b.X;
-        var y = a.Y > b.Y ? a.Y : b.Y;
-        var right = a.Right < b.Right ? a.Right : b.Right;
-        var bottom = a.Bottom < b.Bottom ? a.Bottom : b.Bottom;
-        return new Rectangle(x, y, right > x ? right - x : Unit.Zero, bottom > y ? bottom - y : Unit.Zero);
     }
 }

@@ -18,12 +18,13 @@ internal sealed class PdfNavigation
     {
         foreach (var primitive in page.Primitives)
         {
-            Mark(canvas, primitive.BookmarkId, primitive.Bounds);
+            if (primitive.VisibleBounds() is not { } visible) continue;
+            Mark(canvas, primitive.BookmarkId, visible);
             if (primitive is not DrawTextPrimitive text) continue;
             if (canvas is null && text.Navigation.Count == 0) continue;
             if (text.Lines.Count == 0)
             {
-                if (canvas is not null) Link(canvas, text.LinkTarget, text.Bounds);
+                if (canvas is not null) Link(canvas, text.LinkTarget, visible);
                 continue;
             }
             if (text.Navigation.Count == 0 && text.LinkTarget is null) continue;

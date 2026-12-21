@@ -30,7 +30,10 @@ public static class TextRegions
         text.VisibleBounds() is { } box ? Intersect(box, QuarterTurn.Project(text.Bounds, text.Style.Angle, part.Bounds)) : null;
 
     /// <summary>Returns the physical box after applying all enclosing rectangular clips.</summary>
-    public static Rectangle? VisibleBounds(this DrawTextPrimitive text)
+    public static Rectangle? VisibleBounds(this DrawTextPrimitive text) => VisibleBounds((LayoutPrimitive)text);
+
+    /// <summary>Returns the physical envelope shared by bookmarks and link annotations.</summary>
+    public static Rectangle? VisibleBounds(this LayoutPrimitive text)
     {
         Rectangle? bounds = text.Bounds;
         if (text.ClipBounds is { } outer) bounds = Intersect(text.Bounds, outer);
@@ -40,6 +43,27 @@ public static class TextRegions
             bounds = Intersect(current, clip.Bounds);
         }
         return bounds;
+    }
+
+    /// <summary>Finds the first visible fragment of a match in reading order.</summary>
+    public static Rectangle? MatchBounds(this DrawTextPrimitive text, int start, int length)
+    {
+        if (text.Lines.Count == 0) return text.VisibleBounds();
+        int end = start + length;
+        foreach (var line in text.Lines)
+        {
+            if (line.Start >= end) break;
+            if (line.Start + line.Length <= start) continue;
+            foreach (var part in line.Fragments)
+            {
+                if (part.Start < end && part.Start + part.Length > start &&
+                    text.VisibleBounds(part) is { } visible)
+                {
+                    return visible;
+                }
+            }
+        }
+        return null;
     }
 
     private static Rectangle? Intersect(Rectangle bounds, Rectangle clip)

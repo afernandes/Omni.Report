@@ -43,6 +43,7 @@ internal sealed class ReportSectionIndex
                 if (anchor is null) continue;
                 label = anchor.StartsWith("bm-", StringComparison.Ordinal) && anchor.Length > 3 ? anchor[3..] : anchor;
             }
+            if (primitive.VisibleBounds() is not { } area) continue;
             // Only earlier targets may be parents. Missing, forward and cyclic references
             // cannot create loops. The first physical occurrence wins over a reprint.
             int? parent = primitive.ParentSectionOccurrenceId is > 0 and int ancestor && _occurrences.Contains(ancestor)
@@ -56,7 +57,7 @@ internal sealed class ReportSectionIndex
             {
                 continue;
             }
-            _sections.Add(new ReportSection(label, anchor, pageIndex, new(primitive.Bounds.X, primitive.Bounds.Y))
+            _sections.Add(new ReportSection(label, anchor, pageIndex, area.Location)
             {
                 OccurrenceId = id,
                 ParentOccurrenceId = parent

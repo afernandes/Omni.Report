@@ -98,9 +98,9 @@
             var summary = Summary(el);
             var locked = Features.Commands.SelectionCommands.IsProtected(el);
             <div @key="el" data-outline-id="@el.Id" style="--depth:@depth"
-                 draggable="@(!locked && !child ? "true" : "false")"
+                 draggable="@(!locked ? "true" : "false")"
                  @ondragstart="() => _dragging = el" @ondragend="() => _dragging = null"
-                 @ondragover:preventDefault="true" @ondrop="() => TransferAsync(_dragging, capturedBand, capturedBand.Elements.IndexOf(el))"
+                 @ondragover:preventDefault="true" @ondrop="() => DropOnItemAsync(capturedBand, el)"
                  class="outline-row depth-@depth @(ReferenceEquals(el, SelectedElement) ? "is-selected" : null)"
                  @onclick="@(() => OnSelect.InvokeAsync(el))">
                 @if (el.Children.Count > 0)

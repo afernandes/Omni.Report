@@ -1,3 +1,4 @@
+using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Layout;
 using Reporting.Paper;
@@ -19,6 +20,9 @@ foreach (var id in new[] { "101", "102" })
         var block = page.MeasureFormattedText(text =>
             text.At(10, 15).Width(120).Literal("Order ").Literal(id, run => run.Bold().Color(Color.Blue)));
         block.Draw(page.Context);
+        page.Container(new Rectangle(140.Mm(), 110.Mm(), 35.Mm(), 80.Mm()), 90, group =>
+            group.Context.DrawContainer(new Rectangle(1.Mm(), 1.Mm(), 74.Mm(), 30.Mm()), 180, local =>
+                local.DrawText("Container " + id, new Rectangle(2.Mm(), 3.Mm(), 55.Mm(), 10.Mm()), TextStyle.Default)));
         page.Text("Diagonal", text => text.At(10, 100).Size(60, 60).Center().Angle(35.5));
         foreach (int angle in new[] { 0, 90, 180, 270 })
         {

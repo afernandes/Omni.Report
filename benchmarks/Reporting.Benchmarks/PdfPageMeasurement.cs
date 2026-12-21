@@ -8,7 +8,7 @@ namespace Reporting.Benchmarks;
 
 internal static class PdfPageMeasurement
 {
-    public static async Task RunAsync(string mode, string input, string output, string? interval)
+    public static async Task RunAsync(string mode, string input, string output, string? interval, bool largeFixture = false)
     {
         IReportExporter exporter = new SkiaPdfExporter(new() { CreationDate = DateTime.UnixEpoch });
         using var process = Process.GetCurrentProcess();
@@ -32,7 +32,8 @@ internal static class PdfPageMeasurement
         long allocated = GC.GetTotalAllocatedBytes(true);
         using var timer = new Timer(_ => Sample(), null, 0, 25);
         var clock = Stopwatch.StartNew();
-        using var package = RenderedReportFile.OpenPackage(input, new() { MaxMaterializedBytes = 1 });
+        using var package = RenderedReportFile.OpenPackage(input,
+            RepDocMeasurement.FixtureLimits(largeFixture) with { MaxMaterializedBytes = 1 });
         PageRange? range = interval is null ? null : PageRange.Parse(interval);
         if (range?.To > package.PageCount) throw new ArgumentOutOfRangeException(nameof(interval));
         using (var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write))

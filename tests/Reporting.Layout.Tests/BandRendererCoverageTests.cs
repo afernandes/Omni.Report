@@ -183,10 +183,8 @@ public class BandRendererCoverageTests
     }
 
     [Fact]
-    public async Task Nested_rounded_clip_falls_back_to_square()
+    public async Task PaginateAsync_NestedRoundedContainers_PreservesBothMasks()
     {
-        // A child of a rect nested in another rect gets the intersected (square) clip — corner rounding at a
-        // rounded∩rect intersection is ill-defined, so radius drops to zero (documented edge).
         var req = WithSingleRowDefinition(new RectangleElement
         {
             Id = "outer",
@@ -199,13 +197,16 @@ public class BandRendererCoverageTests
                 CornerRadius = Unit.FromMm(3),
                 Children = EquatableArray.Create<ReportElement>(new LabelElement
                 {
-                    Id = "leaf", Text = "fundo", Bounds = new Rectangle(2.Mm(), 2.Mm(), 20.Mm(), 6.Mm()),
+                    Id = "leaf",
+                    Text = "fundo",
+                    Bounds = new Rectangle(2.Mm(), 2.Mm(), 20.Mm(), 6.Mm()),
                 }),
             }),
         });
         var report = await new ReportPaginator().PaginateAsync(req);
         var leaf = report.Pages[0].Primitives.OfType<DrawTextPrimitive>().Single(t => t.Text == "fundo");
-        leaf.ClipCornerRadius.Should().Be(Unit.Zero, "nested intersection clip is square");
+        leaf.ClipCornerRadius.Should().Be(Unit.Zero, "the rectangular envelope is separate from the masks");
+        leaf.AdditionalClips.Select(clip => clip.CornerRadius).Should().Equal(3.Mm(), 6.Mm());
     }
 
     [Fact]

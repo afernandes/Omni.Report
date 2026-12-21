@@ -12,8 +12,9 @@ from playwright.sync_api import sync_playwright
 # Coordinates are in tenths of a millimetre. The references do not depend on a
 # particular renderer: a defect shared by all four must also fail the check.
 SHEETS = {"Label": (1000, 750), "Receipt": (800, 300), "Empty": (800, 54), "Dashboard": (1000, 1000),
-          "Symbols": (2100, 2970)}
-TEXT = {"Label": ["AV fi 0123"], "Dashboard": ["Location", "Amount", "East", "West"]}
+          "Symbols": (2100, 2970), "GroupedLabels": (2100, 2970), "GroupedCanvas": (2100, 2970)}
+TEXT = {"Label": ["AV fi 0123"], "Dashboard": ["Location", "Amount", "East", "West"],
+        "GroupedLabels": ["NORTH DEPOT", "Shelf-0"], "GroupedCanvas": ["NORTH DEPOT", "Shelf-0"]}
 
 
 def near(actual, expected, tolerance, label):
@@ -70,9 +71,25 @@ def check_symbols(image):
                 for i in range(4)
                 for fmt, prefix in [(zxingcpp.BarcodeFormat.Code128, "OMNI"),
                                     (zxingcpp.BarcodeFormat.QRCode, "Shelf-")]}
-    actual = {(code.format, code.text, code.rotation % 360) for code in zxingcpp.read_barcodes(image)}
+    codes = zxingcpp.read_barcodes(image)
+    actual = {(code.format, code.text, code.rotation % 360) for code in codes}
+    if len(codes) != len(expected):
+        raise ValueError(f"Expected eight symbols, got {len(codes)}: {actual}")
     if actual != expected:
         raise ValueError(f"Missing symbols: {expected - actual}, unexpected symbols: {actual - expected}")
+
+
+def check_grouped_labels(image):
+    check_symbols(image)
+    # The top stripe and logo follow the combined turn, not just the outer frame.
+    for point in [(300, 158), (1940, 300), (300, 1937), (1111, 1300)]:
+        near(image.getpixel(point), (9, 133, 121), 5, "label stripe")
+    for x, y in [(262, 282), (1828, 262), (881, 1813), (1235, 1828)]:
+        logo = image.crop((x - 65, y - 65, x + 65, y + 65))
+        ink = sum(1 for red, green, blue in logo.get_flattened_data()
+                  if red < 80 and 60 < green < 150 and 85 < blue < 170)
+        if not 1500 <= ink <= 2700:
+            raise ValueError(f"Unexpected logo coverage at {(x, y)}: {ink}")
 
 
 def check_image(name, image):
@@ -80,6 +97,8 @@ def check_image(name, image):
     near(image.size, SHEETS[name], 3, "page size")
     if name == "Label":
         check_label(image)
+    elif name in ("GroupedLabels", "GroupedCanvas"):
+        check_grouped_labels(image)
     elif name == "Symbols":
         check_symbols(image)
     elif name == "Dashboard":
@@ -108,11 +127,11 @@ def main():
                     image = source.convert("RGB")
                 print(f"Checking {path.name} {image.size}", flush=True)
                 check_image(name, image)
-        printed = root / "Symbols.print.pdf"
-        if printed.exists():
-            with pypdfium2.PdfDocument(printed) as pdf:
-                print(f"Checking {printed.name}", flush=True)
-                check_symbols(pdf[0].render(scale=254 / 72).to_pil().convert("RGB"))
+            printed = root / f"{name}.print.pdf"
+            if name in ("Symbols", "GroupedLabels", "GroupedCanvas") and printed.exists():
+                with pypdfium2.PdfDocument(printed) as pdf:
+                    print(f"Checking {printed.name}", flush=True)
+                    check_image(name, pdf[0].render(scale=254 / 72).to_pil().convert("RGB"))
         browser.close()
 
 

@@ -14,7 +14,8 @@ export function createGuides({ root, offsetWithin, getGuides }) {
     // All math is done in PAGE-relative coordinates so cross-band alignment works
     // correctly (e.g. a Detail TextBox can align with a PageHeader column).
     function computeSmartGuides(target, nx, ny) {
-        const pageEl = root.querySelector(".page");
+        const local = target.closest(".group-surface");
+        const pageEl = local ?? root.querySelector(".page");
         if (!pageEl) return { snapX: null, snapY: null };
         clearGuides();
 
@@ -138,7 +139,7 @@ export function createGuides({ root, offsetWithin, getGuides }) {
         // ── 2b. User guides (dragged out from the rulers) — elements snap to them too.
         //       Guide coordinates are page-space CSS px = mm × (720/210), the same space as
         //       tL/tT, so we can compare directly. priority 1 so guides win over edge snaps.
-        const userGuides = getGuides();
+        const userGuides = local ? [] : getGuides();
         if (userGuides) {
             for (const gu of userGuides) {
                 const gpx = gu.mm * RULER_BASE_MM;

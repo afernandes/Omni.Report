@@ -160,7 +160,7 @@ public sealed class BandContent
 
     /// <summary>Starts a CONTAINER rectangle and populates its <see cref="RectangleElement.Children"/>
     /// from <paramref name="children"/> — nested elements are positioned RELATIVE to the rectangle's
-    /// top-left, drawn on top of its fill (no clipping). Subsequent config calls (At/Size/Fill/CornerRadius)
+    /// local origin and clipped to its frame. Angle rotates the children inside the fixed frame. Subsequent config calls (At/Size/Fill/CornerRadius)
     /// apply to the rectangle itself.</summary>
     public BandContent Rectangle(Action<BandContent> children)
     {

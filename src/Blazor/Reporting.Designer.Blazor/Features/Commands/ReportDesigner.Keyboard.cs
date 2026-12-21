@@ -44,7 +44,14 @@ public partial class ReportDesigner
                 grid.Expanded = false;
                 return;
             }
+            if (State.EditingGroup is not null) { State.LeaveGroup(); return; }
             State.SelectedElement = null;
+            return;
+        }
+        if (!State.IsPreviewing && e.Key == "Enter" && State.SelectedElements.Count == 1 &&
+            Features.Groups.GroupEdit.CanEnter(State.SelectedElement))
+        {
+            State.EnterGroup(State.SelectedElement);
             return;
         }
         if (!State.IsPreviewing && e.Key == "F2" && !e.AltKey && !e.CtrlKey && !e.MetaKey && !e.ShiftKey)

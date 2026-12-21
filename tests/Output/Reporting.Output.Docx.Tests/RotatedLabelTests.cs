@@ -8,10 +8,12 @@ namespace Reporting.Output.Docx.Tests;
 
 public sealed class RotatedLabelTests
 {
-    [Fact]
-    public async Task Export_SameLogoAtFourAngles_PreservesAllDrawingRotations()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Export_SameLogoAtFourAngles_PreservesAllDrawingRotations(bool nested)
     {
-        var report = await Sample36_RotatedLabels.BuildSymbols().PaginateAsync();
+        var report = await (nested ? Sample36D_GroupedLabels.Build() : Sample36_RotatedLabels.BuildSymbols()).PaginateAsync();
         using var output = new MemoryStream();
         new DocxExporter().Export(report, output);
         output.Position = 0;

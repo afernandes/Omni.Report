@@ -112,6 +112,7 @@ public sealed partial class ElementViewModel : Notifying
         foreach (var child in Children)
         {
             child.Changed -= RaiseChanged;
+            child.ParentElement = null;
         }
         Children.Clear();
     }
@@ -835,7 +836,9 @@ public sealed partial class ElementViewModel : Notifying
         ConditionalFormats.Clear();
         ChartSeries.Clear();
         DrillthroughParameters.Clear();
-        DetachAllChildren();
+        // Preserve child identity across parent snapshots so earlier child commands still target live nodes.
+        if (element is not RectangleElement container || !Children.Select(c => c.Id).SequenceEqual(container.Children.Select(c => c.Id)))
+            DetachAllChildren();
         Bindings.Clear();
 
         Name = element.Name;

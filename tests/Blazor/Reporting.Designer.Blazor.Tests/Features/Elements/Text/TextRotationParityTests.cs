@@ -2,6 +2,7 @@ using Reporting.CodeFirst;
 using Reporting.Designer.Blazor.Services;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Elements;
+using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Serialization;
 using Xunit;
@@ -10,6 +11,33 @@ namespace Reporting.Designer.Blazor.Tests;
 
 public sealed class TextRotationParityTests
 {
+    [Theory]
+    [InlineData("omni")]
+    [InlineData("package")]
+    public async Task BuildDefinition_NestedContainer_PreservesLocalAnglesAndBindings(string format)
+    {
+        IReportSerializer serializer = format == "omni" ? new OmniJsonSerializer() : new OmniPackageSerializer();
+        var report = ReportBuilder.Create("Container").Detail(b => b.Height(90)
+            .Rectangle(group => group.Rectangle(inner => inner.Label("Item").Bounds(1, 2, 10, 5))
+                .Bounds(2, 3, 15, 20).Angle(180).Bind("Angle", "270"))
+            .Bounds(4, 5, 30, 60).Angle(90)).Build();
+        var state = new DesignerState();
+        state.LoadDefinition(report.Definition);
+        var parent = Assert.Single(state.Report.Bands.Single(b => b.Kind == DesignerBandKind.Detail).Elements);
+        Assert.Equal(90, parent.Content.Angle);
+        Assert.Equal(180, Assert.Single(parent.Children).Content.Angle);
+        var reopened = serializer.LoadFromBytes(serializer.SaveToBytes(state.BuildDefinition()));
+        var restored = new Report(reopened, report.DataSources);
+        var pages = (await restored.PaginateAsync()).Pages;
+        Assert.Equal((await report.PaginateAsync()).Pages, pages);
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Frame", new(pages)), stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream, new RepDocLimits { MaxMaterializedBytes = 1 });
+        Assert.Equal(Assert.Single(pages).Primitives, package.GetPage(0).Primitives);
+        Assert.Equal(0, Assert.Single(Assert.Single(pages).Primitives.OfType<DrawTextPrimitive>()).Style.Angle);
+    }
+
     [Theory]
     [InlineData("omni")]
     [InlineData("package")]

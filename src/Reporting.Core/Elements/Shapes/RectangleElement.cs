@@ -7,7 +7,7 @@ namespace Reporting.Elements;
 
 /// <summary>A filled rectangle that doubles as a container — draws its optional fill (with corner radius) and then
 /// lays out nested <see cref="Children"/> positioned relative to its top-left.</summary>
-public sealed record RectangleElement : ReportElement, IElementContainer
+public sealed record RectangleElement : RotatableElement, IElementContainer
 {
     /// <summary>Interior fill. Null leaves the rectangle unfilled, showing whatever is beneath it.</summary>
     [PropertyGrid(Category = "Shape", Order = 1, Label = "Fill")]

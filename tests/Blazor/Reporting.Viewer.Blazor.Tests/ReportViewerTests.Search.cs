@@ -16,6 +16,28 @@ namespace Reporting.Viewer.Blazor.Tests;
 
 public partial class ReportViewerTests
 {
+    [Fact]
+    public async Task Search_RepeatedWordInsideRotatedContainer_MovesHighlightBetweenFragments()
+    {
+        var report = await ReportBuilder.Create("Stock")
+            .Detail(d => d.Height(80).Rectangle(c => c.Text(t => t
+                .Literal("Box ", r => r.Bold()).Literal("Box", r => r.Italic()))
+                .Bounds(2, 3, 60, 12)).Bounds(0, 0, 30, 70).Angle(90)).Build().PaginateAsync();
+        using var stream = new MemoryStream();
+        RenderedReportFile.Save(report, stream);
+        stream.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(stream, new RepDocLimits { MaxMaterializedBytes = 1 });
+        var viewer = Render<ReportViewer>(p => p.Add(v => v.PreparedReport, package));
+        viewer.Find(".search-trigger").Click();
+        viewer.Find(".search-query input").Input("Box");
+        await viewer.Find(".run-search").ClickAsync(new MouseEventArgs());
+        var first = viewer.Find(".search-block.active").GetAttribute("style");
+        viewer.Find(".next-hit").Click();
+        var second = viewer.Find(".search-block.active").GetAttribute("style");
+        Assert.NotEqual(first, second);
+        Assert.Equal(viewer.Find(".search-region").GetAttribute("style"), second);
+    }
+
     [Theory]
     [InlineData(ReportViewerPageFormat.Svg)]
     [InlineData(ReportViewerPageFormat.Png)]

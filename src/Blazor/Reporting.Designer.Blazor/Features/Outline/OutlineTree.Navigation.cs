@@ -164,15 +164,23 @@ public partial class OutlineTree
         }
         else
         {
-            await TransferAsync(item, band, band.Elements.IndexOf(item) + step);
+            await TransferAsync(item, band, (item.ParentElement?.Children ?? band.Elements).IndexOf(item) + step, item.ParentElement);
         }
     }
 
-    private async Task TransferAsync(ElementViewModel? item, BandViewModel band, int index)
+    private Task DropOnItemAsync(BandViewModel band, ElementViewModel target)
+    {
+        if (target.Kind == DesignerElementKind.Rectangle && target != _dragging)
+            return TransferAsync(_dragging, band, target.Children.Count, target);
+        var parent = target.ParentElement;
+        return TransferAsync(_dragging, band, (parent?.Children ?? band.Elements).IndexOf(target), parent);
+    }
+
+    private async Task TransferAsync(ElementViewModel? item, BandViewModel band, int index, ElementViewModel? parent = null)
     {
         _dragging = null;
         if (item is null) return;
-        if (TransferElementCommand.Create(Report, item, band, index) is not { } command)
+        if (Features.Groups.GroupCommands.Transfer(Report, item, band, parent, index) is not { } command)
         {
             _issue = T("This component cannot move to that position.");
             return;

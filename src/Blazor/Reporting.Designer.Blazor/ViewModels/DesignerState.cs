@@ -9,7 +9,7 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// Root state of the designer: open documents, the active tab, command history, selection
 /// and a few session-level flags (snap, zoom, theme, preview).
 /// </summary>
-public sealed class DesignerState : Notifying
+public sealed partial class DesignerState : Notifying
 {
     public ReportComponentCatalog Components { get; init; } = ReportComponentCatalog.Empty;
 
@@ -40,6 +40,7 @@ public sealed class DesignerState : Notifying
         {
             if (ReferenceEquals(_activeTab, value)) return;
             ClearSelection();
+            EditingGroup = null;
             _activeTab = value;
             _activeBand = null;
             IsPreviewing = false;
@@ -84,8 +85,7 @@ public sealed class DesignerState : Notifying
                 // Auto-promote the element's band as the active band. Click-to-add and
                 // paste both honour ActiveBand, so this keeps insertion consistent with
                 // the user's current focus without an extra click on the band strip.
-                var owningBand = Report.Bands.FirstOrDefault(b => b.Elements.Contains(_selectedElement));
-                if (owningBand is not null) _activeBand = owningBand;
+                FollowSelection(_selectedElement);
             }
             RaiseChanged();
         }
@@ -100,6 +100,8 @@ public sealed class DesignerState : Notifying
     public void ToggleSelection(ElementViewModel element)
     {
         ArgumentNullException.ThrowIfNull(element);
+        if (element.ParentElement != EditingGroup) ClearSelection();
+        FollowSelection(element);
         if (_selectedElements.Contains(element))
         {
             _selectedElements.Remove(element);
@@ -123,6 +125,8 @@ public sealed class DesignerState : Notifying
         _selectedElements.Clear();
         foreach (var e in elements)
         {
+            if (_selectedElements.Count == 0) FollowSelection(e);
+            if (EditingGroup != e.ParentElement) continue;
             _selectedElements.Add(e);
             e.IsSelected = true;
         }
@@ -171,7 +175,11 @@ public sealed class DesignerState : Notifying
     public BandViewModel? ActiveBand
     {
         get => _activeBand;
-        set => Set(ref _activeBand, value);
+        set
+        {
+            if (EditingGroup is not null && value != _activeBand) EnterGroup(null);
+            Set(ref _activeBand, value);
+        }
     }
 
     /// <summary>Internal clipboard for cut/copy/paste. Holds the whole copied selection (one or many elements),
@@ -358,6 +366,10 @@ public sealed class DesignerState : Notifying
     // edits go nowhere, so whatever left the document leaves the selection too.
     private void OnHistoryChanged()
     {
+        if (EditingGroup is not null && !Report.AllElements().Contains(EditingGroup))
+            EnterGroup(null);
+        if (_selectedElement is not null && Report.AllElements().Contains(_selectedElement))
+            FollowSelection(_selectedElement);
         if (_selectedElements.Count == 0)
         {
             return;

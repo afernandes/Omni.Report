@@ -64,7 +64,7 @@ public sealed class ReportTextSearch
                     section = primitive.SectionOccurrenceId;
                 }
                 if (i < start || primitive is not DrawTextPrimitive text) continue;
-                if (text.VisibleBounds() is not { } bounds) continue;
+                if (text.VisibleBounds() is null) continue;
 
                 int offset = p == first && i == start && after is not null ? checked(after.Start + after.Length) : 0;
                 string value = text.Text;
@@ -76,6 +76,7 @@ public sealed class ReportTextSearch
                     int index = offset + found;
                     offset = index + length;
                     if (_wholeWord && (IsWord(value, index - 1) || IsWord(value, offset))) continue;
+                    if (text.MatchBounds(index, length) is not { } bounds) continue;
                     int from = Math.Max(0, index - 36);
                     int to = Math.Min(value.Length, offset + 48);
                     if (from > 0 && char.IsLowSurrogate(value[from])) from--;
