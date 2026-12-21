@@ -18,6 +18,7 @@ namespace Reporting.Layout.Internal;
 /// </summary>
 internal sealed class BandRenderer
 {
+    private readonly Action<string>? _onClipped;
     private readonly ExpressionEvaluator _evaluator;
     private readonly StyleCompositionCache _styleCache = new();
     private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
@@ -80,8 +81,9 @@ internal sealed class BandRenderer
         IReadOnlyDictionary<string, Style>? namedStyles = null,
         CancellationToken cancellationToken = default,
         MasterMatrixScope? masterMatrices = null, ExpressionTest? expressionTest = null,
-        Reporting.Maps.MapShapeCatalog? mapShapes = null)
+        Reporting.Maps.MapShapeCatalog? mapShapes = null, Action<string>? onClipped = null)
     {
+        _onClipped = onClipped;
         _evaluator = evaluator;
         _images = new ImageDataResolver(evaluator);
         _cancellationToken = cancellationToken;
@@ -408,7 +410,7 @@ internal sealed class BandRenderer
     /// <paramref name="bandOrigin"/> stays fixed so a nested child still grows the band correctly. Rotated frames measure locally and clip to their physical bounds.</summary>
     private Unit RenderElement(ReportElement rawElement, Point parentOffset, Point bandOrigin,
         List<LayoutPrimitive> primitives, IReportExpressionContext ctx, Unit actualHeight, MatrixPlans? matrixPlans, out bool shrinkSafe, DrawTextPrimitive? continuation = null,
-        bool insideRotation = false)
+        bool insideRotation = false, Rectangle? parentArea = null)
     {
         // Apply per-property expression bindings first, so visibility/bounds/style overrides take
         // effect before everything below. No bindings → zero cost, same instance.
@@ -556,7 +558,7 @@ internal sealed class BandRenderer
                 {
                     var extent = RenderElement(child, origin, rect.Angle == 0 ? bandOrigin : origin,
                         primitives, ctx, rect.Angle == 0 ? actualHeight : Unit.Zero, matrixPlans, out _,
-                        insideRotation: insideRotation || rect.Angle != 0);
+                        insideRotation: insideRotation || rect.Angle != 0, parentArea: frame.LocalBounds);
                     if (rect.Angle == 0) actualHeight = extent;
                 }
                 for (int i = clipFrom; i < primitives.Count; i++)
@@ -685,6 +687,12 @@ internal sealed class BandRenderer
             ShapeRenderer.EmitBorder(primitives, effectiveStyle.Border, borderBounds, element.Id);
         }
 
+        if (parentArea is { } area &&
+            (borderBounds.X < parentOffset.X || borderBounds.Y < parentOffset.Y ||
+             borderBounds.Right > parentOffset.X + area.Width || borderBounds.Bottom > parentOffset.Y + area.Height))
+        {
+            _onClipped?.Invoke(element.Id);
+        }
         _navigation.Apply(element, ctx, primitives, linkFrom, linkTo);
         return actualHeight;
     }

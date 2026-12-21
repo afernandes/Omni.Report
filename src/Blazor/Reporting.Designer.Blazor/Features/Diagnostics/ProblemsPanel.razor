@@ -28,20 +28,26 @@
                     <option value="@origin">@T(origin)</option>
                 }
             </select>
-            <button type="button" @onclick="Analyze">@T("Analyze report")</button>
+            <button type="button" @ref="_analyzeButton" @onclick="Analyze">@T("Analyze report")</button>
         </div>
         @if (!Filtered.Any())
         {
             <p role="status">@T("No problems match these filters.")</p>
         }
+        var elements = State.Report.AllElements().DistinctBy(e => e.Id).ToDictionary(e => e.Id);
         @foreach (var item in Filtered)
         {
+            var target = item.ElementId is { } id ? elements.GetValueOrDefault(id) : null;
             <div class="issue">
                 <button type="button" @onclick="() => Reveal.InvokeAsync(item)">
+                    @if (target is not null)
+                    {
+                        <span class="issue-location">@Location(target)</span>
+                    }
                     <strong>@T(item.Severity.ToString()) · @item.Code · @T(item.Origin) @item.Property</strong>
                     @T(item.Message) <em>@T(item.Recommendation)</em>
                 </button>
-                @if (item.Code == "AREA001" && item.ElementId is not null)
+                @if (item.Code == "AREA001" && target is not null && LayoutIssueFix.CanMove(State.Report, target))
                 {
                     <button type="button" @onclick="() => Confirm(item)">@T(_confirm == item ? "Confirm move" : "Move inside")</button>
                 }

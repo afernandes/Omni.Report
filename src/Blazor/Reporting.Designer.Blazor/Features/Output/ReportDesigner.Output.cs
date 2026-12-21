@@ -18,7 +18,7 @@ public partial class ReportDesigner
         Services.GetService<IExporterRegistry>(),
         () => PreviewAsync(),
         () => Services.GetService<IDesignerPrintService>() ?? new BrowserPrintService(Js,
-            Services.GetService<IPdfExporterFactory>() ?? BrowserReportOutput.Default),
+            BrowserReportOutput.ResolvePdfFactory(Services)),
         DownloadDocumentAsync,
         Logger)
     {

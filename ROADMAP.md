@@ -1,16 +1,18 @@
 # Omni.Report — Roadmap ativo
 
-Revisão de 17/12/2026 após o [merge da G.3 na main](https://github.com/afernandes/Omni.Report/commit/3a93ec850e88674fce0429a53798530314c123ec). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
+Revisão após a [integração da R.6F na main](https://github.com/afernandes/Omni.Report/pull/374). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
 
 ## P0 · Estabilização e distribuição
 
 | Ordem | Entrega | Estado e critério de conclusão |
 |---|---|---|
 | P0.1A | Consolidar o planejamento | Concluída. Histórico separado, decisões e prioridades reunidas nesta página. |
-| P0.1B | Revisar a distribuição | Validada localmente. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
+| P0.1B | Revisar a distribuição | Validada localmente e no CI do PR #374. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
 | P0.1C | Preparar a versão 0.2.0 | [Pacotes locais e verificação](docs/distribuicao-0.2.0.md), [notas](CHANGELOG.md) e templates na mesma versão. |
-| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo P1.1 a P1.3 e a referência desatualizada ao REPDOC v1. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
+| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo as entregas até a R.6F e a correção da referência ao REPDOC v1 para v3. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
 | P0.2 | [Fidelidade visual e impressão](docs/fidelidade-visual-p0-2.md) | Comparação local dos quatro destinos e testes de impressão virtual. Verificação adicionada ao CI do Windows. Homologação física por equipamento em aberto. |
+| P0.3A | [Diagnóstico de contêineres](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Limites locais, rotação, expressões, crescimento, navegação e correção no Designer. |
+| P0.3B | [Imagens no PDF](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Qualidade JPEG e limite de resolução opcionais na exportação integral e indexada. |
 
 ## Produto já integrado
 
@@ -20,18 +22,18 @@ Revisão de 17/12/2026 após o [merge da G.3 na main](https://github.com/afernan
 | 2 | P1.2 · [ReportViewer](docs/plano-p1-2-reportviewer.md) | A a E implementadas — [pesquisa global, destaque e retorno à origem](docs/pesquisa-reportviewer.md), [mapa de seções e grupos](docs/mapa-secoes-reportviewer.md) e [miniaturas sob demanda](docs/miniaturas-reportviewer.md). [CanvasViewer](samples/Reporting.Samples.CanvasViewer/README.md) com abertura e gravação de `.repdoc`, impressão e PDF sem repetir o desenho. |
 | 3 | P1.3 · [Texto formatado](docs/plano-p1-3-texto-formatado.md) | A a G.2 integradas na [P1.3](https://github.com/afernandes/Omni.Report/pull/359). [Exemplos de autoria](docs/exemplos-texto-formatado.md) e [medições](docs/benchmarks.md#texto-formatado). [G.3A a G.3D](docs/plano-p1-3g3-repdoc.md#homologação-local-da-g3d) integradas no [PR #360](https://github.com/afernandes/Omni.Report/pull/360). Publicação NuGet sujeita a aprovação separada. |
 
-## P2.1A · PDF incremental implementado localmente
+## P2.1A · PDF incremental integrado no PR #361
 
 - **P2.1A.1** · [Medição de 100 mil pedidos](docs/benchmarks.md#pdf-incremental-por-página). O pico gerenciado caiu de 216,81 para 17,75 MiB. O tempo passou de 10,398 para 15,874 s.
 - **P2.1A.2** · [PDF por página](src/Output/Reporting.Output.Pdf/SkiaPdfExporter.cs) com duas leituras da seleção. Validados documento completo, intervalo, fontes, navegação, recortes, cancelamento, arquivo danificado, bobina e consumidor independente.
 
-## P2.1B · Saída do ReportViewer implementada localmente
+## P2.1B · Saída do ReportViewer integrada no PR #361
 
 - **B.1 e B.2** · [Medição e entrega por fluxo](docs/saida-reportviewer.md). O Viewer usa arquivo temporário no servidor e `DotNetStreamReference` para baixar e imprimir.
 - **B.3 e B.4** · Progresso do PDF, cancelamento, descarte, `OnExportStream` para entrega própria e preservação de `OnExported`.
 - **B.5** · Chrome, 100 mil pedidos, 2.273 páginas, intervalo de 132 pedidos e abertura da prévia nativa. Sem impressão física.
 
-## P1.5 · Fontes de dados implementadas localmente
+## P1.5 · Fontes de dados integradas no PR #363
 
 Etapas A.1 a F concluídas no [plano de integração](docs/plano-p1-5-fontes-de-dados.md). O [catálogo](docs/fontes-catalogo.md) atende o Designer e o Code First com fontes da aplicação, JSON, [CSV](docs/importacao-csv.md), [XML e NF-e](docs/importacao-xml.md) e [HTTP](docs/servicos-http.md). A [validação integrada](docs/validacao-fontes.md) inclui um provedor externo e medições de 100 mil registros.
 
@@ -47,29 +49,38 @@ A [P3.2C](docs/estilos-e-formatacao-condicional.md#temas-por-empresa) oferece ca
 
 A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber) cobre o exemplo 35, reprodução GDI em memória, SVG, PDF, Excel, formatos nativos, diagnósticos de perda em RDL e medições com até um milhão de registros. A impressão física depende da homologação do equipamento.
 
+## P3.3B e R.1 a R.6F · Marca-d’água e rotação integradas
+
+[P3.3 · Marca-d’água B e rotação](docs/plano-p33-marca-dagua.md). B.1 a B.5 concluídas com o [exemplo 26](docs/marca-dagua.md#exemplo-26-em-cinco-folhas) e [medições até um milhão de registros](docs/benchmarks.md#marcas-por-página). [Rotação de texto](docs/rotacao-de-texto.md) R.1 a R.6C implementadas com o [exemplo 36](docs/rotacao-de-texto.md#exemplo-36--etiquetas-rotacionadas) e [ângulos livres](docs/rotacao-de-texto.md#texto-inclinado). [Exemplo 36B](docs/rotacao-de-texto.md#texto-formatado) com Rich Text em quartos de volta. R.6D implementada com [imagens e códigos no exemplo 36C](docs/rotacao-de-imagens-e-codigos.md). R.6E implementada com [manipulador e extensão do selo de vencimento](docs/manipulador-de-rotacao.md). R.6F.1 a R.6F.5 implementadas com [contêineres aninhados, edição de grupos e reprodução do REPDOC v3](docs/rotacao-de-conteineres.md). [Exemplo 36D](docs/rotacao-de-conteineres.md#exemplo-36d--etiquetas-agrupadas) com validação de códigos, impressão virtual e desempenho.
+
 ## Próximas entregas propostas para aprovação
 
-A ordem indica prioridade de execução. Os identificadores originais foram preservados. A divisão de P2.1 separa a leitura da fonte de dados da exportação de um documento já paginado.
+A ordem prioriza capacidade para lotes de etiquetas e novas funcionalidades. A publicação da P0.1D exige decisão separada. A homologação física da P0.2 pode ocorrer em paralelo.
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | [P3.3 · Marca-d’água B e rotação](docs/plano-p33-marca-dagua.md) | B.1 a B.5 concluídas com o [exemplo 26](docs/marca-dagua.md#exemplo-26-em-cinco-folhas) e [medições até um milhão de registros](docs/benchmarks.md#marcas-por-página). [Rotação de texto](docs/rotacao-de-texto.md) R.1 a R.6C implementadas com o [exemplo 36](docs/rotacao-de-texto.md#exemplo-36--etiquetas-rotacionadas) e [ângulos livres](docs/rotacao-de-texto.md#texto-inclinado). [Exemplo 36B](docs/rotacao-de-texto.md#texto-formatado) com Rich Text em quartos de volta. R.6D implementada com [imagens e códigos no exemplo 36C](docs/rotacao-de-imagens-e-codigos.md). R.6E implementada com [manipulador e extensão do selo de vencimento](docs/manipulador-de-rotacao.md). R.6F.1 a R.6F.5 implementadas com [contêineres aninhados, edição de grupos e reprodução do REPDOC v3](docs/rotacao-de-conteineres.md). [Exemplo 36D](docs/rotacao-de-conteineres.md#exemplo-36d--etiquetas-agrupadas) com validação de códigos, impressão virtual e desempenho. |
-| 2 | P2.3 · PDF corporativo | Avaliar bibliotecas e licenças. Verificar os metadados existentes e avaliar separadamente criptografia, PDF/A, assinatura e acessibilidade. |
-| 3 | P2.4 · Cache de páginas | Reutilizar documentos com invalidação por dados, definição, parâmetros e recursos. Testar isolamento por empresa e permissões. |
-| 4 | P3.4 · Códigos 2D | Validar leitura de DataMatrix, PDF417 e Aztec em etiquetas. |
-| 5 | P3.6 · Consultas visuais | Compor consultas parametrizadas com acesso restrito pelo host. |
-| 6 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | P2.1D · REPDOC com muitos símbolos | Medir o custo dos módulos vetoriais, recursos e leituras repetidas. Testar alternativas antes de mudar o formato. A meta proposta para o exemplo 36D de mil páginas é caber no limite expandido padrão, mantendo acesso indexado, recortes e leitura dos oito códigos por folha. |
+| 2 | P3.4 · Códigos 2D | Começar por DataMatrix e reaproveitar as provas de leitura do 36D. Validar as quatro orientações no Designer, Code First, Canvas, SVG, PDF e impressão. Avaliar PDF417 e Aztec separadamente. |
+| 3 | P2.3 · PDF corporativo | Auditar metadados existentes, licenças e impacto no PDF incremental. Avaliar PDF/A, assinatura, proteção e acessibilidade como entregas independentes. |
+| 4 | P2.4 · Cache de documentos preparados | Medir a economia em consultas repetidas. Distinguir o cache compartilhado das páginas locais do Viewer. Invalidar por dados, definição, parâmetros, recursos e tema. Testar isolamento por empresa e permissões. |
+| 5 | P3.3C · Formulários e marcas reutilizáveis | Começar por imagem-guia de formulário pré-impresso com controle por destino. Depois avaliar catálogo, múltiplas marcas e recursos dinâmicos conforme o [plano](docs/plano-marca-dagua-p5.md). |
+| 6 | P3.6 · Consultas visuais | Compor consultas parametrizadas sobre fontes e operações autorizadas pelo host. |
+| 7 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
 
-### Trabalho que pode ser reaproveitado
+### Evidências para a priorização
+
+- **P2.1D.** O [benchmark do 36D](docs/rotacao-de-conteineres.md#desempenho-do-exemplo-36d) repetiu uma página preparada mil vezes. O arquivo de 10,42 MiB expande para 510,63 MiB, acima dos [256 MiB padrão](src/Reporting.Document/Serialization/Package/RepDocLimits.cs). A exportação indexada teve pico gerenciado de 17,10 MiB e alocou 4,98 GB ao longo da execução. Comparar também páginas com dados distintos e documentos de texto. Preservar os limites do produto.
+
+### Outras entregas integradas
 
 - **P1.4A–D e P3.5A–C concluídas.** [Galeria, fontes em rascunho, listas, grupos, mestre-detalhe, matrizes, etiquetas, recibos, faturas e identidade visual com Code First](docs/plano-p1-4-p3-5-assistente-modelos.md). Os oito tipos têm [testes de reabertura e PDF](tests/Blazor/Reporting.Designer.Blazor.Tests/ReportBlueprintTests.cs). A prévia limita a amostra por fonte, identifica totais parciais e respeita as permissões do host. A [biblioteca externa de pedidos](samples/Reporting.Samples.OrderTemplates) demonstra o formulário pronto e o assistente parametrizado com reabertura sem o provedor.
-- **P2.5 concluída localmente.** [Paginação REST](docs/servicos-http.md#paginação-rest-com-json) por número, deslocamento, cursor e próxima URL no catálogo compartilhado pelo Designer e pelo Code First. Limites cumulativos, autorização por requisição, cancelamento e exemplo com 75 pedidos.
+- **P2.5 integrada no PR #365.** [Paginação REST](docs/servicos-http.md#paginação-rest-com-json) por número, deslocamento, cursor e próxima URL no catálogo compartilhado pelo Designer e pelo Code First. Limites cumulativos, autorização por requisição, cancelamento e exemplo com 75 pedidos.
 - **P2.2A concluída.** O [XLSX de layout](docs/plano-p2-2-excel.md) congela até a terceira linha do exemplo 01, preserva os valores e aplica formatos conforme a cultura.
 - **P2.2B concluída.** [Dados para análise](docs/plano-p2-2-excel.md) permite selecionar colunas no Designer e no Code First e executar a projeção autorizada pela aplicação com autofiltro.
 - **P2.2C concluída.** [Abas e Tablix](docs/plano-p2-2-excel.md) permite dividir o layout por página, agrupar dados em abas e exportar matrizes retangulares ou normalizadas.
 - **P2.2D concluída.** [Escrita sequencial e medições](docs/plano-p2-2-excel.md) com Open XML para análise, leitura sob demanda e validação em 10 mil, 100 mil e 1 milhão de registros.
 - **P2.2E concluída.** [Exportação pelo Viewer e Designer](docs/plano-p2-2-excel.md) com opções por página e região, autorização, filtros, progresso, cancelamento e exemplo de 100 mil registros.
-- **P2.1C concluída localmente.** [Paginação incremental de grupos ordenados](docs/paginacao-grupos.md) com subtotais, validação da ordem, cancelamento e comparação de memória e tempo até a primeira página de mil a um milhão de registros.
+- **P2.1C integrada no PR #365.** [Paginação incremental de grupos ordenados](docs/paginacao-grupos.md) com subtotais, validação da ordem, cancelamento e comparação de memória e tempo até a primeira página de mil a um milhão de registros.
 
 ## P1.3 · Histórico e extensões opcionais
 
@@ -92,7 +103,7 @@ A entrega aprovada termina em G.3D. H, I e J são propostas independentes. Se ho
 
 ## P3 · Produtividade
 
-Além da fila acima, manter para planejamento a [marca-d’água C](docs/plano-marca-dagua-p5.md), diagnósticos de layout antes da impressão, template de aplicação e exemplo completo de Hosting.AspNetCore. Os templates atuais atendem à criação de bibliotecas e componentes.
+Além da fila acima, manter para planejamento a ampliação dos diagnósticos de layout antes da impressão, template de aplicação e exemplo completo de Hosting.AspNetCore. Os templates atuais atendem à criação de bibliotecas e componentes.
 
 ## P4 · Estudos sob demanda
 
@@ -119,5 +130,12 @@ Além da fila acima, manter para planejamento a [marca-d’água C](docs/plano-m
 | P0.1A–C e P0.2 | Preparação da 0.2.0 e fidelidade de saída | [355](https://github.com/afernandes/Omni.Report/pull/355), [356](https://github.com/afernandes/Omni.Report/pull/356) |
 | P1.1 e P1.2 | Tablix e ReportViewer | [357](https://github.com/afernandes/Omni.Report/pull/357), [358](https://github.com/afernandes/Omni.Report/pull/358) |
 | P1.3 | Rich Text e REPDOC v3 | [359](https://github.com/afernandes/Omni.Report/pull/359), [360](https://github.com/afernandes/Omni.Report/pull/360) |
+| P2.1A–B | PDF incremental e saída do Viewer | [361](https://github.com/afernandes/Omni.Report/pull/361) |
+| P1.4 e P3.5 | Assistentes e modelos personalizados | [362](https://github.com/afernandes/Omni.Report/pull/362) |
+| P1.5 | Fontes de dados | [363](https://github.com/afernandes/Omni.Report/pull/363) |
+| P2.2 | Exportação Excel | [364](https://github.com/afernandes/Omni.Report/pull/364) |
+| P2.1C e P2.5 | Grupos ordenados e paginação REST | [365](https://github.com/afernandes/Omni.Report/pull/365) |
+| P3.1, P3.2 e P3.3B | Regras, estilos, temas e marca-d’água dinâmica | [366](https://github.com/afernandes/Omni.Report/pull/366), [367](https://github.com/afernandes/Omni.Report/pull/367) |
+| R.1–R.6F | Rotação, edição de grupos e contêineres aninhados | [368](https://github.com/afernandes/Omni.Report/pull/368), [373](https://github.com/afernandes/Omni.Report/pull/373), [374](https://github.com/afernandes/Omni.Report/pull/374) |
 
 A R10E foi cancelada. O Minimal permanece focado no desenho direto e fluente. A localização, o editor de cores E1–E4, o teste de expressões por registro, o ajuste de zoom, a navegação por seção e a marca-d’água A já têm implementação. O [changelog](CHANGELOG.md) registra as entregas por versão.

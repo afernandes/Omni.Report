@@ -94,7 +94,7 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (items, area, inDetail) in Regions())
         {
-            foreach (var issue in CheckElements(items, area, inDetail)) yield return issue;
+            foreach (var issue in CheckElements(items, new LayoutArea(area, null), inDetail)) yield return issue;
         }
         foreach (var diagnostic in new LayoutExpressionValidator(report, new Dictionary<string, object?>(), new ExpressionCompiler()).Validate())
         {
@@ -121,7 +121,7 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
             }
         }
 
-        IEnumerable<ReportIssue> CheckElements(IEnumerable<ReportElement> elements, Unit area, bool inDetail)
+        IEnumerable<ReportIssue> CheckElements(IEnumerable<ReportElement> elements, LayoutArea area, bool inDetail, bool visibleParent = true)
         {
             var text = new List<Rectangle>();
             foreach (var item in elements.OrderBy(e => e.Bounds.Y.Mils))
@@ -165,13 +165,15 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                     }
                 }
                 var bounds = item.Bounds;
-                if (bounds.X.Mils < 0 || bounds.Y.Mils < 0 || bounds.Right > area)
+                var visible = visibleParent && item.Visible && !item.PropertyExpressions.ContainsKey("Visible");
+                if (visible && area.Overflow(item) is { } property)
                 {
-                    yield return new("AREA001", IssueSeverity.Warning, "Layout", "Component exceeds the design area.", "Check position and width.", item.Id, "Bounds.X");
+                    yield return new("AREA001", IssueSeverity.Warning, "Layout", "Component exceeds the design area.",
+                        "Check the position and size in the local frame.", item.Id, property);
                 }
                 if (item is IElementContainer rectangle)
                 {
-                    foreach (var issue in CheckElements(rectangle.Children, bounds.Width, inDetail)) yield return issue;
+                    foreach (var issue in CheckElements(rectangle.Children, LayoutArea.ForChildren(item), inDetail, visible)) yield return issue;
                 }
                 if (item is ImageElement image && image.Source switch
                 {
@@ -203,8 +205,8 @@ public sealed class ReportAnalyzer(Func<string, string>? translate = null) : IRe
                         yield return new("TABLE003", IssueSeverity.Error, "Tablix", "Unknown master relation.", "Review data sources.", item.Id, "MasterRelation");
                     }
                 }
-                if (!item.Visible || item is not (LabelElement or TextBoxElement) ||
-                    item.PropertyExpressions.ContainsKey("Visible"))
+                if (!visible || item is not (LabelElement or TextBoxElement) ||
+                    item.PropertyExpressions.Keys.Any(key => key == "Bounds" || key.StartsWith("Bounds.", StringComparison.Ordinal)))
                 {
                     continue;
                 }

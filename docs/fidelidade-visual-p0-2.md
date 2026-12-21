@@ -40,10 +40,11 @@ $python = "artifacts/fidelity-env/Scripts/python.exe"
 if ($LASTEXITCODE) { throw "Dependency installation failed." }
 dotnet test tests/Rendering/Reporting.Rendering.Gdi.Tests -c Release
 if ($LASTEXITCODE) { throw "Rendering tests failed." }
+dotnet test tests/Printing/Reporting.Printing.WindowsSpooler.Tests -c Release
+if ($LASTEXITCODE) { throw "Virtual printing tests failed." }
 & $python -B tools/quality/fidelity.py $env:OMNIREPORT_FIDELITY_DIR
 if ($LASTEXITCODE) { throw "Visual comparison failed." }
 dotnet test tests/Printing/Reporting.Printing.EscPos.Tests -c Release
-dotnet test tests/Printing/Reporting.Printing.WindowsSpooler.Tests -c Release
 ```
 
 O [CI do Windows](../.github/workflows/ci.yml) gera as referências durante os testes e executa o comparador. Em caso de falha, consulte o artefato `rendering-fidelity`. A pasta contém o documento vetorial e os PNGs por destino. Ao investigar uma diferença, verifique primeiro a escala, a presença da fonte e a região apontada antes de mudar tolerâncias.

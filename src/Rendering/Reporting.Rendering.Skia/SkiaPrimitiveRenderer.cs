@@ -364,7 +364,7 @@ public static partial class SkiaPrimitiveRenderer
         => DrawImage(canvas, imageData, bounds, dpi, sizing, angle, null);
 
     internal static void DrawImage(SKCanvas canvas, ReadOnlySpan<byte> imageData, Rectangle bounds, float dpi,
-        Reporting.Elements.ImageSizing sizing, double angle, Action<SKRect>? track)
+        Reporting.Elements.ImageSizing sizing, double angle, Action<SKRect>? track, int? maxImageDpi = null)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         if (imageData.IsEmpty)
@@ -379,9 +379,6 @@ public static partial class SkiaPrimitiveRenderer
         }
         var p = Reporting.Elements.ImageSizingMath.Compute(sizing, bounds, image.Width, image.Height, angle);
         var dest = p.Dest.ToSKRect(dpi);
-        var src = SKRect.Create(
-            (float)(p.SrcX * image.Width), (float)(p.SrcY * image.Height),
-            (float)(p.SrcW * image.Width), (float)(p.SrcH * image.Height));
         var ink = dest;
         if (p.Clip) ink.Intersect(bounds.ToSKRect(dpi));
         track?.Invoke(ink);
@@ -397,7 +394,12 @@ public static partial class SkiaPrimitiveRenderer
                 canvas.RotateDegrees((float)angle);
                 dest = frame.LocalBounds.ToSKRect(dpi);
             }
-            canvas.DrawImage(image, src, dest, SKSamplingOptions.Default, paint: null);
+            using var reduced = SkiaImageResolution.Reduce(image, dest, dpi, maxImageDpi, p.SrcW, p.SrcH);
+            var source = reduced ?? image;
+            var src = SKRect.Create(
+                (float)(p.SrcX * source.Width), (float)(p.SrcY * source.Height),
+                (float)(p.SrcW * source.Width), (float)(p.SrcH * source.Height));
+            canvas.DrawImage(source, src, dest, SKSamplingOptions.Default, paint: null);
         }
         finally
         {

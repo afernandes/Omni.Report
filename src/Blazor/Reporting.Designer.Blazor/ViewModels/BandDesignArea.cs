@@ -29,13 +29,20 @@ internal sealed record BandDesignArea(Unit Width, Unit Height)
         return band is null ? null : For(report.PageSetup, band);
     }
 
-    internal static BandDesignArea Local(ElementViewModel parent) => parent.Content.Angle is 90 or 270
-        ? new(parent.Height, parent.Width) : new(parent.Width, parent.Height);
+    internal static BandDesignArea Local(ElementViewModel parent) => FromFrame(parent.Bounds, parent.Content.Angle);
 
-    internal BandDesignArea Inside(ElementViewModel parent)
-        => parent.Content.Angle is 90 or 270
-            ? new(FitHeight(parent.Y, parent.Height), FitWidth(parent.X, parent.Width))
-            : new(FitWidth(parent.X, parent.Width), FitHeight(parent.Y, parent.Height));
+    internal BandDesignArea Inside(ElementViewModel parent) =>
+        FromFrame(parent.Bounds with
+        {
+            Width = FitWidth(parent.X, parent.Width),
+            Height = FitHeight(parent.Y, parent.Height)
+        }, parent.Content.Angle);
+
+    private static BandDesignArea FromFrame(Rectangle bounds, double angle)
+    {
+        var local = new ContainerTransform(bounds, QuarterTurn.IsSupported(angle) ? angle : 0).LocalBounds;
+        return new(local.Width, local.Height);
+    }
 
     internal static void EditProperty(ReportDefinitionViewModel? report, ElementViewModel element, string property, Unit value, ElementViewModel? owner = null)
     {
