@@ -12,6 +12,7 @@ internal sealed class ImageFacet : ElementFacet
 
     internal override ReportElement Build(ElementViewModel vm) => new ImageElement
     {
+        Angle = vm.Content.Angle,
         Bounds = vm.Bounds,
         // Source kind is inferred from which field the user filled: embedded bytes win, then a per-row
         // expression, otherwise a static path/URL.
@@ -29,6 +30,7 @@ internal sealed class ImageFacet : ElementFacet
     internal override void Read(ElementViewModel vm, ReportElement element)
     {
         var img = (ImageElement)element;
+        vm.Content.Angle = img.Angle;
         vm.InlineImageData = img.InlineData.Count > 0 ? img.InlineData.ToArray() : null;
         vm.ImagePath = img.Path;
         vm.ImageExpression = img.Expression;

@@ -13,13 +13,16 @@ public sealed class CanvasFormattedTextBuilder : CanvasBoxBuilder<CanvasFormatte
     public CanvasFormattedTextBuilder Style(TextStyle style)
     {
         ArgumentNullException.ThrowIfNull(style);
-        if (style.Angle != 0)
+        if (!QuarterTurn.IsSupported(style.Angle))
         {
-            throw new ArgumentException("Rotated text requires plain text without page breaks.", nameof(style));
+            throw new ArgumentException("Formatted text supports only 0, 90, 180 or 270 degrees.", nameof(style));
         }
         _style = style;
         return this;
     }
+
+    /// <summary>Rotates the fixed block clockwise in quarter turns.</summary>
+    public CanvasFormattedTextBuilder Angle(double angle) => Style(_style with { Angle = angle });
 
     /// <summary>Sets the wrapping width in millimeters.</summary>
     public CanvasFormattedTextBuilder Width(double mm) => Size(Unit.FromMm(mm), DrawingBounds.Height);
@@ -54,7 +57,13 @@ public sealed class CanvasFormattedTextBuilder : CanvasBoxBuilder<CanvasFormatte
         {
             throw new InvalidOperationException("Formatted text requires a positive width and a non-negative height.");
         }
-        var text = new TextComposer(measurer).Compose(_paragraphs.Select(p => p.Resolve(_style)), DrawingBounds.Width, _style);
+        if (_style.Angle != 0 && DrawingBounds.Height == Unit.Zero)
+        {
+            throw new InvalidOperationException("Rotated formatted text requires a fixed size.");
+        }
+        var basis = _style.Angle == 0 ? _style : _style with { Angle = 0 };
+        var width = TextRotation.GetLocalBounds(DrawingBounds, _style.Angle).Width;
+        var text = new TextComposer(measurer).Compose(_paragraphs.Select(p => p.Resolve(basis)), width, basis);
         var bounds = DrawingBounds.Height == Unit.Zero ? DrawingBounds with { Height = text.Height } : DrawingBounds;
         return new CanvasTextBlock(text, bounds, _style);
     }

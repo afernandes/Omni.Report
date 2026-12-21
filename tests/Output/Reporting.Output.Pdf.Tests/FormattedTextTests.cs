@@ -10,6 +10,34 @@ namespace Reporting.Output.Pdf.Tests;
 
 public sealed class FormattedTextTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public async Task Export_QuarterTurns_PlacesLinkOverFormattedRun(int angle)
+    {
+        using var surface = new SkiaRenderingContext();
+        var source = ReportBuilder.Create("Labels").Detail(d => d.Height(80)
+            .Text(t => t.Literal("Open ").Literal("Catalog", r => r.Bold()
+                .Action(ElementAction.ToUrl("https://example.org/catalog"))))
+            .Bounds(5, 5, 40, 70).Center().AlignMiddle().Angle(angle)).Build();
+        var report = await new ReportPaginator().PaginateAsync(new PaginationRequest
+        {
+            Definition = source.Definition,
+            DataSources = source.DataSources,
+            Measurer = surface
+        });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(new SkiaPdfExporter().ExportToBytes(report));
+        var page = pdf.GetPage(1);
+        Assert.Contains("Catalog", page.Text);
+        var link = Assert.Single(page.GetHyperlinks());
+        Assert.Equal("https://example.org/catalog", link.Uri);
+        // PdfPig sorts annotation letters in page coordinates, independently of the text matrix.
+        var mapped = link.Text.Replace(" ", "");
+        Assert.Equal("Catalog", angle is 180 or 270 ? new string(mapped.Reverse().ToArray()) : mapped);
+    }
+
     [Fact]
     public async Task Export_BreakableText_RepeatsPageBandsAndPreservesEveryRecord()
     {

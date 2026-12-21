@@ -16,6 +16,7 @@ internal sealed class BarcodeFacet : ElementFacet
     internal override ReportElement Build(ElementViewModel vm) => vm.Kind == DesignerElementKind.QrCode
         ? new BarcodeElement
         {
+            Angle = vm.Content.Angle,
             Bounds = vm.Bounds,
             Expression = vm.Content.Expression,
             Symbology = BarcodeSymbology.QrCode,
@@ -24,6 +25,7 @@ internal sealed class BarcodeFacet : ElementFacet
         }
         : new BarcodeElement
         {
+            Angle = vm.Content.Angle,
             Bounds = vm.Bounds,
             Expression = vm.Content.Expression,
             // Honour the picked 1D symbology; if the user accidentally set QrCode on a Barcode-kind element
@@ -35,6 +37,7 @@ internal sealed class BarcodeFacet : ElementFacet
     internal override void Read(ElementViewModel vm, ReportElement element)
     {
         var bc = (BarcodeElement)element;
+        vm.Content.Angle = bc.Angle;
         vm.Content.Expression = bc.Expression;
         vm.Symbology = bc.Symbology;
         vm.QrEcc = bc.QrEcc;

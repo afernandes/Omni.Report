@@ -15,7 +15,9 @@ public sealed class ContinuousPdfCanvasTests
     [InlineData(90)]
     [InlineData(180)]
     [InlineData(270)]
-    public void EndPage_RotatedThermalText_FitsVisibleInkAndPreservesVectorText(int angle)
+    [InlineData(35.5)]
+    [InlineData(135)]
+    public void EndPage_RotatedThermalText_FitsVisibleInkAndPreservesVectorText(double angle)
     {
         using var stream = new MemoryStream();
         using (var context = new SkiaPdfRenderingContext(stream, leaveOpen: true))

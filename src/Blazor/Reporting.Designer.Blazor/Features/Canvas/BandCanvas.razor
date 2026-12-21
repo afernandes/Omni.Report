@@ -4,6 +4,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 
+@{ var rotationStep = RotationStep(); }
 <div class="page-shell" style="@($"width:{PxStr(PageWidthMm)}px;")">
     @* The white "paper" — its CSS padding mirrors PageSetup.Margins so bands stack
        INSIDE the safe content area on all four sides (FastReport / DevExpress layout).
@@ -89,7 +90,7 @@
                             }
                             else
                             {
-                                <div class="el-content" style="@TextOrientation(el)">
+                                <div class="el-content" style="@ContentOrientation(el)">
                                     @ElementInner(el)
                                 </div>
                             }
@@ -128,6 +129,22 @@
                             }
                             @if (el.IsSelected && _inlineEditElement != el)
                             {
+                                @if (el == SelectedElement && rotationStep >= 0)
+                                {
+                                    var angle = ContentAngle(el).ToString(CultureInfo.InvariantCulture);
+                                    <button type="button" class="rotation-handle" role="slider"
+                                            aria-label="@T("Content rotation")" aria-valuemin="0"
+                                            aria-valuemax="@(rotationStep == 0 ? "360" : (360 - rotationStep).ToString())"
+                                            aria-valuenow="@angle" aria-valuetext="@($"{angle}°")"
+                                            title="@T("Drag to rotate. Arrows adjust, Shift snaps, Home resets, Escape cancels.")"
+                                            data-step="@rotationStep" @onclick:stopPropagation="true" @ondblclick:stopPropagation="true">
+                                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+                                             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M17 7A7.5 7.5 0 1 0 17 13M17 2.5V7H12.5" />
+                                        </svg>
+                                        <span class="rotation-value" aria-hidden="true">@angle°</span>
+                                    </button>
+                                }
                                 <div class="selection-ring" aria-hidden="true"></div>
                                 <div class="handles">
                                     <div class="handle nw"></div>

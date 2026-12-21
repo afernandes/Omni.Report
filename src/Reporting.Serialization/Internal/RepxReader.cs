@@ -355,6 +355,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             "Image" => ReadImageElement(el, bounds),
             "Barcode" => new BarcodeElement
             {
+                Angle = (double?)el.Attribute("Angle") ?? 0,
                 Bounds = bounds,
                 Symbology = Enum.Parse<BarcodeSymbology>(el.Element("Symbology")?.Value ?? nameof(BarcodeSymbology.Code128)),
                 Expression = el.Element("Expression")?.Value ?? string.Empty,
@@ -443,6 +444,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             : new EquatableArray<byte>(Convert.FromBase64String(inlineRaw));
         return new ImageElement
         {
+            Angle = (double?)el.Attribute("Angle") ?? 0,
             Bounds = bounds,
             Source = source,
             Sizing = sizing,

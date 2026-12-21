@@ -183,6 +183,11 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
     /// recorded page is meant to be handed to an exporter later, possibly on another thread.</summary>
     public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds,
         Reporting.Elements.ImageSizing sizing = Reporting.Elements.ImageSizing.Fit)
+        => DrawImage(imageData, bounds, sizing, 0);
+
+    /// <inheritdoc />
+    public void DrawImage(ReadOnlySpan<byte> imageData, Rectangle bounds,
+        Reporting.Elements.ImageSizing sizing, double angle)
     {
         EnsurePage();
         var copy = imageData.ToArray();
@@ -191,6 +196,7 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
             Bounds = bounds,
             Data = new EquatableArray<byte>(copy),
             Sizing = sizing,
+            Angle = QuarterTurn.Validate(angle),
         });
     }
 

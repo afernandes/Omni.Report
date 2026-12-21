@@ -27,11 +27,7 @@ public static class TextRegions
 
     /// <summary>Clips a measured fragment to the text box and all enclosing rectangular clips.</summary>
     public static Rectangle? VisibleBounds(this DrawTextPrimitive text, TextFragment part) =>
-        text.VisibleBounds() is { } box ? Intersect(box, part.Bounds with
-        {
-            X = text.Bounds.X + part.Bounds.X,
-            Y = text.Bounds.Y + part.Bounds.Y
-        }) : null;
+        text.VisibleBounds() is { } box ? Intersect(box, QuarterTurn.Project(text.Bounds, text.Style.Angle, part.Bounds)) : null;
 
     /// <summary>Returns the physical box after applying all enclosing rectangular clips.</summary>
     public static Rectangle? VisibleBounds(this DrawTextPrimitive text)

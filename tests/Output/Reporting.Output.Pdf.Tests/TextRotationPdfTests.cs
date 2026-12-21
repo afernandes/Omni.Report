@@ -9,6 +9,30 @@ namespace Reporting.Output.Pdf.Tests;
 
 public sealed class TextRotationPdfTests
 {
+    [Theory]
+    [InlineData(35.5)]
+    [InlineData(135)]
+    [InlineData(315)]
+    public void Export_FreeAngle_PreservesSelectableTextAndBaseline(double angle)
+    {
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        recorder.DrawPage(PageSetup.A4Portrait, page =>
+            page.Text("Sales", text => text.At(10, 10).Size(50, 50).Center().Angle(angle)));
+        using var stream = new MemoryStream();
+        new SkiaPdfExporter().Export(recorder.ToRenderedReport(), stream);
+        using var pdf = PdfDocument.Open(stream.ToArray());
+        var result = Assert.Single(pdf.GetPages());
+        Assert.Empty(result.GetImages());
+        Assert.Equal("Sales", result.Text);
+        Assert.All(result.Letters, glyph =>
+        {
+            var dx = glyph.EndBaseLine.X - glyph.StartBaseLine.X;
+            var dy = glyph.EndBaseLine.Y - glyph.StartBaseLine.Y;
+            var error = Math.Atan2(dy, dx) * 180 / Math.PI + angle;
+            Assert.InRange(Math.Abs(Math.IEEERemainder(error, 360)), 0, 0.02);
+        });
+    }
+
     [Fact]
     public async Task ExportAsync_SelectedPackagePage_PreservesEveryTextBaselineWithoutRasterization()
     {

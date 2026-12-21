@@ -1,0 +1,5 @@
+@inherits PropertyEditorComponent
+@using Reporting.Designer.Blazor.Features.Formatting
+
+<TextAngleInput Value="@(Context.Value as double?)" Label="@Context.Label"
+                ValueChanged="angle => Context.SetValueAsync(angle)" />

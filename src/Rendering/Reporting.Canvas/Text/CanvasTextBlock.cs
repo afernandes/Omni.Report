@@ -9,7 +9,8 @@ public sealed class CanvasTextBlock
     {
         Bounds = bounds;
         Style = style;
-        Content = content with { Lines = content.PositionLines(bounds.Height, style.VerticalAlignment) };
+        var localHeight = TextRotation.GetLocalBounds(bounds, style.Angle).Height;
+        Content = content with { Lines = content.PositionLines(localHeight, style.VerticalAlignment) };
     }
 
     /// <summary>Logical text and positioned fragments.</summary>
@@ -35,9 +36,10 @@ public sealed class CanvasTextBlock
             {
                 foreach (var part in line.Fragments)
                 {
-                    var rect = part.Bounds with { X = Bounds.X + part.Bounds.X, Y = Bounds.Y + part.Bounds.Y };
+                    var rect = QuarterTurn.Project(Bounds, Style.Angle, part.Bounds);
                     if (part.BackgroundColor is { } color) context.DrawRectangle(rect, null, new BrushStyle(color));
-                    context.DrawText(Content.Text.Substring(part.Start, part.Length), rect, part.Style);
+                    context.DrawText(Content.Text.Substring(part.Start, part.Length), rect,
+                        Style.Angle == 0 ? part.Style : part.Style with { Angle = Style.Angle });
                 }
             }
         }

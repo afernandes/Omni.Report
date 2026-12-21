@@ -11,7 +11,8 @@ from playwright.sync_api import sync_playwright
 
 # Coordinates are in tenths of a millimetre. The references do not depend on a
 # particular renderer: a defect shared by all four must also fail the check.
-SHEETS = {"Label": (1000, 750), "Receipt": (800, 300), "Empty": (800, 54), "Dashboard": (1000, 1000)}
+SHEETS = {"Label": (1000, 750), "Receipt": (800, 300), "Empty": (800, 54), "Dashboard": (1000, 1000),
+          "Symbols": (2100, 2970)}
 TEXT = {"Label": ["AV fi 0123"], "Dashboard": ["Location", "Amount", "East", "West"]}
 
 
@@ -64,11 +65,23 @@ def check_label(image):
         raise ValueError(f"Expected Code 128 and QR with payload ABC123, got {codes}")
 
 
+def check_symbols(image):
+    expected = {(fmt, f"{prefix}{i}", i * 90)
+                for i in range(4)
+                for fmt, prefix in [(zxingcpp.BarcodeFormat.Code128, "OMNI"),
+                                    (zxingcpp.BarcodeFormat.QRCode, "Shelf-")]}
+    actual = {(code.format, code.text, code.rotation % 360) for code in zxingcpp.read_barcodes(image)}
+    if actual != expected:
+        raise ValueError(f"Missing symbols: {expected - actual}, unexpected symbols: {actual - expected}")
+
+
 def check_image(name, image):
     # Skia PDF may round its MediaBox to a whole point.
     near(image.size, SHEETS[name], 3, "page size")
     if name == "Label":
         check_label(image)
+    elif name == "Symbols":
+        check_symbols(image)
     elif name == "Dashboard":
         region(image, (30, 550, 975, 825), (20, 20, 921, 216), 3, (7000, 15000), "Tablix")
         for x, y in [(300, 350), (700, 300)]:
@@ -95,6 +108,11 @@ def main():
                     image = source.convert("RGB")
                 print(f"Checking {path.name} {image.size}", flush=True)
                 check_image(name, image)
+        printed = root / "Symbols.print.pdf"
+        if printed.exists():
+            with pypdfium2.PdfDocument(printed) as pdf:
+                print(f"Checking {printed.name}", flush=True)
+                check_symbols(pdf[0].render(scale=254 / 72).to_pil().convert("RGB"))
         browser.close()
 
 

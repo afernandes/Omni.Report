@@ -10,4 +10,13 @@ public sealed record BarcodeGeometry(
     IReadOnlyList<BarcodeRect> Bars,
     double ViewBoxWidth,
     double ViewBoxHeight,
-    string Checksum);
+    string Checksum)
+{
+    /// <summary>Projects module edges into the unit square, including encoded quiet zones.</summary>
+    public IEnumerable<(double Left, double Top, double Right, double Bottom)> NormalizedBars()
+    {
+        foreach (var bar in Bars)
+            yield return (bar.X / ViewBoxWidth, bar.Y / ViewBoxHeight,
+                (bar.X + bar.Width) / ViewBoxWidth, (bar.Y + bar.Height) / ViewBoxHeight);
+    }
+}

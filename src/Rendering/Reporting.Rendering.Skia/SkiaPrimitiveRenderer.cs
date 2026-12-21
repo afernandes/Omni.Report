@@ -85,8 +85,8 @@ public static partial class SkiaPrimitiveRenderer
         {
             var frame = new TextRotation(bounds, style.Angle);
             var clip = bounds.ToSKRect(dpi);
-            float x = frame.Origin.X.Px(dpi);
-            float y = frame.Origin.Y.Px(dpi);
+            float x = (float)(frame.Transform.Offset.X * dpi / 1000d);
+            float y = (float)(frame.Transform.Offset.Y * dpi / 1000d);
             canvas.Save();
             try
             {
@@ -356,10 +356,15 @@ public static partial class SkiaPrimitiveRenderer
 
     public static void DrawImage(SKCanvas canvas, ReadOnlySpan<byte> imageData, Rectangle bounds, float dpi,
         Reporting.Elements.ImageSizing sizing = Reporting.Elements.ImageSizing.Fit)
-        => DrawImage(canvas, imageData, bounds, dpi, sizing, null);
+        => DrawImage(canvas, imageData, bounds, dpi, sizing, 0, null);
+
+    /// <summary>Draws an encoded image with a clockwise quarter-turn orientation.</summary>
+    public static void DrawImage(SKCanvas canvas, ReadOnlySpan<byte> imageData, Rectangle bounds, float dpi,
+        Reporting.Elements.ImageSizing sizing, double angle)
+        => DrawImage(canvas, imageData, bounds, dpi, sizing, angle, null);
 
     internal static void DrawImage(SKCanvas canvas, ReadOnlySpan<byte> imageData, Rectangle bounds, float dpi,
-        Reporting.Elements.ImageSizing sizing, Action<SKRect>? track)
+        Reporting.Elements.ImageSizing sizing, double angle, Action<SKRect>? track)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         if (imageData.IsEmpty)
@@ -372,7 +377,7 @@ public static partial class SkiaPrimitiveRenderer
         {
             return;
         }
-        var p = Reporting.Elements.ImageSizingMath.Compute(sizing, bounds, image.Width, image.Height);
+        var p = Reporting.Elements.ImageSizingMath.Compute(sizing, bounds, image.Width, image.Height, angle);
         var dest = p.Dest.ToSKRect(dpi);
         var src = SKRect.Create(
             (float)(p.SrcX * image.Width), (float)(p.SrcY * image.Height),
@@ -380,18 +385,23 @@ public static partial class SkiaPrimitiveRenderer
         var ink = dest;
         if (p.Clip) ink.Intersect(bounds.ToSKRect(dpi));
         track?.Invoke(ink);
-        int? saved = p.Clip ? canvas.Save() : null;
-        if (p.Clip)
+        int? saved = p.Clip || angle != 0 ? canvas.Save() : null;
+        try
         {
-            canvas.ClipRect(bounds.ToSKRect(dpi));
+            if (p.Clip) canvas.ClipRect(bounds.ToSKRect(dpi));
+            if (angle != 0)
+            {
+                var frame = new TextRotation(p.Dest, angle);
+                canvas.Translate((float)(frame.Transform.Offset.X * dpi / 1000d),
+                    (float)(frame.Transform.Offset.Y * dpi / 1000d));
+                canvas.RotateDegrees((float)angle);
+                dest = frame.LocalBounds.ToSKRect(dpi);
+            }
+            canvas.DrawImage(image, src, dest, SKSamplingOptions.Default, paint: null);
         }
-        // SKSamplingOptions.Default reproduz a amostragem que a sobrecarga antiga usava. Trocar por
-        // filtragem linear melhoraria imagem reduzida, mas mudaria pixel — seria decisão de qualidade, não
-        // de migração, e escaparia à revisão deste PR.
-        canvas.DrawImage(image, src, dest, SKSamplingOptions.Default, paint: null);
-        if (saved is { } s)
+        finally
         {
-            canvas.RestoreToCount(s);
+            if (saved is { } count) canvas.RestoreToCount(count);
         }
     }
 

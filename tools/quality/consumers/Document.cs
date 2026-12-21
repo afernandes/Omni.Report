@@ -19,6 +19,7 @@ foreach (var id in new[] { "101", "102" })
         var block = page.MeasureFormattedText(text =>
             text.At(10, 15).Width(120).Literal("Order ").Literal(id, run => run.Bold().Color(Color.Blue)));
         block.Draw(page.Context);
+        page.Text("Diagonal", text => text.At(10, 100).Size(60, 60).Center().Angle(35.5));
         foreach (int angle in new[] { 0, 90, 180, 270 })
         {
             page.Text($"Axis {angle}", text => text.At(10 + angle / 3, 40).Size(25, 50).Angle(angle));

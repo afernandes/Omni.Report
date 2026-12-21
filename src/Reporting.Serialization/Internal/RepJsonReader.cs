@@ -349,6 +349,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             "Image" => ReadImage(o, bounds),
             "Barcode" => new BarcodeElement
             {
+                Angle = (double?)o["angle"] ?? 0,
                 Bounds = bounds,
                 Symbology = Enum.Parse<BarcodeSymbology>((string?)o["symbology"] ?? nameof(BarcodeSymbology.Code128)),
                 Expression = (string?)o["expression"] ?? "",
@@ -467,6 +468,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         var inline = (string?)o["inlineData"];
         return new ImageElement
         {
+            Angle = (double?)o["angle"] ?? 0,
             Bounds = bounds,
             Source = Enum.Parse<ImageSourceKind>((string?)o["source"] ?? nameof(ImageSourceKind.Path)),
             Sizing = Enum.Parse<ImageSizing>((string?)o["sizing"] ?? nameof(ImageSizing.Fit)),

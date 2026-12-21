@@ -85,13 +85,31 @@ public sealed class CanvasPage
         Context.DrawEllipse(builder.DrawingBounds, builder.Pen, builder.Brush);
     }
 
+    /// <summary>Draws a linear barcode from normalized left, top, right and bottom edges.</summary>
+    public void Barcode(IEnumerable<(double Left, double Top, double Right, double Bottom)> bars,
+        Action<CanvasBarcodeBuilder> configure) => DrawSymbol(bars, configure, false);
+
+    /// <summary>Draws a square QR symbol from normalized module edges, preserving quiet zones.</summary>
+    public void QrCode(IEnumerable<(double Left, double Top, double Right, double Bottom)> bars,
+        Action<CanvasBarcodeBuilder> configure) => DrawSymbol(bars, configure, true);
+
+    private void DrawSymbol(IEnumerable<(double, double, double, double)> bars,
+        Action<CanvasBarcodeBuilder> configure, bool square)
+    {
+        ArgumentNullException.ThrowIfNull(bars);
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasBarcodeBuilder();
+        configure(builder);
+        builder.Draw(Context, bars, square);
+    }
+
     /// <summary>Draws the encoded image immediately with the configured position and sizing.</summary>
     public void Image(ReadOnlySpan<byte> data, Action<CanvasImageBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
         var builder = new CanvasImageBuilder();
         configure(builder);
-        Context.DrawImage(data, builder.DrawingBounds, builder.ImageSizing);
+        Context.DrawImage(data, builder.DrawingBounds, builder.ImageSizing, builder.Rotation);
     }
 
     /// <summary>Draws a vector path using the backend's path builder, stroke and fill.</summary>

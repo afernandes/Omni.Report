@@ -1,0 +1,12 @@
+@inherits LocalizedDesignerComponent
+
+<label class="angle-input">
+    <input type="number" min="0" max="@Math.BitDecrement(360d).ToString(System.Globalization.CultureInfo.InvariantCulture)" step="any" inputmode="decimal"
+           aria-label="@Label" disabled="@Disabled" value="@Formatted" @onchange="Commit"
+           aria-invalid="@(_invalid ? "true" : "false")" @key="_revision" />
+    <span aria-hidden="true">°</span>
+</label>
+@if (_invalid)
+{
+    <span class="angle-error" role="alert">@T("Text angle must be at least 0 and less than 360 degrees.")</span>
+}

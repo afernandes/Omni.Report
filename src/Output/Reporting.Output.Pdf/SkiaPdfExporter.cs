@@ -173,7 +173,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
                     {
                         copy[k] = i.Data[k];
                     }
-                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, PdfDpi, i.Sizing);
+                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, PdfDpi, i.Sizing, i.Angle);
                 }
                 break;
             case DrawPathPrimitive path:

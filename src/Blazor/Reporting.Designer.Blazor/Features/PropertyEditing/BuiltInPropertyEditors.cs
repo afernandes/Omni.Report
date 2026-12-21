@@ -10,6 +10,7 @@ internal static class BuiltInPropertyEditors
         ["enum"] = typeof(EnumPropertyEditor),
         ["color-picker"] = typeof(ColorPropertyEditor),
         ["unit-spinner"] = typeof(UnitPropertyEditor),
+        ["text-angle"] = typeof(TextAnglePropertyEditor),
         ["number"] = typeof(NumberPropertyEditor),
         ["toggle"] = typeof(BooleanPropertyEditor),
         ["font"] = typeof(FontPropertyEditor),

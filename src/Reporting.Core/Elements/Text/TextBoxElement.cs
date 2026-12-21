@@ -1,4 +1,5 @@
 using Reporting.Common;
+using Reporting.Geometry;
 using Reporting.Metadata;
 using Reporting.Styling;
 
@@ -23,18 +24,27 @@ public sealed record TextBoxElement : TextElement
     public bool CanShrink { get; init; }
 
     /// <inheritdoc />
+    protected override bool AllowFreeRotation => TextRuns.Count == 0 && Paragraphs.Count == 0;
+
+    /// <inheritdoc />
     public override string? GetRotationError(bool beforeEvaluation = false)
     {
         if (beforeEvaluation && PropertyExpressions.ContainsKey(nameof(Angle))) return null;
         if (base.GetRotationError(beforeEvaluation) is { } error) return error;
         if (Angle == 0) return null;
-        if (CanBreak || TextRuns.Count > 0 || Paragraphs.Count > 0)
+        if (CanBreak) return "Rotated text cannot span pages.";
+        bool formatted = !AllowFreeRotation;
+        if (formatted && !QuarterTurn.IsSupported(Angle))
         {
-            return "Rotated text requires plain text without page breaks.";
+            return "Formatted text supports only 0, 90, 180 or 270 degrees.";
         }
         bool grow = CanGrow && !(beforeEvaluation && PropertyExpressions.ContainsKey(nameof(CanGrow)));
         bool shrink = CanShrink && !(beforeEvaluation && PropertyExpressions.ContainsKey(nameof(CanShrink)));
-        return Angle is 90 or 270 && (grow || shrink) ? "Turn off CanGrow and CanShrink for vertical text." : null;
+        if (formatted && (grow || shrink)) return "Rotated formatted text requires a fixed size.";
+        if (Angle == 180 || !(grow || shrink)) return null;
+        return Angle is 90 or 270
+            ? "Turn off CanGrow and CanShrink for vertical text."
+            : "Turn off CanGrow and CanShrink for angled text.";
     }
 
     /// <summary>Structured content takes precedence over the flat runs and expression.</summary>

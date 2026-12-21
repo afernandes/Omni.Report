@@ -16,6 +16,30 @@ public class WindowsSpoolerPrinterTests
     private const string PrintToPdf = "Microsoft Print to PDF";
 
     [Fact]
+    public async Task PrintAsync_RotatedSymbols_PrintsAllFourOrientations()
+    {
+        var printer = new WindowsSpoolerPrinter();
+        if (!(await printer.ListPrintersAsync()).Any(p => p.Name == PrintToPdf)) return;
+        var report = await Sample36_RotatedLabels.BuildSymbols().PaginateAsync();
+        var path = Path.Combine(Path.GetTempPath(), $"symbols-{Guid.NewGuid():N}.pdf");
+        try
+        {
+            var result = await printer.PrintAsync(report, new PrintOptions(PrintToPdf) { OutputFile = path });
+            Assert.True(result.Succeeded, result.ErrorMessage);
+            using var pdf = await PdfPrintOutput.OpenCompletedAsync(path);
+            Assert.Equal(1, pdf.NumberOfPages);
+            var page = pdf.GetPage(1);
+            Assert.True(page.Paths.Any(p => p.IsFilled) || page.GetImages().Any());
+            if (Environment.GetEnvironmentVariable("OMNIREPORT_FIDELITY_DIR") is { Length: > 0 } directory)
+            {
+                Directory.CreateDirectory(directory);
+                File.Copy(path, Path.Combine(directory, "Symbols.print.pdf"), overwrite: true);
+            }
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void Driver_identifier_is_windows_spooler()
     {
         new WindowsSpoolerPrinter().Driver.Should().Be("windows-spooler");
@@ -104,19 +128,25 @@ public class WindowsSpoolerPrinterTests
         }
     }
 
-    [Fact]
-    public async Task PrintAsync_RotatedTextRange_PrintsOnlyRequestedRecordsWithInk()
+    [Theory]
+    [InlineData(90, false)]
+    [InlineData(35.5, false)]
+    [InlineData(90, true)]
+    public async Task PrintAsync_RotatedTextRange_PrintsOnlyRequestedRecordsWithInk(double step, bool formatted)
     {
         var printer = new WindowsSpoolerPrinter();
         if (!(await printer.ListPrintersAsync()).Any(p => p.Name == PrintToPdf)) return;
 
-        var rows = Enumerable.Range(0, 4).Select(i => new { Code = $"ID{i}", Degrees = i * 90 }).ToArray();
+        var rows = Enumerable.Range(0, 4).Select(i => new { Code = $"ID{i}", Degrees = i * step }).ToArray();
         var report = await ReportBuilder.Create("Orders")
             .Page(p => p.A4().Margins(15))
             .DataSource("Rows", rows).DetailDataSet("Rows")
-            .Detail(b => b.Height(245)
-                .Text("Fields.Code").Bounds(0, 0, 40, 10)
-                .Label("AXIS").Bounds(55, 70, 40, 55).Bind("Angle", "Fields.Degrees"))
+            .Detail(b =>
+            {
+                b.Height(245).Text("Fields.Code").Bounds(0, 0, 40, 10);
+                var label = formatted ? b.Text(t => t.Literal("AX", r => r.Bold()).Literal("IS")) : b.Label("AXIS");
+                label.Bounds(55, 70, 40, 55).Center().AlignMiddle().Bind("Angle", "Fields.Degrees");
+            })
             .Build().PaginateAsync();
         Assert.Equal(4, report.Pages.Count);
         var path = Path.Combine(Path.GetTempPath(), $"omni-rotation-{Guid.NewGuid():N}.pdf");

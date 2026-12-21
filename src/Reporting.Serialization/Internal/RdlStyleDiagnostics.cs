@@ -11,10 +11,16 @@ internal static class RdlStyleDiagnostics
         {
             warnings.Add("RDL_NAMED_STYLES: Named styles and their inheritance are not exported to RDL.");
         }
-        if (report.Detail.SubDetails.Any(sub => sub.Elements.Any(HasRotation))
-            || Bands(report).Any(band => band is not null && band.Elements.Any(HasRotation)))
+        bool AnyRotation(bool graphics) =>
+            report.Detail.SubDetails.Any(sub => sub.Elements.Any(e => HasRotation(e, graphics))) ||
+            Bands(report).Any(band => band is not null && band.Elements.Any(e => HasRotation(e, graphics)));
+        if (AnyRotation(false))
         {
-            warnings.Add("RDL_TEXT_ANGLE: RDL cannot preserve upside-down text or angle expressions.");
+            warnings.Add("RDL_TEXT_ANGLE: RDL supports only fixed text angles of 0, 90 or 270 degrees.");
+        }
+        if (AnyRotation(true))
+        {
+            warnings.Add("RDL_GRAPHIC_ANGLE: Image and barcode rotation cannot be exported to RDL.");
         }
         if (report.Detail.SubDetails.Any(sub => sub.ConditionalFormats.Count > 0 || sub.Elements.Any(HasRules))
             || Bands(report).Any(band => band is not null &&
@@ -24,11 +30,12 @@ internal static class RdlStyleDiagnostics
         }
     }
 
-    private static bool HasRotation(ReportElement element) => element switch
+    private static bool HasRotation(ReportElement element, bool graphics) => element switch
     {
-        TextElement text => text.Angle is not (0 or 90 or 270) || text.PropertyExpressions.ContainsKey(nameof(TextElement.Angle)),
-        RectangleElement box => box.Children.Any(HasRotation),
-        TablixElement table => table.Cells.Any(cell => cell.Content is { } content && HasRotation(content)),
+        TextElement text => !graphics && (text.Angle is not (0 or 90 or 270) || text.PropertyExpressions.ContainsKey(nameof(TextElement.Angle))),
+        IRotationTarget symbol => graphics && (symbol.Angle != 0 || element.PropertyExpressions.ContainsKey(nameof(RotatableElement.Angle))),
+        RectangleElement box => box.Children.Any(child => HasRotation(child, graphics)),
+        TablixElement table => table.Cells.Any(cell => cell.Content is { } content && HasRotation(content, graphics)),
         _ => false
     };
 

@@ -5,6 +5,15 @@ namespace Reporting.Elements;
 public static partial class ImageSizingMath
 {
 
+    /// <summary>Fits and crops in local coordinates, then projects the destination into page coordinates.</summary>
+    public static Placement Compute(ImageSizing sizing, Rectangle bounds, int width, int height, double angle)
+    {
+        if (angle == 0) return Compute(sizing, bounds, width, height);
+        var local = TextRotation.GetLocalBounds(bounds, QuarterTurn.Validate(angle));
+        var placement = Compute(sizing, local, width, height);
+        return placement with { Dest = QuarterTurn.Project(bounds, angle, placement.Dest) };
+    }
+
     /// <summary>Where to draw the image and which part of the source to use.</summary>
     /// <param name="Dest">Destination rectangle in page units.</param>
     /// <param name="SrcX">Left of the source crop, as a fraction (0..1) of the image width.</param>

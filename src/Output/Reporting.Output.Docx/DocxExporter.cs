@@ -91,14 +91,14 @@ public sealed class DocxExporter : IReportExporter
 
         // Inline raster images (logo/photo/signature) — emitted as standalone paragraphs after the table.
         // Dedupe by exact bytes so a repeating page-header/footer logo collapses to a single image.
-        var seen = new HashSet<Reporting.Common.EquatableArray<byte>>();
+        var seen = new HashSet<(Reporting.Common.EquatableArray<byte> Data, double Angle)>();
         uint drawingId = 1;
         foreach (var page in report.Pages)
         {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (var img in page.Primitives.OfType<DrawImagePrimitive>())
             {
-                if (img.Data.Count > 0 && seen.Add(img.Data)
+                if (img.Data.Count > 0 && seen.Add((img.Data, img.Angle))
                     && DocxImageWriter.AppendInlineImage(main, body, img, drawingId))
                 {
                     drawingId++;
@@ -207,11 +207,11 @@ public sealed class DocxExporter : IReportExporter
         // CT_Tbl requires a <tblGrid> declaring the columns, right after <tblPr>.
         if (_options.OnWarning is { } warn)
         {
-            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => text.Style.Angle == 180));
+            int count = grid.Rows.Sum(row => row.Sources.Values.Count(text => text.Style.Angle is not (0 or 90 or 270)));
             if (count > 0)
             {
                 warn(new ExportWarning(ExportWarning.TextRotationNotRepresentable,
-                    "Upside-down text was exported horizontally. Use PDF or SVG to preserve the rotation.", count));
+                    "Unsupported text angles were exported horizontally. Use PDF or SVG to preserve the rotation.", count));
             }
         }
         var tableGrid = new TableGrid();

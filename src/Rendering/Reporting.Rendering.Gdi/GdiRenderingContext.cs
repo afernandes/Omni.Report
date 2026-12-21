@@ -228,15 +228,17 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         {
             _graphics.SetClip(clip, CombineMode.Intersect);
             using var transform = new Matrix();
-            transform.Translate(frame.Origin.X.Px(_dpi), frame.Origin.Y.Px(_dpi));
+            transform.Translate((float)(frame.Transform.Offset.X * _dpi / 1000d),
+                (float)(frame.Transform.Offset.Y * _dpi / 1000d));
             transform.Rotate((float)style.Angle);
             _graphics.MultiplyTransform(transform);
             DrawLocalText(text, frame.LocalBounds, style, ink =>
             {
-                PointF[] corners = [new(ink.Left, ink.Top), new(ink.Right, ink.Bottom)];
-                transform.TransformPoints(corners);
-                var mapped = RectangleF.FromLTRB(Math.Min(corners[0].X, corners[1].X), Math.Min(corners[0].Y, corners[1].Y),
-                    Math.Max(corners[0].X, corners[1].X), Math.Max(corners[0].Y, corners[1].Y));
+                var center = frame.Transform.Project((ink.Left + ink.Right) * 500d / _dpi,
+                    (ink.Top + ink.Bottom) * 500d / _dpi);
+                var extent = frame.Transform.Extent(ink.Width, ink.Height);
+                var mapped = new RectangleF((float)(center.X * _dpi / 1000d - extent.Width / 2),
+                    (float)(center.Y * _dpi / 1000d - extent.Height / 2), (float)extent.Width, (float)extent.Height);
                 return RectangleF.Intersect(clip, mapped);
             });
         }
@@ -251,25 +253,32 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         {
             Alignment = style.HorizontalAlignment.ToStringAlignment(),
             LineAlignment = style.VerticalAlignment.ToStringAlignment(),
-            FormatFlags = style.WordWrap
-                ? StringFormatFlags.LineLimit
-                : StringFormatFlags.NoWrap | StringFormatFlags.LineLimit,
+            // A measured single line can be a fraction of a pixel shorter than the GDI+ line height.
+            // Clip its ink instead of suppressing the entire run with LineLimit.
+            FormatFlags = style.WordWrap ? StringFormatFlags.LineLimit : StringFormatFlags.NoWrap,
             Trimming = StringTrimming.None,
         };
         if (_bounds is not null && style.ForeColor.A > 0)
         {
             format.SetMeasurableCharacterRanges([new CharacterRange(0, text.Length)]);
-            var regions = _graphics!.MeasureCharacterRanges(text, font, bounds.ToRectF(_dpi), format);
+            // GDI+ bounds a transformed region in device space. Measure locally before projecting once.
+            var state = _graphics!.Save();
             try
             {
-                foreach (var region in regions)
+                _graphics.ResetTransform();
+                var regions = _graphics.MeasureCharacterRanges(text, font, bounds.ToRectF(_dpi), format);
+                try
                 {
-                    var ink = region.GetBounds(_graphics);
-                    var mapped = map is null ? ink : map(ink);
-                    if (!mapped.IsEmpty) Track(mapped);
+                    foreach (var region in regions)
+                    {
+                        var ink = region.GetBounds(_graphics);
+                        var mapped = map is null ? ink : map(ink);
+                        if (!mapped.IsEmpty) Track(mapped);
+                    }
                 }
+                finally { foreach (var region in regions) region.Dispose(); }
             }
-            finally { foreach (var region in regions) region.Dispose(); }
+            finally { _graphics.Restore(state); }
         }
         _graphics!.DrawString(text, font, brush, bounds.ToRectF(_dpi), format);
     }
@@ -366,6 +375,11 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
 
     public void DrawImage(ReadOnlySpan<byte> imageData, ReportingRectangle bounds,
         Reporting.Elements.ImageSizing sizing = Reporting.Elements.ImageSizing.Fit)
+        => DrawImage(imageData, bounds, sizing, 0);
+
+    /// <inheritdoc />
+    public void DrawImage(ReadOnlySpan<byte> imageData, ReportingRectangle bounds,
+        Reporting.Elements.ImageSizing sizing, double angle)
     {
         EnsureGraphics();
         _bounds?.CountOperation();
@@ -376,7 +390,7 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         var copy = imageData.ToArray();
         using var ms = new MemoryStream(copy);
         using var image = Image.FromStream(ms);
-        var p = Reporting.Elements.ImageSizingMath.Compute(sizing, bounds, image.Width, image.Height);
+        var p = Reporting.Elements.ImageSizingMath.Compute(sizing, bounds, image.Width, image.Height, angle);
         var dest = p.Dest.ToRectF(_dpi);
         var src = new System.Drawing.RectangleF(
             (float)(p.SrcX * image.Width), (float)(p.SrcY * image.Height),
@@ -387,7 +401,10 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
         // Mirror edge texels so bicubic interpolation never samples transparent pixels outside the image.
         using var attributes = new ImageAttributes();
         attributes.SetWrapMode(WrapMode.TileFlipXY);
-        PointF[] corners = [new(dest.Left, dest.Top), new(dest.Right, dest.Top), new(dest.Left, dest.Bottom)];
+        PointF[] vertices = [new(dest.Left, dest.Top), new(dest.Right, dest.Top),
+            new(dest.Right, dest.Bottom), new(dest.Left, dest.Bottom)];
+        int first = (int)angle / 90;
+        PointF[] corners = [vertices[first], vertices[(first + 1) % 4], vertices[(first + 3) % 4]];
         var graphics = _graphics!;
         var saved = graphics.Save();
         try

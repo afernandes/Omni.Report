@@ -44,6 +44,12 @@ internal static class DocxImageWriter
         long cx = Clamp(ToEmu(image.Bounds.Width.ToPoints()));
         long cy = Clamp(ToEmu(image.Bounds.Height.ToPoints()));
 
+        bool swap = image.Angle is 90 or 270;
+        var transform = new A.Transform2D(
+            new A.Offset { X = swap ? (cx - cy) / 2 : 0, Y = swap ? (cy - cx) / 2 : 0 },
+            new A.Extents { Cx = swap ? cy : cx, Cy = swap ? cx : cy });
+        if (image.Angle != 0) transform.Rotation = checked((int)(image.Angle * 60000));
+
         // CT_Inline child order is FIXED by the schema: Extent, EffectExtent, DocProperties, Graphic.
         var inline = new DW.Inline(
             new DW.Extent { Cx = cx, Cy = cy },
@@ -59,9 +65,7 @@ internal static class DocxImageWriter
                             new A.Blip { Embed = relId },
                             new A.Stretch(new A.FillRectangle())),
                         new PIC.ShapeProperties(
-                            new A.Transform2D(
-                                new A.Offset { X = 0, Y = 0 },
-                                new A.Extents { Cx = cx, Cy = cy }),
+                            transform,
                             new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle })))
                 { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }))
         {

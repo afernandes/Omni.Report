@@ -19,6 +19,9 @@ internal static class DocumentValidator
                 throw new InvalidDataException($"Missing drawing operation on page {page.PageNumber}.");
             }
 
+            if (primitive is DrawImagePrimitive image && !Geometry.QuarterTurn.IsSupported(image.Angle))
+                throw new InvalidDataException("Invalid image angle.");
+
             if (primitive is DrawTextPrimitive text)
             {
                 if (text.Text is null || text.Style?.Font is not { } font || !double.IsFinite(font.Size) ||
@@ -39,6 +42,8 @@ internal static class DocumentValidator
 
     private static void ValidateLines(DrawTextPrimitive text)
     {
+        if (!Geometry.QuarterTurn.IsSupported(text.Style.Angle))
+            throw new InvalidDataException("Invalid formatted text angle.");
         foreach (var item in text.Navigation)
         {
             if (item is null || item.LinkTarget is not null && !Reporting.Elements.ReportLinkPolicy.IsAllowed(item.LinkTarget) ||
@@ -60,7 +65,7 @@ internal static class DocumentValidator
             foreach (var fragment in line.Fragments)
             {
                 if (fragment is null || fragment.NavigationId < 0 || fragment.NavigationId > text.Navigation.Count ||
-                    fragment.Style?.Font is not { } font || !double.IsFinite(font.Size) ||
+                    fragment.Style?.Font is not { } font || fragment.Style.Angle != 0 || !double.IsFinite(font.Size) ||
                     font.Size <= 0 || fragment.Start != offset || fragment.Length <= 0 ||
                     fragment.Length > next - fragment.Start || fragment.Bounds.Width.Mils < 0 ||
                     fragment.Bounds.Height.Mils < 0)

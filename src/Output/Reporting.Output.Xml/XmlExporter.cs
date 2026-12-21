@@ -164,6 +164,7 @@ public sealed class XmlExporter : IReportExporter
                 WriteBounds(writer, i.Bounds);
                 writer.WriteAttributeString("byteCount", i.Data.Count.ToString(CultureInfo.InvariantCulture));
                 writer.WriteAttributeString("sizing", i.Sizing.ToString());
+                if (i.Angle != 0) writer.WriteAttributeString("angle", XmlConvert.ToString(i.Angle));
                 writer.WriteEndElement();
                 break;
             case DrawPolygonPrimitive poly:

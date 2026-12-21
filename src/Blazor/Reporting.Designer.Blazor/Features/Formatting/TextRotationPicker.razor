@@ -1,25 +1,33 @@
 @inherits LocalizedDesignerComponent
 
-<div class="rotation" role="group" aria-label="@T("Text rotation")">
-    <button type="button" disabled="@(!_canRotate)" title="@T("Rotate text 90° clockwise")"
-            aria-label="@T("Rotate text 90° clockwise")" aria-describedby="@(_hint is null ? null : _hintId)"
+<div class="rotation" role="group" aria-label="@T("Content rotation")">
+    <button type="button" disabled="@(!_canRotate)" title="@T("Rotate content 90° clockwise")"
+            aria-label="@T("Rotate content 90° clockwise")" aria-describedby="@(_hint is null ? null : _hintId)"
             @onclick="() => Apply()">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17 7A7.5 7.5 0 1 0 17 13M17 2.5V7H12.5M7 8.5H12M9.5 8.5V14" />
         </svg>
     </button>
-    <select aria-label="@T("Text rotation")" title="@T("Text rotation")" disabled="@_bound"
+    <select aria-label="@T("Content rotation")" title="@T("Content rotation")" disabled="@_bound"
             aria-describedby="@(_hint is null ? null : _hintId)" value="@_value" @onchange="Choose">
         @if (_value.Length == 0)
         {
             <option disabled value="">@(_bound ? "fx" : T("Mixed values"))</option>
+        }
+        @if (_angle is { } current && current % 90 != 0)
+        {
+            <option value="@_value">@current°</option>
         }
         @foreach (var angle in Angles)
         {
             <option value="@angle" disabled="@(_errors[angle] != null)">@Directions[angle / 90] @(angle)°</option>
         }
     </select>
+    @if (!_bound && _errors[90] is null && _freeRotation)
+    {
+        <TextAngleInput Value="_angle" Label="@T("Angle (°)")" ValueChanged="angle => Apply(angle)" />
+    }
     @if (_hint is not null)
     {
         <span id="@_hintId" role="status">@T(_hint)</span>

@@ -20,6 +20,8 @@ button {
 }
 select {
     margin-left: -1px;
+    margin-right: 4px;
+    max-width: 104px;
     padding-inline: 4px;
     border-radius: 0 4px 4px 0;
 }

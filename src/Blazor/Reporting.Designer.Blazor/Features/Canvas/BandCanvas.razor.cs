@@ -328,15 +328,22 @@ public partial class BandCanvas
         _ => string.Empty,
     };
 
-    private string? TextOrientation(ElementViewModel item)
+    private int RotationStep()
     {
-        if (item.Kind is not (DesignerElementKind.Label or DesignerElementKind.TextBox)
-            || item.Content.Angle == 0 || !Reporting.Geometry.TextRotation.IsSupported(item.Content.Angle))
-        {
-            return null;
-        }
+        if (SelectedElement is null || _inlineEditElement is not null) return -1;
+        var items = Report.Bands.SelectMany(band => band.Elements).Where(item => item.IsSelected).ToArray();
+        return Features.Formatting.RotationSelection.Step(items);
+    }
 
-        var frame = new Reporting.Geometry.TextRotation(item.Bounds, item.Content.Angle);
+    private static double ContentAngle(ElementViewModel item) =>
+        item.Kind == DesignerElementKind.External && item.ToElement() is IRotationTarget target
+            ? target.Angle : item.Content.Angle;
+
+    private string? ContentOrientation(ElementViewModel item)
+    {
+        double angle = ContentAngle(item);
+        if (angle == 0 || !Reporting.Geometry.TextRotation.IsSupported(angle)) return null;
+        var frame = new Reporting.Geometry.TextRotation(item.Bounds, angle);
         var width = PxStr(frame.LocalBounds.Width.ToMm());
         var height = PxStr(frame.LocalBounds.Height.ToMm());
         var style = Report.DesignColors(item);
@@ -349,7 +356,7 @@ public partial class BandCanvas
         var wrap = style.WordWrap ? "pre-wrap" : "pre";
         return $"inset:auto;left:50%;top:50%;width:{width}px;height:{height}px;" +
             $"align-items:{alignment};white-space:{wrap};--angle-wrap:{wrap};" +
-            $"transform:translate(-50%,-50%) rotate({item.Content.Angle}deg);";
+            $"transform:translate(-50%,-50%) rotate({angle.ToString(System.Globalization.CultureInfo.InvariantCulture)}deg);";
     }
 
     private string ElementStyle(ElementViewModel e)
@@ -425,7 +432,7 @@ public partial class BandCanvas
         builder.AddEventStopPropagationAttribute(8, "ondblclick", true);
         builder.OpenElement(9, "div");
         builder.AddAttribute(10, "class", "el-content");
-        builder.AddAttribute(11, "style", TextOrientation(child));
+        builder.AddAttribute(11, "style", ContentOrientation(child));
         builder.AddContent(12, ElementInner(child));
         builder.CloseElement();
 

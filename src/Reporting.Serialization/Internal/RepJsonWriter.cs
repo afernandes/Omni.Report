@@ -486,6 +486,7 @@ internal static class RepJsonWriter
                 }
                 break;
             case ImageElement img:
+                if (img.Angle != 0) o["angle"] = img.Angle;
                 o["source"] = img.Source.ToString();
                 o["sizing"] = img.Sizing.ToString();
                 if (img.Path is not null)
@@ -507,6 +508,7 @@ internal static class RepJsonWriter
                 }
                 break;
             case BarcodeElement bc:
+                if (bc.Angle != 0) o["angle"] = bc.Angle;
                 o["symbology"] = bc.Symbology.ToString();
                 o["expression"] = bc.Expression;
                 o["showText"] = bc.ShowText;

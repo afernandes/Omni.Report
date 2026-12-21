@@ -6,7 +6,7 @@ namespace Reporting.Elements;
 /// Vector output — the encoder produces module-unit geometry; the renderer scales it
 /// into the element bounds.</summary>
 [TextStyled]
-public sealed record BarcodeElement : ReportElement
+public sealed record BarcodeElement : RotatableElement
 {
     /// <summary>Which symbology to render.</summary>
     public BarcodeSymbology Symbology { get; init; } = BarcodeSymbology.Code128;

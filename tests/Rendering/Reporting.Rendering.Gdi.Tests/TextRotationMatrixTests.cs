@@ -5,6 +5,7 @@ using Reporting.Output;
 using Reporting.Output.Pdf;
 using Reporting.Output.Svg;
 using Reporting.Paper;
+using Reporting.Rendering.Fluent;
 using Reporting.Rendering.Skia;
 using Reporting.Styling;
 using Xunit;
@@ -16,6 +17,92 @@ public sealed class TextRotationMatrixTests
     private const int Dpi = 200;
     private const int Pitch = 120;
     private const int Edge = 100;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(90)]
+    [InlineData(180)]
+    [InlineData(270)]
+    public void FormattedText_QuarterTurns_RotatesInkInBothBackends(int angle)
+    {
+        using var skia = new SkiaRenderingContext(Dpi);
+        using var gdi = new GdiRenderingContext(Dpi);
+        var setup = new PageSetup(new PaperSize("Card", new Unit(1600), new Unit(1600)));
+        foreach (var context in new IRenderingContext[] { skia, gdi })
+        {
+            context.DrawPage(setup, page => page.FormattedText(t => t.At(5, 5).Size(30, 30).Angle(angle)
+                .Literal("A", r => r.Bold()).Literal("B", r => r.Underline())));
+        }
+
+        using var image = SkiaSharp.SKBitmap.Decode(skia.GetPagePng(0));
+        var bitmap = Assert.Single(gdi.Pages);
+        Verify((x, y) => image.GetPixel(x, y).Red < 150);
+        Verify((x, y) => bitmap.GetPixel(x, y).R < 150);
+
+        void Verify(Func<int, int, bool> hasInk)
+        {
+            int count = 0;
+            for (int y = 0; y < 320; y++)
+            {
+                for (int x = 0; x < 320; x++)
+                {
+                    if (!hasInk(x, y)) continue;
+                    Assert.Equal(angle is 90 or 180, x > 157);
+                    Assert.Equal(angle is 180 or 270, y > 157);
+                    count++;
+                }
+            }
+            Assert.True(count > 20);
+        }
+    }
+
+    [Theory]
+    [InlineData(15)]
+    [InlineData(35.5)]
+    [InlineData(89.9)]
+    [InlineData(90.1)]
+    [InlineData(135)]
+    [InlineData(225)]
+    [InlineData(315)]
+    public void DrawText_ObliqueCaption_StaysCenteredAndRespectsOuterClip(double angle)
+    {
+        using var skia = new SkiaRenderingContext(Dpi);
+        using var gdi = new GdiRenderingContext(Dpi);
+        var setup = new PageSetup(new PaperSize("Card", new Unit(1200), new Unit(900)));
+        var box = new Rectangle(new(100), new(150), new(1000), new(600));
+        var style = new TextStyle(new Font("Arial", 10), Color.Black,
+            HorizontalAlignment.Center, VerticalAlignment.Middle)
+        { Angle = angle };
+        foreach (var context in new IRenderingContext[] { skia, gdi })
+        {
+            context.BeginPage(setup);
+            context.PushClip(new Rectangle(new(100), new(100), new(500), new(700)), Unit.Zero);
+            context.DrawText("ABC", box, style);
+            context.PopClip();
+            context.EndPage();
+        }
+
+        using var image = SkiaSharp.SKBitmap.Decode(skia.GetPagePng(0));
+        var bitmap = Assert.Single(gdi.Pages);
+        Verify((x, y) => image.GetPixel(x, y).Red < 150);
+        Verify((x, y) => bitmap.GetPixel(x, y).R < 150);
+
+        static void Verify(Func<int, int, bool> dark)
+        {
+            int count = 0;
+            for (int x = 0; x < 240; x++)
+            {
+                for (int y = 0; y < 180; y++)
+                {
+                    if (!dark(x, y)) continue;
+                    Assert.InRange(x, 83, 119);
+                    Assert.InRange(y, 53, 127);
+                    count++;
+                }
+            }
+            Assert.True(count > 50);
+        }
+    }
 
     [Fact]
     public void PlayPage_AllQuarterTurnsAndAlignments_PreserveInkPositionAndOrientation()
