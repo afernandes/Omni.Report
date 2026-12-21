@@ -22,7 +22,9 @@ internal static class GroupCommands
             if (items.Count < 2) return "Select at least two components.";
             if (items.Max(i => i.Bounds.Right) <= items.Min(i => i.X) ||
                 items.Max(i => i.Bounds.Bottom) <= items.Min(i => i.Y))
+            {
                 return "The group must have a positive width and height.";
+            }
             return items.All(item => item.ParentElement == items[0].ParentElement &&
                 GroupEdit.Band(state.Report, item) == band && item.CellOwner is null)
                 ? null : "Select components in the same container.";
