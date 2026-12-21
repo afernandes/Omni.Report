@@ -1,3 +1,4 @@
+import { localPoint } from "./frame.js";
 export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
     // HTML5 drag/drop from toolbox to canvas
     // Per-item wiring (rarely needed — kept for API compatibility). The toolbox markup
@@ -119,12 +120,11 @@ export function bindDragDrop({ root, listen, state, getCanvasZoom, px2mm }) {
         band.classList.remove("is-drop-target");
         if (!state.dotnetRef) return;
 
-        const rect = band.getBoundingClientRect();
-        const zoom = getCanvasZoom();
+        const [x, y] = localPoint(band, ev, getCanvasZoom());
         const position = {
             bandKind: band.dataset.bandKind,
-            xMm: px2mm((ev.clientX - rect.left) / zoom),
-            yMm: px2mm((ev.clientY - rect.top) / zoom),
+            xMm: px2mm(x),
+            yMm: px2mm(y),
         };
         const kind = ev.dataTransfer.getData("application/x-omni-toolbox-kind");
         const fieldName = ev.dataTransfer.getData("application/x-omni-field");

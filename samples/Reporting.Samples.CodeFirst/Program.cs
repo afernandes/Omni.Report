@@ -25,6 +25,29 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
 // Register the bundled vector map shapes so Sample14's Map can resolve ShapeSet("brazil").
 Reporting.Maps.MapShapes.RegisterBuiltIns();
 
+if (args is ["--sample", "36d", ..] && args.Length <= 3)
+{
+    var folder = Directory.CreateDirectory(args.Length == 3 ? args[2] : "out");
+    using var metrics = new SkiaRenderingContext();
+    var definition = Sample36D_GroupedLabels.Build();
+    File.WriteAllBytes(Path.Combine(folder.FullName, "labels.omnireport"),
+        new OmniPackageSerializer().SaveToBytes(definition.Definition));
+    File.WriteAllBytes(Path.Combine(folder.FullName, "labels.omnireport.json"),
+        new OmniJsonSerializer().SaveToBytes(definition.Definition));
+    foreach (var (name, document) in new[]
+    {
+        ("code-first", await definition.PaginateAsync()),
+        ("canvas", Sample36D_GroupedLabels.Record(metrics))
+    })
+    {
+        var prefix = Path.Combine(folder.FullName, name);
+        RenderedReportFile.Save(document, prefix + ".repdoc");
+        File.WriteAllBytes(prefix + ".pdf", new SkiaPdfExporter().ExportToBytes(document));
+        File.WriteAllText(prefix + ".svg", new SvgExporter().RenderPage(document.Pages[0]).SvgMarkup);
+    }
+    return;
+}
+
 if (args is ["--sample", "rich-text" or "32" or "33" or "34", ..] && args.Length <= 3)
 {
     await RichTextExample.RunAsync(args.Length == 3 ? args[2] : "out", args[1]);
@@ -95,6 +118,7 @@ var samples = new (string Name, Func<Report> Build)[]
     ("26-watermarked-invoice",  () => Sample26_WatermarkedInvoice.BuildCopies()),
     ("27-inventory-labels",     Sample27_InventoryLabels.Build),
     ("36-rotated-labels", () => Sample36_RotatedLabels.Build()),
+    ("36d-grouped-labels", () => Sample36D_GroupedLabels.Build()),
     ("36c-rotated-symbols", () => Sample36_RotatedLabels.BuildSymbols()),
     ("35-receivables", () => Sample35_Receivables.Build().WithTheme(
         new ReportThemeCatalog("Demo", [Sample35_Receivables.Theme("Ocean", "2", Reporting.Styling.Color.FromHex("#B6D9FF"))]),

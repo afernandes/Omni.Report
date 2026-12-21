@@ -8,6 +8,26 @@ namespace Reporting.Output.Excel.Tests;
 public sealed class RotatedLabelTests
 {
     [Fact]
+    public async Task Export_GroupedLabels_PreservesShelfNamesAndReportsRotationFallback()
+    {
+        var report = await Sample36D_GroupedLabels.Build().PaginateAsync();
+        var warnings = new List<ExportWarning>();
+        using var output = new MemoryStream();
+        new ExcelExporter(new ExcelExportOptions { OnWarning = warnings.Add }).Export(report, output);
+        Assert.Contains(warnings, w => w.Code == ExportWarning.TextRotationNotRepresentable);
+        output.Position = 0;
+        using var workbook = new XLWorkbook(output);
+        var shelves = workbook.Worksheet(1).CellsUsed()
+            .Where(cell => cell.GetString().StartsWith("Shelf-", StringComparison.Ordinal))
+            .ToDictionary(cell => cell.GetString(), cell => cell.Style.Alignment.TextRotation);
+        Assert.Equal(4, shelves.Count);
+        Assert.Equal(0, shelves["Shelf-0"]);
+        Assert.Equal(-90, shelves["Shelf-1"]);
+        Assert.Equal(0, shelves["Shelf-2"]);
+        Assert.Equal(90, shelves["Shelf-3"]);
+    }
+
+    [Fact]
     public async Task Export_FreeAngles_ReportsOnlyUnrepresentableCellsWithoutRounding()
     {
         var report = await ReportBuilder.Create("Angles").Detail(b => b.Height(40)

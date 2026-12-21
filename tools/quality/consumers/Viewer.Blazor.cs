@@ -24,6 +24,12 @@ var markup = await renderer.Dispatcher.InvokeAsync(async () =>
     var component = await renderer.RenderComponentAsync<ReportViewer>(parameters);
     return component.ToHtmlString();
 });
+var nested = package.GetPage(1).Primitives.OfType<Reporting.Layout.Primitives.DrawTextPrimitive>()
+    .Single(text => text.Text == "Container 102");
+if (nested.Style.Angle != 270 || nested.AdditionalClips.Count != 1 || !markup.Contains("Container 101"))
+{
+    throw new InvalidDataException("Viewer lost the nested frame.");
+}
 var orientations = package.GetPage(1).Primitives.OfType<Reporting.Layout.Primitives.DrawTextPrimitive>()
     .Where(text => text.Text.StartsWith("Axis ", StringComparison.Ordinal)).Select(text => text.Style.Angle);
 var diagonal = package.GetPage(1).Primitives.OfType<Reporting.Layout.Primitives.DrawTextPrimitive>()

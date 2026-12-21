@@ -28,20 +28,34 @@ public partial class ReportDesigner
         var ids = new HashSet<string>();
         foreach (var gesture in payload.Siblings.Prepend(payload))
         {
-            var band = State.Report.Bands.FirstOrDefault(b => b.Kind.ToString() == gesture.BandKind
-                && b.Elements.Any(e => e.Id == gesture.ElementId));
-            var element = band?.Elements.FirstOrDefault(e => e.Id == gesture.ElementId);
+            var element = State.EditableItems.FirstOrDefault(e => e.Id == gesture.ElementId);
+            var band = element is null ? null : Features.Groups.GroupEdit.Band(State.Report, element);
+            if (band?.Kind.ToString() != gesture.BandKind) return Task.FromResult(false);
             if (band is null || element is null || !ids.Add(element.Id) || SelectionCommands.IsProtected(element)
                 || SelectionEdit.IsBound(element, "Bounds"))
             {
                 return Task.FromResult(false);
             }
 
-            var area = BandDesignArea.For(State.Report.PageSetup, band);
+            var area = BandDesignArea.For(State.Report, element);
             var resize = gesture == payload && payload.Kind == "resize";
             var proposed = new Rectangle(Unit.FromMm(gesture.XMm), Unit.FromMm(gesture.YMm),
                 resize ? Unit.FromMm(gesture.WidthMm) : element.Width,
                 resize ? Unit.FromMm(gesture.HeightMm) : element.Height);
+            if (payload.DestinationId is { } targetId)
+            {
+                var target = State.EditableItems.FirstOrDefault(e => e.Id == targetId);
+                if (resize || payload.Siblings.Length != 0 || target is null ||
+                    Features.Groups.GroupCommands.Transfer(State.Report, element, band, target,
+                        target.Children.Count, proposed) is not { } transfer)
+                {
+                    return Task.FromResult(false);
+                }
+                State.History.Push(transfer);
+                State.EnterGroup(target);
+                State.SelectedElement = element;
+                return Task.FromResult(true);
+            }
             var bounds = area?.Fit(proposed) ?? proposed;
             if (bounds.X != element.X || bounds.Y != element.Y)
                 changes.Add(new MoveElementCommand(element, bounds.X, bounds.Y));
@@ -120,8 +134,13 @@ public partial class ReportDesigner
     }
 
     private bool DropOutsideCell(BandViewModel band, double x, double y)
-        => BandDesignArea.For(State.Report.PageSetup, band) is { } area
-            && (x < 0 || y < 0 || x >= area.Width.ToMm() || y >= area.Height.ToMm());
+    {
+        if (State.EditingGroup is not null && band != State.ActiveBand) return true;
+        var area = State.EditingGroup is { } group
+            ? BandDesignArea.Local(group)
+            : BandDesignArea.For(State.Report.PageSetup, band);
+        return area is not null && (x < 0 || y < 0 || x >= area.Width.ToMm() || y >= area.Height.ToMm());
+    }
 
     // A zoom change re-rasterizes the preview at the new density: a 96-DPI image enlarged to 200% blurs.
     private void OnPreviewZoomChanged(int zoom) => _preview.SetZoom(zoom);
@@ -149,7 +168,7 @@ public partial class ReportDesigner
     [JSInvokable]
     public Task OnMarqueeSelect(string[] elementIds)
     {
-        var all = State.Report.Bands.SelectMany(b => b.Elements).ToDictionary(e => e.Id);
+        var all = State.EditableItems.ToDictionary(e => e.Id);
         var picked = elementIds.Where(all.ContainsKey).Select(id => all[id]).ToList();
         if (picked.Count == 0)
         {
@@ -166,7 +185,7 @@ public partial class ReportDesigner
     [JSInvokable]
     public Task OnShiftClickElement(string elementId)
     {
-        var el = State.Report.Bands.SelectMany(b => b.Elements).FirstOrDefault(e => e.Id == elementId);
+        var el = State.EditableItems.FirstOrDefault(e => e.Id == elementId);
         if (el is not null)
         {
             State.ToggleSelection(el);

@@ -130,3 +130,17 @@
   width: 100%;
   height: 100%;
 }
+
+.band-content.group-backdrop { opacity: .32; pointer-events: none; }
+.band-content.group-surface {
+  position: absolute;
+  z-index: 3;
+  outline: 2px solid var(--accent, #c2410c);
+  background-color: color-mix(in srgb, var(--accent, #c2410c) 5%, transparent);
+}
+.page.with-grid .group-surface {
+  background-color: color-mix(in srgb, var(--accent) 5%, var(--paper));
+  background-image: radial-gradient(circle, var(--grid-dot) 0.5px, transparent 0.5px);
+  background-size: var(--designer-grid) var(--designer-grid);
+}
+.el-children[inert] .el-child { pointer-events: none; }

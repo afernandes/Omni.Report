@@ -29,6 +29,7 @@ public partial class ReportDesigner
             CommandItem("edit.cut", count > 1 ? T("Cut ({0})", count) : null),
             CommandItem("edit.copy", count > 1 ? T("Copy ({0})", count) : null),
             CommandItem("edit.duplicate"),
+            CommandItem("arrange.group"), CommandItem("arrange.ungroup"), CommandItem("arrange.enter"),
             ContextMenu.ContextMenuItem.Separator(),
             CommandItem("arrange.order.front"), CommandItem("arrange.order.forward"),
             CommandItem("arrange.order.backward"), CommandItem("arrange.order.back"),
@@ -134,7 +135,7 @@ public partial class ReportDesigner
             case "element":
                 if (id is not null)
                 {
-                    var el = State.Report.Bands.SelectMany(b => b.Elements).FirstOrDefault(e => e.Id == id);
+                    var el = State.EditableItems.FirstOrDefault(e => e.Id == id);
                     if (el is not null)
                     {
                         OpenElementContextMenu(el, x, y);

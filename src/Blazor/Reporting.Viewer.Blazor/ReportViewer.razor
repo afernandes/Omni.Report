@@ -232,7 +232,7 @@
                         @foreach (var hit in _search.Matches.Where(m => m.PageIndex == _currentPageIndex).DistinctBy(m => m.PrimitiveIndex))
                         {
                             var active = _search.Current is { } current && current.PageIndex == hit.PageIndex && current.PrimitiveIndex == hit.PrimitiveIndex;
-                            <span class="search-block @(active ? "active" : "")" style="@BlockPosition(hit.Bounds)" aria-hidden="true"></span>
+                            <span class="search-block @(active ? "active" : "")" style="@BlockPosition(active ? _search.Current!.Bounds : hit.Bounds)" aria-hidden="true"></span>
                         }
                         @if (_search.Current is { } selected && selected.PageIndex == _currentPageIndex && _pages is not null)
                         {

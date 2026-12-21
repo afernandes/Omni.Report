@@ -80,4 +80,8 @@ A [rotação de texto](rotacao-de-texto.md) usa `Angle` em graus no sentido hor�
 | R.6C | Implementada. [Texto formatado](rotacao-de-texto.md#texto-formatado) em quartos de volta, com ações e seleção por trecho. |
 | R.6D | Implementada. [Imagens, códigos de barras e QR Codes](rotacao-de-imagens-e-codigos.md) com validação de leitura no exemplo 36C e no Canvas. |
 | R.6E | Implementada. [Manipulador visual, teclado e componentes externos](manipulador-de-rotacao.md). |
-| R.6F | Estudo de grupos e contêineres aninhados. |
+| R.6F.1 | Implementada. Coordenadas locais, projeção exata, composição e inversão em quartos de volta. |
+| R.6F.2 | Implementada. [Contêineres aninhados](rotacao-de-conteineres.md), expressões, recortes, persistência e autoria no Designer, Code First e Canvas. |
+| R.6F.3 | Implementada. [REPDOC v3, navegação e PDF incremental](rotacao-de-conteineres.md#reabertura-no-repdoc-v3), consumidores independentes e medições com 10 e 1.000 páginas. |
+| R.6F.4 | Implementada. [Agrupamento e edição visual no Designer](rotacao-de-conteineres.md#criar-e-editar-um-grupo), com seleção, arraste, estrutura e histórico por nível. |
+| R.6F.5 | Implementada. [Exemplo 36D](rotacao-de-conteineres.md#exemplo-36d--etiquetas-agrupadas), leitura dos códigos, impressão virtual, exportadores e medições com 10 e 1.000 páginas. Homologação física depende do equipamento. |

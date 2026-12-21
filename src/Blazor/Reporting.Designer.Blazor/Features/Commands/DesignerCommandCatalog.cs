@@ -94,6 +94,9 @@ internal static class DesignerCommandCatalog
 
         commands.AddRange(
         [
+            new("arrange.group", translate("Group components"), "Arrange", "layers", "Ctrl+G"),
+            new("arrange.ungroup", translate("Ungroup"), "Arrange", "layers", "Ctrl+Shift+G"),
+            new("arrange.enter", translate("Edit group"), "Arrange", "chevron-right"),
             new("arrange.align.left", translate("Align left"), "Arrange", "align-start-vertical"),
             new("arrange.align.centerh", translate("Center horizontally"), "Arrange", "align-center-vertical"),
             new("arrange.align.right", translate("Align right"), "Arrange", "align-end-vertical"),

@@ -426,6 +426,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
         => new()
         {
             Bounds = bounds,
+            Angle = (double?)el.Attribute("Angle") ?? 0,
             FillColor = ReadOptionalColor(el.Element("FillColor")),
             CornerRadius = Formats.ParseUnit(el.Element("CornerRadius")?.Value),
             // Nested container children (relative bounds) — recurse via the shared element reader.

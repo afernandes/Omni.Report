@@ -18,6 +18,8 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class CanvasRegion
 {
+    [CascadingParameter] private DesignerState? Session { get; set; }
+
     /// <summary>Optional host authorization and preparation callback for preview detail reports.</summary>
     [Parameter] public Func<Reporting.Layout.ReportDrillthrough, CancellationToken, Task<Reporting.Layout.PreparedReport>>? OpenDetailAsync { get; set; }
     /// <summary>Optional restriction for hyperlinks in the preview.</summary>

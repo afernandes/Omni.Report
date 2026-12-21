@@ -88,6 +88,21 @@ internal sealed class SelectionCommands(DesignerState state)
         if (duplicate && !CanEdit) return;
         var sources = duplicate ? state.SelectedElements : state.Clipboard;
         if (sources.Count == 0) return;
+        if (state.EditingGroup is { } parent && state.ActiveBand is { } owner)
+        {
+            if (IsProtected(parent)) return;
+            var copies = sources.Select(source => source.Clone()).ToArray();
+            var local = BandDesignArea.Local(parent);
+            var insertions = new List<IDesignerCommand>();
+            foreach (var copy in copies)
+            {
+                var bounds = local.Fit(copy.Bounds with { X = copy.X + 2.Mm(), Y = copy.Y + 2.Mm() });
+                insertions.Add(new Groups.PlaceElementCommand(owner, parent, copy, int.MaxValue, bounds, copy.Content.Angle));
+            }
+            state.History.Push(new CompositeCommand(duplicate ? "Duplicate selection" : "Paste selection", insertions));
+            state.SelectMany(copies);
+            return;
+        }
         var destination = state.ActiveBand
             ?? (state.SelectedElement is { } selected ? Owner(selected) : null)
             ?? state.Report.FindBand(DesignerBandKind.Detail)

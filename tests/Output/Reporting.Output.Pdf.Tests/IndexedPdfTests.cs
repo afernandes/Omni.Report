@@ -41,6 +41,35 @@ public sealed class IndexedPdfTests
     }
 
     [Fact]
+    public async Task ExportAsync_NestedClips_RestrictsLinkAndOmitsHiddenTarget()
+    {
+        var inner = new Rectangle(8.Mm(), 6.Mm(), 10.Mm(), 20.Mm());
+        var label = new DrawTextPrimitive
+        {
+            Text = "Stock",
+            Bounds = new Rectangle(5.Mm(), 5.Mm(), 30.Mm(), 50.Mm()),
+            Style = TextStyle.Default with { Angle = 90 },
+            LinkTarget = "https://example.org/",
+            ClipBounds = new Rectangle(4.Mm(), 4.Mm(), 40.Mm(), 60.Mm()),
+            AdditionalClips = new([new CanvasClip(inner, Unit.Zero)])
+        };
+        var hidden = label with { ClipBounds = Rectangle.Empty, BookmarkId = "bm-hidden" };
+        var page = new RenderedPage(1, PhysicalPageSetup.A4Portrait, new([label, hidden]));
+        using var input = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Locations", new([page])), input);
+        input.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(input, new() { MaxMaterializedBytes = 1 });
+        Assert.Empty(package.Sections);
+        using var output = new MemoryStream();
+        IReportExporter exporter = new SkiaPdfExporter();
+        await exporter.ExportAsync(package, output);
+        using var pdf = PdfDocument.Open(output.ToArray());
+        var annotation = Assert.Single(pdf.GetPage(1).GetAnnotations());
+        Assert.Equal(inner.Width.ToPoints(), annotation.Rectangle.Width, 2);
+        Assert.Equal(inner.Height.ToPoints(), annotation.Rectangle.Height, 2);
+    }
+
+    [Fact]
     public async Task ExportAsync_DamagedLastPage_OnlyFailsWhenSelectedAndBeforeWriting()
     {
         using var input = Save();

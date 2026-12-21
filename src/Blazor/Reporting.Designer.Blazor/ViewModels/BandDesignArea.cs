@@ -20,21 +20,22 @@ internal sealed record BandDesignArea(Unit Width, Unit Height)
 
     internal static BandDesignArea? For(ReportDefinitionViewModel? report, ElementViewModel element)
     {
+        if (element.ParentElement is { } container) return Local(container);
         if (report is null || (report.PageSetup.Labels is null && (report.PageSetup.Columns <= 1 || report.PageSetup.IsContinuous)))
         {
             return null;
-        }
-        if (element.ParentElement is { } parent)
-        {
-            var outer = For(report, parent);
-            return outer?.Inside(parent);
         }
         var band = report.Bands.FirstOrDefault(b => b.Elements.Contains(element));
         return band is null ? null : For(report.PageSetup, band);
     }
 
+    internal static BandDesignArea Local(ElementViewModel parent) => parent.Content.Angle is 90 or 270
+        ? new(parent.Height, parent.Width) : new(parent.Width, parent.Height);
+
     internal BandDesignArea Inside(ElementViewModel parent)
-        => new(FitWidth(parent.X, parent.Width), FitHeight(parent.Y, parent.Height));
+        => parent.Content.Angle is 90 or 270
+            ? new(FitHeight(parent.Y, parent.Height), FitWidth(parent.X, parent.Width))
+            : new(FitWidth(parent.X, parent.Width), FitHeight(parent.Y, parent.Height));
 
     internal static void EditProperty(ReportDefinitionViewModel? report, ElementViewModel element, string property, Unit value, ElementViewModel? owner = null)
     {

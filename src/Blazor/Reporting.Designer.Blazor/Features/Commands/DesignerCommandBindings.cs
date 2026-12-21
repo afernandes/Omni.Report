@@ -31,8 +31,11 @@ internal sealed class DesignerCommandBindings
         Bind("edit.selectall", () =>
         {
             var band = state.ActiveBand ?? state.Report.FindBand(DesignerBandKind.Detail);
-            if (band is { Elements.Count: > 0 }) state.SelectMany(band.Elements);
+            if (band is not null) state.SelectMany(state.EditingGroup?.Children ?? band.Elements);
         });
+        Bind("arrange.group", () => Groups.GroupCommands.Apply(state, false));
+        Bind("arrange.ungroup", () => Groups.GroupCommands.Apply(state, true));
+        Bind("arrange.enter", () => state.EnterGroup(state.SelectedElement));
         Bind("arrange.align.left", () => selection.Layout.Align(Arrange.Op.AlignLeft, "Align Left"));
         Bind("arrange.align.centerh", () => selection.Layout.Align(Arrange.Op.AlignHCenter, "Align CenterH"));
         Bind("arrange.align.right", () => selection.Layout.Align(Arrange.Op.AlignRight, "Align Right"));

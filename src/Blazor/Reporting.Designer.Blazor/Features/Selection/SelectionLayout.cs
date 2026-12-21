@@ -61,8 +61,8 @@ internal sealed class SelectionLayout(
             var band = report.Bands.FirstOrDefault(candidate => candidate.Elements.Contains(root));
             if (band is null) return;
             var area = BandDesignArea.For(report, item);
-            var width = item.ParentElement?.Width ?? area?.Width ?? report.PageSetup.ContentWidth;
-            var height = item.ParentElement?.Height ?? area?.Height ?? band.Height;
+            var width = area?.Width ?? report.PageSetup.ContentWidth;
+            var height = area?.Height ?? band.Height;
             var x = horizontal ? SelectionGeometry.Center(width, item.Width) : item.X;
             var y = horizontal ? item.Y : SelectionGeometry.Center(height, item.Height);
             Move(changes, item, x, y);
@@ -76,7 +76,7 @@ internal sealed class SelectionLayout(
         var changes = new List<IDesignerCommand>();
         foreach (var item in selection)
         {
-            var band = report.Bands.FirstOrDefault(candidate => candidate.Elements.Contains(item));
+            var band = Groups.GroupEdit.Band(report, item);
             if (band is null) continue;
             var area = BandDesignArea.For(report, item);
             var x = horizontal

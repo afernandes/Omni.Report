@@ -75,6 +75,9 @@ internal sealed class DesignerCommandService
         {
             return "Unlock the selection to edit it.";
         }
+        if (id is "arrange.group" or "arrange.ungroup") return Groups.GroupCommands.Check(_state, id == "arrange.ungroup");
+        if (id == "arrange.enter")
+            return selection.Count == 1 && Groups.GroupEdit.CanEnter(selection[0]) ? null : "Select one group.";
         if (arrange && !id.StartsWith("arrange.order.", StringComparison.Ordinal)
             && selection.Any(SelectionLayout.HasBoundGeometry))
         {

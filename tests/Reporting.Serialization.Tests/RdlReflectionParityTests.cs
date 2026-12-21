@@ -61,7 +61,7 @@ public class RdlReflectionParityTests
         ["GaugeElement"] = ["Ranges"],                                  // gauge ranges not projected
         ["ImageElement"] = ["Source", "Path", "Expression", "InlineData", "Angle"], // one source, no image rotation
         ["LineElement"] = ["Direction", "Pen"],                         // direction is re-derived from geometry
-        ["RectangleElement"] = ["FillColor", "CornerRadius", "Children"], // fill/radius/nesting not projected
+        ["RectangleElement"] = ["FillColor", "CornerRadius", "Children", "Angle"], // RDL does not project container geometry or rotation.
         ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths", "MasterRelation"], // reshaped by the Tablix projection
         // WritingMode does not preserve the clockwise rotation contract (RDL_TEXT_ANGLE).
         ["LabelElement"] = ["Angle"],

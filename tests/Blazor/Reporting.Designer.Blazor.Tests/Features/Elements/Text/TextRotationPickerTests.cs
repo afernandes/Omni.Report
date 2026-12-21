@@ -17,6 +17,21 @@ public sealed class TextRotationPickerTests : BunitContext
         Render<TextRotationPicker>(p => p.Add(c => c.State, _state).Add(c => c.Items, [_label, _box]));
 
     [Fact]
+    public void Choose_ContainerAngle_PreservesChildCoordinatesAndSupportsUndo()
+    {
+        var container = new ElementViewModel(DesignerElementKind.Rectangle, "frame");
+        _label.Content.Angle = 35;
+        container.AttachChild(_label);
+        var before = container.ToElement();
+        var view = Render<TextRotationPicker>(p => p.Add(c => c.State, _state).Add(c => c.Items, [container]));
+        view.Find("select").Change("90");
+        Assert.Equal(90, container.Content.Angle);
+        Assert.Equal(_label.ToElement(), Assert.Single(container.Children).ToElement());
+        Assert.True(_state.History.Undo());
+        Assert.Equal(before, container.ToElement());
+    }
+
+    [Fact]
     public void Apply_MixedSelection_UsesStrictestStepAndOneUndo()
     {
         var image = new ElementViewModel(DesignerElementKind.Image, "logo");

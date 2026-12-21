@@ -7,6 +7,21 @@
     @* 2×2 grid — [corner | régua-h] sobre [régua-v | canvas]. O grid garante que a célula do
        canvas (1fr × 1fr) preencha TODO o espaço vertical/horizontal restante, sem depender do
        "stretch" de flexbox (que era frágil com o <canvas> da régua-v ao lado). *@
+    @if (!IsPreviewing && Session?.EditingGroup is { } group)
+    {
+        <nav class="group-path" aria-label="@T("Edit group")">
+            <button type="button" @onclick="() => Session.EnterGroup(null)">@(Session.ActiveBand is { } owner ? GetBandLabel(owner) : T("Band"))</button>
+            @{ var depth = 0; }
+            @foreach (var node in Features.Groups.GroupEdit.Path(group))
+            {
+                depth++;
+                <span aria-hidden="true">›</span>
+                <button type="button" aria-current="@(node == group ? "location" : null)"
+                        @onclick="() => Session.EnterGroup(node)">@(string.IsNullOrWhiteSpace(node.Name) ? T("Group {0}", depth) : node.Name)</button>
+            }
+            <button class="leave-group" type="button" title="@T("Exit group")" @onclick="Session.LeaveGroup">@T("Exit group") ↰</button>
+        </nav>
+    }
     <div class="standard-canvas @(RulersVisible ? null : "rulers-hidden")" style="@(IsPreviewing ? "display:none;" : null)">
         @* Corner cycles the ruler unit (cm → mm → in), the classic top-left ruler control. *@
         <button type="button" class="corner" title="@T("Switch units (cm / mm / in)")"

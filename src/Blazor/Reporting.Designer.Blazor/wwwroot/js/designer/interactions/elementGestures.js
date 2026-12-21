@@ -1,3 +1,4 @@
+import { localVector } from "./frame.js";
 export function createElementGestures({ root, listen, state, elementOptions, getCanvasZoom, mm, px2mm, computeSmartGuides, clearGuides }) {
     let snapEnabled = true;
     function setSnap(enabled) { snapEnabled = !!enabled; }
@@ -91,8 +92,8 @@ export function createElementGestures({ root, listen, state, elementOptions, get
         // move = 10 CSS pixels of element travel — without dividing here the element
         // would race ahead of the cursor.
         const z = getCanvasZoom();
-        const dx = (ev.clientX - a.startX) / z;
-        const dy = (ev.clientY - a.startY) / z;
+        const [dx, dy] = localVector(a.element.closest(".band-content"),
+            (ev.clientX - a.startX) / z, (ev.clientY - a.startY) / z);
 
         if (a.kind === "move") {
             let nx = snap(a.origX + dx, a.gridPx, a.snap);
@@ -116,6 +117,16 @@ export function createElementGestures({ root, listen, state, elementOptions, get
             } else {
                 nx = Math.max(0, nx);
                 ny = Math.max(0, ny);
+            }
+            // A frame has one local coordinate system. Restrict the shared delta before
+            // moving the leader so children keep their spacing at every edge.
+            if (limits && a.element.closest(".group-surface")) {
+                for (const other of a.others || []) {
+                    const right = other.origX + parseFloat(other.el.style.width);
+                    const bottom = other.origY + parseFloat(other.el.style.height);
+                    nx = Math.max(a.origX - other.origX, Math.min(nx, a.origX + limits.width - right));
+                    ny = Math.max(a.origY - other.origY, Math.min(ny, a.origY + limits.height - bottom));
+                }
             }
             // Effective delta after clamping (guides + band confinement) — use this delta
             // for siblings so the whole group moves uniformly even when the leader bumps
@@ -183,7 +194,7 @@ export function createElementGestures({ root, listen, state, elementOptions, get
         a.element.style.height = `${h}px`;
     }
 
-    function onPointerUp() {
+    function onPointerUp(ev) {
         const a = state.active;
         if (!a) return;
         document.removeEventListener("pointermove", onPointerMove);
@@ -215,6 +226,12 @@ export function createElementGestures({ root, listen, state, elementOptions, get
             widthMm: px2mm(m.w),
             heightMm: px2mm(m.h),
         };
+        if (ev?.altKey && a.kind === "move" && !a.others?.length) {
+            const surface = a.element.closest(".band-content");
+            const target = document.elementsFromPoint(ev.clientX, ev.clientY)
+                .find(el => el !== a.element && el.parentElement === surface && el.dataset.container);
+            if (target) payload.destinationId = target.dataset.elementId;
+        }
         if (state.dotnetRef) {
             payload.siblings = (a.others || []).map(o => {
                 const om = getElementMetrics(o.el);

@@ -107,7 +107,7 @@ export function bindKeyboard({ root, listen, later, state }) {
         // Browser would otherwise save the page, open a file, print the page, focus the address bar.
         const designerWide = k === "s" || k === "o" || k === "p" || k === "k" || k === "/";
         // Browser would otherwise select the whole page, bookmark it.
-        const canvasOnly = k === "a" || k === "d";
+        const canvasOnly = k === "a" || k === "d" || k === "g";
         if (designerWide || (canvasOnly && !isTextField(ev.target))) {
             ev.preventDefault();
         }

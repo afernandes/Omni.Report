@@ -229,8 +229,8 @@ public partial class BandCanvas
 
     private Task OnElementClicked(ElementViewModel element, MouseEventArgs e)
     {
-        // Shift+click on the server side too (in case JS short-circuit didn't fire).
-        if (e.ShiftKey)
+        // The pointer handler has already toggled the item in the selection.
+        if (e.ShiftKey || e.CtrlKey || e.MetaKey)
         {
             return Task.CompletedTask;
         }
@@ -239,8 +239,26 @@ public partial class BandCanvas
 
     [Parameter] public EventCallback<ElementViewModel> OnEditComponent { get; set; }
 
+    [CascadingParameter] private DesignerState? Session { get; set; }
+
+    private static string FrameStyle(ElementViewModel item)
+    {
+        var frame = Features.Groups.GroupEdit.Frame(item);
+        var box = frame.Bounds;
+        var local = frame.LocalBounds;
+        var left = box.X.ToMm() + (box.Width.ToMm() - local.Width.ToMm()) / 2;
+        var top = box.Y.ToMm() + (box.Height.ToMm() - local.Height.ToMm()) / 2;
+        return $"left:{PxStr(left)}px;top:{PxStr(top)}px;width:{PxStr(local.Width.ToMm())}px;" +
+            $"height:{PxStr(local.Height.ToMm())}px;transform:rotate({frame.Angle}deg);";
+    }
+
     private Task OnElementDoubleClicked(ElementViewModel element)
     {
+        if (Session is not null && Features.Groups.GroupEdit.CanEnter(element))
+        {
+            Session.EnterGroup(element);
+            return Task.CompletedTask;
+        }
         if (OnEditComponent.HasDelegate) return OnEditComponent.InvokeAsync(element);
         BeginInlineEdit(element);
         return Task.CompletedTask;
@@ -331,7 +349,7 @@ public partial class BandCanvas
     private int RotationStep()
     {
         if (SelectedElement is null || _inlineEditElement is not null) return -1;
-        var items = Report.Bands.SelectMany(band => band.Elements).Where(item => item.IsSelected).ToArray();
+        var items = (Session?.EditableItems ?? Report.Bands.SelectMany(band => band.Elements)).Where(item => item.IsSelected).ToArray();
         return Features.Formatting.RotationSelection.Step(items);
     }
 
@@ -394,16 +412,9 @@ public partial class BandCanvas
         _ => null,
     };
 
-    // Visual recursion cap for nested rectangles on the canvas. The data model nests unbounded (ToElement
-    // round-trips every level); this only limits how deep the designer draws to keep the Razor tree sane.
-    private const int MaxNestDepth = 3;
+    // Passive previews are inert. The active frame uses the regular component gestures.
+    private const int MaxNestDepth = 32;
 
-    /// <summary>Renders a container-Rectangle child on the canvas: positioned relative to its parent (X/Y are
-    /// parent-relative), clickable to select + edit via the PropertyGrid, recursive for nested rectangles up
-    /// to <see cref="MaxNestDepth"/>. Children are NOT draggable/resizable in this PR — they carry no
-    /// data-element-id and no @ref, so the JS move/resize/marquee machinery ignores them; the pointerdown is
-    /// stopped so a click on a child never starts a drag of the parent rectangle. Built via RenderTreeBuilder
-    /// (not a Razor template) so <c>AddEventStopPropagationAttribute</c> is available for the recursion.</summary>
     private RenderFragment RenderChild(ElementViewModel child, int depth) => builder => RenderChildCore(builder, child, depth);
 
     private void RenderChildCore(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder, ElementViewModel child, int depth)
@@ -423,23 +434,28 @@ public partial class BandCanvas
         builder.AddAttribute(2, "data-invisible", child.IsVisible ? null : "true");
         builder.AddAttribute(2, "style", ElementStyle(child) + (child.IsVisible ? string.Empty : "opacity:0.4;"));
         builder.AddAttribute(3, "title", OverflowTitle(child));
-        builder.AddAttribute(4, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, e => OnElementClicked(child, e)));
-        builder.AddEventStopPropagationAttribute(5, "onclick", true);
-        // Stop the pointerdown so the parent rectangle's JS drag handler never grabs a child click.
-        builder.AddEventStopPropagationAttribute(6, "onpointerdown", true);
-
-        builder.AddAttribute(7, "ondblclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => OnElementDoubleClicked(child)));
-        builder.AddEventStopPropagationAttribute(8, "ondblclick", true);
+        // A standalone BandCanvas has no group navigation. Keep direct child selection there.
+        if (Session is null)
+        {
+            builder.AddAttribute(4, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this,
+                e => OnElementClicked(child, e)));
+            builder.AddEventStopPropagationAttribute(5, "onclick", true);
+            builder.AddEventStopPropagationAttribute(6, "onpointerdown", true);
+            builder.AddAttribute(7, "ondblclick", EventCallback.Factory.Create<MouseEventArgs>(this,
+                () => OnElementDoubleClicked(child)));
+            builder.AddEventStopPropagationAttribute(8, "ondblclick", true);
+        }
         builder.OpenElement(9, "div");
         builder.AddAttribute(10, "class", "el-content");
         builder.AddAttribute(11, "style", ContentOrientation(child));
         builder.AddContent(12, ElementInner(child));
         builder.CloseElement();
 
-        if (child.Kind == DesignerElementKind.Rectangle && child.Children.Count > 0 && depth < MaxNestDepth)
+        if (child != Session?.EditingGroup && child.Kind == DesignerElementKind.Rectangle && child.Children.Count > 0 && depth < MaxNestDepth)
         {
             builder.OpenElement(13, "div");
             builder.AddAttribute(14, "class", "el-children");
+            builder.AddAttribute(14, "style", ContentOrientation(child));
             foreach (var grand in child.Children)
             {
                 RenderChildCore(builder, grand, depth + 1);

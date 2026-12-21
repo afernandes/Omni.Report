@@ -27,7 +27,7 @@ internal static class RotationSelection
         if (items.Count == 0) return -1;
         foreach (var item in items)
         {
-            if (item.CellOwner is not null || item.ParentElement is not null || SelectionCommands.IsProtected(item) ||
+            if (item.CellOwner is not null || SelectionCommands.IsProtected(item) ||
                 SelectionEdit.IsBound(item, nameof(IRotationTarget.Angle)) || item.ToElement() is not IRotationTarget target)
             {
                 return -1;

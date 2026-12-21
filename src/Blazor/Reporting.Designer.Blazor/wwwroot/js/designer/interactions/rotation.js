@@ -36,7 +36,7 @@ export function bindRotation(root, state, signal) {
             center, handle, items, initial, pointer: event.pointerId, angle: initial,
             start: polar(event, center), x: event.clientX, y: event.clientY,
             frames: items.map(item => {
-                const content = item.querySelector(":scope > .el-content");
+                const content = item.querySelector(":scope > .el-children") ?? item.querySelector(":scope > .el-content");
                 return { content, style: content.style.cssText, width: item.clientWidth, height: item.clientHeight };
             })
         };

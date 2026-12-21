@@ -467,6 +467,7 @@ internal static class RepJsonWriter
                 };
                 break;
             case RectangleElement rect:
+                if (rect.Angle != 0) o["angle"] = rect.Angle;
                 if (rect.FillColor is not null)
                 {
                     o["fillColor"] = Formats.FormatColor(rect.FillColor.Value);
