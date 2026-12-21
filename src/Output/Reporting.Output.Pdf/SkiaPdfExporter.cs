@@ -22,6 +22,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
     public SkiaPdfExporter(PdfExportOptions? options = null)
     {
         _options = options ?? PdfExportOptions.Default;
+        _options.Validate();
     }
 
     public string Format => "pdf";
@@ -76,6 +77,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
             cancellationToken.ThrowIfCancellationRequested();
         }
 
+        var timestamp = _options.CreationDate ?? DateTimeOffset.UtcNow.UtcDateTime;
         var metadata = new SKDocumentPdfMetadata
         {
             Title = _options.Title ?? reportName,
@@ -84,8 +86,9 @@ public sealed class SkiaPdfExporter : IPageReportExporter
             Keywords = _options.Keywords ?? string.Empty,
             Producer = _options.Producer,
             Creator = _options.Creator ?? _options.Producer,
-            Creation = _options.CreationDate ?? DateTimeOffset.UtcNow.UtcDateTime,
-            Modified = _options.CreationDate ?? DateTimeOffset.UtcNow.UtcDateTime,
+            Creation = timestamp,
+            Modified = timestamp,
+            EncodingQuality = _options.CompressImages ? _options.ImageQuality : SKDocumentPdfMetadata.DefaultEncodingQuality,
         };
 
         // Subset typefaces must outlive Close().
@@ -109,12 +112,12 @@ public sealed class SkiaPdfExporter : IPageReportExporter
                 using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
                 canvas.Clear(SKColors.White);
                 SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
-                    Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface);
+                    Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface, maxImageDpi: _options.MaxImageDpi);
                 RenderedReportPlayer.DrawWithClips(page.Primitives,
                     (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, PdfDpi), canvas.Restore,
                     primitive => Replay(canvas, primitive, substituteTypeface));
                 SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
-                    Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface);
+                    Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface, maxImageDpi: _options.MaxImageDpi);
                 navigation.Annotate(canvas, page);
                 document.EndPage();
             }
@@ -149,7 +152,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         }
     }
 
-    private static void Replay(SKCanvas canvas, LayoutPrimitive primitive, Func<SKTypeface, SKTypeface>? substituteTypeface)
+    private void Replay(SKCanvas canvas, LayoutPrimitive primitive, Func<SKTypeface, SKTypeface>? substituteTypeface)
     {
         switch (primitive)
         {
@@ -173,7 +176,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
                     {
                         copy[k] = i.Data[k];
                     }
-                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, PdfDpi, i.Sizing, i.Angle);
+                    SkiaPrimitiveRenderer.DrawImage(canvas, copy, i.Bounds, PdfDpi, i.Sizing, i.Angle, null, _options.MaxImageDpi);
                 }
                 break;
             case DrawPathPrimitive path:

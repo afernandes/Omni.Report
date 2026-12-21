@@ -6,6 +6,21 @@ namespace Reporting.Layout.Pagination;
 
 internal sealed partial class PaginationSession
 {
+    // A repeated detail produces at most one clipping warning per child, even for streaming sources.
+    private readonly Dictionary<string, PaginationDiagnostic> _clippedChildren = new(StringComparer.Ordinal);
+
+    private void RecordClipping(string id)
+    {
+        if (!_clippedChildren.ContainsKey(id))
+        {
+            _clippedChildren.Add(id, new("AREA002", id,
+                "Rendered content exceeds its container and is clipped."));
+        }
+    }
+
+    private EquatableArray<PaginationDiagnostic> WithClipping(EquatableArray<PaginationDiagnostic> diagnostics) =>
+        _clippedChildren.Count == 0 ? diagnostics : new(diagnostics.Concat(_clippedChildren.Values));
+
     // Shapes outside the supported flat-table and horizontal matrix layouts remain explicit.
     internal const string UnsupportedTablixRowsCode = "ORL025";
 

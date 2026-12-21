@@ -17,7 +17,7 @@ namespace Reporting.Viewer.Blazor;
 /// </summary>
 public partial class ReportViewer : ComponentBase, IDisposable
 {
-    private IPdfExporterFactory PdfFactory => Services.GetService<IPdfExporterFactory>() ?? BrowserReportOutput.Default;
+    private IPdfExporterFactory PdfFactory => BrowserReportOutput.ResolvePdfFactory(Services);
     private IPagePreviewRenderer? PreviewRenderer => Services.GetService<IPagePreviewRenderer>();
     private ReportViewerOptions GlobalOptions => Services.GetService<ReportViewerOptions>() ?? ReportViewerOptions.Default;
     [Inject] private IJSRuntime Js { get; set; } = default!;

@@ -1,17 +1,32 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Reporting.Output.Pdf;
 using Xunit;
 
 namespace Reporting.Viewer.Blazor.Tests;
 
 public partial class ReportViewerTests
 {
+    [Fact]
+    public void Export_HostPdfOptions_UsesConfiguredProducer()
+    {
+        Services.AddSingleton(new PdfExportOptions { Producer = "CustomPdfHost" });
+        ReportExportEventArgs? download = null;
+        var cut = Render<ReportViewer>(parameters => parameters
+            .Add(viewer => viewer.Report, BuildSampleReport())
+            .Add(viewer => viewer.OnExported, args => { download = args; }));
+        cut.Find("button[title='Export PDF']").Click();
+        cut.WaitForState(() => download is not null, TimeSpan.FromSeconds(10));
+        Assert.Contains("CustomPdfHost", System.Text.Encoding.ASCII.GetString(download!.Bytes.ToArray()));
+    }
+
     [Theory]
     [InlineData(ReportViewerPageFormat.Svg)]
     [InlineData(ReportViewerPageFormat.Png)]
     public void Render_HostOutputAdapters_UsesSelectedPreviewAndPdfFactory(ReportViewerPageFormat format)
     {
         var output = new TrackingBrowserOutput();
+        Services.AddSingleton(new PdfExportOptions { Producer = "CustomPdfHost" });
         Services.AddSingleton<IPagePreviewRenderer>(output);
         Services.AddSingleton<IPdfExporterFactory>(output);
         ReportExportEventArgs? download = null;

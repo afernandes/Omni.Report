@@ -1,6 +1,6 @@
 namespace Reporting.Output.Pdf;
 
-/// <summary>Optional metadata embedded into the PDF (XMP / Document Information dictionary).</summary>
+/// <summary>Document metadata, font embedding and raster image policy for all PDF export paths.</summary>
 public sealed record PdfExportOptions
 {
     public string? Title { get; init; }
@@ -17,8 +17,23 @@ public sealed record PdfExportOptions
     /// <summary>Optional creation date stamp. Defaults to <see cref="DateTimeOffset.UtcNow"/>.</summary>
     public DateTime? CreationDate { get; init; }
 
-    /// <summary>If true, raster images embedded into the PDF will be compressed.</summary>
-    public bool CompressImages { get; init; } = true;
+    /// <summary>Allows lossy JPEG encoding of opaque raster images. Defaults to lossless output.
+    /// Existing JPEG streams may be embedded directly. Transparent images retain their alpha channel.</summary>
+    public bool CompressImages { get; init; }
+
+    /// <summary>JPEG quality from 1 to 100 when compression is enabled. Higher values favor fidelity.</summary>
+    public int ImageQuality { get; init; } = 90;
+
+    /// <summary>Optional resolution limit for raster images at their printed size, including watermarks.
+    /// Independent of JPEG encoding. Null preserves source resolution. Never enlarges an image.</summary>
+    public int? MaxImageDpi { get; init; }
+
+    internal void Validate()
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(ImageQuality, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ImageQuality, 100);
+        if (MaxImageDpi is { } dpi) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dpi, nameof(MaxImageDpi));
+    }
 
     /// <summary>Embeds only the glyphs the report uses from each font instead of the whole font program. Defaults
     /// to <see langword="true"/>: a one-page report otherwise carries every font file it touches — over a megabyte

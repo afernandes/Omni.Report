@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
@@ -12,8 +13,21 @@ public sealed class BrowserReportOutput : IPagePreviewRenderer, IPdfExporterFact
     /// <summary>Shared stateless defaults. Each render operation owns its drawing context.</summary>
     public static BrowserReportOutput Default { get; } = new();
 
+    private readonly PdfExportOptions _options;
+
+    public BrowserReportOutput() : this(PdfExportOptions.Default) { }
+
+    public BrowserReportOutput(PdfExportOptions options) =>
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+
+    /// <summary>Prefers a host factory, then shared PDF settings, then the built-in defaults.</summary>
+    public static IPdfExporterFactory ResolvePdfFactory(IServiceProvider services) =>
+        services.GetService<IPdfExporterFactory>() ??
+        (services.GetService<PdfExportOptions>() is { } options ? new BrowserReportOutput(options) : Default);
+
     /// <inheritdoc />
-    public IReportExporter CreatePdf(string? title) => new SkiaPdfExporter(new PdfExportOptions { Title = title });
+    public IReportExporter CreatePdf(string? title) =>
+        new SkiaPdfExporter(_options with { Title = _options.Title ?? title });
 
     /// <inheritdoc />
     public (string SvgMarkup, double AspectRatio) RenderSvg(RenderedPage page)

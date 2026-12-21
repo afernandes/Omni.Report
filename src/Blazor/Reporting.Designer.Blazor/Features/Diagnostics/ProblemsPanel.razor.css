@@ -17,3 +17,6 @@ button:hover, button[aria-pressed=true] { border-color: var(--accent); backgroun
 strong { margin-right: 10px; }
 em { display: inline-block; }
 p { margin: 4px 12px; overflow-wrap: anywhere; }
+
+.issue-location { display: block; color: var(--accent); font-weight: 600; }
+.issue button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

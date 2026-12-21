@@ -83,7 +83,18 @@ public partial class ReportDesigner
             if (_preview.Document is { } prepared)
             {
                 foreach (var issue in prepared.Diagnostics)
+                {
+                    if (issue.Code == "AREA002")
+                    {
+                        if (!results.Any(i => i.Code == "AREA001" && i.ElementId == issue.Feature))
+                        {
+                            results.Add(new(issue.Code, IssueSeverity.Warning, "Layout", issue.Message,
+                                "Review the rendered size and the container angle.", issue.Feature, "Bounds"));
+                        }
+                        continue;
+                    }
                     results.Add(new(issue.Code, IssueSeverity.Warning, issue.Feature, issue.Message, "Review the preview."));
+                }
             }
             if (_output.ExportError is not null)
                 results.Add(new("EXPORT", IssueSeverity.Error, "Export", _output.ExportError, "Check host registration."));
@@ -132,6 +143,7 @@ public partial class ReportDesigner
         await ShowLayoutAsync();
         RevealSource(id);
         if (_compact) _drawer = "right";
+        else if (_preferences.RightCollapsed || _maximized) await TogglePanelAsync("right");
         if (issue.Property is { } path)
         {
             var prefix = (State.SelectedElement?.Name ?? id) + ".";
@@ -143,10 +155,8 @@ public partial class ReportDesigner
     {
         var element = State.Report.AllElements().FirstOrDefault(e => e.Id == issue.ElementId);
         if (element is null || issue.Code != "AREA001" || !_issues.Contains(issue)) return Task.CompletedTask;
-        var area = BandDesignArea.For(State.Report, element) ??
-            new BandDesignArea(element.ParentElement?.Width ?? State.Report.PageSetup.ContentWidth,
-                element.ParentElement?.Height ?? BandFor(element)?.Height ?? element.Height);
-        if (element.Width > area.Width || element.Height > area.Height ||
+        var area = Features.Diagnostics.LayoutIssueFix.TryGetArea(State.Report, element);
+        if (area is null ||
             !SelectionEdit.Apply([element], State.History, "Move inside", draft =>
             {
                 draft.X = area.FitX(draft.X, draft.Width);
