@@ -68,7 +68,7 @@ public sealed class ExpressionAuthoringTests : BunitContext
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void Test_MissingOrEmptyLiveSource_DistinguishesSimulationFromNoRows(bool live)
+    public async Task Test_MissingOrEmptyLiveSource_DistinguishesSimulationFromNoRows(bool live)
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var state = new DesignerState();
@@ -87,7 +87,7 @@ public sealed class ExpressionAuthoringTests : BunitContext
         designer.Find("button[title='Expression editor (F8)']").Click();
         var dialog = designer.FindComponent<ExpressionEditorDialog>();
         dialog.FindAll("button").Single(b => b.TextContent.Contains("▶ Test")).Click();
-        dialog.WaitForAssertion(() =>
+        await dialog.WaitForAssertionAsync(() =>
         {
             Assert.Contains(live ? "Report data" : "Simulated data", dialog.Markup);
             Assert.Contains(live ? "No matching records." : "1.234,56", dialog.Markup);

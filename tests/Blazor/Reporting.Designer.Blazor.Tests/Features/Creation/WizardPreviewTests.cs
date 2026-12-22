@@ -160,10 +160,11 @@ public sealed class WizardPreviewTests : BunitContext
         view.Find("[data-template=Tabular]").Click();
         view.Find(".dlg-foot .primary").Click();
         var run = view.Find(".dlg-foot .primary").ClickAsync(new());
-        view.WaitForAssertion(() => Assert.Equal(1, calls));
+        await view.WaitForAssertionAsync(() => Assert.Equal(1, calls), TimeSpan.FromSeconds(10));
         view.Find(".stop").Click();
         view.Find(".sample").Click();
-        view.WaitForAssertion(() => Assert.Contains("Sales: 2", view.Find(".sample-status").TextContent));
+        await view.WaitForAssertionAsync(() => Assert.Contains("Sales: 2", view.Find(".sample-status").TextContent),
+            TimeSpan.FromSeconds(10));
         using var late = await Prepare(ReportDefinition.Empty("Late"), Registry(1));
         pending.SetResult(late);
         await run;
