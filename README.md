@@ -1,248 +1,121 @@
+<div align="center">
+
 # OmniReport
 
+**A plataforma de relatórios para .NET que você pode incorporar, estender e distribuir sem pagar licença.**
+
+Designer visual em Blazor, API fluente em C# e Canvas de baixo nível.<br/>
+Três formas de criar, um único documento para visualizar, exportar, imprimir e arquivar.
+
 [![CI](https://github.com/afernandes/Omni.Report/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/afernandes/Omni.Report/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![.NET](https://img.shields.io/badge/.NET-10.0-blueviolet)](https://dotnet.microsoft.com/)
 [![NuGet](https://img.shields.io/nuget/v/AndersonN.Omni.Report.Core.svg)](https://www.nuget.org/packages/AndersonN.Omni.Report.Core)
-[![RDL](https://img.shields.io/badge/RDL%20compat-~85%25-success)](docs/rdl-spec-compliance.md)
+[![Downloads](https://img.shields.io/nuget/dt/AndersonN.Omni.Report.Core.svg)](https://www.nuget.org/packages/AndersonN.Omni.Report.Core)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**Motor profissional de relatórios bandados para .NET 10**, com **três modalidades de autoria**
-(code-first fluent, canvas low-level e designer visual Blazor) e
-pipeline de renderização pluggable (SkiaSharp, GDI/Windows, PDF vetorial, XLSX, **Word/.docx**,
-HTML/SVG/CSV/JSON/Markdown, ESC/POS térmico, Android Print Framework). Gráficos nativos
-(barras/linhas/pizza/área/dispersão/bolha/stock/radar), medidores KPI
-(gauge/data-bar/sparkline/indicator), Tablix (tabela **+ matrix/pivô**), Rectangle como container,
-mapas vetoriais e códigos de barras/QR; conectores de dados para SQL
-(SQLite/PostgreSQL/SQL Server/MySQL), JSON, XML, REST e sistema de arquivos. Importa **.rdl do
-SSRS** (~85% de conformidade) e salva [pacotes `.omnireport` e JSON `.omnireport.json`](docs/refatoracao-r5c-r5g.md). REPX e REPJSON continuam disponíveis para conversão.
-
-Equivalente em capacidade a Crystal Reports / SSRS / FastReport, original, MIT, com foco
-em cenários brasileiros (PDV, NFC-e, DANFE, ABNT NBR 5891). Veja a
-[comparação detalhada](docs/comparison.md) com o RDL oficial e outras engines.
-
-## Qualidade e auditoria
-
-A auditoria técnica de 05/09/2026 e suas correções estão em [auditoria](docs/auditoria-tecnica-2026-09-05.md),
-[correções F01–F27](docs/correcoes-f01-f27-2026-09-08.md) e [evolução pós-auditoria](docs/evolucao-pos-auditoria-2026-09-09.md);
-o que ainda falta, priorizado, está no [`ROADMAP.md`](ROADMAP.md).
-
-Para testar a distribuição **0.2.0** a partir do código, consulte o [guia de validação local](docs/distribuicao-0.2.0.md) e a [matriz de pacotes por cenário](https://github.com/afernandes/Omni.Report/wiki/Matriz-de-pacotes-NuGet). Confira as versões publicadas em [Releases](https://github.com/afernandes/Omni.Report/releases).
-
-XLSX/CSV preservam valores escalares e identificadores. XLSX não deduz fórmulas pelo texto de totais;
-`EmitFormulas` exige opt-in e metadados explícitos. Decimais além da precisão numérica do Excel são
-exportados como texto. A inferência de JSON/XML usa `decimal` para valores fracionários.
-
-No Tablix, o builder aceita medidas lado a lado com `.Measure("Revenue", "Fields.Revenue", style: s => s with { Format = "C2" })`
-e `.Measure("Documents", "Fields.Document", TablixAggregation.Count)` (enum de `Reporting.Elements`).
-A contagem inclui os registros cujo valor é diferente de nulo. REPX e REPJSON preservam a ordem, os títulos e os estilos.
-O Designer permite adicionar, editar, reordenar e remover medidas com desfazer e refazer. Em RDL, a hierarquia
-de colunas identifica cada medida, inclusive quando duas usam a mesma expressão com formatos diferentes.
-O exemplo **20 · Sales matrix** está disponível no Designer de amostras. [Caso de aceite e resultados](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#execução-dos-incrementos-1c-e-1d)
-
-Em tabelas planas, `TemplateRows(2, 2, ...)` cria um cabeçalho de duas linhas e duas linhas de detalhe por registro.
-Cada célula pode combinar `RowSpan` e `ColumnSpan` dentro do mesmo bloco. O exemplo **21 · Order schedule**
-mostra um pedido dividido entre páginas, com o cabeçalho repetido e o identificador do pedido em cada fragmento.
-[Exemplo em C#](samples/Reporting.Samples.CodeFirst/Reports/Sample21_OrderSchedule.cs)
-
-O diagnóstico `ORL025` identifica linhas fora do modelo declarado, células sobrepostas, mesclagens entre blocos
-e formas de matriz sem suporte.
-`ORL026` identifica expressões com sintaxe ou agregação fora do suporte a soma e contagem por interseção.
-
-### Viewer sob demanda
-
-O Viewer exibe a página inicial assim que recebe o documento e gera as demais imagens durante a navegação. O campo de página aceita saltos diretos. Quando há marcadores ou rótulos de mapa, o seletor **Section** permite ir à página de início de cada seção. O exemplo **22 · Dispatch register**, na rota `/report/dispatch-register` da aplicação Blazor, reúne 100 páginas em dez seções.
-
-- Use `<ReportViewer Report="@rendered" />` para um relatório já renderizado.
-- Use `<ReportViewer PreparedReport="@prepared" />` para um documento criado por `ReportPaginator.PrepareAsync`. O Viewer consulta o índice de seções criado durante a preparação e lê as páginas solicitadas do arquivo temporário.
-- O componente que prepara o documento também o descarta. Mantenha-o aberto enquanto o Viewer o exibe. Se as duas entradas estiverem preenchidas, `PreparedReport` tem prioridade. O cache mantém até três PNGs por instância. Uma mudança de resolução invalida as imagens e a página atual é gerada novamente.
-- A impressão com os drivers ESC/POS e do spooler do Windows lê as páginas conforme o trabalho avança. O PDF e o XLSX do Viewer usam a seleção materializada.
-
-[Exemplo de integração e descarte](samples/Reporting.Samples.BlazorServer/Components/Pages/DispatchRegisterPage.razor.cs)
-
-### Exportação JSON por página
-
-O Designer e a API exportam JSON diretamente de `PreparedReport`. A faixa é inclusiva e começa em 1. Por exemplo, a exportação abaixo produz cinco páginas com os números originais de 3 a 7. O campo `pageCount` do JSON vale 5. O chamador controla a vida útil do fluxo de destino.
-
-```csharp
-using var prepared = await paginator.PrepareAsync(request, cancellationToken: cancellationToken);
-await new JsonExporter().ExportAsync(prepared, output, new PageRange(3, 7), cancellationToken);
-```
-
-Omita a faixa para exportar o documento inteiro. O paginador lê a fonte durante a composição das listagens sequenciais elegíveis. Use `StreamPagesAsync` para receber páginas durante essa leitura. Use `PrepareAsync` para concluir a paginação e ter acesso por índice em disco. A transferência do arquivo pelo Designer usa um vetor de bytes com o resultado codificado.
-
-[Critérios de elegibilidade, compatibilidade e medições](docs/plano-evolucao-tablix-viewer-exportacao-designer.md#4--exportação-por-página-e-leitura-incremental-das-fontes)
-
-## Galeria
-
-[Texto formatado nos exemplos 32 a 34](docs/exemplos-texto-formatado.md) · Recibo, contrato paginado e Tablix com navegação por registro.
-
-### Designer visual (Blazor)
+[Começar em 5 minutos](#comece-em-5-minutos) ·
+[Três formas de criar](#três-formas-de-criar-o-mesmo-resultado) ·
+[Extensibilidade](#um-designer-que-vira-o-seu-designer) ·
+[Comparação](#como-o-omnireport-se-compara) ·
+[Documentação](#documentação)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/designer-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/designer-light.png">
-  <img alt="Designer visual do OmniReport" src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/designer-light.png">
+  <img alt="Designer do OmniReport com um dashboard de vendas aberto, a caixa de ferramentas à esquerda e as propriedades do gráfico à direita" src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/designer-light.png">
 </picture>
 
-### Saída do engine (renderização real dos samples)
+</div>
 
-| | |
-|:--:|:--:|
-| <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-dashboard.png" width="360" alt="Dashboard"/><br/>**Dashboard** — gráficos + Gauge + Sparkline + Indicator + DataBar | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-map.png" width="360" alt="Mapa vetorial"/><br/>**Mapa vetorial** — Web Mercator + graticule + shapes |
-| <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-tablix.png" width="360" alt="Tablix"/><br/>**Tablix** — tabela bandada | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-nfce.png" width="220" alt="Cupom NFC-e"/><br/>**Cupom NFC-e** — térmico 80 mm (DANFE) |
+## Por que OmniReport
 
-> Imagens geradas por `dotnet run --project samples/Reporting.Samples.CodeFirst -- ./out` (PNG vetorial→raster via SkiaSharp).
+- **MIT de ponta a ponta.** O motor, o Designer, o Viewer e os exportadores têm a mesma licença. Use em produto comercial, sem custo por desenvolvedor, servidor ou cliente.
+- **O Designer vai dentro da sua aplicação.** É um componente Blazor. Seus usuários criam e ajustam relatórios sem instalar nada e sem sair do seu sistema.
+- **Você escolhe como criar.** Arraste e solte, escreva em C# ou desenhe cada milímetro. A saída passa pelo mesmo pipeline nos três casos.
+- **Feito para ser estendido.** Crie componentes, editores de propriedade, painéis, comandos, assistentes, fontes de dados, exportadores e drivers de impressão.
+- **Do A4 à bobina térmica.** PDF vetorial, Excel, Word e web, além de impressão no Windows, ESC/POS e Android.
+- **Um caminho para sair do SSRS.** Importe arquivos `.rdl`, edite no Designer e exporte de volta. O que não tiver equivalente é informado em avisos.
 
-## Sumário
+## Três formas de criar, o mesmo resultado
 
-- [Galeria](#galeria)
-- [Arquitetura](#arquitetura)
-- [Instalação](#instalação)
-- [Quickstarts](#quickstarts)
-  - [Primeiro relatório code-first em 5 minutos](#primeiro-relatório-code-first-em-5-minutos)
-  - [Primeiro relatório no designer em 5 minutos](#primeiro-relatório-no-designer-em-5-minutos)
-  - [Canvas low-level (sem bandas)](#canvas-low-level-sem-bandas)
-  - [Hospedando em ASP.NET Core / Blazor / MAUI](#hospedando-em-aspnet-core--blazor--maui)
-- [Samples](#samples)
-- [Status](#status)
-- [Documentação](#documentação) — [guia do usuário](docs/user-guide.md) · [guia do dev](docs/developer-guide.md) · [comparação](docs/comparison.md) · [apresentação HTML](docs/presentation.html)
-- [Contribuindo](#contribuindo)
+| | **Designer visual** | **Code First fluente** | **Canvas de baixo nível** |
+|---|---|---|---|
+| **Como funciona** | Arrastar, soltar e configurar no navegador | API fluente em C#, com bandas, grupos e totais | Desenho direto, com coordenadas em milímetros |
+| **Ideal para** | Usuários finais, analistas e layouts que mudam com frequência | Relatórios versionados no Git, testados e gerados pela aplicação | Certificados, etiquetas, crachás e formulários de posição fixa |
+| **Quem controla a paginação** | O motor | O motor | Você |
 
-## Arquitetura
+Um relatório feito em Code First abre no Designer, e o que o usuário salva no Designer volta para o código como a mesma definição. O Canvas grava o desenho pronto.
 
-```mermaid
-graph TB
-    subgraph CoreLibs["Core libraries (TFM net10.0, sem deps de plataforma)"]
-        Core[Reporting.Core<br/>domain model · charts · KPIs · RDL elements]
-        Expr[Reporting.Expressions<br/>NCalc + agregados + templates]
-        Data[Reporting.DataSources<br/>IEnumerable · DataTable · master-detail]
-        Drawing[Reporting.Drawing<br/>geometria · fontes · papel]
-        Render[Reporting.Canvas<br/>IRenderingContext · IPathBuilder]
-        Document[Reporting.Document<br/>páginas · gravação · reprodução · .repdoc]
-        Layout[Reporting.Layout<br/>two-pass paginator · Chart/KPI/Barcode]
-        Codef[Reporting.CodeFirst<br/>fluent ReportBuilder]
-        Serial[Reporting.Serialization<br/>Omni.Report · pacote e JSON · REPX e REPJSON]
-        Bar[Reporting.Barcode<br/>1D + QR encoders]
-        Print[Reporting.Printing<br/>IReportPrinter abstrações]
-    end
+### Escolha pelo jeito de trabalhar, não pelo que a saída permite
 
-    subgraph Optin["Add-ons opt-in (carregados só quando o host habilita)"]
-        Roslyn[Reporting.Expressions.Roslyn<br/>compila bloco Code C# · só fontes confiáveis]
-        Maps[Reporting.Maps<br/>shapes GeoJSON embutidos p/ basemap]
-    end
+Os três modos produzem o mesmo tipo de documento, o `RenderedReport`. Por isso, tudo o que vem depois está disponível para todos:
 
-    subgraph Providers["Data providers (pluggable)"]
-        Ado[AdoNet → SQLite · PostgreSQL · SQL Server · MySQL]
-        Semi[JSON · XML · WebService/REST · FileSystem]
-    end
+| O que você pode fazer | Designer | Code First | Canvas |
+|---|:--:|:--:|:--:|
+| Exibir no `ReportViewer`, com busca, miniaturas e zoom | ✅ | ✅ | ✅ |
+| Exportar para PDF vetorial com texto selecionável | ✅ | ✅ | ✅ |
+| Exportar para XLSX, DOCX, HTML, SVG, PNG, TIFF, CSV, JSON, XML e Markdown | ✅ | ✅ | ✅ |
+| Imprimir pelo navegador, pelo Windows, em ESC/POS ou no Android | ✅ | ✅ | ✅ |
+| Salvar o relatório preparado em `.repdoc` e reabri-lo depois | ✅ | ✅ | ✅ |
 
-    subgraph Renderers["Renderers (pluggable)"]
-        Skia[Reporting.Rendering.Skia<br/>SkiaPrimitiveRenderer · cross-plat]
-        Gdi[Reporting.Rendering.Gdi<br/>net10.0-windows · System.Drawing.Graphics]
-    end
+```csharp
+// "documento" pode ter vindo do Designer, do Code First ou do Canvas.
+new SkiaPdfExporter().ExportToFile(documento, "documento.pdf");
+new ExcelExporter().ExportToFile(documento, "documento.xlsx");
+RenderedReportFile.Save(documento, "documento.repdoc");
 
-    subgraph Outputs["Output exporters"]
-        Pdf[Reporting.Output.Pdf<br/>SkiaPdfExporter · vetorial nativo]
-        Xlsx[Reporting.Output.Excel<br/>ClosedXML · valores tipados]
-        Texto[Output.Svg · Html · Csv · Json · Markdown]
-    end
-
-    subgraph Printers["Printer drivers"]
-        WinSp[WindowsSpooler<br/>PrintDocument → GDI]
-        EscPos[EscPos<br/>raster 203dpi → TCP/serial]
-        Andr[Android<br/>PrintManager · stub condicional]
-    end
-
-    subgraph UI["UI components (Razor Class Libraries)"]
-        Viewer[Reporting.Viewer.Blazor<br/>page navigator · zoom · export]
-        Designer[Reporting.Designer.Blazor<br/>shell · canvas · property grid]
-    end
-
-    Host[Reporting.Hosting.AspNetCore<br/>AddReporting fluent DI]
-
-    Drawing --> Core & Render
-    Core --> Expr & Data & Layout & Codef & Serial
-    Render --> Document --> Layout
-    Bar --> Layout
-    Expr --> Roslyn
-    Core --> Maps
-    Roslyn -.->|Code resolver| Layout
-    Maps -.->|shapes GeoJSON| Layout
-    Data --> Ado & Semi
-    Render --> Skia & Gdi
-    Skia --> Pdf & Texto
-    Document --> Print & Xlsx & Texto & Pdf
-    Gdi --> WinSp
-    Skia --> EscPos
-    Pdf --> Andr
-    Print --> WinSp & EscPos & Andr
-    Layout --> Viewer & Designer
-    Skia --> Viewer & Designer
-    Ado & Semi --> Designer
-    Pdf & Xlsx & Texto --> Viewer & Designer
-    Core & Render & Pdf & Xlsx & Print & Serial --> Host
+// Meses depois: mesmas páginas, sem consultar o banco nem executar o relatório.
+using var reaberto = RenderedReportFile.OpenPackage("documento.repdoc");
 ```
 
-**Princípios**:
+> **O que é um relatório preparado?** São as páginas prontas, com os dados daquele momento. Serve para segunda via, auditoria e reimpressão fiel. Para editar o layout, guarde também a definição `.omnireport`, criada pelo Designer ou pelo Code First.
 
-- `Reporting.Core` é puro: zero dependência de plataforma, GUI ou framework de UI.
-- Bandas + elementos imutáveis (`sealed record`) compõem o `ReportDefinition`.
-- A paginação produz `LayoutPrimitive`s posicionados em coordenadas absolutas — qualquer
-  renderer (Skia, GDI) consome a mesma sequência.
-- Renderers/exporters/printers são plug-and-play via DI.
-- Designer e Viewer são Razor Class Libraries: o mesmo binário roda em Blazor Server,
-  Blazor Web App e MAUI Blazor Hybrid (Windows + Android).
+Cada formato preserva o que consegue representar. CSV, Markdown e Excel, por exemplo, tratam o conteúdo como tabela. Veja a [matriz de fidelidade](docs/rdl-coverage.md#matriz-de-fidelidade--o-que-cada-exporter-preserva).
 
-## Instalação
+## Veja o que ele gera
 
-Pacotes publicados no **NuGet.org** sob o prefixo **`AndersonN.Omni.Report.*`** (e espelhados no
-**GitHub Packages**):
+| | | |
+|:--:|:--:|:--:|
+| <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-dashboard.png" width="260" alt="Dashboard de vendas com gráficos de barras, pizza e linhas, medidor e barras de dados"/><br/>**Dashboard**<br/>Gráficos e indicadores | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-tablix.png" width="260" alt="Matriz de vendas por cliente e produto com total geral"/><br/>**Matriz**<br/>Cliente × produto, com totais | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-map.png" width="260" alt="Mapa do Brasil com filiais marcadas e tabela de faturamento"/><br/>**Mapa vetorial**<br/>Filiais e faturamento |
+| <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-labels.png" width="260" alt="Etiquetas com Code 128 e QR Code em quatro orientações"/><br/>**Etiquetas**<br/>Code 128 e QR Code girados | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-canvas.png" width="260" alt="Certificado com moldura dourada e duas assinaturas"/><br/>**Certificado**<br/>Desenhado com o Canvas | <img src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/sample-nfce.png" width="220" alt="Cupom de venda em bobina de 80 milímetros"/><br/>**Cupom**<br/>Bobina térmica de 80 mm |
+
+Todas as imagens são saídas reais dos [exemplos do repositório](#exemplos-prontos).
+
+### ReportViewer
+
+Busca com destaque em todo o documento, miniaturas, mapa de seções, zoom, seleção de texto, impressão e exportação, com interface em português e inglês.
+
+<img alt="ReportViewer com a busca por Cliente 02, dois resultados listados e o trecho destacado na página" src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/viewer.png">
+
+## Comece em 5 minutos
+
+> **Versões.** O NuGet.org publica hoje a **0.1.1**. Este README descreve a `main`, que será a **0.2.0**. Componentes externos, Canvas fluente, `.repdoc` e temas dependem dela. Para usá-los agora, compile a partir do código com o [guia de distribuição local](docs/distribuicao-0.2.0.md).
+
+### Experimente o Designer agora
+
+Com o [SDK do .NET 10](https://dotnet.microsoft.com/download) instalado:
 
 ```bash
-# Conjunto mínimo: autoria code-first + paginação + render PDF (Skia)
+git clone https://github.com/afernandes/Omni.Report.git
+cd Omni.Report
+dotnet run --project samples/Reporting.Samples.BlazorServer --launch-profile http
+```
+
+Abra `http://localhost:5217/designer`, escolha um exemplo na barra superior e pressione <kbd>F5</kbd> para ver a prévia.
+
+### Code First
+
+```bash
 dotnet add package AndersonN.Omni.Report.CodeFirst
 dotnet add package AndersonN.Omni.Report.Layout
 dotnet add package AndersonN.Omni.Report.Rendering.Skia
 dotnet add package AndersonN.Omni.Report.Output.Pdf
-
-# Designer e Viewer visuais (Blazor)
-dotnet add package AndersonN.Omni.Report.Designer.Blazor
-dotnet add package AndersonN.Omni.Report.Viewer.Blazor
-
-# Injeção de dependência para ASP.NET Core / Blazor / MAUI
-dotnet add package AndersonN.Omni.Report.Hosting.AspNetCore
 ```
-
-> O **ID** do pacote leva o prefixo `AndersonN.Omni.Report.`, mas o **namespace** continua
-> `Reporting.*` (ex.: `using Reporting.CodeFirst;`) e os assets das RCLs seguem em
-> `_content/Reporting.Designer.Blazor` / `_content/Reporting.Viewer.Blazor`.
-
-**Pacotes por necessidade** — todos com o prefixo `AndersonN.Omni.Report.` (só o sufixo varia):
-
-| Categoria | Sufixos (após `AndersonN.Omni.Report.`) |
-|---|---|
-| Exporters | `Output.{Excel,Html,Svg,Csv,Json,Markdown,Xml,Docx,Image}` — todos sobre o contrato `Output` (`IReportExporter`) |
-| Conectores | `DataSources.{Sqlite,PostgreSql,SqlServer,MySql,AdoNet,Json,Xml,WebService,FileSystem}` |
-| Impressão | `Printing.{WindowsSpooler,EscPos,Android}` |
-| Extras | `Barcode` · `Maps` · `Designer.Blazor.DataConnect` |
-| Opt-in (executa C#) | `Expressions.Roslyn` — ⚠ use apenas com fontes de relatório confiáveis |
-
-> **GitHub Packages:** para instalar pelo feed do GitHub em vez do NuGet.org, adicione a fonte
-> `https://nuget.pkg.github.com/afernandes/index.json` (requer autenticação com um token do GitHub).
-
-## Quickstarts
-
-> **Requisitos:** SDK do .NET 10. O núcleo, o Skia, os exporters e o ESC/POS são
-> cross-platform; o renderer GDI e o `WindowsSpoolerPrinter` exigem `net10.0-windows`
-> (Windows) e o `AndroidPrintFrameworkPrinter` exige `net10.0-android`.
-
-### Primeiro relatório code-first em 5 minutos
 
 ```csharp
 using Reporting.CodeFirst;
-using Reporting.Output.Pdf;
 using Reporting.Layout;
-using Reporting.Rendering.Skia;
+using Reporting.Output;
+using Reporting.Output.Pdf;
 
 var vendas = new[]
 {
@@ -267,126 +140,75 @@ var report = ReportBuilder.Create("Vendas")
         .Text("Total: {Sum(Fields.Total):C}").At(0, 2).Size(170, 6).AlignRight().Bold())
     .Build();
 
-var rendered = await report.PaginateAsync();
-new SkiaPdfExporter().ExportToFile(rendered, "vendas.pdf");
+RenderedReport documento = await report.PaginateAsync();
+new SkiaPdfExporter().ExportToFile(documento, "vendas.pdf");
 ```
 
-Resultado: PDF vetorial com texto selecionável, formatação pt-BR (R$ 53,40), agrupado por cliente.
-
-### Primeiro relatório no designer em 5 minutos
-
-1. Adicione ao seu app Blazor o pacote `AndersonN.Omni.Report.Designer.Blazor`:
-   ```xml
-   <PackageReference Include="AndersonN.Omni.Report.Designer.Blazor" />
-   ```
-2. No `App.razor` (ou `_Host.cshtml`) carregue as folhas de estilo do designer no `<head>`
-   — as cinco são necessárias, na ordem abaixo (tokens → base → layout → componentes → overlays):
-   ```html
-   <link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/tokens.css" />
-   <link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/base.css" />
-   <link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/layout.css" />
-   <link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/components.css" />
-   <link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/overlays.css" />
-   ```
-   E, antes de `</body>`, o módulo JS (drag/resize, marquee, smart-guides, réguas e zoom):
-   ```html
-   <script src="_content/Reporting.Designer.Blazor/js/designer.js"></script>
-   ```
-3. Em uma página:
-   ```razor
-   @page "/designer"
-   @rendermode InteractiveServer
-   @using Reporting.Designer.Blazor
-
-   <ReportDesigner OnSaved="@HandleSaved" />
-
-   @code {
-       private async Task HandleSaved(byte[] content)
-       {
-           Reporting.Serialization.ReportFormats.Read(content, out var extension);
-           await File.WriteAllBytesAsync("user-report" + extension, content);
-       }
-   }
-   ```
-4. Navegue, arraste do toolbox, edite no property grid, salve. O padrão dos novos arquivos é `.omnireport`. Para documentos com componentes externos, informe o catálogo na leitura. Consulte o [guia de formatos](docs/refatoracao-r5c-r5g.md).
-
-### Canvas low-level (sem bandas)
-
-O [exemplo Minimal](samples/Reporting.Samples.Minimal/README.md) desenha e imprime sem Core ou Layout. Consulte a [migração do Canvas](docs/refatoracao-r10a-r10b.md) para atualizar projetos e contextos próprios. O [guia dos adaptadores](docs/refatoracao-r10d.md) explica como reabrir um documento e usar o exportador PDF, o spooler do Windows ou ESC/POS.
-
-Para certificados, etiquetas e outros documentos com posição fixa, use `DrawPage` e posicione
-o conteúdo em milímetros. `page.Context` dá acesso ao mesmo `IRenderingContext` da página.
-O exemplo abaixo combina as duas APIs para desenhar um crachá.
+### Canvas
 
 ```csharp
 using Reporting.Geometry;
+using Reporting.Layout;
 using Reporting.Paper;
 using Reporting.Rendering;
 using Reporting.Rendering.Fluent;
 using Reporting.Rendering.Skia;
 using Reporting.Styling;
 
-using var context = new SkiaRenderingContext();
-context.DrawPage(PhysicalPageSetup.A4Portrait, page =>
+using var medidor = new SkiaRenderingContext();
+using var gravador = new RecordingRenderingContext(medidor);
+
+gravador.DrawPage(PageSetup.A4Portrait, page =>
 {
     page.Rectangle(box => box.At(20, 20).Size(170, 16).Fill(Color.FromRgb(0xC2, 0x41, 0x0C)));
-    page.Text("ACCESS BADGE", text => text.At(20, 24).Size(170, 10)
+    page.Text("CRACHÁ DE ACESSO", text => text.At(20, 24).Size(170, 10)
         .Font("Arial", 20, FontStyle.Bold).Color(Color.White).Center());
 
+    // As chamadas diretas de desenho convivem com a API fluente.
     page.Context.DrawLine(new Point(20.Mm(), 42.Mm()), new Point(190.Mm(), 42.Mm()), PenStyle.Default);
 });
 
-File.WriteAllBytes("badge.png", context.GetPagePng(0));
+RenderedReport documento = gravador.ToRenderedReport("cracha");
 ```
 
-O [guia do Canvas](docs/low-level-canvas.md) mostra como medir texto, aplicar recortes e escolher o destino de saída.
+Para gerar somente PDF, desenhe direto em um `SkiaPdfRenderingContext`. O [guia do Canvas](docs/low-level-canvas.md) cobre medição de texto, recortes e destinos.
 
-### Exportação de imagens e orçamento de memória
+### Designer na sua aplicação Blazor
 
-No canvas direto com papel `Thermal58`/`Thermal80`, os contextos PDF, Skia raster e
-GDI independente gravam o desenho e calculam a altura em `EndPage`, considerando
-recortes e margem inferior. `ContinuousPageOptions` permite limitar a altura
-(padrão 10.000 mm), o raster por página (16 milhões de pixels) e as chamadas de
-desenho/abertura de recorte (100 mil). Use `new SkiaRenderingContext(limits, dpi: 203)`,
-`new GdiRenderingContext(dpi: 203, continuousOptions: limits)` ou a sobrecarga de
-`SkiaPdfRenderingContext` com `continuousOptions`. Esses limites não abrangem toda
-a memória do host, imagens decodificadas ou concorrência. Veja os contratos e a
-validação da [correção F13](docs/correcao-f13-2026-09-07.md).
-
-`PngImageExporter.Export` produz um PNG vertical com todas as páginas. O limite padrão é
-**16 milhões de pixels no raster completo** (aproximadamente 61 MiB de pixels RGBA,
-além dos recursos do encoder e das primitivas). Imagens maiores são rejeitadas antes
-da alocação e da escrita. Para relatórios extensos, grave uma página por vez:
-
-```csharp
-using System.IO.Compression;
-using Reporting.Output.Image;
-
-using var arquivo = File.Create("relatorio.zip");
-using var zip = new ZipArchive(arquivo, ZipArchiveMode.Create);
-new PngImageExporter().ExportPages(renderedReport,
-    pagina => zip.CreateEntry($"pagina-{pagina:D4}.png").Open(), cancellationToken);
+```bash
+dotnet add package AndersonN.Omni.Report.Designer.Blazor
 ```
 
-`ExportPages` assume a propriedade de cada stream retornado pela fábrica e o descarta
-antes de abrir o próximo, inclusive em falhas. Arquivos parciais ficam sob responsabilidade
-do consumidor. `RenderPages` continua disponível, mas retém todos os PNGs codificados em memória.
-Para permitir um PNG vertical maior, use o construtor com
-`new ImageRasterizationOptions { MaxRasterPixels = 32_000_000 }`; avalie o orçamento do host
-antes de aumentá-lo. `TiffImageExporter` usa o mesmo limite **por página**, grava diretamente
-em streams inclusive sem seek e rejeita arquivos que excedam os offsets de 32 bits do TIFF.
-Os métodos `Export` e `ExportAsync` deixam o destino aberto. `ExportAsync` executa o encoder
-sincronamente; observa cancelamento entre primitivas e, no TIFF, entre linhas de pixels.
-O host deve limitar a concorrência e o armazenamento dos destinos: o limite de raster
-não é um teto da memória total do processo.
+Inclua os estilos no `<head>`, nesta ordem, e o script antes de `</body>`:
 
-Nos grupos aninhados, cada nível acumula suas próprias linhas. O escopo `'Group'` em um
-cabeçalho/rodapé corresponde àquela banda; no detalhe, ao grupo mais interno. Um nome
-explícito, como `Sum(Fields.Total, 'PorCliente')`, consulta o grupo aberto correspondente,
-inclusive em `RunningValue`, `CountRows`, `RowNumber` e `Previous`. Nomes desconhecidos
-são rejeitados pelo contexto padrão. `Report`, `Group`, `Page` e `Running` permanecem
-reservados aos escopos predefinidos. Os acumuladores de grupo são incrementais: um
-cabeçalho inicial vê as linhas já processadas, e o rodapé vê todas as linhas da instância.
+```html
+<link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/tokens.css" />
+<link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/base.css" />
+<link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/layout.css" />
+<link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/components.css" />
+<link rel="stylesheet" href="_content/Reporting.Designer.Blazor/css/overlays.css" />
+
+<script src="_content/Reporting.Designer.Blazor/js/designer.js"></script>
+```
+
+```razor
+@page "/designer"
+@rendermode InteractiveServer
+@using Reporting.Designer.Blazor
+
+<ReportDesigner OnSaved="SalvarAsync" />
+
+@code {
+    private async Task SalvarAsync(byte[] conteudo)
+    {
+        // Identifica o formato em que o usuário salvou (.omnireport por padrão).
+        Reporting.Serialization.ReportFormats.Read(conteudo, out var extensao);
+        await File.WriteAllBytesAsync("relatorio" + extensao, conteudo);
+    }
+}
+```
+
+O [guia do Designer](docs/designer.md) mostra a configuração completa, com fontes de dados, impressão e idiomas.
 
 ### Hospedando em ASP.NET Core / Blazor / MAUI
 
@@ -395,7 +217,6 @@ using Reporting.Hosting;
 using Reporting.Output.Pdf;
 using Reporting.Printing.WindowsSpooler;
 
-var sales = await LoadSalesAsync();
 builder.Services.AddReporting(opts => opts
     .UsePdfOutput(new PdfExportOptions { Author = "Acme" })
     .UseExcelOutput()
@@ -403,108 +224,187 @@ builder.Services.AddReporting(opts => opts
     .AddDataSource("Sales", sales));
 ```
 
-Instale o pacote de cada formato que o host oferecer. Os atalhos registram o exportador e suas opções tipadas. [Migração e exemplos de registro](docs/migracao-hosting-p1.md)
+Cada formato é registrado pelo próprio pacote, e você distribui apenas os que usa. [Guia de registro](docs/migracao-hosting-p1.md)
 
-O Viewer e o Designer oferecem interface em inglês e pt-BR com Omni Localization. [Configuração de idiomas](docs/localizacao.md)
+## Um Designer que vira o seu Designer
 
-O ReportViewer exibe a página em SVG com texto selecionável por padrão. O aplicativo pode escolher PNG por instância ou na configuração de serviços. [Modos de exibição do Viewer](docs/viewer-svg.md)
+O Designer foi projetado para receber o vocabulário do seu negócio. Um componente é uma classe C#:
 
-A partir daí, qualquer componente Razor (`<ReportViewer />`, `<ReportDesigner />`) ou serviço
-custom recebe via DI: `IRenderingContext`, `IReportPaginator`, `SkiaPdfExporter`,
-`ExcelExporter`, `IReportPrinter`, `DataSourceRegistry`, `RepxSerializer`.
+```csharp
+[ReportComponent("acme.selo-garantia", "Selo de garantia", "calendar")]
+[TextStyled]
+public sealed record SeloGarantiaElement : ReportComponentElement
+{
+    [PropertyGrid(Category = "Garantia", Label = "Válido até", Order = 1)]
+    public DateOnly? ValidoAte { get; init; }
 
-## Samples
-
-| Sample | Plataforma | O que demonstra |
-|---|---|---|
-| [`samples/Reporting.Samples.Minimal`](samples/Reporting.Samples.Minimal/README.md) | Console | Nota de expedição com o Canvas fluente e folha de contagem com chamadas diretas de desenho no estilo GDI. Ambas exportam para PDF e imprimem pela fila do Windows. |
-| [`samples/Reporting.Samples.CanvasViewer`](samples/Reporting.Samples.CanvasViewer/README.md) | Blazor Web App | Gera e salva duas notas de expedição ou reabre um `.repdoc` para visualizar, imprimir e exportar em PDF sem executar novamente o desenho. |
-| `samples/Reporting.Samples.CodeFirst` | Console | Vendas, produtos, caixa, NFC-e, conectores JSON/XML/REST/FileSystem/SQLite, Dashboard, Tablix e mapa. Gera PDF, PNG, XLSX, HTML, SVG, CSV, JSON, Markdown, REPX, REPJSON e ESC/POS conforme o exemplo. O [exemplo 28](docs/exemplo-28-scripts-de-pedidos.md) combina Lua e C# no Designer e no Code First. |
-| `samples/Reporting.Samples.DatabaseReport` | Console | Relatório a partir de banco SQLite via AdoNet/SqliteDataSource |
-| `samples/Reporting.Samples.RdlImport` | Console | **Lê um `.rdl` do SSRS** com `RdlImporter`, mostra a estrutura importada + avisos, pagina com dados in-memory e exporta PDF/HTML |
-| `samples/Reporting.Samples.WindowsPrinting` | Windows console | Lista impressoras + imprime sample 1 em "Microsoft Print to PDF" via WindowsSpoolerPrinter |
-| `samples/Reporting.Samples.BlazorServer` | Blazor Web App | Galeria com `<ReportViewer />` + rota `/designer` com `<ReportDesigner />` e faixa **Sandbox** que carrega os samples (Dashboard/Tablix/Mapa renderizam **com dados** no preview) |
-| `samples/Reporting.Samples.MauiHybrid` | MAUI (Windows + Android cond.) | Mesmos componentes Razor em desktop nativo e Android nativo |
-
-```powershell
-# rodar os samples principais (gera PDFs, XLSX, .omnireport, .omnireport.json, .repx, .repjson):
-dotnet run --project samples/Reporting.Samples.CodeFirst -c Release -- ./out
-# ler/importar um .rdl do SSRS e exportar PDF/HTML:
-dotnet run --project samples/Reporting.Samples.RdlImport -c Release
-# iniciar Blazor Server (designer + viewer):
-dotnet run --project samples/Reporting.Samples.BlazorServer
-# Windows + designer/viewer in-process via MAUI WebView:
-dotnet run --project samples/Reporting.Samples.MauiHybrid -f net10.0-windows10.0.19041.0
+    public override ReportElement CreateVisual(CultureInfo culture) =>
+        new LabelElement { Text = $"Garantia até {ValidoAte?.ToString("d", culture) ?? "—"}" };
+}
 ```
 
-## Status
+Registre-o com `ReportComponentCatalog.Empty.With<SeloGarantiaElement>()`. Ele aparece na caixa de ferramentas, ganha painel de propriedades e aceita expressões pelo botão **fx**. Também é salvo com o relatório e sai em todos os formatos, sem alterar o código do OmniReport.
 
-A v0.1.0 entregou as 11 etapas do roteiro original (17 bibliotecas, 375 testes). Desde então o
-projeto **mais que dobrou**: hoje são **39 bibliotecas** em `src/` e **mais de 1.900 testes** em 25 projetos de
-teste (o estado real de cada commit está no badge de CI acima). Conformidade com a especificação RDL da Microsoft
-em **~85%** (importador `.rdl` em ~80%) — veja [`docs/rdl-spec-compliance.md`](docs/rdl-spec-compliance.md).
+<img alt="Componente Selo de vencimento na caixa de ferramentas do Designer, com um editor próprio aberto" src="https://raw.githubusercontent.com/afernandes/Omni.Report/main/assets/designer-extension.png">
 
-**Adicionado após a v0.1.0:**
+*Selo de vencimento criado em uma [biblioteca externa](samples/Reporting.Samples.ExpiryBadge), com [editor visual próprio](samples/Reporting.Samples.PropertyEditors).*
 
-| Área | Módulos / recursos | Status |
-|---|---|---|
-| Conectores de dados | AdoNet · SQLite · PostgreSQL · SQL Server · MySQL · JSON · XML · WebService/REST · FileSystem | ✅ |
-| Exporters | SVG · HTML · CSV · JSON · Markdown · **Word/.docx** (tabela + imagens + charts rasterizados) · PNG/Image | ✅ |
-| Código de barras | `Reporting.Barcode` — 1D (Code128/39/Codabar/ITF/EAN/UPC/ISBN/ISSN) + QR Code 2D | ✅ |
-| Master-detail | sub-bandas + relações pai→filho (paginador e designer) | ✅ |
-| Designer | DataConnect (conexão/schema/query/preview/relações), impressão (browser + nativo), formatação condicional, **import `.rdl`**, editores visuais dos elementos avançados, **edição aninhada de Rectangle**, réguas dual-axis com guias arrastáveis/snap | ✅ |
-| Gráficos | `ChartElement` barras/linhas/pizza **+ área/dispersão/bolha/stock/radar** renderizando + fluente `.Chart()` | ✅ |
-| KPIs | Gauge · DataBar · Sparkline · Indicator **renderizando** + API fluente | ✅ |
-| Tablix | tabela bandada **+ matrix/pivô** (grupos de linha/coluna aninhados, subtotais, ColSpan) renderizando + fluente `.Tablix()` | ✅ |
-| Rectangle container | hierarquia de filhos + clip + cantos arredondados, nos 3 modos (designer com edição aninhada) | ✅ |
-| Paginação | duas passadas, multi-coluna (snake), `PrintOnFirstPage`/`PrintOnLastPage`, `CanGrow`/`CanShrink` (encolhe a banda), **split de banda por elemento** | ✅ |
-| Map | **mapa vetorial**: Web Mercator + graticule + shapes GeoJSON (offline) + **basemap por tiles** (OpenStreetMap) + marcadores · `Reporting.Maps` · fluente `.Map()` | ✅ |
-| Import RDL | DataSets, Tablix (flat→bandas + matrix), Chart/Gauge/Subreport, CustomReportItem→DataBar/Sparkline/Indicator, estilo, cores nomeadas, cultura, formatação condicional | ✅ ~80% |
-| Code (C#/Roslyn) | avaliação `Code.X(...)` via pacote **opt-in** `Reporting.Expressions.Roslyn` (executa C# — só fontes confiáveis) | ✅ |
+| Você quer… | Use |
+|---|---|
+| Criar um componente de relatório | `ReportComponentElement` e `[ReportComponent]` |
+| Definir categoria, rótulo e ordem das propriedades | `[PropertyGrid]` |
+| Trocar o editor de um tipo ou de uma propriedade | `AddOmniReportPropertyEditors` |
+| Abrir uma janela de edição própria para o componente | `AddOmniReportComponentEditors` |
+| Adicionar comandos e botões à barra | `IDesignerAction` e `IDesignerToolbarProvider` |
+| Adicionar painéis ao Designer | `IDesignerPanel` |
+| Oferecer modelos e assistentes da empresa | `IReportTemplateProvider` e `IReportWizard` |
+| Oferecer as fontes e cores da marca | `IReportResourceProvider` e `ReportThemeCatalog` |
+| Criar funções para as expressões | `ExpressionFunctionRegistry` |
+| Conectar outra origem de dados | `IReportDataSource` |
+| Criar um formato de saída | `IReportExporter` |
+| Suportar outra impressora | `IReportPrinter` |
+| Desenhar em outro destino gráfico | `IRenderingContext` |
+| Traduzir ou renomear textos da interface | `AddOmniTranslations<ReportResource>` |
 
-Veja [CHANGELOG.md](CHANGELOG.md) para o histórico, [docs/](docs/) para guias por área e a
-matriz completa de conformidade RDL em [`docs/rdl-spec-compliance.md`](docs/rdl-spec-compliance.md).
+Comece por um modelo pronto, com os [templates `dotnet new`](docs/template-biblioteca-componentes.md):
 
-### Roadmap
+```bash
+dotnet new omni-report-componentlib -n Acme.Reports --component-name SeloGarantia --component-id acme.selo-garantia
+```
 
-A saída é sempre um **relatório estático** (sem interatividade/drill-down em runtime). O que falta — defeitos,
-arquitetura, Designer, organização e features, em ordem de prioridade e com o estado de cada item — está em
-[`ROADMAP.md`](ROADMAP.md).
+## O que vem incluído
+
+| Área | Recursos |
+|---|---|
+| **Layout** | Bandas, grupos aninhados, mestre-detalhe, sub-relatórios, múltiplas colunas, etiquetas, marca-d'água, rotação e contêineres |
+| **Tabelas e matrizes** | Cabeçalhos repetidos, mesclagem de células, subtotais, várias medidas e paginação por linha e por coluna |
+| **Gráficos e indicadores** | Barras, linhas, pizza, área, dispersão, bolha, ações e radar. Medidores, barras de dados, mini-gráficos e indicadores |
+| **Códigos e mapas** | Code 128, Code 39, Codabar, ITF, EAN, UPC, ISBN, ISSN e QR Code. Mapas vetoriais com GeoJSON |
+| **Aparência** | Texto formatado, estilos com herança, temas por empresa e formatação condicional |
+| **Dados** | Objetos .NET, `DataTable`, SQL Server, PostgreSQL, MySQL, SQLite, JSON, CSV, XML, NF-e, REST e sistema de arquivos |
+| **Expressões** | Agregados, escopos, totais acumulados, funções no estilo SSRS, Lua e C# opcional |
+| **Designer** | Desfazer e refazer, réguas e guias, abas, paleta de comandos, diagnósticos, assistentes, tema claro e escuro, português e inglês |
+| **Plataformas** | Núcleo e exportadores multiplataforma. Exemplos em Blazor Server e em MAUI para Windows e Android |
+
+> A execução de C# escrito dentro do relatório é opcional e deve ser habilitada **somente para fontes confiáveis**. [Decisão de segurança](docs/adr/0001-confianca-na-execucao-de-csharp.md)
+
+### Preparado para volume
+
+Em um [ensaio com 100 mil pedidos e 2.273 páginas](docs/benchmarks.md#pdf-incremental-por-página), a exportação do PDF página a página usou no pico **17,75 MiB** de memória gerenciada, contra 216,81 MiB ao carregar o documento inteiro. O preço foi o tempo, que passou de 10,4 para 15,9 segundos. O método e os números completos estão nos [benchmarks](docs/benchmarks.md).
+
+## Como o OmniReport se compara
+
+| | **OmniReport** | **FastReport Open Source** | **QuestPDF** | **DevExpress Reporting** | **Telerik Reporting** | **SSRS** |
+|---|---|---|---|---|---|---|
+| **Licença** | **MIT** | MIT no motor | Gratuita sob condições, como receita anual abaixo de US$ 1 milhão. Paga nos demais casos | Comercial, por desenvolvedor | Comercial | SQL Server |
+| **Designer visual** | **Sim, MIT** | Aplicativo gratuito para Windows, fora da licença MIT | Não. O Companion é um visualizador | Sim | Sim | Sim |
+| **Designer dentro do seu app Blazor** | **Sim** | Não incluído | Não | Sim | Sim | Não |
+| **Criação em C#** | **API fluente e Canvas** | Modelo de objetos | API fluente | Modelo de objetos | Modelo de objetos | Não é o fluxo principal |
+| **PDF** | **Vetorial, incluído** | Plugin separado | Sim | Sim | Sim | Sim |
+| **Excel e Word** | **Incluídos** | Não na edição aberta | Não | Sim | Sim | Sim |
+| **Importa `.rdl`** | **Sim, com avisos de perda** | Só na edição comercial | Não | Sim, por conversor | Não localizado na documentação | Formato nativo |
+| **Maturidade** | Pré-1.0, em evolução rápida | Consolidado | Consolidado | Consolidado, com suporte comercial | Consolidado, com suporte comercial | Sem novas versões. A 2022 tem suporte até 2033 |
+
+<sub>Levantamento de dezembro de 2026 em fontes públicas: [FastReport](https://fastreports.github.io/FastReport.Documentation/COMPARISON.html), [QuestPDF](https://www.questpdf.com/license/community.html), [DevExpress](https://docs.devexpress.com/XtraReports/1468/get-started-with-devexpress-reporting/convert-third-party-reports-to-devexpress-reports), [Telerik](https://www.telerik.com/products/reporting/documentation/embedding-reports/blazor-reporting) e [Microsoft](https://learn.microsoft.com/en-us/sql/reporting-services/reporting-services-consolidation-faq). Produtos e licenças mudam, então confirme antes de decidir. As marcas pertencem aos seus titulares. Encontrou um erro? Abra uma issue.</sub>
+
+**Escolha o OmniReport** se você quer um designer incorporado ao seu produto, liberdade para estender e nenhum custo de licença.
+
+**Considere outra opção** se precisa de contrato de suporte com SLA, de fidelidade total ao RDL ou de um servidor de relatórios com agendamento.
+
+[Comparação detalhada](docs/comparison.md) · [Estudo técnico com o FastReport Open Source](docs/comparativo-fastreport-opensource.md)
+
+### Vindo do SSRS?
+
+A Microsoft encerrou as novas versões do SSRS e indica o Power BI Report Server como sucessor. Se você prefere levar os relatórios para dentro da sua aplicação .NET, o OmniReport lê os arquivos `.rdl`, converte as expressões e lista o que precisa de revisão.
+
+```bash
+dotnet run --project samples/Reporting.Samples.RdlImport -- caminho/do/relatorio.rdl
+```
+
+Veja a [conformidade por recurso](docs/rdl-spec-compliance.md) e o [guia de importação](docs/rdl-import.md).
+
+## Exemplos prontos
+
+| Exemplo | O que mostra |
+|---|---|
+| [BlazorServer](samples/Reporting.Samples.BlazorServer) | Designer e Viewer completos, com dezenas de relatórios |
+| [CodeFirst](samples/Reporting.Samples.CodeFirst) | Vendas, cupom, dashboard, matriz, mapa, etiquetas e contratos em todos os formatos |
+| [Minimal](samples/Reporting.Samples.Minimal/README.md) | Canvas para PDF e impressora, com o mínimo de pacotes |
+| [CanvasViewer](samples/Reporting.Samples.CanvasViewer/README.md) | Salvar, reabrir, imprimir e exportar um `.repdoc` |
+| [ExpiryBadge](samples/Reporting.Samples.ExpiryBadge) e [PropertyEditors](samples/Reporting.Samples.PropertyEditors) | Componente, editor, comando e painel próprios |
+| [OrderTemplates](samples/Reporting.Samples.OrderTemplates) | Modelos e assistente da empresa no Designer |
+| [RdlImport](samples/Reporting.Samples.RdlImport) | Importação de `.rdl` do SSRS |
+| [DatabaseReport](samples/Reporting.Samples.DatabaseReport) | Relatório a partir de um banco SQLite |
+| [WindowsPrinting](samples/Reporting.Samples.WindowsPrinting) | Impressão pelo spooler do Windows |
+| [MauiHybrid](samples/Reporting.Samples.MauiHybrid) | Os mesmos componentes em aplicativo nativo |
+
+```bash
+# Gera todos os relatórios de exemplo na pasta ./out
+dotnet run --project samples/Reporting.Samples.CodeFirst -c Release -- ./out
+```
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    D[Designer Blazor] --> M[Definição .omnireport]
+    C[Code First] --> M
+    R[SSRS .rdl] --> M
+    M --> P[Paginação]
+    K[Canvas] --> G[RenderedReport]
+    P --> G
+    G --> V[ReportViewer]
+    G --> E[PDF · Excel · Word · Web · Dados]
+    G --> I[Windows · ESC/POS · Android]
+    G --> S[.repdoc]
+    S -.->|reabrir| V
+```
+
+O núcleo não depende de interface nem de plataforma, e cada saída é um pacote separado. A [referência técnica](docs/referencia-tecnica.md) traz o diagrama completo, os limites e os contratos.
+
+### Pacotes
+
+Todos usam o prefixo `AndersonN.Omni.Report.` e o namespace `Reporting.*`.
+
+| Necessidade | Pacotes |
+|---|---|
+| Criar e paginar | `CodeFirst`, `Layout`, `Rendering.Skia` |
+| Interface Blazor | `Designer.Blazor`, `Viewer.Blazor`, `Designer.Blazor.DataConnect` |
+| Exportar | `Output.{Pdf,Excel,Docx,Html,Svg,Image,Csv,Json,Xml,Markdown}` ou `Output.All` |
+| Dados | `DataSources.{SqlServer,PostgreSql,MySql,Sqlite,AdoNet,Json,Csv,Xml,WebService,FileSystem}` |
+| Imprimir | `Printing.{WindowsSpooler,EscPos,Android}` |
+| Hospedar | `Hosting.AspNetCore` |
+| Complementos | `Barcode`, `Maps`, `Expressions.Lua`, `Expressions.Roslyn` |
+
+[Matriz de pacotes por cenário](https://github.com/afernandes/Omni.Report/wiki/Matriz-de-pacotes-NuGet)
 
 ## Documentação
 
-**Comece por aqui:**
+| Para | Leia |
+|---|---|
+| Criar relatórios | [Guia do usuário](docs/user-guide.md) · [Designer](docs/designer.md) · [Expressões](docs/expressions.md) · [Estilos e regras](docs/estilos-e-formatacao-condicional.md) · [Mestre-detalhe](docs/master-detail.md) |
+| Integrar | [Fontes de dados](docs/data-sources.md) · [Impressão](docs/printing.md) · [Localização](docs/localizacao.md) · [Canvas](docs/low-level-canvas.md) · [Viewer](docs/viewer-svg.md) |
+| Estender | [Guia do desenvolvedor](docs/developer-guide.md) · [Biblioteca de componentes](docs/template-biblioteca-componentes.md) · [Referência técnica](docs/referencia-tecnica.md) |
+| Avaliar | [Comparação](docs/comparison.md) · [Benchmarks](docs/benchmarks.md) · [Conformidade RDL](docs/rdl-spec-compliance.md) · [Especificação do formato](docs/spec/README.md) · [Changelog](CHANGELOG.md) |
 
-- 📘 [`docs/user-guide.md`](docs/user-guide.md) — **guia do usuário**: todos os recursos e como criar relatórios nos 3 modos
-- 🛠️ [`docs/developer-guide.md`](docs/developer-guide.md) — **guia do desenvolvedor**: arquitetura, pontos de extensão, como adicionar componentes
-- 📊 [`docs/comparison.md`](docs/comparison.md) — **comparação** com o RDL oficial da Microsoft e outras engines (.NET e Java)
-- 🎞️ [`docs/presentation.html`](docs/presentation.html) — apresentação visual (HTML/CSS/JS) — abra no navegador
-- 📐 [`docs/rdl-spec-compliance.md`](docs/rdl-spec-compliance.md) — matriz de conformidade RDL por área × dimensão + follow-ups
+## Estado do projeto
 
-**Guias por área:**
+O OmniReport está em **pré-1.0**: a API pública ainda pode mudar entre versões, e as quebras ficam registradas no [changelog](CHANGELOG.md). A suíte tem mais de 2.400 métodos de teste em 28 projetos, e o código de produção compila com avisos tratados como erros.
 
-- [`docs/rdl-coverage.md`](docs/rdl-coverage.md) — matriz de cobertura: o que renderiza × o que só faz round-trip
-- [`docs/expressions.md`](docs/expressions.md) — NCalc estendido, templates `{expr:fmt}`, agregados, scopes
-- [`docs/data-sources.md`](docs/data-sources.md) — IEnumerable&lt;T&gt;, DataTable, scaffold para SQL/JSON
-- [`docs/low-level-canvas.md`](docs/low-level-canvas.md) — desenho direto via `IRenderingContext` (sem bandas) e retarget de backend
-- [`docs/designer.md`](docs/designer.md) — designer Blazor: shell, canvas, property grid, undo/redo
-- [`docs/printing.md`](docs/printing.md) — Windows spooler, ESC/POS térmico, Android Print Framework
-- [`docs/master-detail.md`](docs/master-detail.md) — relatórios master-detail e sub-bandas
-- [`docs/printing-from-designer.md`](docs/printing-from-designer.md) — impressão no designer (browser + nativo)
+O [roadmap](ROADMAP.md) é público. Entre as próximas propostas estão DataMatrix, PDF/A e assinatura digital.
 
-## Contribuindo
+## Participe
 
-Conventional Commits, branch model `main` + feature branches. Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Gostou da ideia?** Deixe uma ⭐ para ajudar outras pessoas a encontrar o projeto.
+- **Encontrou um problema ou sentiu falta de algo?** [Abra uma issue](https://github.com/afernandes/Omni.Report/issues/new).
+- **Quer contribuir?** Leia o [guia de contribuição](CONTRIBUTING.md).
+- **Achou uma vulnerabilidade?** Siga a [política de segurança](SECURITY.md) e não abra issue pública.
 
-Build e testes localmente (a solução usa o formato `.slnx`):
-
-```powershell
+```bash
 dotnet build OmniReport.slnx -c Release
-dotnet test  OmniReport.slnx
+dotnet test OmniReport.slnx
 ```
 
-Projetos de produção compilam com `TreatWarningsAsErrors` — mantenha o build sem warnings.
+## Licença
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE). Use, modifique e distribua, inclusive em produtos comerciais, mantendo o aviso de copyright.

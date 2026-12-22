@@ -40,11 +40,11 @@ API de baixo nível e Designer), com serialização e testes junto. As entradas 
 
 ### Viewer
 
-- O Viewer abre relatórios renderizados ou preparados e gera o PNG da página solicitada. O seletor de seções usa os marcadores do relatório para levar o leitor até a posição do conteúdo. O Viewer e a prévia do Designer compartilham um cache de até três imagens por instância. [Uso e ciclo de vida](README.md#viewer-sob-demanda)
+- O Viewer abre relatórios renderizados ou preparados e gera o PNG da página solicitada. O seletor de seções usa os marcadores do relatório para levar o leitor até a posição do conteúdo. O Viewer e a prévia do Designer compartilham um cache de até três imagens por instância. [Uso e ciclo de vida](docs/referencia-tecnica.md#viewer-sob-demanda)
 
 ### Paginação, exportação e impressão
 
-- Listagens sequenciais elegíveis leem a fonte uma linha por vez. O JSON exporta páginas preparadas sob demanda, inclusive por faixa. Os drivers ESC/POS e do spooler do Windows também aceitam acesso por página. Exportadores e drivers que recebem `RenderedReport` continuam disponíveis. [Uso e compatibilidade](README.md#exportação-json-por-página)
+- Listagens sequenciais elegíveis leem a fonte uma linha por vez. O JSON exporta páginas preparadas sob demanda, inclusive por faixa. Os drivers ESC/POS e do spooler do Windows também aceitam acesso por página. Exportadores e drivers que recebem `RenderedReport` continuam disponíveis. [Uso e compatibilidade](docs/referencia-tecnica.md#exportação-json-por-página)
 
 ### Changed — quebra de API
 
