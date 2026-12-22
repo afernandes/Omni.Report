@@ -9,7 +9,7 @@ Revisão após a [integração da R.6F na main](https://github.com/afernandes/Om
 | P0.1A | Consolidar o planejamento | Concluída. Histórico separado, decisões e prioridades reunidas nesta página. |
 | P0.1B | Revisar a distribuição | Validada localmente e no CI do PR #374. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
 | P0.1C | Preparar a versão 0.2.0 | [Pacotes locais e verificação](docs/distribuicao-0.2.0.md), [notas](CHANGELOG.md) e templates na mesma versão. |
-| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo as entregas até a R.6F e a correção da referência ao REPDOC v1 para v3. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
+| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo as entregas até a R.6F e a correção da referência ao REPDOC v1 para v4. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
 | P0.2 | [Fidelidade visual e impressão](docs/fidelidade-visual-p0-2.md) | Comparação local dos quatro destinos e testes de impressão virtual. Verificação adicionada ao CI do Windows. Homologação física por equipamento em aberto. |
 | P0.3A | [Diagnóstico de contêineres](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Limites locais, rotação, expressões, crescimento, navegação e correção no Designer. |
 | P0.3B | [Imagens no PDF](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Qualidade JPEG e limite de resolução opcionais na exportação integral e indexada. |
@@ -55,21 +55,22 @@ A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber)
 
 ## Próximas entregas propostas para aprovação
 
-A ordem prioriza capacidade para lotes de etiquetas e novas funcionalidades. A publicação da P0.1D exige decisão separada. A homologação física da P0.2 pode ocorrer em paralelo.
+A ordem parte das validações de lotes de etiquetas da P2.1D. A publicação da P0.1D exige decisão separada. A homologação física da P0.2 pode ocorrer em paralelo.
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | P2.1D · REPDOC com muitos símbolos | Medir o custo dos módulos vetoriais, recursos e leituras repetidas. Testar alternativas antes de mudar o formato. A meta proposta para o exemplo 36D de mil páginas é caber no limite expandido padrão, mantendo acesso indexado, recortes e leitura dos oito códigos por folha. |
-| 2 | P3.4 · Códigos 2D | Começar por DataMatrix e reaproveitar as provas de leitura do 36D. Validar as quatro orientações no Designer, Code First, Canvas, SVG, PDF e impressão. Avaliar PDF417 e Aztec separadamente. |
-| 3 | P2.3 · PDF corporativo | Auditar metadados existentes, licenças e impacto no PDF incremental. Avaliar PDF/A, assinatura, proteção e acessibilidade como entregas independentes. |
-| 4 | P2.4 · Cache de documentos preparados | Medir a economia em consultas repetidas. Distinguir o cache compartilhado das páginas locais do Viewer. Invalidar por dados, definição, parâmetros, recursos e tema. Testar isolamento por empresa e permissões. |
-| 5 | P3.3C · Formulários e marcas reutilizáveis | Começar por imagem-guia de formulário pré-impresso com controle por destino. Depois avaliar catálogo, múltiplas marcas e recursos dinâmicos conforme o [plano](docs/plano-marca-dagua-p5.md). |
-| 6 | P3.6 · Consultas visuais | Compor consultas parametrizadas sobre fontes e operações autorizadas pelo host. |
-| 7 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | P3.4 · Códigos 2D | Começar por DataMatrix e reaproveitar as provas de leitura do 36D. Validar as quatro orientações no Designer, Code First, Canvas, SVG, PDF e impressão. Avaliar PDF417 e Aztec separadamente. |
+| 2 | P2.3 · PDF corporativo | Auditar metadados existentes, licenças e impacto no PDF incremental. Avaliar PDF/A, assinatura, proteção e acessibilidade como entregas independentes. |
+| 3 | P2.4 · Cache de documentos preparados | Medir a economia em consultas repetidas. Distinguir o cache compartilhado das páginas locais do Viewer. Invalidar por dados, definição, parâmetros, recursos e tema. Testar isolamento por empresa e permissões. |
+| 4 | P3.3C · Formulários e marcas reutilizáveis | Começar por imagem-guia de formulário pré-impresso com controle por destino. Depois avaliar catálogo, múltiplas marcas e recursos dinâmicos conforme o [plano](docs/plano-marca-dagua-p5.md). |
+| 5 | P3.6 · Consultas visuais | Compor consultas parametrizadas sobre fontes e operações autorizadas pelo host. |
+| 6 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
 
 ### Evidências para a priorização
 
-- **P2.1D.** O [benchmark do 36D](docs/rotacao-de-conteineres.md#desempenho-do-exemplo-36d) repetiu uma página preparada mil vezes. O arquivo de 10,42 MiB expande para 510,63 MiB, acima dos [256 MiB padrão](src/Reporting.Document/Serialization/Package/RepDocLimits.cs). A exportação indexada teve pico gerenciado de 17,10 MiB e alocou 4,98 GB ao longo da execução. Comparar também páginas com dados distintos e documentos de texto. Preservar os limites do produto.
+- **P2.1D · referência v3.** O [benchmark do 36D](docs/rotacao-de-conteineres.md#desempenho-do-exemplo-36d) repetiu uma página preparada mil vezes. O arquivo de 10,42 MiB expande para 510,63 MiB, acima dos [256 MiB padrão](src/Reporting.Document/Serialization/Package/RepDocLimits.cs). A exportação indexada teve pico gerenciado de 17,10 MiB e alocou 4,98 GB ao longo da execução.
+- **P2.1D · D.1 a D.5 implementadas localmente.** [Contrato e validação integrada](docs/plano-documento-canvas.md#validação-integrada-do-v4), [cache de conteúdo](docs/plano-documento-canvas.md#pdf-indexado-na-p21d4) e [cargas distintas](docs/plano-documento-canvas.md#cargas-realistas-da-p21d5). O lote de 4.000 etiquetas ocupou 5.350.074 bytes. Os 8.000 lotes vetoriais eram distintos. Avaliar o compartilhamento de imagens maiores e estilos antes de considerar uma nova revisão do formato.
+- **P2.1D · v4.** O mesmo cenário de mil folhas repetidas coube nos limites padrão de leitura indexada, com 39,62 MiB expandidos. O teste em navegador verificou busca, miniaturas, seleção, cancelamento e reabertura sem executar o desenho. A [comparação de fidelidade](docs/fidelidade-visual-p0-2.md) incluiu três folhas da impressora virtual e a [distribuição local](docs/refatoracao-r10f.md) validou os consumidores independentes. A homologação em dispositivos físicos segue separada.
 
 ### Outras entregas integradas
 
@@ -94,7 +95,7 @@ A entrega aprovada termina em G.3D. H, I e J são propostas independentes. Se ho
 | F | Implementada. [Fidelidade por saída](docs/plano-p1-3-texto-formatado.md#fidelidade-por-saída), busca entre estilos, seleção e continuidade de impressão. |
 | G | Implementada. Exemplos 32 a 34, tutorial e medições de 1 mil a 100 mil registros. |
 | G.1 e G.2 | Implementadas. [Reutilização de fontes e estilos no Excel e na paginação](docs/benchmarks.md#otimizações-g1-e-g2), com comparativo antes e depois. |
-| G.3 | [Plano e medições](docs/plano-p1-3g3-repdoc.md). A a D implementadas com [REPDOC v3](docs/plano-documento-canvas.md) como formato único. [Viewer com leitura indexada](samples/Reporting.Samples.CanvasViewer/README.md). [Distribuição](docs/refatoracao-r10f.md) e [desempenho](docs/benchmarks.md#repdoc-v3) validados no [PR #360](https://github.com/afernandes/Omni.Report/pull/360). |
+| G.3 | [Plano e medições](docs/plano-p1-3g3-repdoc.md). A a D implementadas com REPDOC v3, substituído pelo [contrato v4](docs/plano-documento-canvas.md) na P2.1D. [Viewer com leitura indexada](samples/Reporting.Samples.CanvasViewer/README.md). [Distribuição](docs/refatoracao-r10f.md) e [desempenho](docs/benchmarks.md#repdoc-v3) validados no [PR #360](https://github.com/afernandes/Omni.Report/pull/360). |
 | H | Importação de HTML simples com lista explícita de tags e estilos, conversão para o modelo nativo e diagnóstico de perdas. |
 | I | Imagens em linha com recursos incorporados, limites, texto alternativo e paginação. |
 | J | Avaliar Markdown como entrada opcional. Analisar RTF separadamente conforme a demanda. |

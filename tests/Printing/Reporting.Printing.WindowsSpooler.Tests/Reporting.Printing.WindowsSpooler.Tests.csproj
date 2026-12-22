@@ -19,4 +19,7 @@
     <Compile Include="../../Shared/PrintingReplayFixture.cs" Link="PrintingReplayFixture.cs" />
     <Compile Include="../../Shared/UnsupportedPrintPrimitive.cs" Link="UnsupportedPrintPrimitive.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Shared/SvgComparison.cs" Link="SvgComparison.cs" />
+  </ItemGroup>
 </Project>

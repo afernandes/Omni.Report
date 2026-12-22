@@ -40,6 +40,38 @@ public sealed class IndexedPdfTests
         Assert.Empty(selected.GetPage(1).GetAnnotations());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExportAsync_RepeatedContent_MatchesUncachedPdf(bool subsetFonts)
+    {
+        using var input = new MemoryStream();
+        var page = Page(2);
+        RenderedReportFile.Save(new RenderedReport("Repeated", new([Page(1), page,
+            page with { PageNumber = 12 }, Page(3)])), input);
+        IReportExporter exporter = new SkiaPdfExporter(new()
+        {
+            SubsetFonts = subsetFonts,
+            CreationDate = DateTime.UnixEpoch
+        });
+
+        async Task<byte[]> Export(int budget)
+        {
+            input.Position = 0;
+            using var package = RenderedReportFile.OpenPackage(input, new() { MaxPageCacheBytes = budget });
+            using var output = new MemoryStream();
+            await exporter.ExportAsync(package, output, new PageRange(2, 4));
+            return output.ToArray();
+        }
+
+        var cached = await Export(1024 * 1024);
+        Assert.Equal(await Export(0), cached);
+        using var pdf = PdfDocument.Open(cached);
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.Equal("Final £", pdf.GetPage(3).Text);
+        Assert.Single(pdf.GetPage(2).GetAnnotations());
+    }
+
     [Fact]
     public async Task ExportAsync_NestedClips_RestrictsLinkAndOmitsHiddenTarget()
     {

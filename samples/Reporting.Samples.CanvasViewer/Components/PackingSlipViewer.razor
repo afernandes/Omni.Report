@@ -26,10 +26,10 @@
             }
         </div>
     </header>
-    @if (_opening is not null)
+    @if (Busy)
     {
         <div class="notice" role="status">
-            @T("Opening document…")
+            @T(_saving is null ? "Opening document…" : "Saving document…")
             <button type="button" class="cancel" @onclick="Cancel">@T("Cancel")</button>
         </div>
     }

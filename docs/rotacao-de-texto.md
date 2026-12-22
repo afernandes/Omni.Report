@@ -106,13 +106,13 @@ page.FormattedText(t => t.At(5, 5).Size(20, 60).Angle(90)
 
 Em ambos os exemplos, a linha dispõe de 60 mm antes do giro e a pilha de linhas dispõe de 20 mm. O conteúdo excedente é recortado. No Canvas, informe a altura explicitamente ao girar. O Canvas desenha trechos literais. As ações de relatório são configuradas no Designer ou no Code First.
 
-O REPDOC v3 armazena o ângulo no bloco e preserva os trechos em coordenadas locais. Use um leitor com suporte à R.6C. A reprodução projeta os fundos, os textos e as áreas de interação para o mesmo retângulo físico. O PDF mantém os links por trecho. Word e Excel aplicam a orientação da célula com as limitações da tabela abaixo.
+O REPDOC v4 armazena o ângulo no bloco e preserva os trechos em coordenadas locais. Use um leitor com suporte à R.6C. A reprodução projeta os fundos, os textos e as áreas de interação para o mesmo retângulo físico. O PDF mantém os links por trecho. Word e Excel aplicam a orientação da célula com as limitações da tabela abaixo.
 
 ## Validação e arquivos
 
 - Para medir uma linha oblíqua no Canvas, passe a largura local. A medição física inclui os quatro cantos projetados, antes do recorte. A pré-validação confere combinações fixas. Valores dependentes de dados são conferidos quando o registro é processado.
 - Caixas com quebra entre páginas (`CanBreak`) exigem 0°. Texto formatado girado exige tamanho fixo.
-- Omni JSON, Omni Package, REPX e REPJSON preservam a autoria. O REPDOC v3 guarda o ângulo já resolvido para cada ocorrência. Use um leitor com suporte a ângulos livres. Leitores que validam somente quartos de volta podem rejeitar a página.
+- Omni JSON, Omni Package, REPX e REPJSON preservam a autoria. O REPDOC v4 guarda o ângulo já resolvido para cada ocorrência. Use um leitor com suporte a ângulos livres. Leitores que validam somente quartos de volta podem rejeitar a página.
 - A orientação em formatos editáveis depende dos recursos do destino. Consulte a tabela a seguir.
 
 ## Exemplo 36 · Etiquetas rotacionadas

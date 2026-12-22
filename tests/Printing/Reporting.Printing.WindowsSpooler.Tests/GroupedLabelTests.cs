@@ -7,6 +7,7 @@ using Reporting.Rendering;
 using Reporting.Rendering.Gdi;
 using Reporting.Rendering.Skia;
 using Reporting.Samples.CodeFirst.Reports;
+using Reporting.Tests;
 using Xunit;
 
 namespace Reporting.Printing.WindowsSpooler.Tests;
@@ -54,8 +55,24 @@ public sealed class GroupedLabelTests
         using var image = SkiaSharp.SKBitmap.Decode(png);
         Assert.Equal((image.Width, image.Height), (bitmap.Width, bitmap.Height));
         using var pdf = new MemoryStream();
-        await new SkiaPdfExporter().ExportAsync(package, pdf);
+        var exporter = new SkiaPdfExporter(new() { CreationDate = DateTime.UnixEpoch });
+        await exporter.ExportAsync(package, pdf);
         var svg = new SvgExporter().RenderPage(page).SvgMarkup;
+        var original = Assert.Single(report.Pages);
+        Assert.Equal(SvgComparison.Normalize(new SvgExporter().RenderPage(original).SvgMarkup),
+            SvgComparison.Normalize(svg));
+        Assert.Equal(exporter.ExportToBytes(report), pdf.ToArray());
+
+        using var referenceSkia = new SkiaRenderingContext(254);
+        using var referenceGdi = new GdiRenderingContext(254);
+        RenderedReportPlayer.PlayPage(original, referenceSkia);
+        RenderedReportPlayer.PlayPage(original, referenceGdi);
+        Assert.Equal(referenceSkia.GetPagePng(0), png);
+        using var expected = new MemoryStream();
+        using var actual = new MemoryStream();
+        Assert.Single(referenceGdi.Pages).Save(expected, System.Drawing.Imaging.ImageFormat.Png);
+        bitmap.Save(actual, System.Drawing.Imaging.ImageFormat.Png);
+        Assert.Equal(expected.ToArray(), actual.ToArray());
         using var parsed = UglyToad.PdfPig.PdfDocument.Open(pdf.ToArray());
         var text = parsed.GetPage(1).Text;
         for (int i = 0; i < 4; i++)

@@ -177,7 +177,7 @@ var last = package.GetPage(package.PageCount - 1);
 
 Cada chamada de `ToRenderedReport` avalia a função uma vez por folha. O retorno substitui a marca nessa cópia e `null` suprime a decoração. A gravação original continua disponível. O arquivo guarda o resultado. A leitura usa índices a partir de zero e dispensa o código de desenho e a função de seleção.
 
-### Imagens compartilhadas no REPDOC v3
+### Imagens compartilhadas no REPDOC v4
 
 Cada imagem distinta da marca é identificada pelo SHA-256 dos bytes originais. O índice aponta para uma entrada `wm/<hash>` no ZIP. Posição, escala, camada e opacidade continuam locais a cada página. O leitor valida o recurso quando acessa a folha, compartilha os bytes entre páginas em uso e permite sua liberação pelo coletor de lixo. A imagem entra no orçamento de cada folha e apenas uma vez no orçamento de materialização da seleção.
 

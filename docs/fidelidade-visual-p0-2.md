@@ -54,3 +54,13 @@ O [CI do Windows](../.github/workflows/ci.yml) gera as referências durante os t
 O teste do spooler verifica a conversão do papel e os testes de impressão usam a fila virtual Microsoft Print to PDF quando disponível. O teste ESC/POS lê a altura no comando raster sem enviar bytes a uma impressora.
 
 Para homologar um modelo de equipamento, use o papel correspondente, escala de 100% e ajuste automático desativado. Na etiqueta, meça a distância entre os centros dos traços opostos do contorno, 96 × 71 mm. Confirme a leitura dos dois símbolos. No rolo, registre a largura imprimível em pontos, o avanço e a distância até o corte. Registre modelo, driver, resolução e medidas. A largura nominal do rolo pode exceder a área imprimível.
+
+### Exigir as folhas impressas do REPDOC v4
+
+Em uma máquina Windows com Microsoft Print to PDF, use o mesmo diretório das suítes acima e execute a comparação com a verificação obrigatória das três folhas.
+
+```powershell
+& $python -B tools/quality/fidelity.py $env:OMNIREPORT_FIDELITY_DIR --require-printed
+```
+
+A opção exige os arquivos `Symbols.print.pdf`, `GroupedLabels.print.pdf` e `GroupedCanvas.print.pdf`, cada um com uma página. Em cada folha o teste decodifica os quatro Code 128 e os quatro QR Codes e verifica conteúdo e orientação. Sem a opção, arquivos de impressão ausentes continuam opcionais para máquinas sem fila virtual. A aprovação no dispositivo virtual não homologa o equipamento físico.

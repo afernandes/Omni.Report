@@ -2,16 +2,16 @@ using Reporting.Layout.Internal;
 
 namespace Reporting.Layout;
 
-/// <summary>Stores self-contained REPDOC v3 physical pages. Caller-provided streams remain open.</summary>
+/// <summary>Stores self-contained REPDOC v4 physical pages. Caller-provided streams remain open.</summary>
 public static class RenderedReportFile
 {
     /// <summary>Default package size limit of 32 MiB.</summary>
     public const int DefaultMaxBytes = 32 * 1024 * 1024;
 
-    /// <summary>Writes a complete version 3 package with the default budgets.</summary>
+    /// <summary>Writes a complete version 4 package with the default budgets.</summary>
     public static void Save(RenderedReport report, Stream destination) => SavePackage(report, destination);
 
-    /// <summary>Writes a complete version 3 package with the default budgets.</summary>
+    /// <summary>Writes a complete version 4 package with the default budgets.</summary>
     public static void Save(RenderedReport report, string path) => SavePackage(report, path);
 
     /// <summary>Writes pages in order. Discard the stream contents on failure.</summary>

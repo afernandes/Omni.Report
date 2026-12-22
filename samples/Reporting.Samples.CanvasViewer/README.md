@@ -19,7 +19,7 @@ A interface acompanha a cultura do navegador em inglês e pt-BR. Para usar portu
 3. Encerre a aplicação, inicie-a novamente e escolha **Abrir .repdoc**. Selecione o arquivo salvo.
 4. Procure `West` pela lupa ou use [Páginas](../../docs/miniaturas-reportviewer.md) para conferir a segunda nota.
 5. Clique em **PDF** para baixar as duas páginas. **Imprimir** envia o documento ao fluxo de impressão do navegador. O destino pode ser uma impressora ou a opção de salvar em PDF oferecida pelo sistema.
-6. Para testar outro formato de papel, abra o [comprovante de referência da versão 3](../../tests/Fixtures/Document/receipt-v3.repdoc). Ele contém uma operação gráfica em papel contínuo. A altura é calculada a partir do conteúdo.
+6. Para testar outro formato de papel, abra o [comprovante de referência da versão 4](../../tests/Fixtures/Document/receipt-v4.repdoc). Ele contém uma operação gráfica em papel contínuo. A altura é calculada a partir do conteúdo.
 
 O atributo `data-generation-count` do elemento `.canvas-host` mostra quantas vezes a fábrica do exemplo foi chamada nessa instância. Na etapa 3 começa em zero e continua assim após abrir, pesquisar, imprimir e exportar.
 
@@ -28,7 +28,16 @@ O atributo `data-generation-count` do elemento `.canvas-host` mostra quantas vez
 - [PackingSlipReport.cs](PackingSlipReport.cs) é chamado exclusivamente pelo botão de geração. Ele usa `DrawPage`, `page.Context` e `ToRenderedReport`.
 - [PackingSlipViewer.razor.cs](Components/PackingSlipViewer.razor.cs) recebe o arquivo via `InputFile` e chama `RenderedReportFile.OpenUploadAsync`. O upload é integral e vai para um arquivo temporário privado no servidor. O pacote só substitui o anterior depois da validação dos metadados e da primeira página.
 - [PackingSlipViewer.razor](Components/PackingSlipViewer.razor) passa o pacote em `PreparedReport` ao Viewer. Para um desenho novo, usa `Report`. A geração do exemplo, a troca de documento e o descarte do componente liberam o pacote anterior. Leitores já abertos mantêm o arquivo até terminarem.
-- **Salvar .repdoc** grava todas as páginas em sequência, inclusive quando a seleção de saída é menor. O exemplo mantém o pacote compactado de saída em memória para download. Para editar bandas ou obter dados atuais, use a definição original.
+- **Salvar .repdoc** grava todas as páginas em sequência, inclusive quando a seleção de saída é menor. O servidor usa um arquivo temporário exclusivo e entrega o resultado com `DotNetStreamReference`. Ao terminar ou cancelar, o servidor descarta o fluxo temporário. O navegador ainda precisa receber o arquivo completo. O documento aberto permanece disponível após o cancelamento. Para editar bandas ou obter dados atuais, use a definição original.
+
+## Conferir etiquetas agrupadas no REPDOC v4
+
+Gere o arquivo `labels-1000.repdoc` com o [exemplo 36D](../../docs/rotacao-de-conteineres.md#desempenho-do-exemplo-36d) e abra-o nesta página.
+
+1. Confira que o seletor inicia em **Página atual** quando o documento ultrapassa o orçamento de materialização. Vá até a última página e escolha outra pelas miniaturas. O painel carrega as miniaturas próximas da região visível.
+2. Busque `Shelf-2` e avance para a próxima ocorrência. A carga de referência contém o mesmo conjunto de quatro etiquetas nas mil páginas.
+3. Escolha **Intervalo de páginas**. O intervalo `999-1001` é inválido. Use `999-1000` e exporte para PDF. O arquivo deve ter duas páginas com quatro Code 128 e quatro QR Codes em cada uma.
+4. Clique em **Salvar .repdoc** e cancele durante a preparação. Salve de novo e reabra o documento. Verifique que ainda há mil páginas e que o contador de geração permanece em zero quando o exemplo local não foi gerado.
 
 ## Testar 100 mil registros
 

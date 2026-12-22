@@ -36,5 +36,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../../samples/Reporting.Samples.CodeFirst/Reports/Sample26_WatermarkedInvoice.cs" Link="Samples/Sample26_WatermarkedInvoice.cs" />
+    <Compile Include="../../../samples/Reporting.Samples.CodeFirst/Reports/Sample36D_GroupedLabels.cs" Link="Samples/Sample36D_GroupedLabels.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../benchmarks/Reporting.Benchmarks/SalesWorkload.cs" Link="Workloads/SalesWorkload.cs" />
+    <Compile Include="../../Shared/SvgComparison.cs" Link="SvgComparison.cs" />
   </ItemGroup>
 </Project>

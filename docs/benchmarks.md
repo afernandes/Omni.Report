@@ -172,6 +172,10 @@ Também houve aumentos. No lote misto de 100 mil, o PDF passou de 9,50 s para 10
 
 Na comparação dos exemplos 32 a 34 e do recibo Canvas, os PDFs rasterizados a 144 dpi produziram pixels idênticos. As planilhas coincidiram após resolver os índices das strings compartilhadas. Os documentos gravados diferiram apenas nos identificadores gerados para os elementos de origem.
 
+## REPDOC v4
+
+Consulte as [medições de páginas repetidas](plano-documento-canvas.md#pdf-indexado-na-p21d4) e as [cargas com identificadores distintos](plano-documento-canvas.md#cargas-realistas-da-p21d5). A D.5 inclui os comandos para medir abertura, gravação, acesso aleatório e PDF, conferir os subtotais dos pedidos e ler os códigos impressos no PDF. Os resultados de v3 a seguir são históricos.
+
 ## REPDOC v3
 
 Na raiz do repositório, execute em Release um processo por cenário.

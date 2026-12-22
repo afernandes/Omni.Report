@@ -11,7 +11,7 @@ O cache de pacotes começa vazio em cada execução. Os consumidores compartilha
 | Consumidor | Critério |
 |---|---|
 | Templates | Criar uma biblioteca, adicionar outro componente e compilar com o Code First da versão candidata. |
-| Document | Gravar a nota de expedição e a folha de estoque do Minimal em um `.repdoc` de duas páginas sem o motor de bandas. Conferir o manifesto v3, gravar outro pacote com trechos formatados e validar pesquisa e seleção fora de ordem com materialização bloqueada. |
+| Document | Gravar a nota de expedição e a folha de estoque do Minimal em um `.repdoc` de duas páginas sem o motor de bandas. Conferir o manifesto v4 e os lotes vetoriais de doze retângulos em outro pacote com trechos formatados. Validar a pesquisa e a seleção fora de ordem com materialização bloqueada. O consumidor independente do Viewer confere as coordenadas após a reabertura. |
 | Viewer.Blazor | Abrir o segundo pacote por `PreparedReport` em um host externo, verificar o SVG inicial, o seletor de saída e a imagem da segunda página. O Viewer inclui o motor de bandas. |
 | Output.Json | Reabrir o arquivo em outro processo e conferir o conteúdo e a ordem das páginas pelo leitor indexado. Exportar só a segunda página e verificar seu texto. |
 | Output.Pdf | Gerar o documento completo e a seleção da segunda página. Conferir cabeçalho, marcador de fim e quantidade de páginas em ambos. |

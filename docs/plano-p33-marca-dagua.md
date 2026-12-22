@@ -2,7 +2,7 @@
 
 A [etapa A](marca-dagua.md) já desenha texto e imagem em camadas independentes, inclusive com ângulo próprio. A etapa B foi aprovada. A [etapa C](plano-marca-dagua-p5.md) continua reservada para formulários, catálogo entre relatórios, múltiplas marcas simultâneas e saídas especializadas.
 
-**Andamento.** B.1 a B.5 implementadas, com [autoria pelo Code First](marca-dagua.md#regras-por-página-no-code-first), Canvas gravado, persistência da definição e reprodução pelo REPDOC v3. O fechamento físico identifica a última folha. Quando só a marca exige o total, o aplicativo pode escolher [armazenamento temporário](marca-dagua.md#total-de-páginas-e-memória). O [editor do Designer](marca-dagua.md#no-designer) permite testar regras por página e grupo. A B.5 cobre o [exemplo 26 em cinco folhas](marca-dagua.md#exemplo-26-em-cinco-folhas).
+**Andamento.** B.1 a B.5 implementadas, com [autoria pelo Code First](marca-dagua.md#regras-por-página-no-code-first), Canvas gravado, persistência da definição e reprodução pelo REPDOC v4. O fechamento físico identifica a última folha. Quando só a marca exige o total, o aplicativo pode escolher [armazenamento temporário](marca-dagua.md#total-de-páginas-e-memória). O [editor do Designer](marca-dagua.md#no-designer) permite testar regras por página e grupo. A B.5 cobre o [exemplo 26 em cinco folhas](marca-dagua.md#exemplo-26-em-cinco-folhas).
 
 ## Referências e decisões
 
@@ -35,7 +35,7 @@ Integrar a detecção de última página e dependências de total ao [planejamen
 
 No Canvas direto, receber o número original e, quando necessário, o total fornecido pelo chamador. Recusar contexto insuficiente antes de desenhar. No Canvas gravado, permitir finalizar a escolha ao fechar o documento. O aplicativo fornece valores ou uma função C# por página. Preservar o acesso pelo contexto direto.
 
-Persistir a política nos formatos de definição Omni JSON, Omni Package, REPX e REPJSON. Gravar em REPDOC v3 a marca resolvida com os recursos necessários. Testar a reabertura em outro processo sem parâmetros, funções nem desenho original. Verificar tamanho e compartilhamento de imagens repetidas. Preservar o diagnóstico RDL_WATERMARK no modo estrito, inclusive quando só houver regras.
+Persistir a política nos formatos de definição Omni JSON, Omni Package, REPX e REPJSON. Gravar em REPDOC v4 a marca resolvida com os recursos necessários. Testar a reabertura em outro processo sem parâmetros, funções nem desenho original. Verificar tamanho e compartilhamento de imagens repetidas. Preservar o diagnóstico RDL_WATERMARK no modo estrito, inclusive quando só houver regras.
 
 ### B.4 · Designer e Code First
 
@@ -82,6 +82,6 @@ A [rotação de texto](rotacao-de-texto.md) usa `Angle` em graus no sentido hor�
 | R.6E | Implementada. [Manipulador visual, teclado e componentes externos](manipulador-de-rotacao.md). |
 | R.6F.1 | Implementada. Coordenadas locais, projeção exata, composição e inversão em quartos de volta. |
 | R.6F.2 | Implementada. [Contêineres aninhados](rotacao-de-conteineres.md), expressões, recortes, persistência e autoria no Designer, Code First e Canvas. |
-| R.6F.3 | Implementada. [REPDOC v3, navegação e PDF incremental](rotacao-de-conteineres.md#reabertura-no-repdoc-v3), consumidores independentes e medições com 10 e 1.000 páginas. |
+| R.6F.3 | Implementada. [REPDOC v4, navegação e PDF incremental](rotacao-de-conteineres.md#reabertura-no-repdoc-v4), consumidores independentes e medições com 10 e 1.000 páginas. |
 | R.6F.4 | Implementada. [Agrupamento e edição visual no Designer](rotacao-de-conteineres.md#criar-e-editar-um-grupo), com seleção, arraste, estrutura e histórico por nível. |
 | R.6F.5 | Implementada. [Exemplo 36D](rotacao-de-conteineres.md#exemplo-36d--etiquetas-agrupadas), leitura dos códigos, impressão virtual, exportadores e medições com 10 e 1.000 páginas. Homologação física depende do equipamento. |

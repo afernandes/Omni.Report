@@ -33,6 +33,8 @@ internal static class PackageWriter
             token.ThrowIfCancellationRequested();
             int i = index.Count;
             if (i >= count) throw new InvalidDataException("Unexpected page.");
+            if (page is null || page.Primitives.Count > limits.MaxPrimitivesPerPage)
+                throw new InvalidDataException("Missing page or excessive drawing operations.");
             DocumentValidator.ValidatePage(page, i);
             sections.AddPage(page, i);
             var setup = page.PageSetup;
@@ -55,11 +57,11 @@ internal static class PackageWriter
                     stored = page with { PageSetup = setup with { Watermark = detached } };
                 }
             }
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(stored, PackageJson.Options);
+            var bytes = PageEncoder.Encode(stored, limits, token, out int additional);
             if ((long)bytes.Length + imageLength > limits.MaxPageBytes) throw new InvalidDataException("Page exceeds the configured limit.");
             index.Add(new PageDescriptor(bytes.Length, setup.PageWidth.Mils, setup.PageHeight.Mils,
                 WriteEntry(PackageJson.PageName(i), bytes))
-            { WatermarkImageHash = imageHash });
+            { WatermarkImageHash = imageHash, AdditionalRectangles = additional });
         }
         if (index.Count != count) throw new InvalidDataException("Incomplete page sequence.");
 

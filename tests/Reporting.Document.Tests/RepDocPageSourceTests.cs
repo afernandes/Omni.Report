@@ -26,6 +26,81 @@ public sealed class RepDocPageSourceTests
         return stream;
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(1048576, true)]
+    public void OpenPages_RepeatedContent_RespectsBudgetAndPreservesNumbers(int budget, bool reuse)
+    {
+        var first = Report().Pages[0];
+        var last = first with { PageNumber = 1024 };
+        using var input = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Repeated", new([first, last])), input);
+        input.Position = 0;
+        using var package = RenderedReportFile.OpenPackage(input, new() { MaxPageCacheBytes = budget });
+        using var pages = package.OpenPages([1, 0, 1]);
+        var actual = pages.ToArray();
+        Assert.Equal([last, first, last], actual);
+        Assert.Equal(reuse, ReferenceEquals(actual[0].Primitives[0], actual[1].Primitives[0]));
+        using var independent = package.OpenPages();
+        Assert.NotSame(actual[0].Primitives[0], independent[0].Primitives[0]);
+    }
+
+    [Fact]
+    public void OpenPages_DifferentContent_ReusesOnlyMatchingPages()
+    {
+        using var input = Save();
+        using var package = RenderedReportFile.OpenPackage(input);
+        using var pages = package.OpenPages();
+        var firstPass = pages.ToArray();
+        Assert.Equal(Report().Pages.ToArray(), firstPass);
+        for (int i = 0; i < pages.Count; i++)
+        {
+            Assert.Same(firstPass[i].Primitives[0], pages[i].Primitives[0]);
+        }
+    }
+
+    [Theory]
+    [InlineData("width")]
+    [InlineData("additionalRectangles")]
+    public void OpenPages_IdenticalBodyWithInvalidDescriptor_RejectsSecondEntry(string property)
+    {
+        using var input = Save(2);
+        using var changed = PackageMutation.Rewrite(input, entries =>
+        {
+            entries["pages/000001.json"] = entries["pages/000000.json"].DeepClone();
+            entries["index.json"][1]![property] = 1;
+        });
+        using var package = RenderedReportFile.OpenPackage(changed);
+        using var pages = package.OpenPages();
+        Assert.Equal(1, pages[0].PageNumber);
+        Assert.Throws<InvalidDataException>(() => pages[1]);
+    }
+
+    [Fact]
+    public void OpenPages_RepeatedBodyWithStaleHash_VerifiesEveryEntry()
+    {
+        using var input = Save(3);
+        using var damaged = PackageMutation.Rewrite(input, entries =>
+            entries["pages/000002.json"]["primitives"]![0]!["text"] = "Order 2", updateHashes: false);
+        using var package = RenderedReportFile.OpenPackage(damaged);
+        using var pages = package.OpenPages([1, 2]);
+        Assert.Equal(2, pages[0].PageNumber);
+        Assert.Throws<InvalidDataException>(() => pages[1]);
+    }
+
+    [Fact]
+    public void OpenPages_CancelledAfterFirstRead_RejectsRepeatedAccess()
+    {
+        using var input = Save();
+        using var package = RenderedReportFile.OpenPackage(input);
+        using var cancellation = new CancellationTokenSource();
+        using var pages = package.OpenPages(cancellationToken: cancellation.Token);
+        Assert.Equal(1, pages[0].PageNumber);
+        cancellation.Cancel();
+        Assert.Throws<OperationCanceledException>(() => pages[0]);
+    }
+
     [Fact]
     public void GetPage_LastOf2273_DoesNotReadEarlierPagePayloads()
     {
