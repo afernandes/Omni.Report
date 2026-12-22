@@ -24,6 +24,11 @@ var markup = await renderer.Dispatcher.InvokeAsync(async () =>
     var component = await renderer.RenderComponentAsync<ReportViewer>(parameters);
     return component.ToHtmlString();
 });
+var bars = package.GetPage(1).Primitives.OfType<Reporting.Layout.Primitives.DrawRectanglePrimitive>().ToArray();
+if (bars.Length != 12 || bars[0].Bounds.X >= bars[^1].Bounds.X)
+{
+    throw new InvalidDataException("Viewer lost the ordered rectangle batch.");
+}
 var nested = package.GetPage(1).Primitives.OfType<Reporting.Layout.Primitives.DrawTextPrimitive>()
     .Single(text => text.Text == "Container 102");
 if (nested.Style.Angle != 270 || nested.AdditionalClips.Count != 1 || !markup.Contains("Container 101"))

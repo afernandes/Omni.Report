@@ -11,7 +11,7 @@ namespace Reporting.Document.Tests;
 
 public sealed class RenderedReportFileTests
 {
-    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc");
+    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "receipt-v4.repdoc");
 
     [Fact]
     public void Save_TransientLayoutMetadata_KeepsPortablePageContract()

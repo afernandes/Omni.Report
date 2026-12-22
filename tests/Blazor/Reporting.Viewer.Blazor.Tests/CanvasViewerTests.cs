@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using Reporting.Layout;
+using Reporting.Geometry;
+using Reporting.Layout.Primitives;
+using Reporting.Paper;
 using Reporting.Printing;
 using Reporting.Samples.CanvasViewer;
 using Reporting.Samples.CanvasViewer.Components;
@@ -19,7 +22,7 @@ public sealed class CanvasViewerTests : BunitContext
     private readonly PackingSlipReport _factory = new();
     private readonly RecordingReportPrinter _printer = new();
     private byte[]? _download;
-    private static byte[] Receipt => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "receipt-v3.repdoc"));
+    private static byte[] Receipt => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "receipt-v4.repdoc"));
 
     public CanvasViewerTests()
     {
@@ -74,13 +77,40 @@ public sealed class CanvasViewerTests : BunitContext
     }
 
     [Fact]
-    public void Generate_SaveAndReopen_OnlyGeneratesOnExplicitRequest()
+    public async Task Save_ReopenedBatches_PreservesAllPagesAndPrintsSelectedRange()
+    {
+        var pages = Enumerable.Range(1, 3).Select(number => new RenderedPage(number, PhysicalPageSetup.A4Portrait,
+            new(Enumerable.Range(1, 32).Select(i => (LayoutPrimitive)new DrawRectanglePrimitive
+            {
+                Bounds = new Rectangle(new Unit(i * 30), new Unit(number * 100), new Unit(10), new Unit(90)),
+                Fill = new Reporting.Rendering.BrushStyle(Reporting.Styling.Color.Blue)
+            })))).ToArray();
+        using var input = new MemoryStream();
+        RenderedReportFile.Save(new RenderedReport("Batch", new(pages)), input);
+        var host = Render<PackingSlipViewer>();
+        host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(input.ToArray(), "bars.repdoc"));
+        host.WaitForElement(".page-svg", TimeSpan.FromSeconds(10));
+        host.Find(".output-mode").Change("range");
+        host.Find(".output-range").Input("2-3");
+        await host.Find("button[title='Print']").ClickAsync(new MouseEventArgs());
+        Assert.Equal(pages[1..], _printer.Document!.Pages.ToArray());
+        await host.Find(".save-document").ClickAsync(new MouseEventArgs());
+        using var saved = new MemoryStream(_download!);
+        using var package = RenderedReportFile.OpenPackage(saved, new() { MaxMaterializedBytes = 1 });
+        using var selected = package.OpenPages([2, 0, 2]);
+        Assert.Equal(new[] { pages[2], pages[0], pages[2] }, selected.ToArray());
+        Assert.Equal(0, _factory.GenerationCount);
+    }
+
+    [Fact]
+    public async Task Generate_SaveAndReopen_OnlyGeneratesOnExplicitRequest()
     {
         var host = Render<PackingSlipViewer>();
         host.Find(".generate").Click();
-        host.Find(".save-document").Click();
+        await host.Find(".save-document").ClickAsync(new MouseEventArgs());
         var download = Assert.Single(JSInterop.Invocations["omniViewer.download"]);
-        var bytes = Assert.IsType<byte[]>(download.Arguments[2]);
+        Assert.False(Assert.IsType<DotNetStreamReference>(download.Arguments[2]).Stream.CanRead);
+        var bytes = Assert.IsType<byte[]>(_download);
         host.FindComponent<InputFile>().UploadFiles(InputFileContent.CreateFromBinary(bytes, "saved.repdoc"));
         host.WaitForAssertion(() => Assert.Equal("saved.repdoc", host.Find(".document-name").TextContent));
         Assert.Equal(1, _factory.GenerationCount);

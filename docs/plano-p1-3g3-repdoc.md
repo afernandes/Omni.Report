@@ -1,6 +1,6 @@
 # P1.3G.3 · Documentos preparados com acesso por página
 
-**Opção B aprovada · G.3A a G.3D implementadas em 17/12/2026.** Consulte o [contrato e os exemplos do REPDOC v3](plano-documento-canvas.md). A extensão e os modelos físicos foram preservados. A política do cache temporário permanece independente.
+**Opção B aprovada · G.3A a G.3D implementadas em 17/12/2026.** Consulte o [contrato atual e os exemplos do REPDOC v4](plano-documento-canvas.md). A extensão e os modelos físicos foram preservados. A política do cache temporário permanece independente.
 
 ## Diagnóstico anterior ao v3 na [base faeb155](https://github.com/afernandes/Omni.Report/tree/faeb155978650690024328aba495c5b3558893af)
 

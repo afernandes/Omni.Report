@@ -3,9 +3,10 @@ using System.Collections;
 namespace Reporting.Layout.Internal;
 
 internal sealed class RepDocPageReader(RepDocPageSource owner, List<int>? selection, int count,
-    CancellationToken token) : IRenderedPageReader
+    CancellationToken token, int cacheBytes) : IRenderedPageReader
 {
     private readonly Lock _gate = new();
+    private PageContentCache? _cache = cacheBytes > 0 ? new(cacheBytes, count) : null;
     private bool _disposed;
 
     public int Count => count;
@@ -17,7 +18,7 @@ internal sealed class RepDocPageReader(RepDocPageSource owner, List<int>? select
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
                 if ((uint)index >= (uint)count) throw new ArgumentOutOfRangeException(nameof(index));
-                return owner.ReadLeased(selection?[index] ?? index, token);
+                return owner.ReadLeased(selection?[index] ?? index, token, _cache);
             }
         }
     }
@@ -35,6 +36,7 @@ internal sealed class RepDocPageReader(RepDocPageSource owner, List<int>? select
         {
             if (_disposed) return;
             _disposed = true;
+            _cache = null;
             owner.Release();
         }
     }

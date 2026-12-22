@@ -93,7 +93,7 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            var reader = new RepDocPageReader(this, selection, selection?.Count ?? count, cancellationToken);
+            var reader = new RepDocPageReader(this, selection, selection?.Count ?? count, cancellationToken, _limits.MaxPageCacheBytes);
             _leases++;
             return reader;
         }
@@ -134,7 +134,7 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
     /// <summary>Loads all pages and verifies the navigation map within the materialization budget.</summary>
     public RenderedReport Materialize(CancellationToken cancellationToken = default)
     {
-        if (ExpandedBytes > _limits.MaxMaterializedBytes)
+        if (ExpandedBytes + _reader.ExpansionCost > _limits.MaxMaterializedBytes)
         {
             throw new InvalidDataException("Document exceeds the materialization limit. Use OpenPages instead.");
         }
@@ -144,9 +144,9 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
         return report;
     }
 
-    internal RenderedPage ReadLeased(int index, CancellationToken token)
+    internal RenderedPage ReadLeased(int index, CancellationToken token, PageContentCache? cache)
     {
-        lock (_gate) return _reader.GetPage(index, token);
+        lock (_gate) return _reader.GetPage(index, token, cache);
     }
 
     internal void Release()

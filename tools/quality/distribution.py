@@ -179,8 +179,12 @@ def verify_consumers(root, version, android, print_pdf):
     run(root, consumer("Document", DOCUMENT), document, orders)
     with ZipFile(orders) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        if (manifest["format"], manifest["version"], manifest["pageCount"]) != ("Omni.Report.Document", 3, 2):
-            raise ValueError("Expected a two-page REPDOC v3 package")
+        if (manifest["format"], manifest["version"], manifest["pageCount"]) != ("Omni.Report.Document", 4, 2):
+            raise ValueError("Expected a two-page REPDOC v4 package")
+        for page in range(2):
+            operations = json.loads(archive.read(f"pages/{page:06d}.json"))["primitives"]
+            if not any(isinstance(op, list) and len(op) == 45 and op[0]["$type"] == 2 for op in operations):
+                raise ValueError("The independent Canvas consumer did not produce a 12-rectangle batch")
     run(root, consumer("Viewer.Blazor", VIEWER), orders)
     for name, expected in [("Output.Json", OUTPUT | {"Output.Json"}), ("Output.Pdf", PDF),
                            ("Printing.EscPos", PRINTING | SKIA | {"Printing.EscPos"}), ("Output.All", ALL)]:

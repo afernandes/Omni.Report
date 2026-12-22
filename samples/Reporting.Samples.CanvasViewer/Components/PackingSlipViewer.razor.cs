@@ -25,9 +25,9 @@ public partial class PackingSlipViewer : IDisposable
     private string? _name;
     private string? _error;
     private int _fileKey;
-    private bool _saving;
+    private CancellationTokenSource? _saving;
     private CancellationTokenSource? _opening;
-    private bool Busy => _opening is not null || _saving;
+    private bool Busy => _opening is not null || _saving is not null;
     private int Limit => Settings.Value.MaxBytes;
     private string T(string key, params object[] args) => Text.Format(key, arguments: args);
 
@@ -92,7 +92,7 @@ public partial class PackingSlipViewer : IDisposable
             if (request.IsCancellationRequested) return;
             Logger.LogWarning(ex, "Failed to open a report document.");
             _error = ex is InvalidDataException
-                ? T("Invalid .repdoc file or unsupported version. Choose a version 3 document within the size limits.")
+                ? T("Invalid .repdoc file or unsupported version. Choose a version 4 document within the size limits.")
                 : T("Could not open the document. Try again.");
         }
         finally
@@ -108,21 +108,29 @@ public partial class PackingSlipViewer : IDisposable
     private async Task SaveAsync()
     {
         if (Busy || !HasDocument) return;
-        _saving = true;
+        using var request = new CancellationTokenSource();
+        _saving = request;
         _error = null;
+        var token = request.Token;
+        var package = _package;
+        var report = _report;
+        var limits = new RepDocLimits { MaxBytes = Limit };
         try
         {
-            using var buffer = new MemoryStream();
-            if (_package is not null)
+            await using var buffer = ViewerOutputStorage.Create();
+            await Task.Run(() =>
             {
-                RenderedReportFile.SavePackage(_package, buffer, new RepDocLimits { MaxBytes = Limit });
-            }
-            else
-            {
-                RenderedReportFile.Save(_report!, buffer);
-            }
-            await Js.InvokeVoidAsync("omniViewer.download", "report.repdoc", "application/octet-stream", buffer.ToArray());
+                if (package is not null)
+                    RenderedReportFile.SavePackage(package, buffer, limits, token);
+                else
+                    RenderedReportFile.SavePackage(report!, buffer, limits, token);
+            }, token);
+            token.ThrowIfCancellationRequested();
+            buffer.Position = 0;
+            using var download = new DotNetStreamReference(buffer, leaveOpen: true);
+            await Js.InvokeVoidAsync("omniViewer.download", token, "report.repdoc", "application/octet-stream", download);
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (JSDisconnectedException) { }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -131,12 +139,13 @@ public partial class PackingSlipViewer : IDisposable
         }
         finally
         {
-            _saving = false;
+            _saving = null;
         }
     }
 
     private void Cancel()
     {
+        _saving?.Cancel();
         _opening?.Cancel();
         _opening = null;
         _fileKey++;
@@ -144,6 +153,7 @@ public partial class PackingSlipViewer : IDisposable
 
     public void Dispose()
     {
+        _saving?.Cancel();
         _opening?.Cancel();
         _package?.Dispose();
     }

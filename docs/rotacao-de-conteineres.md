@@ -67,9 +67,9 @@ A página externa continua aberta. O contexto local vale somente durante a chama
 - A orientação do quadro permanece em quartos de volta mesmo quando um texto simples usa um ângulo livre. Verifique na prévia a quebra de linhas e o recorte em caixas estreitas.
 - O formato nativo, o pacote, REPX e REPJSON preservam a hierarquia e o ângulo. O RDL não representa o giro do contêiner. A exportação informa `RDL_GRAPHIC_ANGLE` e o modo estrito interrompe a gravação.
 
-## Reabertura no REPDOC v3
+## Reabertura no REPDOC v4
 
-O pacote armazena as operações já projetadas na página. O Viewer e o PDF usam essas operações sem carregar a definição, avaliar as expressões ou executar o desenho original. O formato continua na versão 3. A edição da hierarquia de filhos requer a definição original.
+O pacote armazena as operações já projetadas na página. O Viewer e o PDF usam essas operações sem carregar a definição, avaliar as expressões ou executar o desenho original. A versão 4 agrupa retângulos compatíveis e preserva a sequência de desenho. A edição da hierarquia de filhos requer a definição original.
 
 Com `Reporting.Layout`, `Reporting.Output` e `Reporting.Output.Pdf`, grave o documento paginado do primeiro exemplo. Para um Canvas gravado, use o resultado de `recorder.ToRenderedReport()` como `document`.
 
@@ -164,7 +164,7 @@ dotnet test tests/Printing/Reporting.Printing.WindowsSpooler.Tests -c Release
 python -B tools/quality/fidelity.py $env:OMNIREPORT_FIDELITY_DIR
 ```
 
-Os testes comparam as posições dos módulos, textos e imagens e reabrem as páginas do REPDOC v3 em modo indexado. O verificador rasteriza SVG e PDF a 254 dpi e compara com as saídas de Skia e GDI. Para cada autoria, exige oito códigos legíveis com tipo, valor e orientação corretos, além da faixa e do logotipo nos quatro quadrantes.
+Os testes comparam as posições dos módulos, textos e imagens e reabrem as páginas do REPDOC v4 em modo indexado. O verificador rasteriza SVG e PDF a 254 dpi e compara com as saídas de Skia e GDI. Para cada autoria, exige oito códigos legíveis com tipo, valor e orientação corretos, além da faixa e do logotipo nos quatro quadrantes.
 
 A validação do spooler usa **Microsoft Print to PDF** quando instalado. Confira se o log inclui `GroupedLabels.print.pdf` e `GroupedCanvas.print.pdf`. A impressão virtual não mede contraste, resolução ou tolerância de uma impressora física. Para homologar o equipamento, imprima em tamanho real e leia a folha com o leitor utilizado na operação.
 
@@ -177,17 +177,19 @@ $project = "benchmarks/Reporting.Benchmarks"
 dotnet build $project -c Release
 foreach ($n in 10, 1000) {
     $prefix = "out/36d/labels-$n"
-    $options = @()
-    if ($n -eq 1000) { $options = @("--large-fixture") }
-    dotnet run -c Release --no-build --project $project -- --repeat-page out/36d/code-first.repdoc $n "$prefix.repdoc" @options
+    dotnet run -c Release --no-build --project $project -- --repeat-page out/36d/code-first.repdoc $n "$prefix.repdoc"
     foreach ($mode in "indexed", "materialized") {
-        dotnet run -c Release --no-build --project $project -- --pdf-pages $mode "$prefix.repdoc" "$prefix-$mode.pdf" @options
+        dotnet run -c Release --no-build --project $project -- --pdf-pages $mode "$prefix.repdoc" "$prefix-$mode.pdf"
     }
     Get-FileHash "$prefix-*.pdf"
 }
 ```
 
-Com mil páginas, o arquivo ocupa 10.928.628 bytes e expande para 535.437.160 bytes. Isso excede o orçamento padrão de 256 MiB. A opção `--large-fixture` aumenta apenas o limite expandido do benchmark para 640 MiB e deve ser usada exclusivamente com cargas locais conhecidas. Os limites da biblioteca e dos visualizadores permanecem inalterados.
+No REPDOC v4, uma execução local em Release do 36D com mil cópias numeradas da mesma página gerou **6.267.720 bytes** em disco e **41.546.150 bytes** expandidos (39,62 MiB). Cada página usou 44 entradas, incluindo oito lotes que representam 1.014 retângulos. A gravação levou 3.698 ms. A abertura indexada com os limites padrão e a comparação das 1.000 páginas com os retângulos originais passaram. O carregamento integral permaneceu acima do orçamento de 32 MiB. A medição é pontual, sem comparação controlada de tempos, e não cobre produtos diferentes por etiqueta. Os modos de PDF do benchmark têm orçamentos próprios.
+
+#### Referência histórica do v3
+
+Com mil páginas, o arquivo v3 ocupa 10.928.628 bytes e expande para 535.437.160 bytes. Isso excede o orçamento padrão de 256 MiB. A opção `--large-fixture` aumenta apenas o limite expandido do benchmark para 640 MiB e deve ser usada exclusivamente com cargas locais conhecidas. Os limites da biblioteca e dos visualizadores permanecem inalterados.
 
 | Páginas | REPDOC em bytes | Gravação | Mediana da última página | P95 da última página |
 |---:|---:|---:|---:|---:|

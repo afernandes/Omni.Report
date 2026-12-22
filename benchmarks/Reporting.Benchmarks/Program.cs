@@ -44,7 +44,13 @@ var largeFixture = args.LastOrDefault() == "--large-fixture" &&
     args[0] is "--repeat-page" or "--pdf-pages";
 if (largeFixture) args = args[..^1];
 
-if (args is ["--pdf-pages", "materialized" or "indexed", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
+if (args is ["--pdf-projection", var original, var projection])
+{
+    Reporting.Benchmarks.PdfPreparationExperiment.Create(original, projection);
+    return;
+}
+
+if (args is ["--pdf-pages", "materialized" or "indexed" or "uncached" or "projected", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
 {
     await Reporting.Benchmarks.PdfPageMeasurement.RunAsync(args[1], inputPath, pdfPath, interval.FirstOrDefault(), largeFixture);
     return;
@@ -56,7 +62,7 @@ if (args is ["--repeat-page", var sourcePath, var copies, var targetPath] && int
     return;
 }
 
-if (args is ["--repdoc", "container" or "plain" or "rich" or "mixed" or "receipt", var packageSize, .. var output] && output.Length <= 1 && int.TryParse(packageSize, out int size))
+if (args is ["--repdoc", "labels" or "sales" or "sales-rich" or "container" or "plain" or "rich" or "mixed" or "receipt", var packageSize, .. var output] && output.Length <= 1 && int.TryParse(packageSize, out int size))
 {
     await Reporting.Benchmarks.RepDocMeasurement.RunAsync(args[1], size, output.FirstOrDefault());
     return;

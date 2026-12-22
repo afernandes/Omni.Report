@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Reporting.Output;
 using SkiaSharp;
 using Reporting.Layout;
@@ -17,7 +19,12 @@ public sealed class SkiaPdfExporter : IPageReportExporter
     /// <summary>PDFs measure coordinates in PostScript points (1pt = 1/72 inch).</summary>
     public const float PdfDpi = 72f;
 
+    private static readonly Meter Meter = new("OmniReport");
+    private static readonly Histogram<double> PhaseTime = Meter.CreateHistogram<double>("omnireport.pdf.duration", "ms");
     private readonly PdfExportOptions _options;
+
+    private static void RecordTime(string phase, TimeSpan elapsed) =>
+        PhaseTime.Record(elapsed.TotalMilliseconds, new KeyValuePair<string, object?>("phase", phase));
 
     public SkiaPdfExporter(PdfExportOptions? options = null)
     {
@@ -65,12 +72,16 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export", cancellationToken);
 
         var navigation = new PdfNavigation();
+        var reading = new Stopwatch();
+        var collecting = new Stopwatch();
         IEnumerable<RenderedPage> ReadPages()
         {
             for (int index = 0; index < pages.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                reading.Start();
                 var page = pages[index];
+                reading.Stop();
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return page;
             }
@@ -92,7 +103,14 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         };
 
         // Subset typefaces must outlive Close().
-        using var fonts = PreparePages(ReadPages(), navigation);
+        var phase = Stopwatch.StartNew();
+        using var fonts = PreparePages(ReadPages(), navigation, collecting);
+        phase.Stop();
+        RecordTime("prepareRead", reading.Elapsed);
+        var preparation = phase.Elapsed - reading.Elapsed;
+        RecordTime("navigation", _options.SubsetFonts ? collecting.Elapsed : preparation);
+        if (_options.SubsetFonts) RecordTime("fonts", preparation - collecting.Elapsed);
+        reading.Reset();
         cancellationToken.ThrowIfCancellationRequested();
         Func<SKTypeface, SKTypeface>? substituteTypeface = fonts is null ? null : fonts.Substitute;
 
@@ -104,6 +122,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
 
         try
         {
+            phase.Restart();
             foreach (var page in ReadPages())
             {
                 var widthPt = page.PageSetup.PageWidth.ToPoints();
@@ -121,7 +140,12 @@ public sealed class SkiaPdfExporter : IPageReportExporter
                 navigation.Annotate(canvas, page);
                 document.EndPage();
             }
+            phase.Stop();
+            RecordTime("renderRead", reading.Elapsed);
+            RecordTime("render", phase.Elapsed - reading.Elapsed);
+            phase.Restart();
             document.Close();
+            RecordTime("close", phase.Elapsed);
         }
         catch
         {
@@ -131,7 +155,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         operation.Complete();
     }
 
-    private PdfFontSubsetter? PreparePages(IEnumerable<RenderedPage> pages, PdfNavigation navigation)
+    private PdfFontSubsetter? PreparePages(IEnumerable<RenderedPage> pages, PdfNavigation navigation, Stopwatch collecting)
     {
         if (!_options.SubsetFonts)
         {
@@ -146,7 +170,9 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         {
             foreach (var page in pages)
             {
+                collecting.Start();
                 navigation.Collect(page);
+                collecting.Stop();
                 yield return page;
             }
         }

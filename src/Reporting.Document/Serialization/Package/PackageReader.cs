@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
@@ -7,6 +9,8 @@ namespace Reporting.Layout.Internal;
 internal sealed class PackageReader
 {
     private readonly ZipArchive _archive;
+    private readonly RepDocLimits _limits;
+    internal long ExpansionCost { get; }
     private readonly PageDescriptor[] _pages;
     private readonly Dictionary<string, long> _imageLengths = new(StringComparer.Ordinal);
     // Live pages own the immutable arrays. Navigation alone must not pin every decoded logo.
@@ -19,6 +23,7 @@ internal sealed class PackageReader
     internal PackageReader(ZipArchive archive, int payloadCount, RepDocLimits limits, CancellationToken token)
     {
         _archive = archive;
+        _limits = limits;
         if (archive.Entries.Count != payloadCount + 3) throw new InvalidDataException("Inconsistent directory.");
         long metadata = 0;
         long total = 0;
@@ -52,10 +57,12 @@ internal sealed class PackageReader
             var descriptor = _pages[i];
             if (descriptor is null || descriptor.Length != Entry(PackageJson.PageName(i)).Length ||
                 descriptor.Sha256 is not { Length: 64 } || !descriptor.Sha256.All(char.IsAsciiHexDigitUpper) ||
+                descriptor.AdditionalRectangles < 0 || descriptor.AdditionalRectangles >= limits.MaxPrimitivesPerPage ||
                 descriptor.Width < 0 || descriptor.Height < 0)
             {
                 throw new InvalidDataException("Invalid page descriptor.");
             }
+            ExpansionCost += descriptor.ExpansionCost;
             if (descriptor.WatermarkImageHash is { } hash)
             {
                 if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitUpper))
@@ -84,20 +91,32 @@ internal sealed class PackageReader
         Sections = Array.AsReadOnly(sections);
     }
 
-    internal long PageBytes(int index, HashSet<string> countedImages) => _pages[index].Length +
+    internal long PageBytes(int index, HashSet<string> countedImages) => _pages[index].Length + _pages[index].ExpansionCost +
         (_pages[index].WatermarkImageHash is { } hash && countedImages.Add(hash) ? _imageLengths[hash] : 0);
 
-    internal RenderedPage GetPage(int index, CancellationToken token)
+    private static readonly Meter Meter = new("OmniReport");
+    private static readonly Histogram<double> PageTime =
+        Meter.CreateHistogram<double>("omnireport.repdoc.page.duration", "ms");
+
+    internal RenderedPage GetPage(int index, CancellationToken token, PageContentCache? cache = null)
     {
         if ((uint)index >= (uint)_pages.Length) throw new ArgumentOutOfRangeException(nameof(index));
         var descriptor = _pages[index];
+        var start = Stopwatch.GetTimestamp();
         var bytes = Read(PackageJson.PageName(index), descriptor.Sha256, token);
-        var page = PackageJson.Parse<RenderedPage>(bytes);
+        RecordTime("readAndInflate", start);
+        token.ThrowIfCancellationRequested();
+        start = Stopwatch.GetTimestamp();
+        ReadOnlyMemory<byte> body = default;
+        var hit = cache?.Find(bytes, descriptor, out body);
+        var page = hit ?? PageDecoder.Decode(bytes, descriptor.AdditionalRectangles, _limits, token);
+        RecordTime(hit is null ? "decode" : "reuse", start);
         DocumentValidator.ValidatePage(page, index);
         if (page.PageSetup.PageWidth.Mils != descriptor.Width || page.PageSetup.PageHeight.Mils != descriptor.Height)
         {
             throw new InvalidDataException("Page dimensions differ from the index.");
         }
+        if (hit is null) cache?.Store(body, descriptor, page);
         if (descriptor.WatermarkImageHash is { } hash)
         {
             if (page.PageSetup.Watermark is not { Image: { Data.Count: 0 } image } mark)
@@ -113,6 +132,10 @@ internal sealed class PackageReader
         }
         return page;
     }
+
+    private static void RecordTime(string phase, long start) =>
+        PageTime.Record(Stopwatch.GetElapsedTime(start).TotalMilliseconds,
+            new KeyValuePair<string, object?>("phase", phase));
 
     private ZipArchiveEntry Entry(string name) =>
         _archive.GetEntry(name) ?? throw new InvalidDataException($"Missing entry '{name}'.");

@@ -66,8 +66,8 @@ def check_label(image):
         raise ValueError(f"Expected Code 128 and QR with payload ABC123, got {codes}")
 
 
-def check_symbols(image):
-    expected = {(fmt, f"{prefix}{i}", i * 90)
+def check_symbols(image, first_id=0):
+    expected = {(fmt, f"{prefix}{first_id + i}", i * 90)
                 for i in range(4)
                 for fmt, prefix in [(zxingcpp.BarcodeFormat.Code128, "OMNI"),
                                     (zxingcpp.BarcodeFormat.QRCode, "Shelf-")]}
@@ -115,7 +115,10 @@ def check_image(name, image):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    root = parser.parse_args().directory
+    parser.add_argument("--require-printed", action="store_true",
+                        help="Require the virtual printer output for all three symbol sheets.")
+    args = parser.parse_args()
+    root = args.directory
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
         page = browser.new_page()
@@ -128,9 +131,11 @@ def main():
                 print(f"Checking {path.name} {image.size}", flush=True)
                 check_image(name, image)
             printed = root / f"{name}.print.pdf"
-            if name in ("Symbols", "GroupedLabels", "GroupedCanvas") and printed.exists():
+            if name in ("Symbols", "GroupedLabels", "GroupedCanvas") and (printed.exists() or args.require_printed):
                 with pypdfium2.PdfDocument(printed) as pdf:
                     print(f"Checking {printed.name}", flush=True)
+                    if len(pdf) != 1:
+                        raise ValueError(f"Expected exactly one printed page in {printed.name}")
                     check_image(name, pdf[0].render(scale=254 / 72).to_pil().convert("RGB"))
         browser.close()
 

@@ -23,7 +23,7 @@ Não foi confirmada uma implementação uniforme de miniaturas virtualizadas nas
 | Prévia do Designer | [PreviewNavigator](../src/Blazor/Reporting.Designer.Blazor/Features/Preview/PreviewNavigator.razor.cs) percorre as páginas em busca da próxima primitiva textual e gera miniaturas até duas páginas antes e depois. Duas ocorrências no mesmo texto não têm posições independentes. O comando para localizar a origem no layout pertence ao Designer. |
 | Leitura | [PreparedReport.OpenPages](../src/Reporting.Layout/PreparedReport.cs) já fornece um leitor descartável, com cancelamento e armazenamento em arquivo temporário. [RenderedReport](../src/Reporting.Document/RenderedReport.cs) já contém as páginas em memória. Preservar as duas entradas. |
 | Seções | O seletor existente navega até uma posição. [ReportSection](../src/Reporting.Document/ReportSection.cs) guarda rótulo, marcador, página e ponto. O [índice](../src/Reporting.Document/ReportSectionIndex.cs) elimina repetições por chave e não guarda pai. Uma árvore fiel exige distinguir ocorrências antes da deduplicação. |
-| Canvas | [RenderedReportFile](../src/Reporting.Document/Serialization/RenderedReportFile.cs) já salva e carrega a versão 3. O [CanvasViewer](../samples/Reporting.Samples.CanvasViewer/Components/PackingSlipViewer.razor.cs) chama `PackingSlipReport.Create()` ao iniciar. Separar o caminho de abrir do caminho de gerar. |
+| Canvas | [RenderedReportFile](../src/Reporting.Document/Serialization/RenderedReportFile.cs) já salva e carrega a versão 4. O [CanvasViewer](../samples/Reporting.Samples.CanvasViewer/Components/PackingSlipViewer.razor.cs) chama `PackingSlipReport.Create()` ao iniciar. Separar o caminho de abrir do caminho de gerar. |
 
 ## Experiência proposta
 
@@ -72,8 +72,8 @@ Um botão **Buscar e navegar** abre uma única área com **Resultados**, **Seç�
 ### E · Arquivo físico do Canvas
 
 1. No CanvasViewer, oferecer **Abrir .repdoc** e **Gerar exemplo** como caminhos independentes. A aplicação escolhe a origem do arquivo. O Viewer continua recebendo um documento pronto.
-2. Usar `RenderedReportFile.OpenUploadAsync` com limite configurado pelo host e arquivo temporário privado. O [formato v3](plano-documento-canvas.md) permite abrir páginas de forma independente após a transferência. Tratar cancelamento, arquivo inválido, excesso de tamanho e versão desconhecida sem perder o documento atual.
-3. Abrir a [amostra v3](../tests/Fixtures/Document/receipt-v3.repdoc) e outro documento multipágina gerado em processo anterior. Pesquisar, navegar, exportar para PDF e imprimir pelo caminho existente, sem depender do código de desenho.
+2. Usar `RenderedReportFile.OpenUploadAsync` com limite configurado pelo host e arquivo temporário privado. O [formato v4](plano-documento-canvas.md) permite abrir páginas de forma independente após a transferência. Tratar cancelamento, arquivo inválido, excesso de tamanho e versão desconhecida sem perder o documento atual.
+3. Abrir a [amostra v4](../tests/Fixtures/Document/receipt-v4.repdoc) e outro documento multipágina gerado em processo anterior. Pesquisar, navegar, exportar para PDF e imprimir pelo caminho existente, sem depender do código de desenho.
 
 **Aceite.** Instrumentar a fábrica do exemplo para provar zero chamadas no fluxo de abertura. Comparar páginas, texto, dimensões e elementos gráficos com a referência. Testar impressão em PDF e envio a um destino controlado. Identificar separadamente eventual validação em impressora física. Sem mudança do formato ou das dependências mínimas do Canvas.
 

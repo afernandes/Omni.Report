@@ -18,6 +18,8 @@ internal sealed class PdfNavigation
     {
         foreach (var primitive in page.Primitives)
         {
+            // Unmarked graphics cannot contribute destinations or PDF links.
+            if (primitive.BookmarkId is null && primitive is not DrawTextPrimitive) continue;
             if (primitive.VisibleBounds() is not { } visible) continue;
             Mark(canvas, primitive.BookmarkId, visible);
             if (primitive is not DrawTextPrimitive text) continue;
