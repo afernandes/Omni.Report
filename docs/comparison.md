@@ -118,7 +118,8 @@ abaixo sem maquiagem.
 
 - **OmniReport** — importa `.rdl` SSRS real (~80%) com avisos explícitos; round-trip próprio (~98%).
 - **SSRS** — **define** o RDL (referência canônica, 100% por definição).
-- **DevExpress / Telerik** — importadores/conversores de RDL/RDLC com fidelidade parcial conhecida.
+- **DevExpress** — [conversor de RDL/RDLC](https://docs.devexpress.com/XtraReports/1468/get-started-with-devexpress-reporting/convert-third-party-reports-to-devexpress-reports) com limitações documentadas.
+- **Telerik** — conversor de RDL não localizado na documentação pública consultada em dezembro de 2026.
 - **FastReport / Stimulsoft** — formatos próprios; algum import RDL/MRT variável.
 - **JasperReports** — JRXML próprio, sem foco em RDL.
 
