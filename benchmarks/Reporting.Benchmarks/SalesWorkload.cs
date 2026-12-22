@@ -1,3 +1,4 @@
+using System.Globalization;
 using Reporting.CodeFirst;
 using Reporting.Layout;
 using Reporting.Paper;
@@ -9,6 +10,7 @@ namespace Reporting.Benchmarks;
 
 internal static class SalesWorkload
 {
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("pt-BR");
     private const int GroupSize = 25;
     private static decimal Amount(int id) => (1 + id % 7) * (3.95m + id % 991 * 0.13m);
     private static string Product(int id) => $"SKU-{id % 347:D4}";
@@ -23,6 +25,7 @@ internal static class SalesWorkload
             Amount = Amount(id)
         }).ToArray();
         return ReportBuilder.Create("Sales")
+            .Culture(Culture)
             .Page(p => p.A4().Margins(15))
             .DataSource("Sales", rows)
             .DetailDataSet("Sales")
@@ -64,16 +67,17 @@ internal static class SalesWorkload
                     {
                         page.FormattedText(t => t.At(15, y).Width(180)
                             .Literal("Order ").Literal($"{id}", r => r.Bold())
-                            .Literal($" | {Product(id)} | BRL ").Literal($"{Amount(id):0.00}", r => r.Color(Color.Blue)));
+                            .Literal($" | {Product(id)} | BRL ").Literal(Amount(id).ToString("0.00", Culture), r => r.Color(Color.Blue)));
                     }
                     else
                     {
-                        page.Text($"Order {id} | {Product(id)} | BRL {Amount(id):0.00}",
+                        page.Text(string.Create(Culture, $"Order {id} | {Product(id)} | BRL {Amount(id):0.00}"),
                             b => b.At(15, y).Size(180, 7).Font("Arial", 10));
                     }
                     y += 9.5;
                 }
-                page.Text($"Subtotal BRL {ids.Sum(Amount):0.00}", b => b.At(15, y).Size(180, 7).Font("Arial", 10, FontStyle.Bold));
+                page.Text(string.Create(Culture, $"Subtotal BRL {ids.Sum(Amount):0.00}"),
+                    b => b.At(15, y).Size(180, 7).Font("Arial", 10, FontStyle.Bold));
             });
         }
         return recorder.ToRenderedReport("Sales");

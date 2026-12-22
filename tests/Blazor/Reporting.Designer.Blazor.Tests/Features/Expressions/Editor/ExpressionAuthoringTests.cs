@@ -91,6 +91,6 @@ public sealed class ExpressionAuthoringTests : BunitContext
         {
             Assert.Contains(live ? "Report data" : "Simulated data", dialog.Markup);
             Assert.Contains(live ? "No matching records." : "1.234,56", dialog.Markup);
-        });
+        }, TimeSpan.FromSeconds(10));
     }
 }

@@ -27,7 +27,7 @@ public sealed class CommercialDocumentTests
         var expected = await ReadAsync(canvas, rich);
         Assert.Equal(57, expected.Length);
         Assert.Equal("Store 1", expected[0]);
-        Assert.Equal($"Subtotal BRL {553.37m:0.00}", expected[26]);
+        Assert.Equal("Subtotal BRL 553,37", expected[26]);
         Assert.Equal("Store 3", expected[^3]);
         Assert.StartsWith("Order 51 | SKU-0051", expected[^2]);
         Assert.Equal(expected, await ReadAsync(await report.PaginateAsync(), rich));
