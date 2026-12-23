@@ -21,6 +21,13 @@ public partial class ReportPage
         _analysis = null;
         StateHasChanged();
 
+        if (FindLabel(Name) is { } label)
+        {
+            using var metrics = new SkiaRenderingContext();
+            _rendered = Name == label.Slug ? await label.Build().PaginateAsync() : label.Record(metrics);
+            return;
+        }
+
         if (Name == "canvas")
         {
             using var measurer = new SkiaRenderingContext();
@@ -57,6 +64,9 @@ public partial class ReportPage
         _rendered = rendered;
     }
 
+    private static Gs1LabelExample? FindLabel(string name) =>
+        Gs1LabelExample.All.FirstOrDefault(e => name == e.Slug || name == e.Slug + "-canvas");
+
     private static string TitleFor(string name) => name switch
     {
         "excel" => "Excel · 100,000 records",
@@ -76,6 +86,7 @@ public partial class ReportPage
         "matrix-consolidated" => "Consolidated sales matrix",
         "matrix-by-store" => "Sales matrix by store",
         "inventory-labels" => "Inventory labels",
+        _ when FindLabel(name) is { } label => label.Title + (name == label.Slug ? " · Code First" : " · Canvas"),
         _ => "Relatório",
     };
 }

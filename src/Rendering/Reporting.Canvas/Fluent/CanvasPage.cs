@@ -93,14 +93,19 @@ public sealed class CanvasPage
     public void QrCode(IEnumerable<(double Left, double Top, double Right, double Bottom)> bars,
         Action<CanvasBarcodeBuilder> configure) => DrawSymbol(bars, configure, true);
 
+    /// <summary>Fits a rectangular or square matrix using its full module dimensions, including quiet zones.</summary>
+    public void MatrixCode(IEnumerable<(double Left, double Top, double Right, double Bottom)> bars,
+        double viewBoxWidth, double viewBoxHeight, Action<CanvasBarcodeBuilder> configure) =>
+        DrawSymbol(bars, configure, false, (viewBoxWidth, viewBoxHeight));
+
     private void DrawSymbol(IEnumerable<(double, double, double, double)> bars,
-        Action<CanvasBarcodeBuilder> configure, bool square)
+        Action<CanvasBarcodeBuilder> configure, bool square, (double Width, double Height)? matrix = null)
     {
         ArgumentNullException.ThrowIfNull(bars);
         ArgumentNullException.ThrowIfNull(configure);
         var builder = new CanvasBarcodeBuilder();
         configure(builder);
-        builder.Draw(Context, bars, square);
+        builder.Draw(Context, bars, square, matrix);
     }
 
     /// <summary>Draws the encoded image immediately with the configured position and sizing.</summary>

@@ -8,6 +8,9 @@ namespace Reporting.CodeFirst;
 /// containing every data source registered via the fluent <c>DataSource</c> calls.</summary>
 public sealed class Report
 {
+    /// <summary>Host-owned resolver prefix. Never serialized in the report definition.</summary>
+    public Reporting.Barcode.Gs1.Gs1DigitalLink? DigitalLink { get; init; }
+
     /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
     public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
 
@@ -53,6 +56,7 @@ public sealed class Report
             TemplateDefinition = source,
             ThemeProjection = projection,
             Functions = Functions,
+            DigitalLink = DigitalLink,
             MapShapes = MapShapes
         };
 
@@ -97,6 +101,7 @@ public sealed class Report
         {
             Definition = Definition,
             Functions = Functions,
+            DigitalLink = DigitalLink,
             MapShapes = MapShapes,
             DataSources = DataSources,
             Parameters = parameters ?? new Dictionary<string, object?>(),

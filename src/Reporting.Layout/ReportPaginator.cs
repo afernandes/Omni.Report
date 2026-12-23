@@ -18,6 +18,9 @@ namespace Reporting.Layout;
 /// </remarks>
 public sealed partial class ReportPaginator : IReportPaginator
 {
+    /// <summary>Host-owned resolver prefix. Never serialized in the report definition.</summary>
+    public Reporting.Barcode.Gs1.Gs1DigitalLink? DigitalLink { get; init; }
+
     /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
     public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
 
@@ -38,7 +41,10 @@ public sealed partial class ReportPaginator : IReportPaginator
         => _functions = functions;
 
     private PaginationSession CreateSession(PaginationRequest request, Action<RenderedPage>? sink = null, ExpressionTest? test = null)
-        => new(_compiler, _functions, request.MapShapes ?? MapShapes ?? Reporting.Maps.MapShapeRegistry.Snapshot(), sink, test);
+        => new(_compiler, _functions, request.MapShapes ?? MapShapes ?? Reporting.Maps.MapShapeRegistry.Snapshot(), sink, test)
+        {
+            DigitalLink = request.DigitalLink ?? DigitalLink
+        };
 
     /// <inheritdoc />
     public Task<RenderedReport> PaginateAsync(PaginationRequest request, CancellationToken ct = default)
@@ -55,6 +61,17 @@ public sealed partial class ReportPaginator : IReportPaginator
         ArgumentNullException.ThrowIfNull(request);
         ArgumentOutOfRangeException.ThrowIfNegative(recordIndex);
         var test = new ExpressionTest(elementId, expression, recordIndex, template, measureIndex, useElementFormat);
+        return RunExpressionTestAsync(request, test, cancellationToken);
+    }
+
+    /// <summary>Captures the actual encoded input and resolved settings of a barcode in the final layout pass.</summary>
+    public Task<ExpressionTestResult> TestBarcodeAsync(PaginationRequest request, string elementId,
+        int recordIndex = 0, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrEmpty(elementId);
+        ArgumentOutOfRangeException.ThrowIfNegative(recordIndex);
+        var test = new ExpressionTest(elementId, "true", recordIndex, false, null, false) { TestsBarcode = true };
         return RunExpressionTestAsync(request, test, cancellationToken);
     }
 

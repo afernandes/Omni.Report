@@ -272,6 +272,6 @@ internal sealed partial class PaginationSession
             mapTileResolver: request.MapTileResolver, mapShapes: _mapShapes,
             namedStyles: namedStyles, cancellationToken: _cancellationToken,
             masterMatrices: new MasterMatrixScope(def, allSources, _cancellationToken),
-            expressionTest: _expressionTest, onClipped: RecordClipping);
+            expressionTest: _expressionTest, onDiagnostic: RecordDiagnostic, digitalLink: DigitalLink);
     }
 }

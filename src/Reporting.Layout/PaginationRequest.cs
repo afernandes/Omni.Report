@@ -6,6 +6,12 @@ namespace Reporting.Layout;
 /// <summary>Inputs required to paginate a <c>ReportDefinition</c>.</summary>
 public sealed class PaginationRequest
 {
+    /// <summary>Host-owned resolver prefix. Never serialized in the report definition.</summary>
+    public Reporting.Barcode.Gs1.Gs1DigitalLink? DigitalLink { get; init; }
+
+    /// <summary>Reject barcode failures before releasing any page. Streaming then buffers the report.</summary>
+    public bool StrictBarcodes { get; init; }
+
     /// <summary>Optional isolated shape catalog. An explicit catalog never reads global registrations.</summary>
     public Reporting.Maps.MapShapeCatalog? MapShapes { get; init; }
 

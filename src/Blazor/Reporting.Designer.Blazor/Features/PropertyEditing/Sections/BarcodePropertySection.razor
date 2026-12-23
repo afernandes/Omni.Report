@@ -14,14 +14,25 @@
                     style="flex:1;font-size:11.5px;">
                 @foreach (var s in Enum.GetValues<BarcodeSymbology>())
                 {
-                    @if (s != BarcodeSymbology.QrCode)
+                    @if (s != BarcodeSymbology.QrCode && (element.Gs1 is null || Reporting.Layout.BarcodeInspector.SupportsGs1(s, element.Gs1)))
                     {
                         <option value="@s">@T(EnumOptionLabel.For(s))</option>
                     }
                 }
             </select>
         </ElementPropertyRow>
-        <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="Text" OnEditExpression="Context.OnEditExpression" />
+        @if (element.Symbology == BarcodeSymbology.DataMatrix || element.GetPropertyExpression("Symbology") is not null)
+        {
+            <ElementPropertyRow Element="element" Model="model" Path="MatrixShape" Label="Matrix shape" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="MatrixColumns" Label="Columns (0 = auto)" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="MatrixRows" Label="Rows (0 = auto)" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="QuietZoneModules" Label="Quiet zone (modules)" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="TextEncoding" Label="Text encoding" OnEditExpression="Context.OnEditExpression" />
+        }
+        @if (element.Gs1?.Format == Gs1Format.ElementString || element.Symbology != BarcodeSymbology.DataMatrix || element.GetPropertyExpression("Symbology") is not null)
+        {
+            <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="Text" OnEditExpression="Context.OnEditExpression" />
+        }
     }
     else
     {

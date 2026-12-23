@@ -2,11 +2,232 @@
 @using Reporting.Designer.Blazor.PropertyEditing.Sections
 @inherits PropertySectionComponent
 
-<PropertyCategory Title="Data" Accent="true">
-    <ElementPropertyRow Element="Context.Element" Model="Context.Model" Path="Expression" Label="Content"
-                        HasContentExpression="@(!string.IsNullOrEmpty(Context.Element.Expression))"
-                        OnEditExpression="path => Context.OnEditExpression.InvokeAsync(Context.Element.GetPropertyExpression(path) is null ? null : path)">
-        <input type="text" aria-label="@T("Content")" @bind="Context.Element.Expression" />
-    </ElementPropertyRow>
-</PropertyCategory>
-<BarcodePropertySection Context="Context" />
+@implements IDisposable
+@using Reporting.Barcode
+@using Reporting.Barcode.Gs1
+@using Reporting.Elements
+@using Reporting.Layout
+
+<div class="barcode-workbench">
+    <div class="settings">
+        <label class="gs1-picker">
+            @T("Content format")
+            <select class="gs1-format" value="@(Draft.Gs1?.Format.ToString() ?? "Plain")" @onchange="ChangeFormat">
+                <option value="Plain">@T("Plain content")</option>
+                @foreach (var format in Enum.GetValues<Gs1Format>())
+                {
+                    var candidate = (Draft.Gs1 ?? new Gs1Definition()) with { Format = format };
+                    if (Draft.Gs1?.Format == format || BarcodeInspector.SupportsGs1(Draft.Symbology, candidate))
+                    {
+                        <option value="@format">@(format == Gs1Format.ElementString ? T("GS1 elements") : "GS1 Digital Link")</option>
+                    }
+                }
+            </select>
+        </label>
+        @if (Draft.Gs1 is not null || _undo.Count > 0 || _redo.Count > 0)
+        {
+            <div class="record-tools">
+                <button type="button" class="btn gs1-undo" disabled="@(_undo.Count == 0)" @onclick="() => RestoreDefinition(_undo, _redo)">@T("Undo")</button>
+                <button type="button" class="btn gs1-redo" disabled="@(_redo.Count == 0)" @onclick="() => RestoreDefinition(_redo, _undo)">@T("Redo")</button>
+            </div>
+        }
+        @if (Draft.Gs1 is { } definition)
+        {
+            <label class="gs1-picker">
+                @T("Application profile")
+                <select value="@definition.Profile" @onchange="ChangeProfile">
+                    @foreach (var profile in Enum.GetValues<BarcodeApplicationProfile>())
+                    {
+                        if (definition.Profile == profile || BarcodeInspector.SupportsGs1(Draft.Symbology, definition with { Profile = profile }))
+                        {
+                            <option value="@profile">@T(profile.ToString())</option>
+                        }
+                    }
+                </select>
+            </label>
+            @if (definition.Format == Gs1Format.DigitalLink)
+            {
+                <div class="notice">@T("Anyone scanning the code can read every value in the URL. Keep private data out.")</div>
+                <small class="gs1-hri">@Resolver?.BaseAddress</small>
+            }
+            @for (int index = 0; index < definition.Fields.Count; index++)
+            {
+                var field = definition.Fields[index];
+                var problem = _preflight?.Issues.FirstOrDefault(item => item.Index == index);
+                <div class="gs1-field" @key="field.Id">
+                    <label>
+                        (@field.Ai) @T(Gs1Catalog.Find(field.Ai)?.Name ?? "Unknown application identifier.")
+                        <input aria-invalid="@(problem is null ? "false" : "true")" value="@field.Value" @oninput="e => EditField(field, field with { Value = e.Value?.ToString() ?? string.Empty })" />
+                    </label>
+                    <div class="record-tools">
+                    <button class="btn" type="button" aria-label="@T("Expression")" aria-pressed="@(field.IsExpression ? "true" : "false")"
+                            @onclick="() => EditField(field, field with { IsExpression = !field.IsExpression })">fx</button>
+                    <button class="btn" type="button" @onclick="() => EditField(field, null)">@T("Remove")</button>
+                    <button class="btn" type="button" disabled="@(index == 0)" aria-label="@T("Move up")" @onclick="() => MoveField(field, -1)">↑</button>
+                    <button class="btn" type="button" disabled="@(index == definition.Fields.Count - 1)" aria-label="@T("Move down")" @onclick="() => MoveField(field, 1)">↓</button>
+                    </div>
+                </div>
+                @if (problem is not null)
+                {
+                    <small class="notice">@problem.Code @T(problem.Message)</small>
+                }
+            }
+            <label class="gs1-picker">
+                @T("Add GS1 field")
+                <select @key="definition.Fields.Count" class="gs1-add" @onchange="AddField">
+                    <option value="">—</option>
+                    @foreach (var spec in Gs1Catalog.Supported.Where(s => CanAddField(definition, s)))
+                    {
+                        <option value="@spec.Ai">(@spec.Ai) @T(spec.Name)</option>
+                    }
+                </select>
+            </label>
+            @if (definition.Fields.Count == 0)
+            {
+                <small>@T("Enter (AI)value or bind a field containing GS1 data.")</small>
+                @if (_preflight is { IsValid: true } && Draft.Expression.StartsWith('(') && !Draft.PropertyExpressions.ContainsKey(nameof(Draft.Expression)))
+                {
+                    <button type="button" class="btn gs1-split" @onclick="SplitFields">@T("Split into fields")</button>
+                }
+            }
+        }
+        @if (Draft.Gs1 is not { Fields.Count: > 0 })
+        {
+            <CascadingValue Name="ImmediateChoiceInput" Value="true" IsFixed="true">
+                <PropertyCategory Title="Data" Accent="true">
+                    <ElementPropertyRow Element="Context.Element" Model="Context.Model" Path="Expression" Label="Content"
+                                        HasContentExpression="@(!string.IsNullOrEmpty(Context.Element.Expression))"
+                                        OnEditExpression="path => Context.OnEditExpression.InvokeAsync(Context.Element.GetPropertyExpression(path) is null ? null : path)">
+                        <input type="text" aria-label="@T("Content")" value="@Context.Element.Expression" @oninput="UpdateContent" @onchange="UpdateContent" />
+                    </ElementPropertyRow>
+                </PropertyCategory>
+            </CascadingValue>
+        }
+        <BarcodePropertySection Context="Context" />
+        @if (Draft.Symbology == Reporting.Elements.BarcodeSymbology.DataMatrix)
+        {
+            <label class="size-picker">
+                @T("Symbol size")
+                <select value="@SizeKey" @onchange="PickSize" disabled="@BoundSize">
+                    <option value="auto">@T("Auto")</option>
+                    @if (!ValidSize)
+                    {
+                        <option value="@SizeKey">@T("Invalid size")</option>
+                    }
+                    @foreach (var size in Sizes)
+                    {
+                        <option value="@Key(size)">@size.Columns × @size.Rows · @T("{0} codewords", size.Capacity)</option>
+                    }
+                </select>
+            </label>
+        }
+    </div>
+    <section class="inspection" aria-label="@T("Barcode preview")">
+        <div class="preview-heading">
+            <strong>@T("Preview")</strong>
+            <label>DPI
+                <select aria-label="@T("Printer resolution")" @bind="_dpi" @bind:after="Refresh">
+                    @foreach (var dpi in new[] { 203, 300, 600 })
+                    {
+                        <option value="@dpi">@dpi</option>
+                    }
+                </select>
+            </label>
+        </div>
+        <div class="symbol-stage">
+            @if (_path is not null)
+            {
+                <svg viewBox="@_box" role="img" aria-label="@T("Barcode preview")" xmlns="http://www.w3.org/2000/svg">
+                    <path d="@_path" fill="black" />
+                </svg>
+            }
+            else
+            {
+                <span>@T("No symbol")</span>
+            }
+        </div>
+        @if (_preflight?.HumanReadable is { } hri)
+        {
+            <code class="gs1-hri">@hri</code>
+        }
+        @if (_uri is not null)
+        {
+            <div class="gs1-hri"><strong>GS1 Digital Link</strong><br /><code class="gs1-uri">@_uri</code></div>
+        }
+        <div class="record-tools">
+            <button type="button" class="btn test-code" @onclick="() => TestAsync(0)" disabled="@(_busy || Context.TestBarcode is null)">
+                @T(_busy ? "Testing…" : "Test with report data")
+            </button>
+            @if (_test is not null)
+            {
+                <button type="button" class="btn" @onclick="Reset">@T("Reset preview")</button>
+            }
+        </div>
+        @if (_test is { Records.Count: > 0 })
+        {
+            <select class="record" aria-label="@T("Record")" value="@_index" @onchange="SelectRecord" disabled="@_busy">
+                @for (int i = 0; i < _test.Records.Count; i++)
+                {
+                    <option value="@i">@_test.Records[i]</option>
+                }
+            </select>
+            @if (Draft.Gs1 is null)
+            {
+                <div class="resolved"><span>@T("Encoded value")</span><code>@_test.Value</code></div>
+            }
+            @if (_test.IsLimited)
+            {
+                <small>@T("Only the first 100 occurrences are available.")</small>
+            }
+        }
+        <div class="feedback" aria-live="polite">
+            @if (_message is not null)
+            {
+                <div class="notice">
+                    @if (_preflight?.Issues.FirstOrDefault() is { } issue)
+                    {
+                        <strong class="gs1-error">@issue.Code @(issue.Ai is null ? "" : $"({issue.Ai})")</strong>
+                    }
+                    else if (_gs1Code is not null)
+                    {
+                        <strong class="gs1-error">@_gs1Code</strong>
+                    }
+                    <span>@T(_message)</span>
+                </div>
+            }
+            @if (_analysis is { } info)
+            {
+                <dl>
+                    <dt>@T("Dots per module")</dt><dd>@info.DotsPerModule.ToString("0.00")</dd>
+                    <dt>@T("Module width")</dt><dd>@info.ModuleMillimeters.ToString("0.###") mm</dd>
+                    <dt>@T("Quiet zone (modules)")</dt><dd>@info.QuietZoneModules</dd>
+                    @if (_uri is not null)
+                    {
+                        <dt>@T("URL size (bytes)")</dt><dd>@_uri.Length</dd>
+                    }
+                    @if (_geometry is not null && (_geometry.Capacity is not null || _uri is not null))
+                    {
+                        <dt>@T("Matrix size")</dt><dd>@(_geometry.ViewBoxWidth - 2 * info.QuietZoneModules) × @(_geometry.ViewBoxHeight - 2 * info.QuietZoneModules)</dd>
+                    }
+                    @if (_geometry?.Capacity is int capacity)
+                    {
+                        <dt>@T("Codewords used")</dt><dd>@_geometry.DataCodewords / @capacity</dd>
+                    }
+                </dl>
+                @if (info.LowMargin)
+                {
+                    <div class="notice">@T("Allow at least one blank module on every side.")</div>
+                }
+                @if (info.LowResolution)
+                {
+                    <div class="notice">@T("Below two dots per module. Increase the size or printer resolution.")</div>
+                }
+                @if (info.HasUnusedSpace)
+                {
+                    <small>@T("The symbol is centered to preserve square modules. Part of the box is unused.")</small>
+                }
+                <small>@T("Estimated at actual size. Verify on the target printer.")</small>
+            }
+        </div>
+    </section>
+</div>

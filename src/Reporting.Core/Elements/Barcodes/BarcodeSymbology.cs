@@ -27,4 +27,7 @@ public enum BarcodeSymbology
     Issn,
     /// <summary>2D QR Code (versions 1–40, ECC L/M/Q/H).</summary>
     QrCode,
+    /// <summary>Data Matrix ECC200, classic square or rectangular symbols.</summary>
+    [System.ComponentModel.Description("Data Matrix")]
+    DataMatrix,
 }

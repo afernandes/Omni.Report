@@ -113,6 +113,12 @@ internal static class ElementPopulator
             return Activator.CreateInstance(u, dict);
         }
 
+        // Required GS1 values would be null at the recursion limit.
+        if (u == typeof(Gs1Field))
+        {
+            return new Gs1Field("10", "Fields.Lot", true);
+        }
+
         // A paragraph reaches the recursion bound before its required run value.
         if (u == typeof(TextRun) && depth >= 5)
         {

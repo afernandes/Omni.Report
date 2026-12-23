@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using Reporting.Components;
 using Reporting.CodeFirst;
 using Reporting.Designer.Blazor.ComponentEditing;
@@ -26,7 +27,8 @@ public sealed class ComponentEditingTests : BunitContext
     {
         var element = new ElementViewModel(kind, "test-id")
         {
-            Width = Unit.FromMm(70), Height = Unit.FromMm(20)
+            Width = Unit.FromMm(70),
+            Height = Unit.FromMm(20)
         };
         _state.Report.FindBand(DesignerBandKind.Detail)!.AddElement(element);
         return element;
@@ -53,6 +55,110 @@ public sealed class ComponentEditingTests : BunitContext
         Assert.Empty(designer.FindAll(".component-editor"));
         Assert.Equal(original, item.ToElement());
         Assert.False(_state.History.CanUndo);
+    }
+
+    [Fact]
+    public void Preview_DigitalLink_SplitsAndReordersWithoutChangingEncodedUri()
+    {
+        Services.AddSingleton(new Reporting.Barcode.Gs1.Gs1DigitalLink("https://example.org"));
+        var item = Add(DesignerElementKind.QrCode);
+        item.Expression = "(01)09520123456788(10)A/B(21)001";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".gs1-format").Change("DigitalLink");
+        designer.Find(".gs1-split").Click();
+        Assert.Equal(3, designer.FindAll(".gs1-field").Count);
+        designer.FindAll(".gs1-field button")[3].Click();
+        Assert.Equal("A/B", designer.Find(".gs1-field input").GetAttribute("value"));
+        designer.Find(".gs1-undo").Click();
+        Assert.Equal("09520123456788", designer.Find(".gs1-field input").GetAttribute("value"));
+        designer.Find(".gs1-redo").Click();
+        Assert.Equal("https://example.org/01/09520123456788/10/A%2FB/21/001", designer.Find(".gs1-uri").TextContent);
+        Assert.Single(designer.FindAll(".symbol-stage path"));
+        designer.Find(".component-apply").Click();
+        Assert.Equal("10", item.Gs1!.Fields[0].Ai);
+    }
+
+    [Fact]
+    public async Task Apply_Gs1Fields_PreservesStableIdsAndSupportsUndo()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".gs1-format").Change("ElementString");
+        Assert.Single(designer.FindAll(".preview-heading select"));
+        designer.Find(".gs1-add").Change("01");
+        Assert.Empty(designer.FindAll(".prop-section .gs1-field"));
+        designer.Find(".gs1-field input").Input("09520123456788");
+        Assert.Equal("(01)09520123456788", designer.Find(".gs1-hri").TextContent);
+        Assert.Single(designer.FindAll(".symbol-stage path"));
+        designer.Find(".gs1-add").Change("10");
+        designer.FindAll(".gs1-field input")[1].Input("Fields.Lot");
+        designer.FindAll(".gs1-field button[aria-pressed]")[1].Click();
+        designer.Find(".component-apply").Click();
+        var definition = Assert.IsType<BarcodeElement>(item.ToElement()).Gs1!;
+        Assert.True(definition.Fields[1].IsExpression);
+        Assert.Equal(definition, ElementViewModel.FromElement(item.ToElement()).Gs1);
+        await designer.InvokeAsync(() => _state.History.Undo());
+        Assert.Null(item.Gs1);
+    }
+
+    [Fact]
+    public void Preview_ManualSizeAndResolution_UpdatesDraftAndWarnsWithoutCommitting()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "'A12'";
+        item.Width = Unit.FromMm(2.4);
+        item.Height = Unit.FromMm(2.4);
+        var before = item.ToElement();
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        designer.Find(".component-editor [data-property=Symbology] select").Change("DataMatrix");
+        Assert.Equal(31, designer.FindAll(".size-picker option").Count);
+        Assert.NotEmpty(designer.Find(".symbol-stage path").GetAttribute("d")!);
+        designer.Find(".preview-heading select").Change("203");
+        Assert.Contains("Below two dots", designer.Find(".feedback").TextContent);
+        designer.Find(".preview-heading select").Change("600");
+        Assert.DoesNotContain("Below two dots", designer.Find(".feedback").TextContent);
+        designer.Find(".size-picker select").Change("10x10");
+        designer.Find(".component-editor [data-property=Expression] input").Input("'ABCDEFG'");
+        Assert.Empty(designer.FindAll(".symbol-stage path"));
+        Assert.Contains("exceeds capacity", designer.Find(".feedback").TextContent);
+        designer.Find(".size-picker select").Change("18x8");
+        Assert.Contains("exceeds capacity", designer.Find(".feedback").TextContent);
+        designer.Find(".size-picker select").Change("32x8");
+        Assert.NotEmpty(designer.FindAll(".symbol-stage path"));
+        designer.Find(".dlg-overlay").KeyDown("Escape");
+        Assert.Equal(before, item.ToElement());
+    }
+
+    [Fact]
+    public async Task Apply_DataMatrix_ExposesSettingsAndRestoresLinearSymbolOnUndo()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "'A12'";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        const string row = ".component-editor [data-property=";
+        designer.Find(row + "Symbology] select").Change("DataMatrix");
+        Assert.Empty(designer.FindAll(row + "ShowText]"));
+        designer.Find(row + "MatrixShape] select").Change("Rectangle");
+        designer.Find(row + "MatrixColumns] input").Change("18");
+        designer.Find(row + "MatrixRows] input").Change("8");
+        designer.Find(row + "QuietZoneModules] input").Change("2");
+        designer.Find(row + "TextEncoding] select").Change("Latin1");
+        designer.Find(".component-apply").Click();
+        var code = Assert.IsType<BarcodeElement>(item.ToElement());
+        Assert.Equal(BarcodeSymbology.DataMatrix, code.Symbology);
+        Assert.Equal(BarcodeMatrixShape.Rectangle, code.MatrixShape);
+        Assert.Equal(18, code.MatrixColumns);
+        Assert.Equal(8, code.MatrixRows);
+        Assert.Equal(2, code.QuietZoneModules);
+        Assert.Equal(BarcodeTextEncoding.Latin1, code.TextEncoding);
+        await designer.InvokeAsync(() => _state.History.Undo());
+        Assert.Equal(BarcodeSymbology.Code128, item.Symbology);
+        await designer.InvokeAsync(() => _state.History.Redo());
+        Assert.Equal(code, item.ToElement());
     }
 
     [Fact]

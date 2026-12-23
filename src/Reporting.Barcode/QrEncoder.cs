@@ -66,7 +66,7 @@ public static partial class QrEncoder
 
             return m;
         }
-        throw new ArgumentException($"Data too long for versions {minVersion}..{maxVersion} at ECC={ecc}.");
+        throw new BarcodeCapacityException();
     }
 
     /// <summary>Renders a module matrix as <see cref="BarcodeGeometry"/> with a 4-module

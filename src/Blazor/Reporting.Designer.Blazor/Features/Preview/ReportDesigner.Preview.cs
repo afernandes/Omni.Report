@@ -177,6 +177,7 @@ public partial class ReportDesigner
         await using var scope = Services.CreateAsyncScope();
         return await new Reporting.Layout.ReportPaginator().PrepareAsync(new Reporting.Layout.PaginationRequest
         {
+            DigitalLink = Services.GetService(typeof(Reporting.Barcode.Gs1.Gs1DigitalLink)) as Reporting.Barcode.Gs1.Gs1DigitalLink,
             Definition = report,
             Measurer = scope.ServiceProvider.GetService<Rendering.ITextMeasurer>(),
             Functions = ActiveFunctions,

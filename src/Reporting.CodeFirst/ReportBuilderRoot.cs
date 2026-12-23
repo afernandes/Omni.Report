@@ -20,6 +20,14 @@ public sealed class ReportBuilderRoot
     private readonly DataSourceRegistry _dataSources = new();
     private Reporting.Expressions.ExpressionFunctionRegistry? _functions;
     private Reporting.Maps.MapShapeCatalog? _mapShapes;
+    private Reporting.Barcode.Gs1.Gs1DigitalLink? _digitalLink;
+
+    /// <summary>Configures the HTTPS prefix for this execution without embedding it in the template.</summary>
+    public ReportBuilderRoot UseDigitalLink(string baseAddress)
+    {
+        _digitalLink = new(baseAddress);
+        return this;
+    }
 
     /// <summary>Configures the application functions available to reports built by this host.</summary>
     public ReportBuilderRoot UseFunctions(Action<Reporting.Expressions.ExpressionFunctionRegistry> configure)
@@ -499,7 +507,7 @@ public sealed class ReportBuilderRoot
         }
         if (definition.Watermarks is not null)
             _ = new Reporting.Expressions.WatermarkResolver(definition);
-        return new Report(definition, _dataSources) { Functions = _functions, MapShapes = _mapShapes };
+        return new Report(definition, _dataSources) { Functions = _functions, MapShapes = _mapShapes, DigitalLink = _digitalLink };
     }
 
     private ReportBuilderRoot Configure(ref BandContent? slot, Action<BandContent> configure, bool isReportDetail = false)

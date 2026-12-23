@@ -2,7 +2,14 @@
 
 @if (Options.AllowCustomText)
 {
-    <input type="text" aria-label="@Label" list="@_listId" value="@Value" @onchange="ChangeText" />
+    @if (Immediate)
+    {
+        <input type="text" aria-label="@Label" list="@_listId" value="@Value" @oninput="ChangeText" @onchange="ChangeText" />
+    }
+    else
+    {
+        <input type="text" aria-label="@Label" list="@_listId" value="@Value" @onchange="ChangeText" />
+    }
     <datalist id="@_listId">
         @foreach (var item in Options.Items)
         {

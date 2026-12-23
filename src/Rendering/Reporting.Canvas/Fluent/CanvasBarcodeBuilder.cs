@@ -33,9 +33,12 @@ public sealed class CanvasBarcodeBuilder : CanvasBoxBuilder<CanvasBarcodeBuilder
         return this;
     }
 
-    internal void Draw(IRenderingContext context, IEnumerable<(double, double, double, double)> bars, bool square)
+    internal void Draw(IRenderingContext context, IEnumerable<(double, double, double, double)> bars, bool square,
+        (double Width, double Height)? matrix = null)
     {
-        var layout = new BarcodeLayout(DrawingBounds, _angle, square, !string.IsNullOrEmpty(_caption));
+        var layout = matrix is { } size
+            ? BarcodeLayout.Proportional(DrawingBounds, _angle, size.Width, size.Height)
+            : new BarcodeLayout(DrawingBounds, _angle, square, !string.IsNullOrEmpty(_caption));
         var brush = new BrushStyle(_style.ForeColor);
         foreach (var bar in layout.Project(bars)) context.DrawRectangle(bar, null, brush);
         if (layout.Caption is { } strip) context.DrawText(_caption!, strip, layout.CaptionStyle(_style));

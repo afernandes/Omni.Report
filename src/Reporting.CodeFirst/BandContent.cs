@@ -219,6 +219,66 @@ public sealed class BandContent
         return this;
     }
 
+    /// <summary>Enables or hides the human-readable strip on the pending barcode.</summary>
+    public BandContent ShowText(bool show = true) => MutatePending(e => e is BarcodeElement barcode
+        ? barcode with { ShowText = show }
+        : throw new InvalidOperationException("ShowText requires a barcode."));
+
+    /// <summary>Creates a Digital Link QR or conventional Data Matrix with per-record fields.</summary>
+    public BandContent DigitalLink(Action<DigitalLinkBuilder> configure,
+        BarcodeSymbology carrier = BarcodeSymbology.QrCode, BarcodeApplicationProfile profile = BarcodeApplicationProfile.None,
+        QrEccLevel correction = QrEccLevel.Medium)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var fields = new DigitalLinkBuilder();
+        configure(fields);
+        var definition = fields.Build(profile);
+        if (!Layout.BarcodeInspector.SupportsGs1(carrier, definition))
+        {
+            throw new ArgumentException("Unsupported Digital Link carrier or profile.", nameof(carrier));
+        }
+        Flush();
+        _pending = new BarcodeElement
+        {
+            Bounds = Reporting.Geometry.Rectangle.Empty,
+            Symbology = carrier,
+            Expression = string.Empty,
+            Gs1 = definition,
+            ShowText = false,
+            QrEcc = correction
+        };
+        return this;
+    }
+
+    /// <summary>Apply an explicit GS1 definition to the pending barcode.</summary>
+    public BandContent Gs1(Gs1Definition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        return MutatePending(e => e is BarcodeElement code && Layout.BarcodeInspector.SupportsGs1(code.Symbology, definition)
+            ? code with { Gs1 = definition }
+            : throw new InvalidOperationException("GS1 requires a compatible barcode and application profile."));
+    }
+
+    /// <summary>Adds a Data Matrix ECC200 symbol. Leave both dimensions at zero for automatic sizing.</summary>
+    public BandContent DataMatrix(string expression, BarcodeMatrixShape shape = BarcodeMatrixShape.Auto,
+        int columns = 0, int rows = 0, int quietZoneModules = 1, BarcodeTextEncoding textEncoding = BarcodeTextEncoding.Utf8)
+    {
+        Flush();
+        _pending = new BarcodeElement
+        {
+            Bounds = Reporting.Geometry.Rectangle.Empty,
+            Expression = expression,
+            Symbology = BarcodeSymbology.DataMatrix,
+            MatrixShape = shape,
+            MatrixColumns = columns,
+            MatrixRows = rows,
+            QuietZoneModules = quietZoneModules,
+            TextEncoding = textEncoding,
+            ShowText = false
+        };
+        return this;
+    }
+
     // ── Common element configuration ─────────────────────────────────────────────
 
     /// <summary>Position (millimeters from band origin).</summary>

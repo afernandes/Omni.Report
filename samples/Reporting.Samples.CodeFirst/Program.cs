@@ -25,11 +25,27 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
 // Register the bundled vector map shapes so Sample14's Map can resolve ShapeSet("brazil").
 Reporting.Maps.MapShapes.RegisterBuiltIns();
 
+if (args is ["--sample", "gs1" or "37" or "38" or "39", ..] && args.Length <= 3)
+{
+    foreach (var example in Gs1LabelExample.All.Where(e => args[1] == "gs1" || args[1] == e.Number))
+    {
+        await ExportLabelsAsync(example.Build(), metrics => example.Record(metrics),
+            Path.Combine(args.Length == 3 ? args[2] : "out", example.Slug));
+    }
+    return;
+}
+
 if (args is ["--sample", "36d", ..] && args.Length <= 3)
 {
-    var folder = Directory.CreateDirectory(args.Length == 3 ? args[2] : "out");
+    await ExportLabelsAsync(Sample36D_GroupedLabels.Build(), metrics => Sample36D_GroupedLabels.Record(metrics),
+        args.Length == 3 ? args[2] : "out");
+    return;
+}
+
+static async Task ExportLabelsAsync(Report definition, Func<SkiaRenderingContext, RenderedReport> record, string output)
+{
+    var folder = Directory.CreateDirectory(output);
     using var metrics = new SkiaRenderingContext();
-    var definition = Sample36D_GroupedLabels.Build();
     File.WriteAllBytes(Path.Combine(folder.FullName, "labels.omnireport"),
         new OmniPackageSerializer().SaveToBytes(definition.Definition));
     File.WriteAllBytes(Path.Combine(folder.FullName, "labels.omnireport.json"),
@@ -37,7 +53,7 @@ if (args is ["--sample", "36d", ..] && args.Length <= 3)
     foreach (var (name, document) in new[]
     {
         ("code-first", await definition.PaginateAsync()),
-        ("canvas", Sample36D_GroupedLabels.Record(metrics))
+        ("canvas", record(metrics))
     })
     {
         var prefix = Path.Combine(folder.FullName, name);
@@ -45,7 +61,6 @@ if (args is ["--sample", "36d", ..] && args.Length <= 3)
         File.WriteAllBytes(prefix + ".pdf", new SkiaPdfExporter().ExportToBytes(document));
         File.WriteAllText(prefix + ".svg", new SvgExporter().RenderPage(document.Pages[0]).SvgMarkup);
     }
-    return;
 }
 
 if (args is ["--sample", "rich-text" or "32" or "33" or "34", ..] && args.Length <= 3)

@@ -7,6 +7,7 @@ public partial class PropertyChoiceInput
     [Parameter, EditorRequired] public PropertyOptions Options { get; set; } = default!;
     [Parameter] public string Label { get; set; } = string.Empty;
     [Parameter] public object? Value { get; set; }
+    [CascadingParameter(Name = "ImmediateChoiceInput")] public bool Immediate { get; set; }
     [Parameter] public bool Nullable { get; set; }
     [Parameter] public EventCallback<object?> ValueChanged { get; set; }
     private readonly string _listId = $"property-options-{Guid.NewGuid():N}";

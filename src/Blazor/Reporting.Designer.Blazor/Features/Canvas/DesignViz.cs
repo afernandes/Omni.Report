@@ -27,6 +27,7 @@ internal static class DesignViz
         DesignerElementKind.Sparkline => Sparkline(e),
         DesignerElementKind.Indicator => Indicator(),
         DesignerElementKind.Tablix => Tablix(e, translate),
+        DesignerElementKind.Barcode when e.Symbology == BarcodeSymbology.DataMatrix => MatrixSample(e),
         DesignerElementKind.Barcode => Barcode(),
         DesignerElementKind.QrCode => QrCode(),
         DesignerElementKind.Map => Map(),
@@ -34,6 +35,24 @@ internal static class DesignViz
     };
 
     // ── Barcode (linear bars) / QR (module grid) / Map (land + regions + pin) — representative samples ──
+    private static readonly string SquareMatrix = CreateMatrixSample(Reporting.Barcode.DataMatrixShape.Square);
+    private static readonly string RectangularMatrix = CreateMatrixSample(Reporting.Barcode.DataMatrixShape.Rectangle);
+
+    private static string MatrixSample(ElementViewModel element) =>
+        element.MatrixShape == BarcodeMatrixShape.Rectangle || element.MatrixColumns > element.MatrixRows
+            ? RectangularMatrix : SquareMatrix;
+
+    private static string CreateMatrixSample(Reporting.Barcode.DataMatrixShape shape)
+    {
+        var sample = Reporting.Barcode.DataMatrixEncoder.Encode("A12", new() { Shape = shape });
+        var svg = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100%\" height=\"100%\" viewBox=\"0 0 {sample.ViewBoxWidth} {sample.ViewBoxHeight}\">");
+        foreach (var bar in sample.Bars)
+        {
+            svg.Append($"<rect x=\"{bar.X}\" y=\"{bar.Y}\" width=\"{bar.Width}\" height=\"1\"/>");
+        }
+        return svg.Append("</svg>").ToString();
+    }
+
     private static string Barcode()
     {
         var widths = new[] { 2.0, 1, 3, 1, 1, 2, 1, 4, 1, 2, 1, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 2, 1, 3, 1, 2, 1 };

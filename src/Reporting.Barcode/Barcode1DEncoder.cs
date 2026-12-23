@@ -70,7 +70,7 @@ public static class Barcode1DEncoder
     private static IReadOnlyList<int> EncodeCode128B(string value, out int checksum)
     {
         var codes = new List<int>(value.Length + 3);
-        const int startB = 104, stop = 106;
+        const int startB = 104;
         codes.Add(startB);
         for (int i = 0; i < value.Length; i++)
         {
@@ -79,6 +79,15 @@ public static class Barcode1DEncoder
                 throw new ArgumentException($"Code128B supports ASCII 32..127. Invalid character: U+{ascii:X4}.");
             codes.Add(ascii - 32);
         }
+        return Finish128(codes, out checksum);
+    }
+
+    internal static BarcodeGeometry EncodeGs1(List<int> codes) =>
+        FromWidths(Finish128(codes, out _), 1, 10, string.Empty);
+
+    private static IReadOnlyList<int> Finish128(List<int> codes, out int checksum)
+    {
+        const int stop = 106;
         int chk = codes[0];
         for (int i = 1; i < codes.Count; i++) chk += codes[i] * i;
         chk %= 103;

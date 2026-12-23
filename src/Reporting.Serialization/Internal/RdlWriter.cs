@@ -616,6 +616,7 @@ internal static partial class RdlWriter
         {
             LabelElement lbl => Textbox(TextRunValue(lbl.Text ?? string.Empty)),
             TextBoxElement tb => WriteTextBox(tb, warnings),
+            BarcodeElement code when RdlDataMatrix.Supports(code) => WriteDataMatrix(code, warnings),
             LineElement line => WriteLine(line),
             RectangleElement rect => WriteRectangle(rect, warnings),
             ImageElement img => WriteImage(img, warnings),
@@ -631,6 +632,17 @@ internal static partial class RdlWriter
         }
         WriteCommon(item, el, warnings);
         return item;
+    }
+
+    private static XElement WriteDataMatrix(BarcodeElement code, List<string> warnings)
+    {
+        if (code.Gs1?.Format == Gs1Format.DigitalLink)
+        {
+            warnings.Add("RDL_DIGITALLINK: External readers cannot resolve the host-owned Digital Link. OmniReport restores its fields.");
+            return Textbox(TextRunValue("GS1 Digital Link"));
+        }
+        warnings.Add("RDL_DATAMATRIX: External readers display the value as text. OmniReport restores the symbol from custom properties.");
+        return Textbox(TextRunValue(ValueOf(code.PropertyExpressions.GetValueOrDefault(nameof(code.Expression)) ?? code.Expression)));
     }
 
     private static XElement? Unsupported(ReportElement el, List<string> warnings)
@@ -928,6 +940,9 @@ internal static partial class RdlWriter
         }
         switch (el)
         {
+            case BarcodeElement code when RdlDataMatrix.Supports(code):
+                props.Add((code.Gs1?.Format == Gs1Format.DigitalLink ? RdlDataMatrix.LinkKey : RdlDataMatrix.Key, RdlDataMatrix.Serialize(code)));
+                break;
             case SubreportElement sub:
                 if (!string.IsNullOrEmpty(sub.DataExpression))
                 {

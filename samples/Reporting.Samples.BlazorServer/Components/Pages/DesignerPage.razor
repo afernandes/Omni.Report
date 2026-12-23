@@ -60,6 +60,11 @@
             @onclick='() => LoadSample("watermarked-invoice")'>26 · @T("Watermarked invoice")</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-inventory-labels"
             @onclick='() => LoadSample("inventory-labels")'>27 · Inventory labels</button>
+    @foreach (var example in Gs1LabelExample.All)
+    {
+        <button type="button" class="sandbox-btn" data-testid="@($"load-sample-{example.Slug}")"
+                @onclick="() => LoadSample(example.Slug)">@example.Number · @example.Title</button>
+    }
     <button type="button" class="sandbox-btn" data-testid="load-sample-order-scripts"
             @onclick='() => LoadSample("order-scripts")'>28 · Order scripts</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-expiry-badge"

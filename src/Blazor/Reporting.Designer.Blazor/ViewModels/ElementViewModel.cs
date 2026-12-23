@@ -243,6 +243,25 @@ public sealed partial class ElementViewModel : Notifying
     /// editing it on a QR element has no effect (the PropertyGrid hides the picker).</summary>
     public BarcodeSymbology Symbology { get => _symbology; set => Set(ref _symbology, value); }
 
+    private BarcodeMatrixShape _matrixShape = BarcodeMatrixShape.Auto;
+    public BarcodeMatrixShape MatrixShape { get => _matrixShape; set => Set(ref _matrixShape, value); }
+
+    private int _matrixColumns = 0;
+    public int MatrixColumns { get => _matrixColumns; set => Set(ref _matrixColumns, value); }
+
+    private int _matrixRows = 0;
+    public int MatrixRows { get => _matrixRows; set => Set(ref _matrixRows, value); }
+
+    private int _quietZoneModules = 1;
+    public int QuietZoneModules { get => _quietZoneModules; set => Set(ref _quietZoneModules, value); }
+
+    private BarcodeTextEncoding _textEncoding = BarcodeTextEncoding.Utf8;
+    public BarcodeTextEncoding TextEncoding { get => _textEncoding; set => Set(ref _textEncoding, value); }
+
+    private Gs1Definition? _gs1;
+    /// <summary>Optional GS1 data settings.</summary>
+    public Gs1Definition? Gs1 { get => _gs1; set => Set(ref _gs1, value); }
+
     private QrEccLevel _qrEcc = QrEccLevel.Medium;
     /// <summary>QR error-correction level. Higher = bigger symbol, more damage tolerance.
     /// Only meaningful when <see cref="Kind"/> is <see cref="DesignerElementKind.QrCode"/>.</summary>
@@ -752,7 +771,13 @@ public sealed partial class ElementViewModel : Notifying
             CornerRadiusMm = CornerRadiusMm,
             InlineImageData = InlineImageData is null ? null : (byte[])InlineImageData.Clone(),
             Symbology = Symbology,
+            Gs1 = Gs1,
             QrEcc = QrEcc,
+            MatrixShape = MatrixShape,
+            MatrixColumns = MatrixColumns,
+            MatrixRows = MatrixRows,
+            QuietZoneModules = QuietZoneModules,
+            TextEncoding = TextEncoding,
             BarcodeShowText = BarcodeShowText,
             ImageSizing = ImageSizing,
             ImagePath = ImagePath,

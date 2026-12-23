@@ -31,6 +31,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Gs1/*.cs" Link="Reports/Gs1/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Sample26_WatermarkedInvoice.cs" Link="Reports/Sample26_WatermarkedInvoice.cs" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Sample35_Receivables.cs" Link="Reports/Sample35_Receivables.cs" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Sample36D_GroupedLabels.cs" Link="Reports/Sample36D_GroupedLabels.cs" />

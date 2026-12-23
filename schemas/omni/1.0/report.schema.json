@@ -935,7 +935,37 @@
         "expression": {"$ref": "#/$defs/expression"},
         "symbology": {"type": "string", "pattern": "\\S"},
         "showText": {"type": "boolean"},
-        "qrEcc": {"type": "string", "pattern": "\\S"}
+        "gs1": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "format": {"enum": ["elementString", "digitalLink"]},
+            "profile": {"enum": ["none", "retailPointOfSale", "generalDistribution"]},
+            "fields": {"type": "array", "items": {
+              "type": "object", "additionalProperties": false, "required": ["ai", "value", "id"],
+              "properties": {
+                "ai": {"type": "string"}, "value": {"type": "string"},
+                "isExpression": {"type": "boolean"}, "id": {"type": "string"}
+              }
+            }}
+          }
+        },
+        "qrEcc": {"type": "string", "pattern": "\\S"},
+        "angle": {
+          "oneOf": [
+            {"enum": [0, 90, 180, 270]},
+            {
+              "type": "object",
+              "properties": {"$expr": {"type": "string"}, "$literal": {"enum": [0, 90, 180, 270]}},
+              "required": ["$expr"],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "matrixShape": {"enum": ["auto", "square", "rectangle"]},
+        "matrixColumns": {"type": "integer", "minimum": 0},
+        "matrixRows": {"type": "integer", "minimum": 0},
+        "quietZoneModules": {"type": "integer", "minimum": 1},
+        "textEncoding": {"enum": ["utf8", "latin1", "ascii"]}
       },
       "additionalProperties": false,
       "required": ["expression"]

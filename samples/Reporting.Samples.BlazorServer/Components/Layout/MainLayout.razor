@@ -1,3 +1,4 @@
+@using Reporting.Samples.CodeFirst.Reports
 @using Reporting.Samples.CodeFirst.Reports.RichText
 @inherits LayoutComponentBase
 
@@ -20,6 +21,11 @@
             <li><NavLink href="report/nfce">🧾 04 · Cupom NFC-e</NavLink></li>
             <li class="sidebar-divider"></li>
             <li class="sidebar-section">Paginação</li>
+            @foreach (var label in Gs1LabelExample.All)
+            {
+                <li><NavLink href="@($"report/{label.Slug}")">@label.Number · @label.Title</NavLink>
+                    · <NavLink href="@($"report/{label.Slug}-canvas")">Canvas</NavLink></li>
+            }
             <li><NavLink href="report/inventory-labels">27 · Inventory labels</NavLink></li>
             <li><NavLink href="report/interactive-sales">25 · Interactive sales</NavLink></li>
             <li><NavLink href="report/matrix-consolidated">24 · Consolidated sales matrix</NavLink></li>

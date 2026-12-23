@@ -29,6 +29,7 @@ public sealed class ReportingBuilder : IReportOutputBuilder
         Services.AddSingleton<IReportPaginator>(sp => new ReportPaginator(
             sp.GetService<Reporting.Expressions.ExpressionCompiler>(), Functions)
         {
+            DigitalLink = sp.GetService<Reporting.Barcode.Gs1.Gs1DigitalLink>(),
             MapShapes = sp.GetService<Reporting.Maps.MapShapeCatalog>()
         });
         Services.AddSingleton<RepxSerializer>();
@@ -161,6 +162,13 @@ public sealed class ReportingBuilder : IReportOutputBuilder
     public ReportingBuilder AddDataSource(IReportDataSource dataSource)
     {
         DataSources.Register(dataSource);
+        return this;
+    }
+
+    /// <summary>Registers the host-owned HTTPS prefix used by the Designer and paginator.</summary>
+    public ReportingBuilder UseDigitalLink(string baseAddress)
+    {
+        Services.AddSingleton(new Reporting.Barcode.Gs1.Gs1DigitalLink(baseAddress));
         return this;
     }
 

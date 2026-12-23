@@ -59,7 +59,7 @@ A ordem parte das validações de lotes de etiquetas da P2.1D. A publicação da
 
 | Ordem | Item | Resultado esperado |
 |---|---|---|
-| 1 | P3.4 · Códigos 2D | Começar por DataMatrix e reaproveitar as provas de leitura do 36D. Validar as quatro orientações no Designer, Code First, Canvas, SVG, PDF e impressão. Avaliar PDF417 e Aztec separadamente. |
+| 1 | [P3.4 · Códigos 2D](docs/plano-p3-4-codigos-2d.md) | A a D implementadas. Data Matrix no Designer, Code First e Canvas, com teste por registro e análise de impressão por DPI. [P3.4E · GS1 e Digital Link](docs/plano-p3-4e-gs1.md) com E.1 a E.5 implementadas, incluindo [GS1 DataMatrix, GS1-128 e Digital Link](docs/gs1-validacao.md). [Exemplos 37 a 39 e medições](docs/gs1-etiquetas.md) até 100 mil etiquetas. Homologação física pendente. |
 | 2 | P2.3 · PDF corporativo | Auditar metadados existentes, licenças e impacto no PDF incremental. Avaliar PDF/A, assinatura, proteção e acessibilidade como entregas independentes. |
 | 3 | P2.4 · Cache de documentos preparados | Medir a economia em consultas repetidas. Distinguir o cache compartilhado das páginas locais do Viewer. Invalidar por dados, definição, parâmetros, recursos e tema. Testar isolamento por empresa e permissões. |
 | 4 | P3.3C · Formulários e marcas reutilizáveis | Começar por imagem-guia de formulário pré-impresso com controle por destino. Depois avaliar catálogo, múltiplas marcas e recursos dinâmicos conforme o [plano](docs/plano-marca-dagua-p5.md). |

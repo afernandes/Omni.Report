@@ -1,6 +1,6 @@
 # Attribution
 
-The barcode and QR encoding algorithms in this assembly are ports of
+The linear barcode and QR encoding algorithms in this assembly are ports of
 [Radzen.Blazor](https://github.com/radzenhq/radzen-blazor)'s
 `RadzenBarcodeEncoder` and `RadzenQREncoder`, originally licensed under MIT.
 
@@ -33,3 +33,20 @@ notice (see `LICENSE-Radzen.txt`).
 - SVG generation — Radzen's encoders emit SVG strings; ours emit raw
   geometry (`BarcodeRect[]` / `bool[,]`) so the host renderer draws
   natively. This keeps PDF vector-perfect and avoids string parsing.
+
+## Data Matrix ECC200
+
+DataMatrixSymbol.cs and DataMatrixPlacement.cs adapt ZXing's SymbolInfo,
+DataMatrixSymbolInfo144 and DefaultPlacement (Copyright 2006 Jeremias Maerki),
+under the [Apache License 2.0](LICENSE-ZXing.txt). Changes include the C# port,
+region and parity sizing, shape selection and direct vector run generation.
+Source: https://github.com/zxing/zxing/tree/master/core/src/main/java/com/google/zxing/datamatrix/encoder
+
+## GS1 Barcode Syntax Dictionary
+
+The AI ranges in Gs1/identifiers.txt and the seven supported descriptors are
+derived from [the 2026-01-27 dictionary](https://github.com/gs1/gs1-syntax-dictionary/blob/8ad003f83a4ba6c2179ce15d578fae27d6580909/gs1-syntax-dictionary.txt).
+Original SHA-256 (Git blob contents, LF): 6461ece7c03420fb27a3f18163ef9a08694aa4bb2491dea25f63bcdf22451a99.
+Changes: extracted identifier ranges, translated selected constraints to C#.
+Copyright (c) 2020-2021 BWIPP project, 2020-2021 Zint Project, 2021-2025 GS1 AISBL.
+Licensed under Apache-2.0 (see LICENSE-ZXing.txt for the license text).

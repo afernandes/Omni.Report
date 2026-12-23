@@ -81,6 +81,7 @@ internal sealed partial class PaginationSession
         };
         var run = new PaginationSession(_compiler, _functions, _mapShapes)
         {
+            DigitalLink = DigitalLink,
             _budget = _budget,
             _cancellationToken = _cancellationToken,
             _preparedSources = _preparedSources,
