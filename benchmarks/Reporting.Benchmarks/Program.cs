@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--gs1", "37" or "38" or "39", var labelCount] && int.TryParse(labelCount, out int gs1Rows) && gs1Rows > 0)
+{
+    await Reporting.Benchmarks.Gs1Measurement.RunAsync(args[1], gs1Rows);
+    return;
+}
+
 if (args is ["--watermarks", "fixed" or "even" or "last" or "total" or "stored", var rowsText]
     && int.TryParse(rowsText, out int watermarkRows) && watermarkRows > 0)
 {

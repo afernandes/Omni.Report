@@ -1,3 +1,4 @@
+@using Reporting.Samples.CodeFirst.Reports
 @page "/"
 
 <PageTitle>OmniReport — Samples</PageTitle>
@@ -20,6 +21,11 @@
 
 <h2 style="margin-top:24px;">Paginação</h2>
 <ul class="sample-list">
+    @foreach (var label in Gs1LabelExample.All)
+    {
+        <li><NavLink href="@($"report/{label.Slug}")">@label.Number · @label.Title</NavLink>
+            · <NavLink href="@($"report/{label.Slug}-canvas")">Canvas</NavLink></li>
+    }
     <li><NavLink href="report/inventory-labels">27 · Inventory labels</NavLink> — 20 numbered labels
         in two columns with a 5 mm gap. Open the sample in the Designer to change the layout.</li>
     <li><strong>16 · Relatório Grande Paginado</strong> — ~770 linhas / 24 clientes em

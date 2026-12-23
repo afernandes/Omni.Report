@@ -21,7 +21,11 @@ public sealed class ComponentEditSession(DocumentTab document, ElementViewModel 
         }
 
         var updated = Draft.ToElement() with { Id = _original.Id, Bounds = _original.Bounds };
-        if (updated is BarcodeElement code && string.IsNullOrWhiteSpace(code.Expression)
+        if (updated is BarcodeElement { Gs1: { } gs1 } carrier && !Layout.BarcodeInspector.SupportsGs1(carrier.Symbology, gs1))
+        {
+            return "Unsupported carrier and application profile.";
+        }
+        if (updated is BarcodeElement code && code.Gs1 is not { Fields.Count: > 0 } && string.IsNullOrWhiteSpace(code.Expression)
             && !code.PropertyExpressions.ContainsKey(nameof(BarcodeElement.Expression)))
         {
             return "Enter a barcode value or expression.";

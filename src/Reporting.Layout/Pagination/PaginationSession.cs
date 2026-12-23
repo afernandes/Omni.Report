@@ -13,6 +13,7 @@ namespace Reporting.Layout.Pagination;
 /// <summary>Owns one pagination run, including its counting pass and final delivery.</summary>
 internal sealed partial class PaginationSession
 {
+    internal Reporting.Barcode.Gs1.Gs1DigitalLink? DigitalLink { get; init; }
     private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
     private readonly ExpressionCompiler _compiler;
     private readonly ExpressionEvaluator _evaluator;
@@ -56,7 +57,7 @@ internal sealed partial class PaginationSession
             await using var reader = ReadSequentialRows(source, ct).GetAsyncEnumerator(ct);
             var pages = await ExecutePassAsync(request, [], _preparedSources,
                 request.Measurer ?? new AverageWidthTextMeasurer(), 0, reader, groupPlan: groupPlan).ConfigureAwait(false);
-            var report = new RenderedReport(request.Definition.Name, new(pages)) { Diagnostics = WithClipping(InspectLimitations(request.Definition)) };
+            var report = new RenderedReport(request.Definition.Name, new(pages)) { Diagnostics = WithRenderDiagnostics(InspectLimitations(request.Definition)) };
             layout.Complete();
             return report;
         }
@@ -72,6 +73,7 @@ internal sealed partial class PaginationSession
 
     private PaginationRequest InitializeRequest(PaginationRequest request, CancellationToken ct)
     {
+        _strictBarcodes = request.StrictBarcodes;
         _budget = new PaginationBudget(request.Limits);
         ct.ThrowIfCancellationRequested();
         ValidatePageSetup(request.Definition);
@@ -125,6 +127,7 @@ internal sealed partial class PaginationSession
             _pageSink = _ => { };
             _expressionTest = null;
         }
+        _strictBarcodes = request.StrictBarcodes && !twoPass;
         var firstPass = ExecutePass(request, iterationRows, allSources, measurer, totalPagesHint: 0);
         int totalPages = _completedPages;
         _pageSink = finalSink;
@@ -133,12 +136,13 @@ internal sealed partial class PaginationSession
         // the last page can't be identified during the forward-only first pass, only its total count can.
         if (!twoPass)
         {
-            return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(firstPass.ToArray())) { Diagnostics = WithClipping(diagnostics) };
+            return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(firstPass.ToArray())) { Diagnostics = WithRenderDiagnostics(diagnostics) };
         }
         _expressionTest = test;
-        _clippedChildren.Clear();
+        _strictBarcodes = request.StrictBarcodes;
+        _renderDiagnostics.Clear();
         var secondPass = ExecutePass(request, iterationRows, allSources, measurer, totalPagesHint: totalPages);
-        return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(secondPass.ToArray())) { Diagnostics = WithClipping(diagnostics) };
+        return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(secondPass.ToArray())) { Diagnostics = WithRenderDiagnostics(diagnostics) };
     }
 
     private bool IsBandVisible(IBand band, IReportExpressionContext context)

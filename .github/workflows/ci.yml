@@ -88,6 +88,7 @@ jobs:
 
       - name: Test + coverage
         env:
+          OMNIREPORT_DATAMATRIX_DIR: ${{ runner.temp }}/datamatrix
           OMNIREPORT_FIDELITY_DIR: ${{ runner.temp }}/fidelity
         run: >
           dotnet test Remaining.slnx -c Release --no-build
@@ -125,14 +126,30 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: -r tools/quality/fidelity-requirements.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/quality/datamatrix.py "$env:RUNNER_TEMP/datamatrix"
+          if ($LASTEXITCODE -ne 0) { throw "Data Matrix verification failed." }
           python -B tools/quality/fidelity.py "$env:RUNNER_TEMP/fidelity"
+
+      - name: Check GS1 labels against the reference engine and independent reader
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "gs1.zip"
+          $sdk = Join-Path $env:RUNNER_TEMP "gs1"
+          Invoke-WebRequest "https://github.com/gs1/gs1-syntax-engine/releases/download/1.4.1/gs1encoders-windows-libs-x64.zip" -OutFile $zip -MaximumRetryCount 3
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne "2B96AD1E04C28C7C4E9C1CEBAE6660B63A7C997162191E3A41B2F6410D90971A") {
+            throw "Unexpected GS1 syntax engine archive."
+          }
+          Expand-Archive $zip $sdk
+          python -B tools/quality/gs1_labels.py "$env:RUNNER_TEMP/datamatrix/labels" "$sdk/gs1encoders.dll"
 
       - name: Upload rendering evidence on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: rendering-fidelity
-          path: ${{ runner.temp }}/fidelity
+          path: |
+            ${{ runner.temp }}/fidelity
+            ${{ runner.temp }}/datamatrix
           if-no-files-found: ignore
 
       - name: Upload coverage summary

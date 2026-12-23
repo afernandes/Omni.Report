@@ -1,11 +1,10 @@
 using Reporting.Barcode;
+using Reporting.Barcode.Gs1;
 using Reporting.Elements;
 using Reporting.Geometry;
 using Reporting.Layout.Primitives;
 using Reporting.Rendering;
 using Reporting.Styling;
-using CoreBarcodeSymbology = Reporting.Elements.BarcodeSymbology;
-using EncoderSymbology = Reporting.Barcode.BarcodeSymbology;
 
 namespace Reporting.Layout.Internal;
 
@@ -17,77 +16,64 @@ namespace Reporting.Layout.Internal;
 /// </summary>
 internal static class BarcodeRenderer
 {
-    /// <summary>Encodes <paramref name="value"/> and emits primitives that fill the element's
-    /// declared rectangle. Sets <paramref name="emitted"/> to true when geometry was produced;
-    /// false when the value is empty or the encoder rejected the input (the caller can then
-    /// log/fallback without crashing the entire report).</summary>
     public static IEnumerable<LayoutPrimitive> Render(
         BarcodeElement element,
         Rectangle bounds,
         string value,
         Color foreColor,
         Reporting.Rendering.TextStyle? textStrip,
-        out bool emitted)
+        out PaginationDiagnostic? diagnostic, Gs1Data? data, ITextMeasurer measurer, Gs1DigitalLink? digitalLink)
     {
-        var list = new List<LayoutPrimitive>(64);
-        emitted = false;
-        if (string.IsNullOrEmpty(value)) return list;
-
-        bool square = element.Symbology == CoreBarcodeSymbology.QrCode;
-        var layout = new BarcodeLayout(bounds, element.Angle, square, element.ShowText && textStrip is not null);
-        BarcodeGeometry geometry;
-        try
+        diagnostic = null;
+        var result = data is null ? BarcodeInspector.Encode(element, value) : BarcodeInspector.EncodeGs1(element, data, digitalLink);
+        if (result.Geometry is not { } geometry)
         {
-            geometry = square
-                ? QrEncoder.ToGeometry(QrEncoder.EncodeUtf8(value, MapEcc(element.QrEcc)), quietZoneModules: 4)
-                : Barcode1DEncoder.Encode(Map(element.Symbology), value, barHeight: 50, quietZoneModules: 10);
-        }
-        catch (ArgumentException)
-        {
-            // Invalid data leaves the symbol empty. Layout errors must still propagate.
-            return list;
+            diagnostic = new(result.ErrorCode!, element.Id, result.ErrorMessage!);
+            return [];
         }
 
+        bool caption = result.DigitalLinkUri is null && element.ShowText && textStrip is not null && (data is not null || result.Family == BarcodeFamily.Linear);
+        var layout = BarcodeInspector.CreateLayout(result, bounds, element.Angle, caption);
+        if (data is not null)
+        {
+            if (layout.SymbolBounds.Width <= Unit.Zero || layout.SymbolBounds.Height <= Unit.Zero)
+            {
+                diagnostic = new("BAR004", element.Id, "The barcode does not fit at the document resolution.");
+                return [];
+            }
+            var analysis = BarcodeInspector.Measure(result, layout, 300, element.Angle);
+            if (Gs1Encoder.CheckPrint(data, analysis, element.Angle) is { } issue)
+            {
+                diagnostic = new(issue.Code, element.Id, issue.Message);
+                return [];
+            }
+        }
+        var list = new List<LayoutPrimitive>(geometry.Bars.Count + 1);
         var fill = new BrushStyle(foreColor);
         foreach (var rect in layout.Project(geometry.NormalizedBars()))
         {
+            if (rect.Width <= Unit.Zero || rect.Height <= Unit.Zero)
+            {
+                diagnostic = new("BAR004", element.Id, "The barcode does not fit at the document resolution.");
+                return [];
+            }
             list.Add(new DrawRectanglePrimitive { Bounds = rect, SourceElementId = element.Id, Fill = fill, Pen = null });
         }
         if (layout.Caption is { } strip && textStrip is not null)
         {
+            var captionStyle = layout.CaptionStyle(textStrip);
+            if (data is not null)
+            {
+                captionStyle = layout.FitCaption(captionStyle, measurer.Measure(value, captionStyle));
+            }
             list.Add(new DrawTextPrimitive
             {
                 Text = value + geometry.Checksum,
                 Bounds = strip,
-                Style = layout.CaptionStyle(textStrip),
+                Style = captionStyle,
                 SourceElementId = element.Id
             });
         }
-        emitted = list.Count > 0;
         return list;
     }
-
-    private static EncoderSymbology Map(CoreBarcodeSymbology s) => s switch
-    {
-        CoreBarcodeSymbology.Code128 => EncoderSymbology.Code128,
-        CoreBarcodeSymbology.Code39 => EncoderSymbology.Code39,
-        CoreBarcodeSymbology.Codabar => EncoderSymbology.Codabar,
-        CoreBarcodeSymbology.Itf => EncoderSymbology.Itf,
-        CoreBarcodeSymbology.Ean13 => EncoderSymbology.Ean13,
-        CoreBarcodeSymbology.Ean8 => EncoderSymbology.Ean8,
-        CoreBarcodeSymbology.UpcA => EncoderSymbology.UpcA,
-        CoreBarcodeSymbology.Isbn => EncoderSymbology.Isbn,
-        CoreBarcodeSymbology.Issn => EncoderSymbology.Issn,
-        // QR is handled separately — never reaches this map.
-        _ => throw new ArgumentException($"1D path doesn't handle {s}; QR uses a separate encoder."),
-    };
-
-    private static QrErrorCorrection MapEcc(QrEccLevel e) => e switch
-    {
-        QrEccLevel.Low => QrErrorCorrection.Low,
-        QrEccLevel.Medium => QrErrorCorrection.Medium,
-        QrEccLevel.Quartile => QrErrorCorrection.Quartile,
-        QrEccLevel.High => QrErrorCorrection.High,
-        _ => QrErrorCorrection.Medium,
-    };
 }

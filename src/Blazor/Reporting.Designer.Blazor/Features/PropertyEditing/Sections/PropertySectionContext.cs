@@ -12,4 +12,7 @@ public sealed record PropertySectionContext(
     string? MasterDataSet,
     IEnumerable<DesignerRelation> Relations,
     EventCallback<string?> OnEditExpression,
-    EventCallback<int> OnEditMeasure);
+    EventCallback<int> OnEditMeasure)
+{
+    public Func<int, CancellationToken, Task<Layout.ExpressionTestResult>>? TestBarcode { get; init; }
+}

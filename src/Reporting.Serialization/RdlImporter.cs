@@ -422,7 +422,7 @@ public sealed partial class RdlImporter
         switch (item.Name.LocalName)
         {
             case "Textbox":
-                into.Add(ApplyCommon(TextItem(item, bounds), item));
+                into.Add(ApplyCommon(TextItem(item, bounds), item, allowBarcode: true));
                 break;
             case "Line":
                 into.Add(ApplyCommon(LineItem(bounds), item));
@@ -624,7 +624,7 @@ public sealed partial class RdlImporter
 
     // Applies the report-item attributes common to every element — the RDL <Style>, Visibility/Hidden,
     // Bookmark, DocumentMapLabel and Action — that the model already supports but the importer ignored.
-    private static ReportElement ApplyCommon(ReportElement el, XElement item)
+    private static ReportElement ApplyCommon(ReportElement el, XElement item, bool allowBarcode = false)
     {
         var style = ReadStyle(item);
         var (visible, visExpr) = ReadVisibility(item);
@@ -655,6 +655,12 @@ public sealed partial class RdlImporter
         {
             el = line with { Pen = pen };
         }
+        var custom = ReadElementCustomProperties(item);
+        bool link = custom.ContainsKey(RdlDataMatrix.LinkKey);
+        if (allowBarcode && custom.TryGetValue(link ? RdlDataMatrix.LinkKey : RdlDataMatrix.Key, out var matrixJson))
+        {
+            el = RdlDataMatrix.Restore(matrixJson, el.Bounds, bindings, link);
+        }
         var withCommon = el with
         {
             Style = style ?? el.Style,
@@ -668,7 +674,6 @@ public sealed partial class RdlImporter
         };
         // Model fields with no native RDL slot are restored from the element's <CustomProperties> (the inverse of
         // RdlWriter.WriteCustomProperties) — keeping the RDL round-trip lossless without leaving the XSD.
-        var custom = ReadElementCustomProperties(item);
         if (custom.Count > 0)
         {
             withCommon = ApplyCustomProperties(withCommon, custom);

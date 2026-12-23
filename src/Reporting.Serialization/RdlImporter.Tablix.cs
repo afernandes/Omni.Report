@@ -270,7 +270,15 @@ public sealed partial class RdlImporter
             }
             int span = Math.Clamp(ColSpanOf(dcell), 1, colWidths.Count - dcol);
             var bounds = new Rectangle(edges[dcol], Unit.Zero, SpanW(dcol, span), dHeight);
-            if (ReadCellText(FirstTextbox(dcell), bounds) is { } cell) dels.Add(cell);
+            var box = FirstTextbox(dcell);
+            if (box is not null && ReadElementCustomProperties(box).Keys.Any(key => key is RdlDataMatrix.Key or RdlDataMatrix.LinkKey))
+            {
+                dels.Add(ApplyCommon(TextItem(box, bounds), box, allowBarcode: true));
+            }
+            else if (ReadCellText(box, bounds) is { } cell)
+            {
+                dels.Add(cell);
+            }
             dcol += span;
         }
         if (dels.Count == 0)

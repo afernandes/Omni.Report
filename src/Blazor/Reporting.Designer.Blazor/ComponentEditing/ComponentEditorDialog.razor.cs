@@ -16,6 +16,8 @@ public partial class ComponentEditorDialog
     [Parameter] public EventCallback<int> EditMeasure { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
+    [Parameter] public Func<int, CancellationToken, Task<Layout.ExpressionTestResult>>? TestBarcode { get; set; }
+
     private string? _error;
     private ElementViewModel Draft => Session.Draft;
     private string Title => T("Edit {0}", T(Draft.Kind switch
@@ -33,7 +35,7 @@ public partial class ComponentEditorDialog
         var model = Draft.ToElement();
         var options = PropertyOptionContext.ForElement(model, State.DataSources, DataSet,
             State.Report.FindBand(DesignerBandKind.Detail)?.DataSetName ?? Master, State.Relations);
-        return new(Draft, model, options, Master, State.Relations, EditExpression, EditMeasure);
+        return new(Draft, model, options, Master, State.Relations, EditExpression, EditMeasure) { TestBarcode = TestBarcode };
     }
 
     private async Task Apply()

@@ -8,6 +8,9 @@ namespace Reporting.Elements;
 [TextStyled]
 public sealed record BarcodeElement : RotatableElement
 {
+    /// <summary>Explicit GS1 settings. Null keeps plain content.</summary>
+    public Gs1Definition? Gs1 { get; init; }
+
     /// <summary>Which symbology to render.</summary>
     public BarcodeSymbology Symbology { get; init; } = BarcodeSymbology.Code128;
 
@@ -15,10 +18,25 @@ public sealed record BarcodeElement : RotatableElement
     public required string Expression { get; init; }
 
     /// <summary>If true (default), draw the human-readable text below the symbol.
-    /// 1D only — QR ignores this flag (the data is the data).</summary>
+    /// Applies to linear symbols only.</summary>
     public bool ShowText { get; init; } = true;
 
     /// <summary>For QR only: error-correction level. Higher = larger symbol but more
     /// damage tolerance. Default <see cref="QrEccLevel.Medium"/> is the sweet spot.</summary>
     public QrEccLevel QrEcc { get; init; } = QrEccLevel.Medium;
+
+    /// <summary>Shape of an ECC200 symbol.</summary>
+    public BarcodeMatrixShape MatrixShape { get; init; } = BarcodeMatrixShape.Auto;
+
+    /// <summary>Symbol width in modules, excluding quiet zones. Zero selects automatic sizing.</summary>
+    public int MatrixColumns { get; init; } = 0;
+
+    /// <summary>Symbol height in modules, excluding quiet zones. Zero selects automatic sizing.</summary>
+    public int MatrixRows { get; init; } = 0;
+
+    /// <summary>Blank modules on each side of a Data Matrix symbol.</summary>
+    public int QuietZoneModules { get; init; } = 1;
+
+    /// <summary>Character encoding for Data Matrix text.</summary>
+    public BarcodeTextEncoding TextEncoding { get; init; } = BarcodeTextEncoding.Utf8;
 }

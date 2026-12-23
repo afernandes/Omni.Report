@@ -1,6 +1,6 @@
 namespace Reporting.Barcode;
 
-/// <summary>The complete vector geometry of an encoded 1D barcode.</summary>
+/// <summary>The complete vector geometry of an encoded barcode.</summary>
 /// <param name="Bars">Every dark bar as a rectangle in module units.</param>
 /// <param name="ViewBoxWidth">Total width (modules) including quiet zone on both sides.</param>
 /// <param name="ViewBoxHeight">Total height (modules) — typically the bar height.</param>
@@ -12,6 +12,12 @@ public sealed record BarcodeGeometry(
     double ViewBoxHeight,
     string Checksum)
 {
+    /// <summary>ECC200 payload size including mode and encoding indicators, before padding.</summary>
+    public int? DataCodewords { get; init; }
+
+    /// <summary>ECC200 symbol capacity before error correction.</summary>
+    public int? Capacity { get; init; }
+
     /// <summary>Projects module edges into the unit square, including encoded quiet zones.</summary>
     public IEnumerable<(double Left, double Top, double Right, double Bottom)> NormalizedBars()
     {

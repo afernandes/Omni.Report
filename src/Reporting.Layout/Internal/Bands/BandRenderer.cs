@@ -18,7 +18,10 @@ namespace Reporting.Layout.Internal;
 /// </summary>
 internal sealed class BandRenderer
 {
-    private readonly Action<string>? _onClipped;
+    private readonly Dictionary<string, int> _gs1Occurrences = new(StringComparer.Ordinal);
+    private readonly Reporting.Barcode.Gs1.Gs1DigitalLink? _digitalLink;
+    private readonly int _gs1Year = DateTimeOffset.UtcNow.Year;
+    private readonly Action<PaginationDiagnostic>? _onDiagnostic;
     private readonly ExpressionEvaluator _evaluator;
     private readonly StyleCompositionCache _styleCache = new();
     private readonly Reporting.Maps.MapShapeCatalog _mapShapes;
@@ -81,9 +84,11 @@ internal sealed class BandRenderer
         IReadOnlyDictionary<string, Style>? namedStyles = null,
         CancellationToken cancellationToken = default,
         MasterMatrixScope? masterMatrices = null, ExpressionTest? expressionTest = null,
-        Reporting.Maps.MapShapeCatalog? mapShapes = null, Action<string>? onClipped = null)
+        Reporting.Maps.MapShapeCatalog? mapShapes = null, Action<PaginationDiagnostic>? onDiagnostic = null,
+        Reporting.Barcode.Gs1.Gs1DigitalLink? digitalLink = null)
     {
-        _onClipped = onClipped;
+        _digitalLink = digitalLink;
+        _onDiagnostic = onDiagnostic;
         _evaluator = evaluator;
         _images = new ImageDataResolver(evaluator);
         _cancellationToken = cancellationToken;
@@ -596,9 +601,28 @@ internal sealed class BandRenderer
                 break;
 
             case BarcodeElement barcode:
-                var bcValue = _text.ResolveText(barcode.Expression, ctx);
-                foreach (var p in BarcodeRenderer.Render(barcode, elementBounds, bcValue,
-                                                         style.ForeColor, style, out _))
+                var data = barcode.Gs1 is null ? null :
+                    BarcodeInspector.InspectGs1(barcode, expr => _evaluator.Evaluate(expr, ctx), _gs1Year);
+                var bcValue = data is not null ? data.HumanReadable ?? string.Empty :
+                    barcode.PropertyExpressions.ContainsKey(nameof(BarcodeElement.Expression))
+                        ? barcode.Expression
+                        : _text.ResolveText(barcode.Expression, ctx);
+                _expressionTest?.ObserveBarcode(barcode, bcValue, ctx, data);
+                var symbol = BarcodeRenderer.Render(barcode, elementBounds, bcValue, style.ForeColor, style, out var warning, data, _measurer, _digitalLink);
+                if (data is not null)
+                {
+                    int occurrence = _gs1Occurrences[barcode.Id] = _gs1Occurrences.GetValueOrDefault(barcode.Id) + 1;
+                    if (warning is not null)
+                    {
+                        string identifier = data.Issues.FirstOrDefault()?.Ai is { } ai ? $" AI ({ai})" : string.Empty;
+                        warning = warning with { Message = $"Occurrence {occurrence}.{identifier} {warning.Message}" };
+                    }
+                }
+                if (warning is not null)
+                {
+                    _onDiagnostic?.Invoke(warning);
+                }
+                foreach (var p in symbol)
                 {
                     primitives.Add(p with { IsVisual = true });
                 }
@@ -691,7 +715,7 @@ internal sealed class BandRenderer
             (borderBounds.X < parentOffset.X || borderBounds.Y < parentOffset.Y ||
              borderBounds.Right > parentOffset.X + area.Width || borderBounds.Bottom > parentOffset.Y + area.Height))
         {
-            _onClipped?.Invoke(element.Id);
+            _onDiagnostic?.Invoke(new("AREA002", element.Id, "Rendered content exceeds its container and is clipped."));
         }
         _navigation.Apply(element, ctx, primitives, linkFrom, linkTo);
         return actualHeight;
@@ -781,7 +805,7 @@ internal sealed class BandRenderer
 
     private void ObserveExpression(ReportElement element, IReportExpressionContext context, string? format = null)
     {
-        if (_expressionTest?.Matches(element) != true) return;
+        if (_expressionTest?.Matches(element) != true || _expressionTest.TestsBarcode) return;
         if (_expressionTest.TestsMeasure && element is TablixElement matrix)
         {
             var (template, rows) = ResolveTablix(matrix, matrix, context);

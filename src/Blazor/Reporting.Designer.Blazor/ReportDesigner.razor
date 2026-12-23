@@ -411,7 +411,7 @@
             <ComponentEditorDialog @key="session" Session="session" State="State" Visible="@(!_expressionEditorOpen)"
                                    DataSet="@SourceFor(State.SelectedElement, false)"
                                    Master="@(BandFor(State.SelectedElement)?.Kind == DesignerBandKind.Detail ? BandFor(State.SelectedElement)?.DataSetName : null)"
-                                   EditExpression="OpenExpressionEditor" EditMeasure="OpenMeasureEditor"
+                                   EditExpression="OpenExpressionEditor" EditMeasure="OpenMeasureEditor" TestBarcode="TestBarcodeAsync"
                                    OnClose="CloseComponentEditor" />
         }
         @if (_ruleTarget is not null || _ruleBand is not null)

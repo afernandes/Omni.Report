@@ -513,7 +513,16 @@ internal static class RepJsonWriter
                 o["symbology"] = bc.Symbology.ToString();
                 o["expression"] = bc.Expression;
                 o["showText"] = bc.ShowText;
+                if (bc.Gs1 is { } gs1)
+                {
+                    o["gs1"] = System.Text.Json.Nodes.JsonNode.Parse(Gs1Codec.Write(gs1));
+                }
                 o["qrEcc"] = bc.QrEcc.ToString();
+                o["matrixShape"] = bc.MatrixShape.ToString();
+                o["matrixColumns"] = bc.MatrixColumns;
+                o["matrixRows"] = bc.MatrixRows;
+                o["quietZoneModules"] = bc.QuietZoneModules;
+                o["textEncoding"] = bc.TextEncoding.ToString();
                 break;
             case ChartElement chart:
                 o["chartKind"] = chart.Kind.ToString();

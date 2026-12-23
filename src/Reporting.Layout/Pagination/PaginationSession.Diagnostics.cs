@@ -6,20 +6,25 @@ namespace Reporting.Layout.Pagination;
 
 internal sealed partial class PaginationSession
 {
-    // A repeated detail produces at most one clipping warning per child, even for streaming sources.
-    private readonly Dictionary<string, PaginationDiagnostic> _clippedChildren = new(StringComparer.Ordinal);
+    // Bound warning storage independently of the number of detail records.
+    private readonly Dictionary<(string Code, string Feature), PaginationDiagnostic> _renderDiagnostics = new();
 
-    private void RecordClipping(string id)
+    private bool _strictBarcodes;
+
+    private static bool IsBarcodeDiagnostic(PaginationDiagnostic diagnostic) =>
+        diagnostic.Code.StartsWith("GS1", StringComparison.Ordinal) || diagnostic.Code.StartsWith("BAR", StringComparison.Ordinal);
+
+    private void RecordDiagnostic(PaginationDiagnostic diagnostic)
     {
-        if (!_clippedChildren.ContainsKey(id))
+        if (_strictBarcodes && IsBarcodeDiagnostic(diagnostic))
         {
-            _clippedChildren.Add(id, new("AREA002", id,
-                "Rendered content exceeds its container and is clipped."));
+            throw new InvalidDataException($"{diagnostic.Code} [{diagnostic.Feature}] {diagnostic.Message}");
         }
+        _renderDiagnostics.TryAdd((diagnostic.Code, diagnostic.Feature), diagnostic);
     }
 
-    private EquatableArray<PaginationDiagnostic> WithClipping(EquatableArray<PaginationDiagnostic> diagnostics) =>
-        _clippedChildren.Count == 0 ? diagnostics : new(diagnostics.Concat(_clippedChildren.Values));
+    private EquatableArray<PaginationDiagnostic> WithRenderDiagnostics(EquatableArray<PaginationDiagnostic> diagnostics) =>
+        _renderDiagnostics.Count == 0 ? diagnostics : new(diagnostics.Concat(_renderDiagnostics.Values));
 
     // Shapes outside the supported flat-table and horizontal matrix layouts remain explicit.
     internal const string UnsupportedTablixRowsCode = "ORL025";

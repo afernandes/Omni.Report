@@ -109,7 +109,8 @@ public partial class DesignerPage
                 "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),
-                _ => RichTextExample.All.FirstOrDefault(e => e.Slug == name)?.Build() ?? Sample01_VendasPorCliente.Build(),
+                _ => Gs1LabelExample.All.FirstOrDefault(e => e.Slug == name)?.Build()
+                    ?? RichTextExample.All.FirstOrDefault(e => e.Slug == name)?.Build() ?? Sample01_VendasPorCliente.Build(),
             };
             _state.LoadDefinition(report.Definition);
             _trustedSample = report;

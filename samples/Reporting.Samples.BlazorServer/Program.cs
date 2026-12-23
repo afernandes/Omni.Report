@@ -47,6 +47,7 @@ builder.Services.AddSingleton(new Reporting.Expressions.ExpressionFunctionRegist
 // data source editor's Test/Schema/Get-fields/Preview/SP-discovery actions can talk
 // to real databases (SQLite, PostgreSQL, SQL Server, MySQL).
 builder.Services.AddOmniReportDesignerDataConnect();
+builder.Services.AddSingleton(new Reporting.Barcode.Gs1.Gs1DigitalLink("https://example.org"));
 builder.Services.AddSingleton<Reporting.Samples.BlazorServer.SampleApi>();
 builder.Services.AddScoped(services => Reporting.Samples.BlazorServer.SampleSources.Create(
     services.GetRequiredService<Reporting.Samples.BlazorServer.SampleApi>().Endpoint));

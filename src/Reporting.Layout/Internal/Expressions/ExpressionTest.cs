@@ -19,6 +19,20 @@ internal sealed class ExpressionTest(string? elementId, string expression, int r
     private bool _empty;
     private bool _limited;
 
+    internal bool TestsBarcode { get; init; }
+    private BarcodeElement? _barcode;
+    private Reporting.Barcode.Gs1.Gs1Data? _gs1;
+
+    internal void ObserveBarcode(BarcodeElement element, string value, IReportExpressionContext context, Reporting.Barcode.Gs1.Gs1Data? gs1 = null)
+    {
+        if (TestsBarcode && Matches(element) && SelectRecord(context, null, null))
+        {
+            _barcode = element;
+            _gs1 = gs1;
+            _value = value;
+        }
+    }
+
     internal string Expression => expression;
     internal bool Matches(ReportElement element) => element.Id == elementId;
     internal bool TestsMeasure => measureIndex.HasValue;
@@ -116,6 +130,6 @@ internal sealed class ExpressionTest(string? elementId, string expression, int r
     {
         if (recordIndex > 0 && recordIndex >= _records.Count)
             throw new ArgumentOutOfRangeException(nameof(recordIndex), "The selected record is no longer available.");
-        return new(_records.AsReadOnly(), _value, _empty, _limited) { WinningRules = _winners, BaseStyle = _baseStyle, EffectiveStyle = _style, MatchedRules = _matches.AsReadOnly() };
+        return new(_records.AsReadOnly(), _value, _empty, _limited) { Barcode = _barcode, Gs1 = _gs1, WinningRules = _winners, BaseStyle = _baseStyle, EffectiveStyle = _style, MatchedRules = _matches.AsReadOnly() };
     }
 }
