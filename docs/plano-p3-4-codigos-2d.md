@@ -51,7 +51,7 @@ page.MatrixCode(symbol.NormalizedBars(), symbol.ViewBoxWidth, symbol.ViewBoxHeig
 - Para dimensionamento automático, omita as duas dimensões. A seleção usa a menor capacidade suficiente dentro de `Auto`, `Square` ou `Rectangle`. O conjunto clássico inclui 24 quadrados de 10 × 10 a 144 × 144 e seis retângulos de 18 × 8 a 48 × 16. As medidas excluem a margem. A rotação aceita 0°, 90°, 180° e 270°.
 - O padrão é UTF-8 com ECI 26 quando há caracteres fora de ASCII. Também é possível selecionar `DataMatrixTextEncoding.Ascii` ou `Latin1`. Caracteres incompatíveis são rejeitados. Para conteúdo binário use `DataMatrixEncoder.EncodeBytes(new byte[] { 0, 255, 42 })`.
 - O codificador usa pares numéricos, ASCII, extensão de caracteres e Base 256. Os limites máximos são 3.116 dígitos ou 1.556 bytes brutos. A capacidade de um texto depende da codificação. A API direta lança `ArgumentException` para entradas inválidas e `BarcodeCapacityException` para excesso de dados. Não há truncamento.
-- Fora desta entrega ficam DMRE, otimizações C40, Text, X12 e EDIFACT e interpretação GS1.
+- Fora desta entrega ficam DMRE, otimizações C40, Text, X12 e EDIFACT. Para dados estruturados, selecione explicitamente [Elementos GS1](gs1-validacao.md).
 
 A tabela de símbolos e a disposição dos módulos foram adaptadas do [ZXing](https://github.com/zxing/zxing/tree/master/core/src/main/java/com/google/zxing/datamatrix/encoder). O pacote inclui a [atribuição](../src/Reporting.Barcode/ATTRIBUTION.md) e a licença Apache 2.0.
 
@@ -164,14 +164,14 @@ No Windows, com o Microsoft Edge e o ambiente Python de fidelidade ativo e as de
 ```powershell
 $env:OMNIREPORT_DATAMATRIX_DIR = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 dotnet test tests/Reporting.Barcode.Tests -c Release
-dotnet test tests/Rendering/Reporting.Rendering.Gdi.Tests -c Release --filter FullyQualifiedName~DataMatrixRotationTests
+dotnet test tests/Rendering/Reporting.Rendering.Gdi.Tests -c Release
 python -B tools/quality/datamatrix.py $env:OMNIREPORT_DATAMATRIX_DIR
 ```
 
 O ZXing-C++ confere os bytes e a orientação de 38 imagens em quatro ângulos. Outras oito leituras verificam uma matriz retangular desenhada com quatro rotações no Canvas, salva em REPDOC e reproduzida no Skia e no GDI. Mais oito leituras usam o SVG no Edge e o PDF rasterizado pelo PDFium, preservando o valor 0012. Para conferir o Viewer, abra o arquivo Matrix.repdoc da pasta de validação no exemplo CanvasViewer. O leitor é utilizado somente na validação.
 
-## Pendências
+## Etapas seguintes
 
-- **E** · [GS1, identificadores de aplicação e Digital Link](plano-p3-4e-gs1.md). E.1 a E.5 incluem [exemplos e medições](gs1-etiquetas.md), catálogo, validação, GS1 DataMatrix, GS1-128 e Digital Link em QR e Data Matrix. Consulte o [guia GS1](gs1-validacao.md).
+- **E · Concluída** · [GS1, identificadores de aplicação e Digital Link](plano-p3-4e-gs1.md). E.1 a E.5 incluem [exemplos e medições](gs1-etiquetas.md), catálogo, validação, GS1 DataMatrix, GS1-128 e Digital Link em QR e Data Matrix. Consulte o [guia GS1](gs1-validacao.md).
 - **F e G** · PDF417 e Aztec em etapas independentes.
 - **H** · Exemplos e validação integrada nas quatro orientações, incluindo SVG, PDF e impressão.
