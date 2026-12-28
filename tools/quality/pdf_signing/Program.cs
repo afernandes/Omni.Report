@@ -71,9 +71,18 @@ Sample();
 var remaining = Directory.GetFiles(Path.GetTempPath(), "omni-archive-*.tmp").Length;
 Console.WriteLine(JsonSerializer.Serialize(new
 {
-    mode, pages = package.PageCount, first, elapsed = clock.Elapsed.TotalMilliseconds,
-    managed, privateBytes, resident = process.PeakWorkingSet64, allocated = GC.GetTotalAllocatedBytes(true) - start,
-    stages, staged, remaining, bytes = new FileInfo(args[2]).Length
+    mode,
+    pages = package.PageCount,
+    first,
+    elapsed = clock.Elapsed.TotalMilliseconds,
+    managed,
+    privateBytes,
+    resident = process.PeakWorkingSet64,
+    allocated = GC.GetTotalAllocatedBytes(true) - start,
+    stages,
+    staged,
+    remaining,
+    bytes = new FileInfo(args[2]).Length
 }));
 if (first <= 0 || remaining != 0 || stages != (mode == "signed" ? 1 : 0))
     throw new InvalidOperationException("Unexpected output or staging behavior.");
