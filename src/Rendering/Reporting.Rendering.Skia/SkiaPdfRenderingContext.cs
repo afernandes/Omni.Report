@@ -51,7 +51,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
         ArgumentNullException.ThrowIfNull(stream);
         _stream = stream;
         _leaveOpen = leaveOpen;
-        _document = SKDocument.CreatePdf(stream, metadata ?? new SKDocumentPdfMetadata());
+        _document = SKDocument.CreatePdf(PdfWriteStream.For(stream), metadata ?? new SKDocumentPdfMetadata());
         if (_document is null)
         {
             throw new InvalidOperationException("Failed to create a PDF document — Skia returned null.");

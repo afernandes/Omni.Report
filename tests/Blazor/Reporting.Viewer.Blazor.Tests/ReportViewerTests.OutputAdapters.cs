@@ -20,6 +20,20 @@ public partial class ReportViewerTests
         Assert.Contains("CustomPdfHost", System.Text.Encoding.ASCII.GetString(download!.Bytes.ToArray()));
     }
 
+    [Fact]
+    public void Export_SelectableArchive_UsesRequestedProfile()
+    {
+        Services.AddSingleton(new PdfExportOptions { AllowProfileSelection = true });
+        ReportExportEventArgs? download = null;
+        var cut = Render<ReportViewer>(parameters => parameters
+            .Add(viewer => viewer.Report, BuildSampleReport())
+            .Add(viewer => viewer.OnExported, args => { download = args; }));
+        cut.Find(".pdf-profile select").Change("PdfA2b");
+        cut.Find("button[title='Export PDF/A-2b']").Click();
+        cut.WaitForState(() => download is not null, TimeSpan.FromSeconds(10));
+        Assert.Contains("pdfaid:part", System.Text.Encoding.ASCII.GetString(download!.Bytes.ToArray()));
+    }
+
     [Theory]
     [InlineData(ReportViewerPageFormat.Svg)]
     [InlineData(ReportViewerPageFormat.Png)]

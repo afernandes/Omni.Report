@@ -59,6 +59,9 @@ jobs:
       - name: Build (0 warnings expected)
         run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
 
+      - name: Validate the PDF/A-2b corpus with veraPDF
+        run: python tools/quality/pdf_archive.py
+
       - name: Install LuaLS for language server integration
         shell: pwsh
         run: |
@@ -227,6 +230,9 @@ jobs:
 
       - name: Build
         run: dotnet build CrossPlat.slnx -c Release --no-restore -warnaserror
+
+      - name: Validate the PDF/A-2b corpus with veraPDF
+        run: python tools/quality/pdf_archive.py
 
       - name: Test
         run: dotnet test CrossPlat.slnx -c Release --no-build --verbosity minimal

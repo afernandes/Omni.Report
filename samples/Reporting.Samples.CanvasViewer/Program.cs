@@ -4,6 +4,7 @@ using Reporting.Viewer.Blazor;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddSingleton(new Reporting.Output.Pdf.PdfExportOptions { AllowProfileSelection = true });
 builder.Services.AddOmniReportViewer();
 builder.Services.AddTransient<PackingSlipReport>();
 builder.Services.AddOptions<DocumentOpenOptions>()

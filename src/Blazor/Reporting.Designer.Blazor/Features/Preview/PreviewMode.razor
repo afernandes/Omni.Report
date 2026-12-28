@@ -59,17 +59,26 @@
         <div class="preview-actions" hidden="@_detailActive">
             @if (PrimaryExporter is { } primary)
             {
-                var hasAlternatives = Exporters!.Count > 1;
+                var choosePdf = primary.Exporter is Reporting.Output.Pdf.IProfiledPdfExporter { AllowProfileSelection: true };
+                var hasAlternatives = choosePdf || Exporters!.Count > 1;
                 <div class="tb-group export-split" aria-busy="@(IsBusy ? "true" : "false")">
                     <button class="tb-btn primary @(hasAlternatives ? "split-main" : null)" type="button"
                             title="@ExportTitle(primary)" disabled="@ExportDisabled"
                             @onclick="() => OnExport.InvokeAsync(primary)">
-                        <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" /> @primary.Label
+                        <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" /> @(IsArchive(primary) ? "PDF/A-2b" : primary.Label)
                     </button>
                     @if (hasAlternatives)
                     {
                         <DropdownMenu Label="@T("More export formats")" SplitTrigger="true" Disabled="@ExportDisabled">
-                            @foreach (var exporter in Exporters.Where(e => !ReferenceEquals(e, primary)))
+                            @if (choosePdf)
+                            {
+                                <button class="dropdown-item pdf-alternative" type="button" disabled="@ExportDisabled"
+                                        @onclick="() => ExportAlternatePdf(primary)">
+                                    <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" />
+                                    <span>@T(IsArchive(primary) ? "Standard PDF" : "PDF/A-2b · Archiving")</span>
+                                </button>
+                            }
+                            @foreach (var exporter in Exporters!.Where(e => !ReferenceEquals(e, primary)))
                             {
                                 <button @key="exporter.Format" class="dropdown-item" type="button"
                                         title="@ExportTitle(exporter)" disabled="@ExportDisabled"

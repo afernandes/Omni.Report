@@ -83,8 +83,10 @@ public sealed class BrowserPrintService : IDesignerPrintService
         // we filter the page list here so the PDF only contains what should be printed.
         var filtered = ApplyRequestToReport(report, request);
 
-        var pdf = await _pdfFactory.CreatePdf(report.Name)
-            .ExportToBytesAsync(filtered, cancellationToken);
+        var exporter = request.OutputMode == PrintOutputMode.BrowserDialog
+            ? _pdfFactory.CreatePrintPdf(report.Name)
+            : _pdfFactory.CreatePdf(report.Name);
+        var pdf = await exporter.ExportToBytesAsync(filtered, cancellationToken);
 
         switch (request.OutputMode)
         {

@@ -15,6 +15,18 @@ namespace Reporting.Hosting.AspNetCore.Tests;
 public class ReportingBuilderTests
 {
     [Fact]
+    public void UsePdfOutput_FluentProfile_SharesPolicyWithExporter()
+    {
+        var services = new ServiceCollection();
+        services.AddReporting(builder => builder.UsePdfOutput(pdf => pdf.Profile(PdfProfile.PdfA2b).BrowserPrinting(false)));
+        using var provider = services.BuildServiceProvider();
+        Assert.False(provider.GetRequiredService<PdfExportOptions>().AllowBrowserPrinting);
+        var exporter = Assert.IsAssignableFrom<IProfiledPdfExporter>(provider.GetRequiredService<IReportExporter>());
+        Assert.Equal(PdfProfile.PdfA2b, exporter.Profile);
+        Assert.False(exporter.AllowProfileSelection);
+    }
+
+    [Fact]
     public void AddReporting_Defaults_RegisterCoreServicesWithoutExporters()
     {
         var services = new ServiceCollection();

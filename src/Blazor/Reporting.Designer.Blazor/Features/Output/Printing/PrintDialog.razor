@@ -56,11 +56,14 @@
                         <div class="form-row">
                             <label>@T("Output")</label>
                             <div class="form-group" role="radiogroup">
-                                <button class="btn @(_request.OutputMode == PrintOutputMode.BrowserDialog ? "primary" : null)"
-                                        type="button" title="@T("Open the system print dialog")"
-                                        @onclick="@(() => Mutate(r => r with { OutputMode = PrintOutputMode.BrowserDialog }))">
-                                    @T("Print dialog")
-                                </button>
+                                @if (_allowBrowserPrinting)
+                                {
+                                    <button class="btn @(_request.OutputMode == PrintOutputMode.BrowserDialog ? "primary" : null)"
+                                            type="button" title="@T("Open the system print dialog")"
+                                            @onclick="@(() => Mutate(r => r with { OutputMode = PrintOutputMode.BrowserDialog }))">
+                                        @T("Print dialog")
+                                    </button>
+                                }
                                 @if (_hasNativeService)
                                 {
                                     <button class="btn @(_request.OutputMode == PrintOutputMode.SystemSpooler ? "primary" : null)"

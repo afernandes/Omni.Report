@@ -3,6 +3,35 @@ namespace Reporting.Output.Pdf;
 /// <summary>Document metadata, font embedding and raster image policy for all PDF export paths.</summary>
 public sealed record PdfExportOptions
 {
+    public PdfProfile Profile { get; init; } = PdfProfile.Standard;
+
+    /// <summary>Allow the user to switch between standard and archival downloads.</summary>
+    public bool AllowProfileSelection { get; init; }
+
+    /// <summary>Allow rendering an ordinary PDF for browser printing.</summary>
+    public bool AllowBrowserPrinting { get; init; } = true;
+
+    /// <summary>When set, archival output must pass this verifier before delivery.</summary>
+    public IPdfArchiveValidator? ArchiveValidator { get; init; }
+
+    public long MaxValidationBytes { get; init; } = 256L * 1024 * 1024;
+
+    public PdfExportOptions ForPurpose(PdfPurpose purpose, PdfProfile? requested = null)
+    {
+        Validate();
+        if (!Enum.IsDefined(purpose)) throw new ArgumentOutOfRangeException(nameof(purpose));
+        if (purpose == PdfPurpose.Print)
+        {
+            if (!AllowBrowserPrinting || requested is not (null or PdfProfile.Standard))
+                throw new InvalidOperationException("Browser printing is not permitted by the PDF policy.");
+            return this with { Profile = PdfProfile.Standard, AllowProfileSelection = false };
+        }
+        if (requested is null || requested == Profile) return this;
+        if (!Enum.IsDefined(requested.Value)) throw new ArgumentOutOfRangeException(nameof(requested));
+        if (!AllowProfileSelection) throw new InvalidOperationException("PDF profile selection is disabled.");
+        return this with { Profile = requested.Value };
+    }
+
     public string? Title { get; init; }
     public string? Author { get; init; }
     public string? Subject { get; init; }
@@ -30,6 +59,8 @@ public sealed record PdfExportOptions
 
     internal void Validate()
     {
+        if (!Enum.IsDefined(Profile)) throw new ArgumentOutOfRangeException(nameof(Profile));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxValidationBytes);
         ArgumentOutOfRangeException.ThrowIfLessThan(ImageQuality, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(ImageQuality, 100);
         if (MaxImageDpi is { } dpi) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dpi, nameof(MaxImageDpi));

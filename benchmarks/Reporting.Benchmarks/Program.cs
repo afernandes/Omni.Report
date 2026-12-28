@@ -63,7 +63,7 @@ if (args is ["--pdf-projection", var original, var projection])
     return;
 }
 
-if (args is ["--pdf-pages", "materialized" or "indexed" or "uncached" or "projected", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
+if (args is ["--pdf-pages", "materialized" or "indexed" or "indexed-archive" or "uncached" or "projected", var inputPath, var pdfPath, .. var interval] && interval.Length <= 1)
 {
     await Reporting.Benchmarks.PdfPageMeasurement.RunAsync(args[1], inputPath, pdfPath, interval.FirstOrDefault(), largeFixture);
     return;
