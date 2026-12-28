@@ -1,4 +1,5 @@
 using Reporting.Viewer.Blazor;
+using Reporting.Output.Pdf;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
@@ -90,6 +91,17 @@ public partial class PreviewMode
         Exporters?.FirstOrDefault(e => string.Equals(e.Format, "pdf", StringComparison.OrdinalIgnoreCase))
         ?? Exporters?.FirstOrDefault(e => e.IsPrimary)
         ?? Exporters?.FirstOrDefault();
+
+    private static bool IsArchive(ExporterDescriptor descriptor) =>
+        descriptor.Exporter is IProfiledPdfExporter { Profile: PdfProfile.PdfA2b };
+
+    private Task ExportAlternatePdf(ExporterDescriptor descriptor)
+    {
+        if (descriptor.Exporter is not IProfiledPdfExporter { AllowProfileSelection: true } exporter)
+            return Task.CompletedTask;
+        var profile = IsArchive(descriptor) ? PdfProfile.Standard : PdfProfile.PdfA2b;
+        return OnExport.InvokeAsync(descriptor with { Exporter = exporter.WithProfile(profile) });
+    }
 
     private string ExportTitle(ExporterDescriptor exporter) =>
         exporter.UsesDefaultDescription ? T(exporter.Description) : exporter.Description;

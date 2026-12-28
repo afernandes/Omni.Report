@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using Reporting.Output.Pdf;
 using FluentAssertions;
 using Reporting.Common;
 using Reporting.Designer.Blazor.Services;
@@ -31,6 +33,20 @@ public class BrowserPrintServiceTests : BunitContext
             PageSetup.A4Portrait,
             new EquatableArray<LayoutPrimitive>(Array.Empty<LayoutPrimitive>()));
         return new RenderedReport("test", new EquatableArray<RenderedPage>(new[] { page }));
+    }
+
+    [Fact]
+    public async Task PrintAsync_BrowserPrintingDisabled_RejectsDialogButAllowsArchiveDownload()
+    {
+        Services.AddSingleton(new PdfOptionsBuilder().Profile(PdfProfile.PdfA2b).BrowserPrinting(false).Build());
+        Services.AddOmniReportDesignerPrinting();
+        var service = Services.GetRequiredService<BrowserPrintService>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.PrintAsync(MinimalReport(),
+            new PrintRequest(OutputMode: PrintOutputMode.BrowserDialog)));
+        Assert.Empty(JSInterop.Invocations);
+        await service.PrintAsync(MinimalReport(), new PrintRequest(OutputMode: PrintOutputMode.SaveAsPdf));
+        var bytes = Assert.IsType<byte[]>(Assert.Single(JSInterop.Invocations).Arguments[2]);
+        Assert.Contains("pdfaid:part", System.Text.Encoding.ASCII.GetString(bytes));
     }
 
     [Fact]

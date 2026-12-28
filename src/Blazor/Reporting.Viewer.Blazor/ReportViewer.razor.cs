@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Output;
+using Reporting.Output.Pdf;
 using Reporting.Printing;
 
 namespace Reporting.Viewer.Blazor;
@@ -372,13 +373,33 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     // ── Export / Print ──────────────────────────────────────────────────────────
 
+    private PdfProfile? _selectedProfile;
+    private PdfProfile DownloadProfile
+    {
+        get => PdfFactory.AllowProfileSelection ? _selectedProfile ?? PdfFactory.Profile : PdfFactory.Profile;
+        set => _selectedProfile = value;
+    }
+
+    private bool CanPrint => PdfFactory.AllowBrowserPrinting || Printer is not null ||
+        OnPrintRequestedWithoutDriver.HasDelegate || Services.GetService<IReportPrinter>() is not null;
+
     private async Task ExportPdfAsync()
     {
         if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
             return;
         }
-        var exporter = PdfFactory.CreatePdf(ActivePreparedReport?.Name ?? Report?.Name);
+        var factory = PdfFactory;
+        var exporter = factory.CreatePdf(ActivePreparedReport?.Name ?? Report?.Name);
+        if (factory.AllowProfileSelection && DownloadProfile != factory.Profile)
+        {
+            if (exporter is not IProfiledPdfExporter { AllowProfileSelection: true } selectable)
+            {
+                _lastError = Text("The requested PDF profile is unavailable.");
+                return;
+            }
+            exporter = selectable.WithProfile(DownloadProfile);
+        }
         await RunExportAsync("pdf", exporter);
     }
 

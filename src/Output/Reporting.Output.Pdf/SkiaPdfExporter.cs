@@ -14,7 +14,7 @@ namespace Reporting.Output.Pdf;
 /// stays selectable and shapes remain vector, unlike <c>SkiaRenderingContext.ToPdfBytes()</c>
 /// which rasterizes each page first.
 /// </summary>
-public sealed class SkiaPdfExporter : IPageReportExporter
+public sealed class SkiaPdfExporter : IProfiledPdfExporter
 {
     /// <summary>PDFs measure coordinates in PostScript points (1pt = 1/72 inch).</summary>
     public const float PdfDpi = 72f;
@@ -31,6 +31,12 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         _options = options ?? PdfExportOptions.Default;
         _options.Validate();
     }
+
+    public PdfProfile Profile => _options.Profile;
+    public bool AllowProfileSelection => _options.AllowProfileSelection;
+
+    public IProfiledPdfExporter WithProfile(PdfProfile profile) =>
+        new SkiaPdfExporter(_options.ForPurpose(PdfPurpose.Download, profile));
 
     public string Format => "pdf";
     public string FileExtension => ".pdf";
@@ -69,6 +75,21 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         ArgumentNullException.ThrowIfNull(pages);
         ArgumentNullException.ThrowIfNull(output);
         cancellationToken.ThrowIfCancellationRequested();
+        if (_options.Profile == PdfProfile.PdfA2b && pages.Count == 0)
+            throw new InvalidOperationException("PDF/A-2b requires at least one page.");
+        if (_options.Profile == PdfProfile.PdfA2b && _options.ArchiveValidator is { } validator)
+        {
+            using var staging = new PdfValidationBuffer(_options.MaxValidationBytes);
+            Render(reportName, pages, staging, cancellationToken);
+            staging.Deliver(output, validator, cancellationToken);
+            return;
+        }
+        Render(reportName, pages, output, cancellationToken);
+    }
+
+    private void Render(string reportName, IReadOnlyList<RenderedPage> pages, Stream output,
+        CancellationToken cancellationToken)
+    {
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("export", cancellationToken);
 
         var navigation = new PdfNavigation();
@@ -88,19 +109,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        var timestamp = _options.CreationDate ?? DateTimeOffset.UtcNow.UtcDateTime;
-        var metadata = new SKDocumentPdfMetadata
-        {
-            Title = _options.Title ?? reportName,
-            Author = _options.Author ?? string.Empty,
-            Subject = _options.Subject ?? string.Empty,
-            Keywords = _options.Keywords ?? string.Empty,
-            Producer = _options.Producer,
-            Creator = _options.Creator ?? _options.Producer,
-            Creation = timestamp,
-            Modified = timestamp,
-            EncodingQuality = _options.CompressImages ? _options.ImageQuality : SKDocumentPdfMetadata.DefaultEncodingQuality,
-        };
+        var metadata = PdfProfileRendering.CreateMetadata(_options, reportName);
 
         // Subset typefaces must outlive Close().
         var phase = Stopwatch.StartNew();
@@ -114,7 +123,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
         cancellationToken.ThrowIfCancellationRequested();
         Func<SKTypeface, SKTypeface>? substituteTypeface = fonts is null ? null : fonts.Substitute;
 
-        using var document = SKDocument.CreatePdf(output, metadata);
+        using var document = SKDocument.CreatePdf(PdfWriteStream.For(output), metadata);
         if (document is null)
         {
             throw new InvalidOperationException("Failed to create a PDF document — Skia returned null.");
@@ -139,6 +148,7 @@ public sealed class SkiaPdfExporter : IPageReportExporter
                     Reporting.Paper.WatermarkLayer.Foreground, substituteTypeface: substituteTypeface, maxImageDpi: _options.MaxImageDpi);
                 navigation.Annotate(canvas, page);
                 document.EndPage();
+                if (output is PdfValidationBuffer staging) staging.CheckLimit();
             }
             phase.Stop();
             RecordTime("renderRead", reading.Elapsed);

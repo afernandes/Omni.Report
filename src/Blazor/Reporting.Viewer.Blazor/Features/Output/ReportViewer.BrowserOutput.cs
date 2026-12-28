@@ -35,7 +35,7 @@ public partial class ReportViewer
     private Task PrintInBrowserAsync()
     {
         var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
-        return RunBrowserOutputAsync("pdf", PdfFactory.CreatePdf(title), PrintRange, title);
+        return RunBrowserOutputAsync("pdf", PdfFactory.CreatePrintPdf(title), PrintRange, title);
     }
 
     private Task RunExportAsync(string extension, IReportExporter exporter) =>
@@ -169,7 +169,7 @@ public partial class ReportViewer
     private async Task GenerateAsync(IReportExporter exporter, IPreparedPageSource? prepared, RenderedReport? report,
         PageRange? range, Stream output, CancellationToken token)
     {
-        if (exporter is SkiaPdfExporter pdf && !OperatingSystem.IsBrowser())
+        if (exporter is IPageReportExporter pdf && string.Equals(exporter.Format, "pdf", StringComparison.OrdinalIgnoreCase) && !OperatingSystem.IsBrowser())
         {
             // Acquire the lease on the renderer thread before the host can replace the source.
             if (prepared is not null && range?.To > prepared.PageCount)

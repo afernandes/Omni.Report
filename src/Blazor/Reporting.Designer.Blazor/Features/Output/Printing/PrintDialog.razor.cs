@@ -46,6 +46,7 @@ public partial class PrintDialog
     private PrintRequest _request = PrintRequest.Default;
     private List<DesignerPrinter> _printers = new();
     private bool _hasNativeService;
+    private bool _allowBrowserPrinting;
     private int _previewPageIndex;
     private bool _busy;
     private string? _errorMessage;
@@ -58,7 +59,8 @@ public partial class PrintDialog
         if (Visible && !_initialized)
         {
             _initialized = true;
-            _request = PrintRequest.Default;
+            _allowBrowserPrinting = Reporting.Viewer.Blazor.BrowserReportOutput.ResolvePdfFactory(Services).AllowBrowserPrinting;
+            _request = _allowBrowserPrinting ? PrintRequest.Default : PrintRequest.Default with { OutputMode = PrintOutputMode.SaveAsPdf };
             _previewPageIndex = CurrentPage;
             _errorMessage = null;
             _busy = false;

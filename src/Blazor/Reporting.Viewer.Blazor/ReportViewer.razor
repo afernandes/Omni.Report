@@ -1,4 +1,5 @@
 @namespace Reporting.Viewer.Blazor
+@using Reporting.Output.Pdf
 
 <div @ref="_root" class="omni-viewer" data-testid="omni-viewer">
 
@@ -152,15 +153,31 @@
                          aria-busy="@(_busy ? "true" : "false")">
                         @if (ResolvedOptions.ShowExport)
                         {
-                            <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                    disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Export PDF")" aria-label="@Text("Export PDF")">PDF</button>
+                            <div class="pdf-action">
+                                <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
+                                        disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)"
+                                        title="@Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b")"
+                                        aria-label="@Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b")">
+                                    @(DownloadProfile == PdfProfile.Standard ? "PDF" : "PDF/A-2b")
+                                </button>
+                                @if (PdfFactory.AllowProfileSelection)
+                                {
+                                    <label class="pdf-profile" title="@Text("PDF profile")">
+                                        <span aria-hidden="true">▾</span>
+                                        <select aria-label="@Text("PDF profile")" @bind="DownloadProfile" disabled="@InteractionBusy">
+                                            <option value="Standard">@Text("Standard PDF")</option>
+                                            <option value="PdfA2b">@Text("PDF/A-2b · Archiving")</option>
+                                        </select>
+                                    </label>
+                                }
+                            </div>
                             @if (XlsxExporter is not null)
                             {
                                 <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
                                         disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
                             }
                         }
-                        @if (ResolvedOptions.ShowPrint)
+                        @if (ResolvedOptions.ShowPrint && CanPrint)
                         {
                             <button class="tb-btn" type="button" @onclick="PrintAsync"
                                     disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Print")">@Text("Print")</button>

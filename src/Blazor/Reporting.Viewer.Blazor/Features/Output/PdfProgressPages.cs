@@ -30,7 +30,7 @@ internal sealed class PdfProgressPages : IReadOnlyList<RenderedPage>
         {
             if ((uint)index >= (uint)Count) throw new ArgumentOutOfRangeException(nameof(index));
             var page = _pages[index + _offset];
-            int percent = (int)(50L * _read++ / Count);
+            int percent = (int)Math.Min(99, 50L * _read++ / Count);
             if (percent > _percent)
             {
                 _percent = percent;

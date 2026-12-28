@@ -24,6 +24,6 @@ internal sealed class TrackingBrowserOutput : IPagePreviewRenderer, IPdfExporter
     public IReportExporter CreatePdf(string? title)
     {
         PdfCount++;
-        return BrowserReportOutput.Default.CreatePdf(title);
+        return new PagePdfDecorator((IPageReportExporter)BrowserReportOutput.Default.CreatePdf(title));
     }
 }

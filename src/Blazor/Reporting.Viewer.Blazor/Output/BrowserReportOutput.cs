@@ -25,6 +25,13 @@ public sealed class BrowserReportOutput : IPagePreviewRenderer, IPdfExporterFact
         services.GetService<IPdfExporterFactory>() ??
         (services.GetService<PdfExportOptions>() is { } options ? new BrowserReportOutput(options) : Default);
 
+    public PdfProfile Profile => _options.Profile;
+    public bool AllowProfileSelection => _options.AllowProfileSelection;
+    public bool AllowBrowserPrinting => _options.AllowBrowserPrinting;
+
+    public IReportExporter CreatePrintPdf(string? title) =>
+        new SkiaPdfExporter(_options.ForPurpose(PdfPurpose.Print) with { Title = _options.Title ?? title });
+
     /// <inheritdoc />
     public IReportExporter CreatePdf(string? title) =>
         new SkiaPdfExporter(_options with { Title = _options.Title ?? title });

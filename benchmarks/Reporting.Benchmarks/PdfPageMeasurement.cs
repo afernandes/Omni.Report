@@ -11,7 +11,7 @@ internal static class PdfPageMeasurement
 {
     public static async Task RunAsync(string mode, string input, string output, string? interval, bool largeFixture = false)
     {
-        IReportExporter exporter = new SkiaPdfExporter(new() { CreationDate = DateTime.UnixEpoch });
+        IReportExporter exporter = new SkiaPdfExporter(new() { CreationDate = DateTime.UnixEpoch, Profile = mode == "indexed-archive" ? PdfProfile.PdfA2b : PdfProfile.Standard });
         using var process = Process.GetCurrentProcess();
         long peakManaged = 0;
         long peakPrivate = 0;
@@ -58,7 +58,8 @@ internal static class PdfPageMeasurement
         using var package = RenderedReportFile.OpenPackage(input, limits);
         PageRange? range = interval is null ? null : PageRange.Parse(interval);
         if (range?.To > package.PageCount) throw new ArgumentOutOfRangeException(nameof(interval));
-        using (var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write))
+        double firstWriteMs;
+        using (var stream = new PdfMeasurementStream(output, clock))
         {
             if (mode == "projected")
             {
@@ -82,6 +83,7 @@ internal static class PdfPageMeasurement
                     throw new InvalidOperationException("The PDF exporter must support indexed pages.");
                 await exporter.ExportAsync(package, stream, range);
             }
+            firstWriteMs = stream.FirstWriteMs;
         }
 
         clock.Stop();
@@ -93,6 +95,7 @@ internal static class PdfPageMeasurement
             counts,
             milliseconds = durations,
             pageCount = range?.Count ?? package.PageCount,
+            firstWriteMs,
             clock.ElapsedMilliseconds,
             peakManaged,
             peakPrivate,

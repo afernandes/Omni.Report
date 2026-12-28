@@ -84,6 +84,9 @@ builder.Services.AddOmniTranslations<ReportResource>("pt-BR", new Dictionary<str
 // IReportExporter instances. The Designer's menus and preview toolbar discover all registered formats; the Viewer's
 // XLSX button uses the registered Excel exporter. To ship fewer formats, reference only the Output.* packages you
 // use and register them with `services.AddSingleton<IReportExporter, ...>()` instead.
+var pdfOptions = new Reporting.Output.Pdf.PdfExportOptions { AllowProfileSelection = true };
+builder.Services.AddSingleton(pdfOptions);
+builder.Services.AddSingleton<Reporting.Output.IReportExporter>(new Reporting.Output.Pdf.SkiaPdfExporter(pdfOptions));
 builder.Services.AddOmniReportExporters();
 
 // HttpClient for the WebService data source samples. We register a singleton because
