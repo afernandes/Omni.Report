@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from distribution import PREFIX, verify_assets, verify_feed, verify_pdf
+from distribution import PREFIX, expected_packages, verify_assets, verify_feed, verify_pdf
 
 
 class DistributionTests(unittest.TestCase):
@@ -26,6 +26,17 @@ class DistributionTests(unittest.TestCase):
                     </ItemGroup></Project>""")
         with ZipFile(self.folder / f"{name}.snupkg", "w") as symbols:
             symbols.writestr("lib/net10.0/Test.pdb", b"symbols")
+
+    def test_verify_feed_experimental_signing_package_rejected(self):
+        for android in (False, True):
+            names = expected_packages(android)
+            self.assertIn(PREFIX + "Output.Pdf", names)
+            self.assertNotIn(PREFIX + "Output.Pdf.Signing", names)
+        for name in expected_packages(False):
+            self.package(name.removeprefix(PREFIX))
+        self.package("Output.Pdf.Signing")
+        with self.assertRaisesRegex(ValueError, r"inventory mismatch: .*Output\.Pdf\.Signing"):
+            verify_feed(self.folder, "1.0.0", False)
 
     def test_verify_feed_missing_package_rejected(self):
         self.package("Drawing")
