@@ -61,6 +61,7 @@ public partial class CanvasRegion
     /// <summary>Dynamic export buttons rendered in the preview toolbar. One per
     /// registered <see cref="Reporting.Designer.Blazor.Services.ExporterDescriptor"/>.</summary>
     [Parameter] public IReadOnlyList<Reporting.Designer.Blazor.Services.ExporterDescriptor>? Exporters { get; set; }
+    [Parameter] public EventCallback OnCancelSigning { get; set; }
     [Parameter] public EventCallback<Reporting.Designer.Blazor.Services.ExporterDescriptor> OnExport { get; set; }
     [Parameter] public EventCallback OnPrint { get; set; }
     [Parameter] public bool IsExporting { get; set; }

@@ -49,7 +49,8 @@ public partial class ReportViewer
         var format = extension.ToUpperInvariant();
         var prepared = ActivePreparedReport;
         var report = Report;
-        var fileName = SafeFileName(prepared?.Name ?? report?.Name ?? "report") + "." + extension;
+        var signed = exporter as ISignedPdfExporter;
+        var fileName = SafeFileName(prepared?.Name ?? report?.Name ?? "report") + (signed is null ? "." : "-signed.") + extension;
         var streamCallback = OnExportStream;
         var bytesCallback = OnExported;
         bool started = false;
@@ -58,7 +59,7 @@ public partial class ReportViewer
         _browserOutput = cancellation;
         _busy = true;
         _lastError = null;
-        _outputStatus = Text("Preparing {0}…", format);
+        _outputStatus = signed is null ? Text("Preparing {0}…", format) : Text("Authorizing and signing PDF…");
         StateHasChanged();
         try
         {
@@ -116,7 +117,14 @@ public partial class ReportViewer
                 await bytesCallback.InvokeAsync(exported);
             }
             if (!started && exported?.HandledByHost != true && ReferenceEquals(source, _source))
-                _lastError = Text("The {0} download could not start. Select {0} again to retry.", format);
+            {
+                _lastError = signed is not null ? Text("Signed PDF download failed. Check the operation before signing again.")
+                    : Text("The {0} download could not start. Select {0} again to retry.", format);
+            }
+        }
+        catch (Exception ex) when (signed is not null && (!token.IsCancellationRequested || ex is not OperationCanceledException))
+        {
+            if (ReferenceEquals(source, _source)) _lastError = Text(signed.FailureMessage(ex));
         }
         catch (Exception) when (token.IsCancellationRequested)
         {

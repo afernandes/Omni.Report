@@ -60,6 +60,7 @@
     <Project Path="src/Output/Reporting.Output.Json/Reporting.Output.Json.csproj" />
     <Project Path="src/Output/Reporting.Output.Markdown/Reporting.Output.Markdown.csproj" />
     <Project Path="src/Output/Reporting.Output.Pdf/Reporting.Output.Pdf.csproj" />
+    <Project Path="src/Output/Reporting.Output.Pdf.Signing/Reporting.Output.Pdf.Signing.csproj" />
     <Project Path="src/Output/Reporting.Output.Svg/Reporting.Output.Svg.csproj" />
     <Project Path="src/Output/Reporting.Output.Xml/Reporting.Output.Xml.csproj" />
     <Project Path="src/Output/Reporting.Output/Reporting.Output.csproj" />
@@ -116,6 +117,7 @@
     <Project Path="tests/Output/Reporting.Output.Docx.Tests/Reporting.Output.Docx.Tests.csproj" />
     <Project Path="tests/Output/Reporting.Output.Excel.Tests/Reporting.Output.Excel.Tests.csproj" />
     <Project Path="tests/Output/Reporting.Output.Pdf.Tests/Reporting.Output.Pdf.Tests.csproj" />
+    <Project Path="tests/Output/Reporting.Output.Pdf.Signing.Tests/Reporting.Output.Pdf.Signing.Tests.csproj" />
     <Project Path="tests/Output/Reporting.Output.Tests/Reporting.Output.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Printing/">

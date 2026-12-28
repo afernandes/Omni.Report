@@ -255,7 +255,7 @@
                           OnExitPreview="ClosePreview"
                           OnPreviewPageChanged="i => _preview.CurrentPage = i"
                           Exporters="_output.Exporters"
-                          OnExport="OnExport"
+                          OnExport="OnExport" OnCancelSigning="_output.CancelSigning"
                           IsExporting="_output.IsBusy"
                           OnPrint="OnPrint"
                           PreviewZoom="_preview.Zoom"

@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Reporting.Output.Pdf.Signing" />
     <ProjectReference Include="..\Reporting.Output\Reporting.Output.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Canvas\Reporting.Canvas.csproj" />
     <ProjectReference Include="..\..\Rendering\Reporting.Rendering.Skia\Reporting.Rendering.Skia.csproj" />

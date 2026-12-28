@@ -3,6 +3,7 @@ using Reporting.Designer.Blazor.Features.Preview;
 using Reporting.Designer.Blazor.Services;
 using Reporting.Layout;
 using Reporting.Output;
+using Reporting.Output.Pdf;
 
 namespace Reporting.Designer.Blazor.Features.Output;
 
@@ -16,6 +17,9 @@ internal sealed class DesignerOutputSession(
     ILogger logger) : IDisposable
 {
     private readonly CancellationTokenSource _lifetime = new();
+    private CancellationTokenSource? _signing;
+    public void CancelSigning() => _signing?.Cancel();
+    public Func<string, string> Localize { get; init; } = key => key;
     private bool _running;
     private bool _disposed;
 
@@ -30,21 +34,43 @@ internal sealed class DesignerOutputSession(
         WithDocumentAsync(refresh, async (document, token) =>
         {
             ExportError = null;
+            var signed = descriptor.Exporter as ISignedPdfExporter;
+            using var cancellation = signed is null ? null : CancellationTokenSource.CreateLinkedTokenSource(token);
+            _signing = cancellation;
+            token = cancellation?.Token ?? token;
             try
             {
-                var fileName = OutputFileName.Sanitize(document.Name) + descriptor.FileExtension;
+                var fileName = OutputFileName.Sanitize(document.Name) + (signed is null ? "" : "-signed") + descriptor.FileExtension;
                 using var buffer = new MemoryStream();
-                await descriptor.Exporter.ExportAsync(document, buffer, cancellationToken: token);
+                if (signed is null)
+                {
+                    await descriptor.Exporter.ExportAsync(document, buffer, cancellationToken: token);
+                }
+                else
+                {
+                    using var pages = document.OpenPages(cancellationToken: token);
+                    await Task.Run(() => signed.ExportPagesAsync(document.Name, pages, buffer, token), token);
+                }
                 token.ThrowIfCancellationRequested();
                 await download(fileName, descriptor.ContentType, buffer.ToArray(), token);
             }
-            catch (Exception error) when (!token.IsCancellationRequested)
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
+                // The user cancelled or closed the preview.
+            }
+            catch (Exception error) when (!token.IsCancellationRequested || signed is not null)
+            {
+                if (signed is not null)
+                    error = new InvalidOperationException(Localize(signed.FailureMessage(error)));
                 // A provider timeout is a failure. A late failure belongs only to its original preview.
                 DesignerLog.ExportFailed(logger, descriptor.Format, error);
                 if (!ReferenceEquals(document, preview.Document)) return;
                 ExportError = error.Message;
                 if (ExportFailed is not null) await ExportFailed(descriptor, error);
+            }
+            finally
+            {
+                _signing = null;
             }
         });
 

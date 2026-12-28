@@ -23,6 +23,7 @@ public partial class ReportDesigner
         Logger)
     {
         Changed = StateHasChanged,
+        Localize = key => T(key),
         ExportFailed = async (descriptor, error) =>
         {
             _alert = new("Export failed", T("Could not export to {0}: {1}", descriptor.Label, error.Message));

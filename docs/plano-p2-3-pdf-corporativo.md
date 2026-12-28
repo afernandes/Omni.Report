@@ -116,4 +116,4 @@ Mapear ordem de leitura, idioma, títulos, listas, cabeçalhos, células mesclad
 
 Matriz de plataformas e leitores, casos de falha e vazamento, consumidores NuGet independentes, tamanho de cada pacote, exemplos oficiais, benchmarks e Wiki. Cada etapa anterior precisa de seus próprios testes. O aceite integrado consolida as evidências. Código e testes em inglês, documentação em português, UI em inglês e pt-BR. Publicação NuGet separada.
 
-A e B implementadas localmente. As etapas C a F continuam sujeitas a nova decisão.
+A e B integradas no PR #381. A [assinatura digital](plano-p2-3c-assinatura-pdf.md) tem C.1 a C.5 implementadas localmente, com [evidências do aceite](assinatura-pdf.md#aceite-técnico-e-decisão--c5). A restrição a novas bibliotecas MIT exclui a alternativa iText citada na análise inicial. D a F continuam sujeitas a nova decisão.

@@ -149,6 +149,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _excelOpen = false;
             _source = source;
             _outputRange = "";
+            if (SignDownload) _pdfChoice = null;
             _outputMode = source is RepDocPageSource package && !package.CanMaterialize(0, package.PageCount)
                 ? "current" : "all";
             _zoomMeasurementFailed = false;
@@ -373,12 +374,19 @@ public partial class ReportViewer : ComponentBase, IDisposable
 
     // ── Export / Print ──────────────────────────────────────────────────────────
 
-    private PdfProfile? _selectedProfile;
-    private PdfProfile DownloadProfile
+    private ISignedPdfDownloads? Signing => OperatingSystem.IsBrowser() ? null : Services.GetService<ISignedPdfDownloads>();
+    private string? _pdfChoice;
+    private string PdfChoice
     {
-        get => PdfFactory.AllowProfileSelection ? _selectedProfile ?? PdfFactory.Profile : PdfFactory.Profile;
-        set => _selectedProfile = value;
+        get => _pdfChoice ?? PdfFactory.Profile.ToString();
+        set => _pdfChoice = value;
     }
+
+    private bool SignDownload => PdfChoice is "SignedStandard" or "SignedPdfA2b";
+    private PdfProfile DownloadProfile => PdfChoice is "SignedPdfA2b" or "PdfA2b" ? PdfProfile.PdfA2b : PdfProfile.Standard;
+    private string PdfTitle => SignDownload
+        ? Text(DownloadProfile == PdfProfile.Standard ? "Signed PDF" : "Signed PDF/A-2b")
+        : Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b");
 
     private bool CanPrint => PdfFactory.AllowBrowserPrinting || Printer is not null ||
         OnPrintRequestedWithoutDriver.HasDelegate || Services.GetService<IReportPrinter>() is not null;
@@ -387,6 +395,19 @@ public partial class ReportViewer : ComponentBase, IDisposable
     {
         if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
+            return;
+        }
+        if (SignDownload)
+        {
+            if (Signing is not { } signing || !signing.Supports(DownloadProfile))
+            {
+                _lastError = Text("The requested PDF profile is unavailable.");
+                return;
+            }
+            var range = OutputRange;
+            var signed = signing.Create(DownloadProfile, PageCount, range);
+            _pdfChoice = null;
+            await RunBrowserOutputAsync("pdf", signed, range, null);
             return;
         }
         var factory = PdfFactory;
