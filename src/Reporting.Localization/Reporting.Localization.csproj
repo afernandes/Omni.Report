@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AndersonN.Omni.Localization" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <EmbeddedResource Include="Catalogs/*.json" WithCulture="false" LogicalName="Reporting.Localization.Catalogs.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
