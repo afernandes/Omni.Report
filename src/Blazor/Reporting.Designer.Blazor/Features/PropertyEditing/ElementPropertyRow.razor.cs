@@ -12,6 +12,7 @@ public partial class ElementPropertyRow
     [Parameter, EditorRequired] public string Path { get; set; } = default!;
     [Parameter, EditorRequired] public string Label { get; set; } = default!;
     [Parameter, EditorRequired] public EventCallback<string> OnEditExpression { get; set; }
+    [Parameter] public object? DefaultOverride { get; set; }
     [Parameter] public string? InputLabel { get; set; }
     [Parameter] public string? ExpressionButtonTitle { get; set; }
     [Parameter] public bool HasContentExpression { get; set; }
@@ -30,6 +31,7 @@ public partial class ElementPropertyRow
         _descriptor = descriptor with
         {
             Label = Label,
+            DefaultValue = DefaultOverride ?? descriptor.DefaultValue,
             ExplicitEditor = descriptor.ExplicitEditor && !(PreferChildContent && ChildContent is not null)
         };
     }

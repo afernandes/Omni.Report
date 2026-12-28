@@ -133,6 +133,86 @@ public sealed class ComponentEditingTests : BunitContext
     }
 
     [Fact]
+    public void Preview_Pdf417CapacityFailure_RecoversWithAutomaticSizing()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "'SHIP-001'";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        const string row = ".component-editor [data-property=";
+        designer.Find(row + "Symbology] select").Change("Pdf417");
+        designer.Find(row + "Pdf417Columns] select").Change("1");
+        designer.Find(row + "Pdf417Rows] select").Change("3");
+        Assert.Contains("BAR003", designer.Find(".symbol-error").TextContent);
+        Assert.Empty(designer.FindAll(".symbol-stage svg, .feedback meter"));
+        designer.Find(row + "Pdf417Rows] select").Change("0");
+        Assert.Empty(designer.FindAll(".symbol-error"));
+        Assert.StartsWith("1 × ", designer.Find(".pdf-grid").TextContent);
+        var dots = designer.Find(".feedback dd").TextContent;
+        designer.Find(".preview-heading select").Change("600");
+        Assert.NotEqual(dots, designer.Find(".feedback dd").TextContent);
+        designer.Find(row + "Symbology] select").Change("Code128");
+        Assert.Empty(designer.FindAll(".pdf-grid, .feedback meter, .component-editor .automatic-number"));
+    }
+
+    [Fact]
+    public void Preview_Pdf417BinaryMode_RejectsTextCompactionAndSuppressesCaption()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "'AP8B'";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        const string row = ".component-editor [data-property=";
+        designer.Find(row + "Symbology] select").Change("Pdf417");
+        designer.Find(row + "InputMode] select").Change("Base64");
+        designer.Find(row + "Pdf417Compaction] select").Change("Text");
+        Assert.Contains("BAR002", designer.Find(".symbol-error").TextContent);
+        Assert.Empty(designer.FindAll(row + "TextEncoding], " + row + "ShowText]"));
+        designer.Find(".component-apply").Click();
+        Assert.NotEqual(BarcodeSymbology.Pdf417, item.Symbology);
+        designer.Find(row + "Pdf417Compaction] select").Change("Byte");
+        Assert.Single(designer.FindAll(".symbol-stage svg"));
+        Assert.Empty(designer.FindAll(".symbol-error"));
+    }
+
+    [Fact]
+    public async Task Apply_Pdf417_RestoresOptionsAfterUndoAndRedo()
+    {
+        var item = Add(DesignerElementKind.Barcode);
+        item.Expression = "'00123'";
+        var designer = RenderDesigner();
+        designer.Find(".el").DoubleClick();
+        const string row = ".component-editor [data-property=";
+        designer.Find(row + "Symbology] select").Change("Pdf417");
+        designer.Find(row + "Pdf417Compaction] select").Change("Numeric");
+        designer.Find(row + "Pdf417Columns] select").Change("4");
+        designer.Find(row + "Pdf417Rows] select").Change("12");
+        designer.Find(row + "Pdf417RowHeight] input").Change("4");
+        designer.Find(row + "Pdf417ErrorCorrection] select").Change("0");
+        Assert.Equal("4 × 12", designer.Find(".pdf-grid").TextContent);
+        Assert.Equal("45", designer.Find(".feedback meter").GetAttribute("max"));
+        foreach (string path in new[] { "Pdf417Rows", "Pdf417Columns", "Pdf417RowHeight", "Pdf417ErrorCorrection",
+                     "Pdf417Compaction", "InputMode", "QuietZoneModules", "TextEncoding", "ShowText" })
+        {
+            Assert.Single(designer.FindAll(row + path + "] .property-fx"));
+        }
+        designer.Find(".component-apply").Click();
+        var code = Assert.IsType<BarcodeElement>(item.ToElement());
+        Assert.Equal(BarcodeSymbology.Pdf417, code.Symbology);
+        Assert.Equal(BarcodeCompaction.Numeric, code.Pdf417Compaction);
+        Assert.Equal(4, code.Pdf417Columns);
+        Assert.Equal(12, code.Pdf417Rows);
+        Assert.Equal(4, code.Pdf417RowHeight);
+        Assert.Equal(0, code.Pdf417ErrorCorrection);
+        Assert.Equal(2, code.QuietZoneModules);
+        Assert.False(code.ShowText);
+        await designer.InvokeAsync(() => _state.History.Undo());
+        Assert.Equal(BarcodeSymbology.Code128, item.Symbology);
+        await designer.InvokeAsync(() => _state.History.Redo());
+        Assert.Equal(code, item.ToElement());
+    }
+
+    [Fact]
     public async Task Apply_DataMatrix_ExposesSettingsAndRestoresLinearSymbolOnUndo()
     {
         var item = Add(DesignerElementKind.Barcode);

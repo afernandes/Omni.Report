@@ -656,10 +656,11 @@ public sealed partial class RdlImporter
             el = line with { Pen = pen };
         }
         var custom = ReadElementCustomProperties(item);
-        bool link = custom.ContainsKey(RdlDataMatrix.LinkKey);
-        if (allowBarcode && custom.TryGetValue(link ? RdlDataMatrix.LinkKey : RdlDataMatrix.Key, out var matrixJson))
+        string barcodeKey = custom.ContainsKey(RdlBarcode.Pdf417Key) ? RdlBarcode.Pdf417Key :
+            custom.ContainsKey(RdlBarcode.LinkKey) ? RdlBarcode.LinkKey : RdlBarcode.Key;
+        if (allowBarcode && custom.TryGetValue(barcodeKey, out var barcodeJson))
         {
-            el = RdlDataMatrix.Restore(matrixJson, el.Bounds, bindings, link);
+            el = RdlBarcode.Restore(barcodeJson, el.Bounds, bindings, barcodeKey);
         }
         var withCommon = el with
         {

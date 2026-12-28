@@ -7,7 +7,8 @@ public sealed class BarcodeEncoderRegistry
 
     public static BarcodeEncoderRegistry Default { get; } = new(
         Enum.GetValues<BarcodeSymbology>().Select(s => (IBarcodeEncoder)new LinearBarcodeEncoder(s))
-            .Append(new QrBarcodeEncoder()).Append(new DataMatrixBarcodeEncoder()));
+            .Append(new QrBarcodeEncoder()).Append(new DataMatrixBarcodeEncoder())
+            .Append(new Pdf417BarcodeEncoder()));
 
     public BarcodeEncoderRegistry(IEnumerable<IBarcodeEncoder> encoders)
     {

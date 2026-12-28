@@ -14,6 +14,9 @@ public partial class CodeEditorSection
     private int _index;
     private bool _busy;
     private string? _message;
+    private string? _pdfError;
+    private bool IsBinaryPdf417 => (_test?.Barcode ?? Draft) is
+    { Symbology: Elements.BarcodeSymbology.Pdf417, InputMode: BarcodeInputMode.Base64 };
     private string? _path;
     private string? _box;
     private string? _failure;
@@ -115,6 +118,7 @@ public partial class CodeEditorSection
 
     private void Refresh()
     {
+        _pdfError = null;
         _path = null;
         _analysis = null;
         _geometry = null;
@@ -124,6 +128,12 @@ public partial class CodeEditorSection
         _message = _failure;
         if (_failure is not null) return;
         var code = _test?.Barcode ?? Draft;
+        if (Pdf417EditorValidation.Check(code, resolved: _test is not null) is { } error)
+        {
+            _pdfError = "BAR002";
+            _message = error;
+            return;
+        }
         if (code.Gs1 is { } definition)
         {
             if (_test is null && (code.PropertyExpressions.Count > 0 || definition.Fields.Any(f => f.IsExpression)
@@ -161,11 +171,18 @@ public partial class CodeEditorSection
         _uri = result.DigitalLinkUri;
         if (result.Geometry is not { } geometry)
         {
+            if (code.Symbology == Elements.BarcodeSymbology.Pdf417) _pdfError = result.ErrorCode;
             if (_preflight is not null) _gs1Code = result.ErrorCode;
             _message = _preflight is not null ? result.ErrorMessage : result.ErrorCode switch
             {
                 "BAR001" => "Enter a barcode value or expression.",
                 "BAR003" => "The value exceeds capacity. Choose a larger symbol or automatic sizing.",
+                "BAR004" => "Check the symbol dimensions and rotation.",
+                _ when IsBinaryPdf417 => "Enter canonical Base64 with padding and no whitespace.",
+                _ when code.Symbology == Elements.BarcodeSymbology.Pdf417 && code.Pdf417Compaction == BarcodeCompaction.Numeric =>
+                    "Numeric compaction requires digits only.",
+                _ when code.Symbology == Elements.BarcodeSymbology.Pdf417 =>
+                    "Check PDF417 compaction and text encoding. Try automatic compaction and UTF-8.",
                 _ when code.QuietZoneModules < 1 && code.Symbology == Elements.BarcodeSymbology.DataMatrix =>
                     "Allow at least one blank module on every side.",
                 _ when code.Symbology == Elements.BarcodeSymbology.DataMatrix =>
@@ -184,8 +201,8 @@ public partial class CodeEditorSection
         var family = result.Family!.Value;
         _analysis = BarcodePrintAnalysis.Measure(geometry, family, bounds.Width.ToMm(), bounds.Height.ToMm(), _dpi, code.Angle);
         var layout = BarcodeInspector.CreateLayout(result, bounds, code.Angle,
-            _uri is null && code.ShowText && (family == BarcodeFamily.Linear || _preflight is not null));
-        if (_preflight is not null)
+            BarcodeInspector.HasCaption(code, result));
+        if (_preflight is not null || family == BarcodeFamily.Stacked)
         {
             if (layout.SymbolBounds.Width.Mils <= 0 || layout.SymbolBounds.Height.Mils <= 0)
             {
@@ -193,7 +210,7 @@ public partial class CodeEditorSection
                 return;
             }
             _analysis = BarcodeInspector.Measure(result, layout, _dpi, code.Angle);
-            if (Gs1Encoder.CheckPrint(_preflight, _analysis, code.Angle) is { } issue)
+            if (_preflight is not null && Gs1Encoder.CheckPrint(_preflight, _analysis, code.Angle) is { } issue)
             {
                 _gs1Code = issue.Code;
                 _message = issue.Message;

@@ -4,7 +4,7 @@
 
 O pacote Reporting.Barcode gera retângulos em unidades de módulo. O Canvas recebe as coordenadas normalizadas e as dimensões totais, com a margem livre incluída. Continua possível usar o Canvas sem instalar o pacote de códigos.
 
-O contrato `IBarcodeEncoder` identifica o formato por nome e família. Símbolos lineares podem ocupar a largura e a altura disponíveis com uma legenda opcional. Matrizes e símbolos empilhados preservam as proporções fornecidas pelo codificador. A família empilhada está reservada para a integração de PDF417.
+O contrato `IBarcodeEncoder` identifica o formato por nome e família. Símbolos lineares podem ocupar a largura e a altura disponíveis com uma legenda opcional. Matrizes e símbolos empilhados preservam as proporções fornecidas pelo codificador. A família empilhada é usada pelo PDF417.
 
 `BarcodeEncoderRegistry.Default` reúne nove simbologias lineares, QR Code e Data Matrix. Use `With` para configurar uma instância separada. A alteração vale apenas para quem utiliza essa instância. O motor de bandas usa o registro padrão com o nível de correção do QR configurado no controle.
 
@@ -173,5 +173,6 @@ O ZXing-C++ confere os bytes e a orientação de 38 imagens em quatro ângulos. 
 ## Etapas seguintes
 
 - **E · Concluída** · [GS1, identificadores de aplicação e Digital Link](plano-p3-4e-gs1.md). E.1 a E.5 incluem [exemplos e medições](gs1-etiquetas.md), catálogo, validação, GS1 DataMatrix, GS1-128 e Digital Link em QR e Data Matrix. Consulte o [guia GS1](gs1-validacao.md).
-- **F e G** · PDF417 e Aztec em etapas independentes.
+- **F · F.1 a F.5 implementadas** · [PDF417, comparação e plano de implementação](plano-p3-4f-pdf417.md).
+- **G** · Aztec em etapa independente.
 - **H** · Exemplos e validação integrada nas quatro orientações, incluindo SVG, PDF e impressão.

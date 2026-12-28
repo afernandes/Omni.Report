@@ -18,7 +18,7 @@ namespace Reporting.CodeFirst;
 /// API surface and a chain that exactly matches the spec sample. Mis-targeted calls are
 /// silently ignored — switching to a typed element-config builder is a future refinement.
 /// </remarks>
-public sealed class BandContent
+public sealed partial class BandContent
 {
     private readonly List<ReportElement> _elements = [];
     private ReportElement? _pending;

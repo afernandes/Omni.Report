@@ -4,12 +4,16 @@
 @{
     var element = Context.Element;
     var model = Context.Model;
+    bool stacked = element.Symbology == BarcodeSymbology.Pdf417;
+    bool dynamicFormat = element.GetPropertyExpression("Symbology") is not null;
+    bool pdf417 = element.Kind == DesignerElementKind.Barcode && (stacked || dynamicFormat);
+    bool binary = pdf417 && !dynamicFormat && element.InputMode == BarcodeInputMode.Base64 && element.GetPropertyExpression("InputMode") is null;
 }
 <PropertyCategory Title="Barcode">
     @if (element.Kind == DesignerElementKind.Barcode)
     {
         <ElementPropertyRow Element="element" Model="model" Path="Symbology" Label="Symbology" OnEditExpression="Context.OnEditExpression">
-            <select value="@element.Symbology"
+            <select aria-label="@T("Symbology")" value="@element.Symbology"
                     @onchange="@(e => element.Symbology = Enum.TryParse<BarcodeSymbology>(e.Value?.ToString(), out var s) ? s : BarcodeSymbology.Code128)"
                     style="flex:1;font-size:11.5px;">
                 @foreach (var s in Enum.GetValues<BarcodeSymbology>())
@@ -21,17 +25,29 @@
                 }
             </select>
         </ElementPropertyRow>
-        @if (element.Symbology == BarcodeSymbology.DataMatrix || element.GetPropertyExpression("Symbology") is not null)
+        @if (element.Symbology == BarcodeSymbology.DataMatrix || dynamicFormat)
         {
             <ElementPropertyRow Element="element" Model="model" Path="MatrixShape" Label="Matrix shape" OnEditExpression="Context.OnEditExpression" />
             <ElementPropertyRow Element="element" Model="model" Path="MatrixColumns" Label="Columns (0 = auto)" OnEditExpression="Context.OnEditExpression" />
             <ElementPropertyRow Element="element" Model="model" Path="MatrixRows" Label="Rows (0 = auto)" OnEditExpression="Context.OnEditExpression" />
+        }
+        @if (pdf417)
+        {
+            <ElementPropertyRow Element="element" Model="model" Path="InputMode" Label="Input mode" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="Pdf417Compaction" Label="Compaction" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="Pdf417ErrorCorrection" Label="Error correction (ECC)" OnEditExpression="Context.OnEditExpression" PreferChildContent="true">
+                <AutomaticNumberSelect Label="@T("Error correction (ECC)")" AutomaticLabel="@T("Auto")" Automatic="-1" Minimum="0" Maximum="8"
+                                       @bind-Value="element.Pdf417ErrorCorrection" />
+            </ElementPropertyRow>
+        }
+        @if (!pdf417 && element.Symbology == BarcodeSymbology.DataMatrix)
+        {
             <ElementPropertyRow Element="element" Model="model" Path="QuietZoneModules" Label="Quiet zone (modules)" OnEditExpression="Context.OnEditExpression" />
             <ElementPropertyRow Element="element" Model="model" Path="TextEncoding" Label="Text encoding" OnEditExpression="Context.OnEditExpression" />
         }
-        @if (element.Gs1?.Format == Gs1Format.ElementString || element.Symbology != BarcodeSymbology.DataMatrix || element.GetPropertyExpression("Symbology") is not null)
+        @if (!binary && (element.Gs1?.Format == Gs1Format.ElementString || element.Symbology != BarcodeSymbology.DataMatrix || dynamicFormat))
         {
-            <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="Text" OnEditExpression="Context.OnEditExpression" />
+            <ElementPropertyRow Element="element" Model="model" Path="ShowText" Label="@(stacked ? "Caption" : "Text")" DefaultOverride="@(stacked ? (object)false : null)" OnEditExpression="Context.OnEditExpression" />
         }
     }
     else
@@ -39,3 +55,22 @@
         <ElementPropertyRow Element="element" Model="model" Path="QrEcc" Label="Error correction (ECC)" OnEditExpression="Context.OnEditExpression" />
     }
 </PropertyCategory>
+@if (pdf417)
+{
+    <PropertyCategory Title="PDF417 · Advanced">
+        <ElementPropertyRow Element="element" Model="model" Path="Pdf417Columns" Label="Columns" OnEditExpression="Context.OnEditExpression" PreferChildContent="true">
+            <AutomaticNumberSelect Label="@T("Columns")" AutomaticLabel="@T("Auto")" Minimum="1" Maximum="30"
+                                   @bind-Value="element.Pdf417Columns" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="Pdf417Rows" Label="Rows" OnEditExpression="Context.OnEditExpression" PreferChildContent="true">
+            <AutomaticNumberSelect Label="@T("Rows")" AutomaticLabel="@T("Auto")" Minimum="3" Maximum="90"
+                                   @bind-Value="element.Pdf417Rows" />
+        </ElementPropertyRow>
+        <ElementPropertyRow Element="element" Model="model" Path="Pdf417RowHeight" Label="Row height (modules)" OnEditExpression="Context.OnEditExpression" />
+        <ElementPropertyRow Element="element" Model="model" Path="QuietZoneModules" Label="Quiet zone (modules)" DefaultOverride="@(stacked ? (object)2 : null)" OnEditExpression="Context.OnEditExpression" />
+        @if (!binary)
+        {
+            <ElementPropertyRow Element="element" Model="model" Path="TextEncoding" Label="Text encoding" OnEditExpression="Context.OnEditExpression" />
+        }
+    </PropertyCategory>
+}

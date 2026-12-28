@@ -36,6 +36,12 @@ internal sealed class BarcodeFacet : ElementFacet
             MatrixShape = vm.MatrixShape,
             MatrixColumns = vm.MatrixColumns,
             MatrixRows = vm.MatrixRows,
+            Pdf417Rows = vm.Pdf417Rows,
+            Pdf417Columns = vm.Pdf417Columns,
+            Pdf417RowHeight = vm.Pdf417RowHeight,
+            Pdf417ErrorCorrection = vm.Pdf417ErrorCorrection,
+            Pdf417Compaction = vm.Pdf417Compaction,
+            InputMode = vm.InputMode,
             QuietZoneModules = vm.QuietZoneModules,
             TextEncoding = vm.TextEncoding,
             ShowText = vm.BarcodeShowText,
@@ -52,6 +58,12 @@ internal sealed class BarcodeFacet : ElementFacet
         vm.MatrixShape = bc.MatrixShape;
         vm.MatrixColumns = bc.MatrixColumns;
         vm.MatrixRows = bc.MatrixRows;
+        vm.Pdf417Rows = bc.Pdf417Rows;
+        vm.Pdf417Columns = bc.Pdf417Columns;
+        vm.Pdf417RowHeight = bc.Pdf417RowHeight;
+        vm.Pdf417ErrorCorrection = bc.Pdf417ErrorCorrection;
+        vm.Pdf417Compaction = bc.Pdf417Compaction;
+        vm.InputMode = bc.InputMode;
         vm.QuietZoneModules = bc.QuietZoneModules;
         vm.TextEncoding = bc.TextEncoding;
         vm.BarcodeShowText = bc.ShowText;

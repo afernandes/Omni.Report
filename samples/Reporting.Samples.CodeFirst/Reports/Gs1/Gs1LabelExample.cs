@@ -8,7 +8,7 @@ using Reporting.Styling;
 namespace Reporting.Samples.CodeFirst.Reports;
 
 /// <summary>One physical label per record. The same template feeds the Designer and Code First.</summary>
-public abstract class Gs1LabelExample(string number, string slug, string title, double width, double height)
+public abstract class Gs1LabelExample(string number, string slug, string title, double width, double height) : ILabelExample
 {
     public static IReadOnlyList<Gs1LabelExample> All { get; } =
         [new Sample37_Logistics(), new Sample38_Traceability(), new Sample39_Retail()];

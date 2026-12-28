@@ -12,6 +12,15 @@ public sealed class CanvasBarcodeBuilder : CanvasBoxBuilder<CanvasBarcodeBuilder
 
     internal CanvasBarcodeBuilder() { }
 
+    /// <summary>Resolves a configured box before encoding a symbol that depends on its physical size.</summary>
+    public static (Rectangle Bounds, double Angle, string? Caption, TextStyle Style) Resolve(Action<CanvasBarcodeBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var builder = new CanvasBarcodeBuilder();
+        configure(builder);
+        return (builder.DrawingBounds, builder._angle, builder._caption, builder._style);
+    }
+
     /// <summary>Rotates both modules and caption clockwise in quarter turns.</summary>
     public CanvasBarcodeBuilder Angle(double angle)
     {
@@ -26,7 +35,7 @@ public sealed class CanvasBarcodeBuilder : CanvasBoxBuilder<CanvasBarcodeBuilder
         return this;
     }
 
-    /// <summary>Adds a human-readable strip to a linear symbol.</summary>
+    /// <summary>Adds a human-readable strip to a supported symbol.</summary>
     public CanvasBarcodeBuilder Caption(string text)
     {
         _caption = text;

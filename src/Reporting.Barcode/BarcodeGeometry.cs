@@ -12,11 +12,13 @@ public sealed record BarcodeGeometry(
     double ViewBoxHeight,
     string Checksum)
 {
-    /// <summary>ECC200 payload size including mode and encoding indicators, before padding.</summary>
+    /// <summary>Encoded payload size including mode and encoding indicators, before padding.</summary>
     public int? DataCodewords { get; init; }
 
-    /// <summary>ECC200 symbol capacity before error correction.</summary>
+    /// <summary>Available payload words excluding correction and mandatory overhead.</summary>
     public int? Capacity { get; init; }
+
+    public Pdf417Dimensions? Pdf417 { get; init; }
 
     /// <summary>Projects module edges into the unit square, including encoded quiet zones.</summary>
     public IEnumerable<(double Left, double Top, double Right, double Bottom)> NormalizedBars()

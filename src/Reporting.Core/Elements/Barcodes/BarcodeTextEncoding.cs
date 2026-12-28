@@ -1,6 +1,6 @@
 namespace Reporting.Elements;
 
-/// <summary>Data Matrix character encoding.</summary>
+/// <summary>Data Matrix and PDF417 character encoding.</summary>
 public enum BarcodeTextEncoding
 {
     /// <summary>UTF-8.</summary>

@@ -520,6 +520,12 @@ internal static class RepJsonWriter
                 o["qrEcc"] = bc.QrEcc.ToString();
                 o["matrixShape"] = bc.MatrixShape.ToString();
                 o["matrixColumns"] = bc.MatrixColumns;
+                o["pdf417Rows"] = bc.Pdf417Rows;
+                o["pdf417Columns"] = bc.Pdf417Columns;
+                o["pdf417RowHeight"] = bc.Pdf417RowHeight;
+                o["pdf417ErrorCorrection"] = bc.Pdf417ErrorCorrection;
+                o["pdf417Compaction"] = bc.Pdf417Compaction.ToString();
+                o["inputMode"] = bc.InputMode.ToString();
                 o["matrixRows"] = bc.MatrixRows;
                 o["quietZoneModules"] = bc.QuietZoneModules;
                 o["textEncoding"] = bc.TextEncoding.ToString();

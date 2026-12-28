@@ -50,7 +50,13 @@ dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
 .notice { border-left: 2px solid var(--accent); padding: 4px 8px; overflow-wrap: anywhere; }
 .resolved { display: flex; gap: 8px; justify-content: space-between; }
 .resolved span { color: var(--text-secondary); flex-shrink: 0; }
-.resolved code { overflow-wrap: anywhere; max-height: 4em; overflow: auto; }
+.resolved code {
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    overflow-wrap: anywhere;
+    max-height: 4em;
+    overflow: auto;
+}
 
 .gs1-picker, .gs1-field label {
     display: grid;
@@ -75,3 +81,9 @@ dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
     .gs1-field label { flex-basis: 100%; }
     .gs1-field button { min-height: 32px; min-width: 32px; }
 }
+
+.feedback meter { width: 100%; }
+.feedback .symbol-error { border-color: var(--danger, #c0392b); }
+.feedback .symbol-error strong { color: var(--danger, #c0392b); }
+.feedback .resolution-warning { border-color: var(--warning, #c58018); }
+.feedback dd { max-width: 14em; overflow-wrap: anywhere; }

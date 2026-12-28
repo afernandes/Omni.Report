@@ -50,3 +50,14 @@ Original SHA-256 (Git blob contents, LF): 6461ece7c03420fb27a3f18163ef9a08694aa4
 Changes: extracted identifier ranges, translated selected constraints to C#.
 Copyright (c) 2020-2021 BWIPP project, 2020-2021 Zint Project, 2021-2025 GS1 AISBL.
 Licensed under Apache-2.0 (see LICENSE-ZXing.txt for the license text).
+
+## PDF417
+
+Copyright 2006 Jeremias Maerki in part, and ZXing Authors in part.
+Licensed under Apache-2.0 (see LICENSE-ZXing.txt). ZXing's PDF417.java
+was modified from Barcode4J. Pdf417Patterns.cs extracts and flattens the
+three clusters. Row indicators and automatic error correction thresholds
+follow the corresponding ZXing reference routines.
+
+[ZXing 3.5.3, pinned sources](https://github.com/zxing/zxing/tree/f0f1a94439db0300ff0c4618f4e0a41aa630aeac/core/src/main/java/com/google/zxing/pdf417/encoder).
+PDF417.java SHA-256: e5509d5f6e2a10f6b8357e62835c7b9cc9ae09f12b43b90a69b63ddeaad55763.

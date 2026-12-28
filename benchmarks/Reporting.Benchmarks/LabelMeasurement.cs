@@ -5,19 +5,18 @@ using Reporting.Samples.CodeFirst.Reports;
 
 namespace Reporting.Benchmarks;
 
-internal static class Gs1Measurement
+internal static class LabelMeasurement
 {
-    internal static async Task RunAsync(string number, int count)
+    internal static async Task RunAsync(ILabelExample example, int count, string grid = "auto")
     {
-        var example = Gs1LabelExample.All.Single(item => item.Number == number);
-        await MeasureAsync(example, 100, false);
+        await MeasureAsync(example, 100, false, grid);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
-        await MeasureAsync(example, count, true);
+        await MeasureAsync(example, count, true, grid);
     }
 
-    private static async Task MeasureAsync(Gs1LabelExample example, int count, bool publish)
+    private static async Task MeasureAsync(ILabelExample example, int count, bool publish, string grid)
     {
         int pages = 0, diagnostics = -1;
         double first = 0;
@@ -49,6 +48,6 @@ internal static class Gs1Measurement
         if (!publish) return;
         using var process = Process.GetCurrentProcess();
         Console.WriteLine(FormattableString.Invariant(
-            $"sample={example.Number} labels={pages} firstMs={first:F2} seconds={timer.Elapsed.TotalSeconds:F3} peakMiB={process.PeakWorkingSet64 / 1048576d:F1} bytesPerLabel={allocated / count} diagnostics={diagnostics} rectangles={rectangles}"));
+            $"sample={example.Number} grid={grid} labels={pages} firstMs={first:F2} seconds={timer.Elapsed.TotalSeconds:F3} peakMiB={process.PeakWorkingSet64 / 1048576d:F1} bytesPerLabel={allocated / count} diagnostics={diagnostics} rectangles={rectangles}"));
     }
 }

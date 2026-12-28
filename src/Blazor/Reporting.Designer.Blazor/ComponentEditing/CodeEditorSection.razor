@@ -171,7 +171,11 @@
                     <option value="@i">@_test.Records[i]</option>
                 }
             </select>
-            @if (Draft.Gs1 is null)
+            @if (IsBinaryPdf417)
+            {
+                <small>@T("Binary payload. Text encoding and caption are ignored.")</small>
+            }
+            else if (Draft.Gs1 is null)
             {
                 <div class="resolved"><span>@T("Encoded value")</span><code>@_test.Value</code></div>
             }
@@ -183,8 +187,12 @@
         <div class="feedback" aria-live="polite">
             @if (_message is not null)
             {
-                <div class="notice">
-                    @if (_preflight?.Issues.FirstOrDefault() is { } issue)
+                <div class="notice @(_pdfError is null ? null : "symbol-error")">
+                    @if (_pdfError is not null)
+                    {
+                        <strong>@_pdfError</strong>
+                    }
+                    else if (_preflight?.Issues.FirstOrDefault() is { } issue)
                     {
                         <strong class="gs1-error">@issue.Code @(issue.Ai is null ? "" : $"({issue.Ai})")</strong>
                     }
@@ -201,11 +209,18 @@
                     <dt>@T("Dots per module")</dt><dd>@info.DotsPerModule.ToString("0.00")</dd>
                     <dt>@T("Module width")</dt><dd>@info.ModuleMillimeters.ToString("0.###") mm</dd>
                     <dt>@T("Quiet zone (modules)")</dt><dd>@info.QuietZoneModules</dd>
+                    @if (_geometry?.Pdf417 is { } grid)
+                    {
+                        <dt>@T("Grid (columns × rows)")</dt><dd class="pdf-grid">@grid.Columns × @grid.Rows</dd>
+                        <dt>@T("Dots per row")</dt><dd>@((grid.RowHeight * info.DotsPerModule).ToString("0.00"))</dd>
+                        <dt>@T("Error correction (ECC)")</dt><dd>@((int)grid.ErrorCorrection) · @T("{0} codewords", grid.CorrectionCodewords)</dd>
+                        <dt>@T("Padding codewords")</dt><dd>@grid.PaddingCodewords</dd>
+                    }
                     @if (_uri is not null)
                     {
                         <dt>@T("URL size (bytes)")</dt><dd>@_uri.Length</dd>
                     }
-                    @if (_geometry is not null && (_geometry.Capacity is not null || _uri is not null))
+                    @if (_geometry is { Pdf417: null } && (_geometry.Capacity is not null || _uri is not null))
                     {
                         <dt>@T("Matrix size")</dt><dd>@(_geometry.ViewBoxWidth - 2 * info.QuietZoneModules) × @(_geometry.ViewBoxHeight - 2 * info.QuietZoneModules)</dd>
                     }
@@ -214,15 +229,19 @@
                         <dt>@T("Codewords used")</dt><dd>@_geometry.DataCodewords / @capacity</dd>
                     }
                 </dl>
+                @if (_geometry?.Pdf417 is { } budget)
+                {
+                    <meter aria-label="@T("Codewords used")" min="0" max="@budget.Capacity" value="@budget.DataCodewords"></meter>
+                }
                 @if (info.LowMargin)
                 {
                     <div class="notice">@T("Allow at least one blank module on every side.")</div>
                 }
                 @if (info.LowResolution)
                 {
-                    <div class="notice">@T("Below two dots per module. Increase the size or printer resolution.")</div>
+                    <div class="notice resolution-warning">@T("Below two dots per module. Increase the size or printer resolution.")</div>
                 }
-                @if (info.HasUnusedSpace)
+                @if (info.HasUnusedSpace && _geometry?.Pdf417 is null)
                 {
                     <small>@T("The symbol is centered to preserve square modules. Part of the box is unused.")</small>
                 }

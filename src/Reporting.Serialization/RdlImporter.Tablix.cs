@@ -271,7 +271,7 @@ public sealed partial class RdlImporter
             int span = Math.Clamp(ColSpanOf(dcell), 1, colWidths.Count - dcol);
             var bounds = new Rectangle(edges[dcol], Unit.Zero, SpanW(dcol, span), dHeight);
             var box = FirstTextbox(dcell);
-            if (box is not null && ReadElementCustomProperties(box).Keys.Any(key => key is RdlDataMatrix.Key or RdlDataMatrix.LinkKey))
+            if (box is not null && ReadElementCustomProperties(box).Keys.Any(key => key is RdlBarcode.Key or RdlBarcode.LinkKey or RdlBarcode.Pdf417Key))
             {
                 dels.Add(ApplyCommon(TextItem(box, bounds), box, allowBarcode: true));
             }

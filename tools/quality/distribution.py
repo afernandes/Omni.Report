@@ -170,7 +170,15 @@ def verify_template(root, feed, version):
         raise ValueError("Generated library resolved the wrong CodeFirst version")
 
 
+def verify_barcode_consumers(root, version):
+    run(root, build(root, version, "Barcode", {"Barcode"}))
+    layout = DOCUMENT | {"Layout", "Core", "Barcode", "Expressions", "DataSources"}
+    run(root, build(root, version, "Layout", layout))
+
+
 def verify_consumers(root, version, android, print_pdf):
+    verify_barcode_consumers(root, version)
+
     def consumer(name, expected, target="net10.0", minimal=False):
         return build(root, version, name, expected, target, minimal)
 

@@ -5,7 +5,7 @@
     <RootNamespace>Reporting.Barcode</RootNamespace>
     <AssemblyName>Reporting.Barcode</AssemblyName>
     <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
-    <Description>OmniReport — pure-managed 1D, QR and Data Matrix ECC200 encoders. Zero external dependencies. Symbology coverage: Code128B, Code39, ITF, Codabar, EAN-13, EAN-8, UPC-A, ISBN, ISSN, QR (versions 1–40, ECC L/M/Q/H), Data Matrix ECC200. See ATTRIBUTION.md.</Description>
+    <Description>OmniReport — pure-managed 1D, QR, PDF417 and Data Matrix ECC200 encoders. Zero external dependencies. Symbology coverage: Code128B, Code39, ITF, Codabar, EAN-13, EAN-8, UPC-A, ISBN, ISSN, QR (versions 1–40, ECC L/M/Q/H), Data Matrix ECC200, PDF417. See ATTRIBUTION.md.</Description>
     <!-- Barcode/QR algorithms are dense table-driven math (Reed-Solomon, GF(256),
          BCH, mask penalties). The compact single-line if/for form mirrors the
          ISO/IEC 18004 reference and stays readable; brace-on-every-line would

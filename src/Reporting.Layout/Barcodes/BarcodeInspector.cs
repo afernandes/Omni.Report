@@ -14,11 +14,19 @@ public static partial class BarcodeInspector
     public static BarcodeEncodingResult Encode(BarcodeElement element, string value, Reporting.Barcode.Gs1.Gs1DigitalLink? digitalLink = null)
     {
         ArgumentNullException.ThrowIfNull(element);
+        return EncodeAt(element, value, element.Bounds, digitalLink);
+    }
+
+    internal static BarcodeEncodingResult EncodeAt(BarcodeElement element, string value, Geometry.Rectangle bounds,
+        Barcode.Gs1.Gs1DigitalLink? digitalLink = null)
+    {
         if (element.Gs1 is not null)
         {
             var settings = element.Gs1;
             return EncodeGs1(element, Barcode.Gs1.Gs1Validator.Parse(value, Target(element.Symbology, settings.Format), Profile(settings.Profile)), digitalLink);
         }
+        if (element.Symbology == Elements.BarcodeSymbology.Pdf417)
+            return EncodePdf417(element, value, bounds);
         var registry = Registries.GetValueOrDefault(element.QrEcc, BarcodeEncoderRegistry.Default);
         return element.Symbology == Elements.BarcodeSymbology.DataMatrix
             ? BarcodeEncoderRegistry.TryEncode(new DataMatrixBarcodeEncoder(MatrixOptions(element)), value)
