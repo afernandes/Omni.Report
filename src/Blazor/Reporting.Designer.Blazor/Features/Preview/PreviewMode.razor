@@ -1,4 +1,5 @@
 @using Reporting.Viewer.Blazor
+@using Reporting.Output.Pdf
 @inherits LocalizedDesignerComponent
 @namespace Reporting.Designer.Blazor.Components
 @using System.Globalization
@@ -60,7 +61,13 @@
             @if (PrimaryExporter is { } primary)
             {
                 var choosePdf = primary.Exporter is Reporting.Output.Pdf.IProfiledPdfExporter { AllowProfileSelection: true };
-                var hasAlternatives = choosePdf || Exporters!.Count > 1;
+                var signing = primary.Format == "pdf" ? Signing : null;
+                var hasAlternatives = choosePdf || signing is not null || Exporters!.Count > 1;
+                @if (_signing)
+                {
+                    <span role="status">@T("Authorizing and signing PDF…")</span>
+                    <button type="button" class="tb-btn" @onclick="OnCancelSigning">@T("Cancel")</button>
+                }
                 <div class="tb-group export-split" aria-busy="@(IsBusy ? "true" : "false")">
                     <button class="tb-btn primary @(hasAlternatives ? "split-main" : null)" type="button"
                             title="@ExportTitle(primary)" disabled="@ExportDisabled"
@@ -77,6 +84,17 @@
                                     <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" />
                                     <span>@T(IsArchive(primary) ? "Standard PDF" : "PDF/A-2b · Archiving")</span>
                                 </button>
+                            }
+                            @if (signing is not null)
+                            {
+                                @foreach (var profile in Enum.GetValues<PdfProfile>().Where(signing.Supports))
+                                {
+                                    <button class="dropdown-item pdf-signed" type="button" disabled="@ExportDisabled"
+                                            @onclick="() => SignAsync(primary, profile)">
+                                        <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" />
+                                        <span>@T(profile == PdfProfile.Standard ? "Signed PDF" : "Signed PDF/A-2b")</span>
+                                    </button>
+                                }
                             }
                             @foreach (var exporter in Exporters!.Where(e => !ReferenceEquals(e, primary)))
                             {

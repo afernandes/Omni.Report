@@ -59,8 +59,11 @@ jobs:
       - name: Build (0 warnings expected)
         run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
 
-      - name: Validate the PDF/A-2b corpus with veraPDF
-        run: python tools/quality/pdf_archive.py
+      - name: Check MIT licenses for PDF signing
+        run: python tools/quality/pdf_signing_licenses.py
+
+      - name: Validate original and signed PDF/A-2b documents with veraPDF
+        run: python tools/quality/pdf_archive.py --signed
 
       - name: Install LuaLS for language server integration
         shell: pwsh
@@ -211,8 +214,8 @@ jobs:
 
       # SkiaSharp precisa do fontconfig nativo no Linux (medição/render de texto);
       # sem isso, Reporting.Rendering.Tests falha no runner ubuntu.
-      - name: Install SkiaSharp native deps (libfontconfig)
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1
+      - name: Install fontconfig and the external PDF signature checker
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1 poppler-utils
 
       # The portable Android target checks unsupported environments. The dedicated
       # Android job builds the platform implementation with its workload.
@@ -231,8 +234,11 @@ jobs:
       - name: Build
         run: dotnet build CrossPlat.slnx -c Release --no-restore -warnaserror
 
-      - name: Validate the PDF/A-2b corpus with veraPDF
-        run: python tools/quality/pdf_archive.py
+      - name: Check MIT licenses for PDF signing
+        run: python tools/quality/pdf_signing_licenses.py
+
+      - name: Validate original and signed PDF/A-2b documents with veraPDF
+        run: python tools/quality/pdf_archive.py --signed --pdfsig
 
       - name: Test
         run: dotnet test CrossPlat.slnx -c Release --no-build --verbosity minimal

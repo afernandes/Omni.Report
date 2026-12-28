@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import io
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -50,15 +51,49 @@ def check(jar, directory):
         raise RuntimeError(f"Missing files: {expected}, exit code: {result.returncode}")
 
 
+def verify_signature(path):
+    # External reader, no trust-store changes for the ephemeral fixture.
+    result = subprocess.run(["pdfsig", "-nocert", path], capture_output=True, text=True,
+                            timeout=90, env=dict(os.environ, LC_ALL="C"))
+    if (result.returncode or result.stdout.count("Signature Validation:") != 1
+            or "Signature Validation: Signature is Valid." not in result.stdout
+            or "Total document signed" not in result.stdout):
+        raise ValueError(f"Unexpected signature status for {path.name}: {result.stdout}")
+    print(f"{path.name}: signature valid, full coverage")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--signed", action="store_true", help="Also exercise server signing after a Release build")
+    parser.add_argument("--pdfsig", action="store_true", help="Verify final files with the external Poppler CLI")
     parser.add_argument("--jar", type=Path)
     parser.add_argument("--corpus", type=Path)
     args = parser.parse_args()
+    if args.pdfsig and not args.signed:
+        parser.error("--pdfsig requires --signed")
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         corpus = args.corpus or root / "corpus"
         if not args.corpus:
             subprocess.run(["dotnet", "run", "--project", "samples/Reporting.Samples.CodeFirst",
                             "-c", "Release", "--no-launch-profile", "--", "--pdf-archive-check", corpus], check=True)
-        check(args.jar or download(root / "verify.jar"), corpus)
+        jar = (args.jar or download(root / "verify.jar")).resolve()
+        check(jar, corpus)
+        if args.signed:
+            signed = root / "signed"
+            signed.mkdir()
+            env = dict(os.environ, OMNI_SIGNED_CORPUS=str(signed.resolve()), OMNI_SIGNING_JAR=str(jar))
+            subprocess.run(["dotnet", "test", "tests/Output/Reporting.Output.Pdf.Signing.Tests",
+                            "--no-build", "-c", "Release", "--filter",
+                            "FullyQualifiedName~SignedArchiveTests|FullyQualifiedName~SignedPdfTests"],
+                           env=env, check=True)
+            documents = POSITIVE | {"standard", "designer"}
+            if env.get("OMNI_LARGE_DOCUMENT"):
+                documents.add("large")
+            for name in sorted(documents):
+                content = (signed / (name + ".pdf")).read_bytes()
+                if b"/ByteRange " not in content or b"/adbe.pkcs7.detached" not in content:
+                    raise ValueError(f"Missing PDF signature in {name}")
+                if args.pdfsig:
+                    verify_signature(signed / (name + ".pdf"))
+            print("Verified signed output corpus.")

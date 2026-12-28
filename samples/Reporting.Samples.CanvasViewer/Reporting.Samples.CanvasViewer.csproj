@@ -9,4 +9,6 @@
     <ProjectReference Include="../../src/Blazor/Reporting.Viewer.Blazor/Reporting.Viewer.Blazor.csproj" />
   </ItemGroup>
 
+  <Import Project="../../tests/Output/Reporting.Output.Pdf.Signing.Tests/BrowserHost.props"
+          Condition="'$(EnableSigningTestHost)' == 'true'" />
 </Project>

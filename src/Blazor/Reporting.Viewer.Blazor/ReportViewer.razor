@@ -156,17 +156,31 @@
                             <div class="pdf-action">
                                 <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
                                         disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)"
-                                        title="@Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b")"
-                                        aria-label="@Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b")">
-                                    @(DownloadProfile == PdfProfile.Standard ? "PDF" : "PDF/A-2b")
+                                        title="@PdfTitle"
+                                        aria-label="@PdfTitle">
+                                    @(SignDownload ? PdfTitle : DownloadProfile == PdfProfile.Standard ? "PDF" : "PDF/A-2b")
                                 </button>
-                                @if (PdfFactory.AllowProfileSelection)
+                                @if (PdfFactory.AllowProfileSelection || Signing is not null)
                                 {
                                     <label class="pdf-profile" title="@Text("PDF profile")">
                                         <span aria-hidden="true">▾</span>
-                                        <select aria-label="@Text("PDF profile")" @bind="DownloadProfile" disabled="@InteractionBusy">
-                                            <option value="Standard">@Text("Standard PDF")</option>
-                                            <option value="PdfA2b">@Text("PDF/A-2b · Archiving")</option>
+                                        <select aria-label="@Text("PDF profile")" @bind="PdfChoice" disabled="@InteractionBusy">
+                                            @if (PdfFactory.AllowProfileSelection || PdfFactory.Profile == PdfProfile.Standard)
+                                            {
+                                                <option value="Standard">@Text("Standard PDF")</option>
+                                            }
+                                            @if (PdfFactory.AllowProfileSelection || PdfFactory.Profile == PdfProfile.PdfA2b)
+                                            {
+                                                <option value="PdfA2b">@Text("PDF/A-2b · Archiving")</option>
+                                            }
+                                            @if (Signing?.Supports(PdfProfile.Standard) == true)
+                                            {
+                                                <option value="SignedStandard">@Text("Signed PDF")</option>
+                                            }
+                                            @if (Signing?.Supports(PdfProfile.PdfA2b) == true)
+                                            {
+                                                <option value="SignedPdfA2b">@Text("Signed PDF/A-2b")</option>
+                                            }
                                         </select>
                                     </label>
                                 }

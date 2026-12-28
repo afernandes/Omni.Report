@@ -12,6 +12,9 @@ builder.Services.AddOptions<DocumentOpenOptions>()
     .Validate(options => options.MaxBytes > 0, "CanvasViewer:MaxBytes must be positive.")
     .ValidateOnStart();
 
+#if SIGNING_TEST_HOST
+Reporting.Output.Pdf.Signing.Tests.BrowserHost.Register(builder.Services);
+#endif
 var app = builder.Build();
 app.UseRequestLocalization(options => options.SetDefaultCulture("en")
     .AddSupportedCultures("en", "en-US", "pt-BR")

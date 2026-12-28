@@ -21,6 +21,29 @@ public partial class ReportViewerTests
     }
 
     [Fact]
+    public void Export_SigningDisabled_DoesNotOfferSignedProfiles()
+    {
+        Services.AddSingleton(new PdfExportOptions { AllowProfileSelection = true });
+        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, BuildSampleReport()));
+        Assert.Empty(cut.FindAll(".pdf-profile option[value^='Signed']"));
+    }
+
+    [Fact]
+    public void Export_ChangeDocument_DiscardsPendingSignatureChoice()
+    {
+        var downloads = new TestSignedDownloads();
+        Services.AddSingleton<ISignedPdfDownloads>(downloads);
+        var report = BuildSampleReport();
+        var cut = Render<ReportViewer>(p => p.Add(v => v.Report, report));
+        Assert.Empty(cut.FindAll("option[value='SignedPdfA2b']"));
+        cut.Find(".pdf-profile select").Change("SignedStandard");
+        Assert.Equal("Signed PDF", cut.Find(".pdf-action button").TextContent.Trim());
+        cut.Render(p => p.Add(v => v.Report, report with { Name = "Replacement" }));
+        Assert.Equal("PDF", cut.Find(".pdf-action button").TextContent.Trim());
+        Assert.Equal(0, downloads.Requests);
+    }
+
+    [Fact]
     public void Export_SelectableArchive_UsesRequestedProfile()
     {
         Services.AddSingleton(new PdfExportOptions { AllowProfileSelection = true });

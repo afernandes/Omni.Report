@@ -31,6 +31,7 @@ def expected_packages(android):
     names = {Path(node.attrib["Path"]).stem.removeprefix("Reporting.") for node in projects
              if node.attrib["Path"].startswith("src/")}
     names.remove("Expressions.Lua.Worker")  # Standalone worker, not a NuGet library.
+    names.remove("Output.Pdf.Signing")  # Experimental, source-only until distribution is approved.
     if not android:
         names.remove("Printing.Android")
     return {PREFIX + name for name in names | {"Cli", "Templates"}}

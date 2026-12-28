@@ -1,8 +1,12 @@
+using System.Diagnostics.Metrics;
+
 namespace Reporting.Output.Pdf;
 
-/// <summary>Stages only archives requiring verification. Never throw across the native write callback.</summary>
+/// <summary>Stages documents requiring verification or signing. Never throw across the native write callback.</summary>
 internal sealed class PdfValidationBuffer : Stream
 {
+    private static readonly Meter Meter = new("OmniReport");
+    private static readonly Histogram<long> StagedBytes = Meter.CreateHistogram<long>("omnireport.pdf.staged.bytes", "By");
     private readonly Stream _file;
     private readonly long _limit;
     private bool _sealed;
@@ -70,12 +74,18 @@ internal sealed class PdfValidationBuffer : Stream
         if (_failure is not null) throw new InvalidDataException("Unable to stage the PDF for verification.", _failure);
     }
 
-    internal void Deliver(Stream destination, IPdfArchiveValidator validator, CancellationToken token)
+    internal void Seal()
     {
         Flush();
         CheckLimit();
+        StagedBytes.Record(_file.Length);
         _sealed = true;
         Position = 0;
+    }
+
+    internal void Deliver(Stream destination, IPdfArchiveValidator validator, CancellationToken token)
+    {
+        Seal();
         token.ThrowIfCancellationRequested();
         if (!validator.Validate(this, PdfProfile.PdfA2b, token))
             throw new InvalidDataException("PDF/A-2b verification failed.");

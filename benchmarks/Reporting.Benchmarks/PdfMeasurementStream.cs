@@ -17,4 +17,10 @@ internal sealed class PdfMeasurementStream(string path, Stopwatch clock) : FileS
         base.Write(buffer);
         if (!buffer.IsEmpty && FirstWriteMs == 0) FirstWriteMs = clock.Elapsed.TotalMilliseconds;
     }
+
+    public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+    {
+        await base.WriteAsync(buffer, cancellationToken).ConfigureAwait(false);
+        if (!buffer.IsEmpty && FirstWriteMs == 0) FirstWriteMs = clock.Elapsed.TotalMilliseconds;
+    }
 }
