@@ -961,6 +961,12 @@
             }
           ]
         },
+        "pdf417Rows": {"type": "integer", "minimum": 0, "maximum": 90},
+        "pdf417Columns": {"type": "integer", "minimum": 0, "maximum": 30},
+        "pdf417RowHeight": {"type": "integer", "minimum": 3},
+        "pdf417ErrorCorrection": {"type": "integer", "minimum": -1, "maximum": 8},
+        "pdf417Compaction": {"enum": ["auto", "text", "numeric", "byte"]},
+        "inputMode": {"enum": ["text", "base64"]},
         "matrixShape": {"enum": ["auto", "square", "rectangle"]},
         "matrixColumns": {"type": "integer", "minimum": 0},
         "matrixRows": {"type": "integer", "minimum": 0},

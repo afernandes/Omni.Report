@@ -25,9 +25,9 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
 // Register the bundled vector map shapes so Sample14's Map can resolve ShapeSet("brazil").
 Reporting.Maps.MapShapes.RegisterBuiltIns();
 
-if (args is ["--sample", "gs1" or "37" or "38" or "39", ..] && args.Length <= 3)
+if (args is ["--sample", "gs1" or "37" or "38" or "39" or "40", ..] && args.Length <= 3)
 {
-    foreach (var example in Gs1LabelExample.All.Where(e => args[1] == "gs1" || args[1] == e.Number))
+    foreach (var example in ILabelExample.All.Where(e => args[1] == "gs1" ? e is Gs1LabelExample : args[1] == e.Number))
     {
         await ExportLabelsAsync(example.Build(), metrics => example.Record(metrics),
             Path.Combine(args.Length == 3 ? args[2] : "out", example.Slug));

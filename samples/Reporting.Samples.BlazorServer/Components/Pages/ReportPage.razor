@@ -5,6 +5,16 @@
 
 <h1>@TitleFor(Name)</h1>
 
+@if (FindLabel(Name) is Reporting.Samples.CodeFirst.Reports.Sample40_Shipping)
+{
+    <nav class="shipping-angles" aria-label="PDF417 rotation">
+        @foreach (var angle in new[] { 0, 90, 180, 270 })
+        {
+            <a href="@($"report/{Name}?angle={angle}")" aria-current="@(angle == Orientation ? "page" : null)">@(angle)°</a>
+        }
+    </nav>
+}
+
 @if (_rendered is null)
 {
     <p>Carregando…</p>

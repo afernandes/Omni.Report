@@ -11,12 +11,14 @@ public partial class ReportPage
 
     private RenderedReport? _rendered;
     private Reporting.Viewer.Blazor.ExcelAnalysis? _analysis;
-    private string _lastName = "";
+    [SupplyParameterFromQuery(Name = "angle")] public int? Angle { get; set; }
+    private int Orientation => Angle is 90 or 180 or 270 ? Angle.Value : 0;
+    private (string Name, int Angle)? _lastReport;
 
     protected override async Task OnParametersSetAsync()
     {
-        if (_lastName == Name) return;
-        _lastName = Name;
+        if (_lastReport == (Name, Orientation)) return;
+        _lastReport = (Name, Orientation);
         _rendered = null;
         _analysis = null;
         StateHasChanged();
@@ -24,6 +26,7 @@ public partial class ReportPage
         if (FindLabel(Name) is { } label)
         {
             using var metrics = new SkiaRenderingContext();
+            if (label is Sample40_Shipping) label = new Sample40_Shipping(Orientation);
             _rendered = Name == label.Slug ? await label.Build().PaginateAsync() : label.Record(metrics);
             return;
         }
@@ -64,8 +67,8 @@ public partial class ReportPage
         _rendered = rendered;
     }
 
-    private static Gs1LabelExample? FindLabel(string name) =>
-        Gs1LabelExample.All.FirstOrDefault(e => name == e.Slug || name == e.Slug + "-canvas");
+    private static ILabelExample? FindLabel(string name) =>
+        ILabelExample.All.FirstOrDefault(e => name == e.Slug || name == e.Slug + "-canvas");
 
     private static string TitleFor(string name) => name switch
     {

@@ -1,8 +1,15 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--pdf417", "auto" or "fixed", var parcels] && int.TryParse(parcels, out int parcelCount) && parcelCount > 0)
+{
+    var sample = new Reporting.Samples.CodeFirst.Reports.Sample40_Shipping(fixedGrid: args[1] == "fixed");
+    await Reporting.Benchmarks.LabelMeasurement.RunAsync(sample, parcelCount, args[1]);
+    return;
+}
+
 if (args is ["--gs1", "37" or "38" or "39", var labelCount] && int.TryParse(labelCount, out int gs1Rows) && gs1Rows > 0)
 {
-    await Reporting.Benchmarks.Gs1Measurement.RunAsync(args[1], gs1Rows);
+    await Reporting.Benchmarks.LabelMeasurement.RunAsync(Reporting.Samples.CodeFirst.Reports.Gs1LabelExample.All.Single(e => e.Number == args[1]), gs1Rows);
     return;
 }
 

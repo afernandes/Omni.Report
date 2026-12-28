@@ -30,4 +30,7 @@ public enum BarcodeSymbology
     /// <summary>Data Matrix ECC200, classic square or rectangular symbols.</summary>
     [System.ComponentModel.Description("Data Matrix")]
     DataMatrix,
+    /// <summary>Full PDF417 stacked barcode.</summary>
+    [System.ComponentModel.Description("PDF417")]
+    Pdf417,
 }

@@ -241,7 +241,21 @@ public sealed partial class ElementViewModel : Notifying
     /// <see cref="DesignerElementKind.QrCode"/> this field is forced to
     /// <see cref="BarcodeSymbology.QrCode"/> at <see cref="ToElement"/> time, so
     /// editing it on a QR element has no effect (the PropertyGrid hides the picker).</summary>
-    public BarcodeSymbology Symbology { get => _symbology; set => Set(ref _symbology, value); }
+    public BarcodeSymbology Symbology
+    {
+        get => _symbology;
+        set
+        {
+            if (_symbology == value) return;
+            bool changeDefaults = value == BarcodeSymbology.Pdf417 || _symbology == BarcodeSymbology.Pdf417;
+            Set(ref _symbology, value);
+            if (changeDefaults)
+            {
+                QuietZoneModules = value == BarcodeSymbology.Pdf417 ? 2 : 1;
+                BarcodeShowText = value != BarcodeSymbology.Pdf417;
+            }
+        }
+    }
 
     private BarcodeMatrixShape _matrixShape = BarcodeMatrixShape.Auto;
     public BarcodeMatrixShape MatrixShape { get => _matrixShape; set => Set(ref _matrixShape, value); }
@@ -251,6 +265,24 @@ public sealed partial class ElementViewModel : Notifying
 
     private int _matrixRows = 0;
     public int MatrixRows { get => _matrixRows; set => Set(ref _matrixRows, value); }
+
+    private int _pdf417Rows = 0;
+    public int Pdf417Rows { get => _pdf417Rows; set => Set(ref _pdf417Rows, value); }
+
+    private int _pdf417Columns = 0;
+    public int Pdf417Columns { get => _pdf417Columns; set => Set(ref _pdf417Columns, value); }
+
+    private int _pdf417RowHeight = 3;
+    public int Pdf417RowHeight { get => _pdf417RowHeight; set => Set(ref _pdf417RowHeight, value); }
+
+    private int _pdf417ErrorCorrection = -1;
+    public int Pdf417ErrorCorrection { get => _pdf417ErrorCorrection; set => Set(ref _pdf417ErrorCorrection, value); }
+
+    private BarcodeCompaction _pdf417Compaction = BarcodeCompaction.Auto;
+    public BarcodeCompaction Pdf417Compaction { get => _pdf417Compaction; set => Set(ref _pdf417Compaction, value); }
+
+    private BarcodeInputMode _inputMode = BarcodeInputMode.Text;
+    public BarcodeInputMode InputMode { get => _inputMode; set => Set(ref _inputMode, value); }
 
     private int _quietZoneModules = 1;
     public int QuietZoneModules { get => _quietZoneModules; set => Set(ref _quietZoneModules, value); }
@@ -776,6 +808,12 @@ public sealed partial class ElementViewModel : Notifying
             MatrixShape = MatrixShape,
             MatrixColumns = MatrixColumns,
             MatrixRows = MatrixRows,
+            Pdf417Rows = Pdf417Rows,
+            Pdf417Columns = Pdf417Columns,
+            Pdf417RowHeight = Pdf417RowHeight,
+            Pdf417ErrorCorrection = Pdf417ErrorCorrection,
+            Pdf417Compaction = Pdf417Compaction,
+            InputMode = InputMode,
             QuietZoneModules = QuietZoneModules,
             TextEncoding = TextEncoding,
             BarcodeShowText = BarcodeShowText,

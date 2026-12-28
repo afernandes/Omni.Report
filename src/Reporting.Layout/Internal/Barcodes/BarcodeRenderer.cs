@@ -25,14 +25,14 @@ internal static class BarcodeRenderer
         out PaginationDiagnostic? diagnostic, Gs1Data? data, ITextMeasurer measurer, Gs1DigitalLink? digitalLink)
     {
         diagnostic = null;
-        var result = data is null ? BarcodeInspector.Encode(element, value) : BarcodeInspector.EncodeGs1(element, data, digitalLink);
+        var result = data is null ? BarcodeInspector.EncodeAt(element, value, bounds) : BarcodeInspector.EncodeGs1(element, data, digitalLink);
         if (result.Geometry is not { } geometry)
         {
             diagnostic = new(result.ErrorCode!, element.Id, result.ErrorMessage!);
             return [];
         }
 
-        bool caption = result.DigitalLinkUri is null && element.ShowText && textStrip is not null && (data is not null || result.Family == BarcodeFamily.Linear);
+        bool caption = textStrip is not null && BarcodeInspector.HasCaption(element, result);
         var layout = BarcodeInspector.CreateLayout(result, bounds, element.Angle, caption);
         if (data is not null)
         {
@@ -62,7 +62,8 @@ internal static class BarcodeRenderer
         if (layout.Caption is { } strip && textStrip is not null)
         {
             var captionStyle = layout.CaptionStyle(textStrip);
-            if (data is not null)
+            if (result.Family == BarcodeFamily.Stacked) value = BarcodeInspector.CaptionText(value);
+            if (data is not null || result.Family == BarcodeFamily.Stacked)
             {
                 captionStyle = layout.FitCaption(captionStyle, measurer.Measure(value, captionStyle));
             }

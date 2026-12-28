@@ -30,6 +30,10 @@ public sealed class ComponentEditSession(DocumentTab document, ElementViewModel 
         {
             return "Enter a barcode value or expression.";
         }
+        if (updated is BarcodeElement barcode && Pdf417EditorValidation.Check(barcode) is { } error)
+        {
+            return error;
+        }
         if (updated is ChartElement chart && chart.Series.Any(s =>
             string.IsNullOrWhiteSpace(s.ValueExpression) || string.IsNullOrWhiteSpace(s.CategoryExpression)))
         {

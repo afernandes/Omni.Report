@@ -1,0 +1,17 @@
+.shipping-angles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.shipping-angles a {
+    padding: 8px 14px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    color: #155e75;
+    text-decoration: none;
+}
+
+.shipping-angles a:hover { text-decoration: underline; }
+.shipping-angles a[aria-current] { background: #155e75; color: white; }

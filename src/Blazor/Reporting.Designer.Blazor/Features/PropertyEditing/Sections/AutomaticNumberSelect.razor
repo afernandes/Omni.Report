@@ -1,0 +1,11 @@
+<select class="automatic-number" aria-label="@Label" @bind:get="Value" @bind:set="NotifyChange">
+    <option value="@Automatic">@AutomaticLabel</option>
+    @if (Value != Automatic && (Value < Minimum || Value > Maximum))
+    {
+        <option value="@Value">@Value</option>
+    }
+    @for (int number = Minimum; number <= Maximum; number++)
+    {
+        <option value="@number">@number</option>
+    }
+</select>

@@ -81,7 +81,7 @@ internal static partial class RdlWriter
         {
             LabelElement l => Textbox(TextRunValue(l.Text ?? string.Empty)),
             TextBoxElement t => WriteTextBox(t, warnings),
-            BarcodeElement code when RdlDataMatrix.Supports(code) => WriteDataMatrix(code, warnings),
+            BarcodeElement code when RdlBarcode.Supports(code) => WriteBarcodeSymbol(code, warnings),
             _ => Textbox(TextRunValue(string.Empty)),
         };
         // A cell's <Textbox> also requires @Name (XSD). Use the content's name, else synthesize (importer strips it).
@@ -94,7 +94,7 @@ internal static partial class RdlWriter
         {
             textbox.Add(style);
         }
-        if (content is BarcodeElement matrix && RdlDataMatrix.Supports(matrix))
+        if (content is BarcodeElement matrix && RdlBarcode.Supports(matrix))
         {
             WriteCustomProperties(textbox, matrix);
         }

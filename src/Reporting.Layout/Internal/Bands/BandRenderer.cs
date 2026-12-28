@@ -18,7 +18,7 @@ namespace Reporting.Layout.Internal;
 /// </summary>
 internal sealed class BandRenderer
 {
-    private readonly Dictionary<string, int> _gs1Occurrences = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _barcodeOccurrences = new(StringComparer.Ordinal);
     private readonly Reporting.Barcode.Gs1.Gs1DigitalLink? _digitalLink;
     private readonly int _gs1Year = DateTimeOffset.UtcNow.Year;
     private readonly Action<PaginationDiagnostic>? _onDiagnostic;
@@ -609,12 +609,12 @@ internal sealed class BandRenderer
                         : _text.ResolveText(barcode.Expression, ctx);
                 _expressionTest?.ObserveBarcode(barcode, bcValue, ctx, data);
                 var symbol = BarcodeRenderer.Render(barcode, elementBounds, bcValue, style.ForeColor, style, out var warning, data, _measurer, _digitalLink);
-                if (data is not null)
+                if (data is not null || barcode.Symbology == BarcodeSymbology.Pdf417)
                 {
-                    int occurrence = _gs1Occurrences[barcode.Id] = _gs1Occurrences.GetValueOrDefault(barcode.Id) + 1;
+                    int occurrence = _barcodeOccurrences[barcode.Id] = _barcodeOccurrences.GetValueOrDefault(barcode.Id) + 1;
                     if (warning is not null)
                     {
-                        string identifier = data.Issues.FirstOrDefault()?.Ai is { } ai ? $" AI ({ai})" : string.Empty;
+                        string identifier = data?.Issues.FirstOrDefault()?.Ai is { } ai ? $" AI ({ai})" : string.Empty;
                         warning = warning with { Message = $"Occurrence {occurrence}.{identifier} {warning.Message}" };
                     }
                 }

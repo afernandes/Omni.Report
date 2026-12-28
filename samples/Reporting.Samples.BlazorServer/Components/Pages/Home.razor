@@ -21,7 +21,7 @@
 
 <h2 style="margin-top:24px;">Paginação</h2>
 <ul class="sample-list">
-    @foreach (var label in Gs1LabelExample.All)
+    @foreach (var label in ILabelExample.All)
     {
         <li><NavLink href="@($"report/{label.Slug}")">@label.Number · @label.Title</NavLink>
             · <NavLink href="@($"report/{label.Slug}-canvas")">Canvas</NavLink></li>

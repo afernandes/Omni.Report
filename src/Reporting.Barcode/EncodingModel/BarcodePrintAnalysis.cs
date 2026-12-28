@@ -12,7 +12,8 @@ public sealed record BarcodePrintAnalysis
     public required double HeightMillimeters { get; init; }
     public required bool HasUnusedSpace { get; init; }
     public bool LowResolution => DotsPerModule < 2;
-    public bool LowMargin => QuietZoneModules < 1;
+    public int MinimumQuietZoneModules { get; private init; } = 1;
+    public bool LowMargin => QuietZoneModules < MinimumQuietZoneModules;
 
     /// <summary>Pass the outer box in millimeters. The unrotated ink area includes the quiet zone but excludes captions.</summary>
     public static BarcodePrintAnalysis Measure(BarcodeGeometry geometry, BarcodeFamily family,
@@ -46,6 +47,7 @@ public sealed record BarcodePrintAnalysis
             ModuleMillimeters = module,
             DotsPerModule = module * dpi / 25.4,
             QuietZoneModules = margin,
+            MinimumQuietZoneModules = geometry.Pdf417 is null ? 1 : 2,
             WidthMillimeters = rotated ? height : width,
             HeightMillimeters = rotated ? width : height,
             HasUnusedSpace = width < widthMm * 0.75 || height < heightMm * 0.75
