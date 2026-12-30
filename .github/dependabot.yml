@@ -15,6 +15,7 @@ updates:
       prefix: "chore(deps)"
     labels: [dependencies]
     ignore:
+      - dependency-name: "PDFsharp" # Revisão manual de versão e licença.
       # FluentAssertions parou na 6.x DE PROPÓSITO, por licença e não por técnica. A 6.12.2 é
       # Apache-2.0 (licenseExpression no catálogo do NuGet); a partir da 8.x o pacote não declara SPDX e
       # embarca um LICENSE que começa com "XCEED SOFTWARE INC. COMMUNITY LICENSE AGREEMENT (for

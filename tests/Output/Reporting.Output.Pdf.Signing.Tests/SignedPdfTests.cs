@@ -21,4 +21,31 @@ public sealed class SignedPdfTests
         if (Environment.GetEnvironmentVariable("OMNI_SIGNED_CORPUS") is { } path)
             await File.WriteAllBytesAsync(Path.Combine(path, "standard.pdf"), bytes);
     }
+
+    [Fact]
+    public async Task DrawAsync_ProtectionRequested_RejectsBeforeSigningOrRendering()
+    {
+        using var identity = new TestIdentity();
+        using var output = new MemoryStream();
+        var exporter = new PdfSigningOptions().WithDigitalSignature(identity);
+        var drawn = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => exporter.DrawAsync("Order", output,
+            _ => drawn = true, pdf => pdf.Protection(p => p.AllowModify(false))));
+        Assert.False(drawn);
+        Assert.Null(identity.LastRequest);
+        Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public async Task ExportAsync_FileMetadata_IncludesChangesInSignedBytes()
+    {
+        using var identity = new TestIdentity();
+        var report = await Sample01_VendasPorCliente.Build().PaginateAsync();
+        using var output = new MemoryStream();
+        var exporter = new PdfSigningOptions().WithDigitalSignature(identity);
+        await exporter.ExportAsync(report, output, pdf => pdf.Title("SignedOrder"));
+        var bytes = output.ToArray();
+        SignedOutputCheck.Verify(bytes, identity.Certificate);
+        Assert.Contains("SignedOrder", System.Text.Encoding.ASCII.GetString(bytes));
+    }
 }

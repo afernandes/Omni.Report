@@ -16,6 +16,15 @@ public sealed record PdfExportOptions
 
     public long MaxValidationBytes { get; init; } = 256L * 1024 * 1024;
 
+    /// <summary>Creates a validated snapshot without changing this instance or its host policy.</summary>
+    public PdfExportOptions ForExport(Action<PdfOperationBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var operation = new PdfOperationBuilder();
+        configure(operation);
+        return operation.ApplyTo(this);
+    }
+
     public PdfExportOptions ForPurpose(PdfPurpose purpose, PdfProfile? requested = null)
     {
         Validate();

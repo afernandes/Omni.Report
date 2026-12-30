@@ -2,7 +2,7 @@ using System.Diagnostics.Metrics;
 
 namespace Reporting.Output.Pdf;
 
-/// <summary>Stages documents requiring verification or signing. Never throw across the native write callback.</summary>
+/// <summary>Stages documents requiring verification, protection or signing. Never throw across the native write callback.</summary>
 internal sealed class PdfValidationBuffer : Stream
 {
     private static readonly Meter Meter = new("OmniReport");

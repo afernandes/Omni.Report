@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Reporting.Output.Pdf;
 using Reporting.Viewer.Blazor;
 using Microsoft.Extensions.DependencyInjection;
 using Reporting.Designer.Blazor.Features.Output;
@@ -8,7 +10,12 @@ namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
 {
+    [Parameter] public EventCallback<ReportExportingEventArgs> OnExporting { get; set; }
+    [Parameter] public EventCallback<PdfExportingEventArgs> OnPdfExporting { get; set; }
+
     private DesignerOutputSession _output = default!;
+    private PdfProtectionDialog? _protectionDialog;
+    private bool _protect;
     private DesignerAlert? _alert;
 
     private void DismissAlert() => _alert = null;
@@ -18,11 +25,14 @@ public partial class ReportDesigner
         Services.GetService<IExporterRegistry>(),
         () => PreviewAsync(),
         () => Services.GetService<IDesignerPrintService>() ?? new BrowserPrintService(Js,
-            BrowserReportOutput.ResolvePdfFactory(Services)),
+            BrowserReportOutput.ResolvePdfFactory(Services), Services.GetService<IPdfDownloadPolicy>()),
         DownloadDocumentAsync,
         Logger)
     {
         Changed = StateHasChanged,
+        PrepareExport = (exporter, document, fileName, selection, token) =>
+            ReportExportPreparation.PrepareAsync(exporter, document.Name, fileName, document.PageCount,
+                selection, OnExporting, OnPdfExporting, token, Services.GetService<IPdfDownloadPolicy>(), _protectionDialog, _protect),
         Localize = key => T(key),
         ExportFailed = async (descriptor, error) =>
         {
@@ -46,7 +56,18 @@ public partial class ReportDesigner
                 return Task.CompletedTask;
             });
         }
-        return _output.ExportAsync(descriptor, refresh);
+        return ExportFileAsync(descriptor, refresh);
+    }
+
+    private async Task ExportFileAsync(ExporterDescriptor descriptor, bool refresh)
+    {
+        _protect = descriptor.Protect;
+        try { await _output.ExportAsync(descriptor, refresh); }
+        finally
+        {
+            _protect = false;
+            _protectionDialog?.Finish();
+        }
     }
 
     private Task OnPrint() => _output.RequestPrintAsync(refresh: false);

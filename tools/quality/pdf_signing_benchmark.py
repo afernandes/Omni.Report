@@ -13,13 +13,16 @@ from pdf_signing_licenses import verify
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def build(directory, signing):
+def build(directory, signing, *, protection=False):
     directory.mkdir()
-    name = "Reporting.Output.Pdf" + (".Signing" if signing else "")
+    name = "Reporting.Output.Pdf" + (".Protection" if protection else ".Signing" if signing else "")
     reference = ROOT / "src/Output" / name / (name + ".csproj")
     copyfile(ROOT / "global.json", directory / "global.json")
     copyfile(ROOT / "tools/quality/pdf_signing/Program.cs", directory / "Program.cs")
     copyfile(ROOT / "benchmarks/Reporting.Benchmarks/PdfMeasurementStream.cs", directory / "PdfMeasurementStream.cs")
+    if protection:
+        for file in ("StageRecorder.cs", "TestProtectionPolicy.cs"):
+            copyfile(ROOT / "tests/Output/Reporting.Output.Pdf.Protection.Tests" / file, directory / file)
     if signing:
         copyfile(ROOT / "tests/Output/Reporting.Output.Pdf.Signing.Tests/TestIdentity.cs", directory / "TestIdentity.cs")
     (directory / "Consumer.csproj").write_text(f"""<Project Sdk="Microsoft.NET.Sdk">
@@ -28,7 +31,7 @@ def build(directory, signing):
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <DefineConstants>{"SIGNING" if signing else ""}</DefineConstants>
+    <DefineConstants>{"PROTECTION" if protection else "SIGNING" if signing else ""}</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include={quoteattr(str(reference))} />

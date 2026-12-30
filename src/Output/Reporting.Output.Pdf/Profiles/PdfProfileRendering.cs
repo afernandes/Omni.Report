@@ -13,7 +13,7 @@ public static class PdfProfileRendering
         options.Validate();
         if (options.Profile == PdfProfile.PdfA2b && options.ArchiveValidator is not null)
             throw new InvalidOperationException("Use the prepared PDF exporter when archive verification is required.");
-        return new SkiaPdfRenderingContext(output, CreateMetadata(options, title), leaveOpen);
+        return new SkiaPdfRenderingContext(output, CreateMetadata(options, title), leaveOpen, new(), options.MaxImageDpi);
     }
 
     internal static SKDocumentPdfMetadata CreateMetadata(PdfExportOptions options, string reportName)

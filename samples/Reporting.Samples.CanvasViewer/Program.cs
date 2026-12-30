@@ -12,6 +12,10 @@ builder.Services.AddOptions<DocumentOpenOptions>()
     .Validate(options => options.MaxBytes > 0, "CanvasViewer:MaxBytes must be positive.")
     .ValidateOnStart();
 
+#if PROTECTION_TEST_HOST
+Reporting.Output.Pdf.Protection.Tests.BrowserHost.Register(builder.Services);
+#endif
+
 #if SIGNING_TEST_HOST
 Reporting.Output.Pdf.Signing.Tests.BrowserHost.Register(builder.Services);
 #endif

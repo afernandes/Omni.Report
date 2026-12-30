@@ -37,6 +37,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Data/NFe.xml" LogicalName="Data.NFe.xml" />
   </ItemGroup>
+  <Import Project="../../tests/Output/Reporting.Output.Pdf.Protection.Tests/BrowserHost.props"
+          Condition="'$(EnableProtectionTestHost)' == 'true'" />
   <Import Project="../../tests/Output/Reporting.Output.Pdf.Signing.Tests/BrowserHost.props"
           Condition="'$(EnableSigningTestHost)' == 'true'" />
 </Project>

@@ -19,6 +19,12 @@ public sealed class SignedPdfExporter
         _rendering = options.Pdf with { ArchiveValidator = null };
     }
 
+    public SignedPdfExporter WithOptions(Action<PdfOperationBuilder> configure) =>
+        new(_options with { Pdf = _options.Pdf.ForExport(configure) }, _authorizer);
+
+    internal SignedPdfExporter WithOptions(PdfOperationBuilder operation) =>
+        new(_options with { Pdf = operation.ApplyTo(_options.Pdf) }, _authorizer);
+
     internal PdfProfile Profile => _options.Pdf.Profile;
 
     internal bool Supports(PdfProfile profile) =>

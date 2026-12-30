@@ -87,6 +87,16 @@ public partial class PreviewMode
     private int PageCount => Prepared?.PageCount ?? Pages?.Count ?? 0;
     [Inject] private IServiceProvider Services { get; set; } = default!;
     [Parameter] public EventCallback OnCancelSigning { get; set; }
+    private PdfProtectionPrompt? ProtectionPrompt => OperatingSystem.IsBrowser() ? null :
+        (Services.GetService(typeof(IPdfDownloadPolicy)) as IPdfDownloadPolicy)?.Prompt;
+
+    private Task ProtectAsync(ExporterDescriptor descriptor)
+    {
+        if (IsArchive(descriptor) && descriptor.Exporter is IProfiledPdfExporter { AllowProfileSelection: true } pdf)
+            descriptor = descriptor with { Exporter = pdf.WithProfile(PdfProfile.Standard) };
+        return OnExport.InvokeAsync(descriptor with { Protect = true });
+    }
+
     private bool _signing;
     private ISignedPdfDownloads? Signing => OperatingSystem.IsBrowser() ? null :
         Services.GetService(typeof(ISignedPdfDownloads)) as ISignedPdfDownloads;

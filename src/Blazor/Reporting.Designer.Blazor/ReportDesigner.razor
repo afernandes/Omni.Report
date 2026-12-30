@@ -382,6 +382,7 @@
                          State="State"
                          OnClosed="() => _pageSetupOpen = false" />
 
+        <Reporting.Viewer.Blazor.PdfProtectionDialog @ref="_protectionDialog" OnCancel="_output.CancelSigning" />
         @if (_excelExporter is { } excel && _excelDocument is { } book && ReferenceEquals(book, _preview.Document))
         {
             <Reporting.Viewer.Blazor.ExcelExportDialog @key="book" Exporter="excel" PageCount="book.PageCount"

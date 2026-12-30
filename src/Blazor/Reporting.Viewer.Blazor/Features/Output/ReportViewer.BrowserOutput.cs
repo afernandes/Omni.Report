@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Layout;
@@ -9,6 +10,9 @@ namespace Reporting.Viewer.Blazor;
 
 public partial class ReportViewer
 {
+    [Parameter] public EventCallback<ReportExportingEventArgs> OnExporting { get; set; }
+    [Parameter] public EventCallback<PdfExportingEventArgs> OnPdfExporting { get; set; }
+
     /// <summary>Receives a borrowed stream before browser download. Set HandledByHost to replace delivery.</summary>
     [Parameter] public EventCallback<ReportExportStreamEventArgs> OnExportStream { get; set; }
 
@@ -42,7 +46,7 @@ public partial class ReportViewer
         RunBrowserOutputAsync(extension, exporter, OutputRange, null);
 
     private async Task RunBrowserOutputAsync(string extension, IReportExporter exporter, PageRange? range,
-        string? printTitle, ExcelExportJob? excel = null)
+        string? printTitle, ExcelExportJob? excel = null, bool protect = false)
     {
         if (excel?.Analysis is null && exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
         var source = _source;
@@ -63,6 +67,24 @@ public partial class ReportViewer
         StateHasChanged();
         try
         {
+            var policy = exporter.Format.Equals("pdf", StringComparison.OrdinalIgnoreCase)
+                ? Services.GetService<IPdfDownloadPolicy>() : null;
+            if (printTitle is not null && policy is not null)
+            {
+                exporter = await policy.PrepareAsync(exporter, prepared?.Name ?? report!.Name,
+                    PageCount, range, null, token, PdfPurpose.Print);
+                token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(source, _source)) return;
+            }
+            if (printTitle is null)
+            {
+                var operation = await ReportExportPreparation.PrepareAsync(exporter,
+                    prepared?.Name ?? report?.Name ?? "report", fileName, PageCount, range,
+                    OnExporting, OnPdfExporting, token, policy, _protectionDialog, protect);
+                if (operation is null || !ReferenceEquals(source, _source)) return;
+                (exporter, fileName) = operation;
+                signed = exporter as ISignedPdfExporter;
+            }
             using var output = ViewerOutputStorage.Create();
             if (excel?.Analysis is { } analysis)
             {
@@ -130,6 +152,10 @@ public partial class ReportViewer
         {
             // The user cancelled or the viewer was removed.
         }
+        catch (Exception) when (printTitle is not null && Services.GetService<IPdfDownloadPolicy>() is not null)
+        {
+            if (ReferenceEquals(source, _source)) _lastError = Text("Could not prepare the export. Check the settings and try again.");
+        }
         catch (Exception ex) when (printTitle is null)
         {
             Logger.LogWarning(ex, "Could not complete the {Format} export.", format);
@@ -144,6 +170,7 @@ public partial class ReportViewer
         {
             _transferId = _outputStatus = null;
             _outputPercent = null;
+            _protectionDialog?.Finish();
             _browserOutput = null;
             _busy = false;
             if (!_disposed) StateHasChanged();
