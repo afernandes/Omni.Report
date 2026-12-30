@@ -1,4 +1,4 @@
-"""Reject non-MIT dependencies added by the optional PDF signing project."""
+"""Reject non-MIT dependencies added by the optional PDF modules."""
 import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -20,7 +20,7 @@ def verify(standard, signing):
         license_node = metadata.find(".//{*}metadata/{*}license")
         if (license_node is None or license_node.get("type") != "expression"
                 or license_node.text != "MIT"):
-            raise ValueError(f"Signing requires an explicit MIT license for {name}")
+            raise ValueError(f"PDF integration requires an explicit MIT license for {name}")
         if any("/native/" in file.lower() for file in entry["files"]):
             raise ValueError(f"New native assets require a separate license review: {name}")
         print(f"{name}: MIT")
@@ -28,3 +28,7 @@ def verify(standard, signing):
 
 if __name__ == "__main__":
     verify(graph(""), graph(".Signing"))
+    protection = graph(".Protection")
+    if "PDFsharp/6.2.4" not in protection["libraries"]:
+        raise ValueError("PDFsharp requires manual version and license approval")
+    verify(graph(""), protection)

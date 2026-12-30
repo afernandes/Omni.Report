@@ -29,6 +29,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
 
     private readonly Stream _stream;
     private readonly bool _leaveOpen;
+    private readonly int? _maxImageDpi;
     private readonly SKDocument _document;
 
     private SKCanvas? _canvas;          // Active drawing surface (page canvas or recorder canvas).
@@ -44,7 +45,13 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
     /// <summary>Creates a vector PDF context with explicit limits for continuous pages.</summary>
     public SkiaPdfRenderingContext(Stream stream, SKDocumentPdfMetadata? metadata, bool leaveOpen,
         ContinuousPageOptions continuousOptions)
+        : this(stream, metadata, leaveOpen, continuousOptions, null) { }
+
+    public SkiaPdfRenderingContext(Stream stream, SKDocumentPdfMetadata? metadata, bool leaveOpen,
+        ContinuousPageOptions continuousOptions, int? maxImageDpi)
     {
+        if (maxImageDpi is { } dpi) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(dpi, nameof(maxImageDpi));
+        _maxImageDpi = maxImageDpi;
         ArgumentNullException.ThrowIfNull(continuousOptions);
         continuousOptions.Validate();
         _continuousOptions = continuousOptions;
@@ -95,7 +102,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
             float heightPt = (float)pageSetup.PageHeight.ToPoints();
             _canvas = _document.BeginPage(widthPt, heightPt);
             _canvas.Clear(SKColors.White);
-            SkiaWatermarkRenderer.Draw(_canvas, pageSetup, heightPt, PdfDpi, WatermarkLayer.Background);
+            SkiaWatermarkRenderer.Draw(_canvas, pageSetup, heightPt, PdfDpi, WatermarkLayer.Background, maxImageDpi: _maxImageDpi);
         }
     }
 
@@ -111,9 +118,9 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
                 try
                 {
                     pageCanvas.Clear(SKColors.White);
-                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Background);
+                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Background, maxImageDpi: _maxImageDpi);
                     pageCanvas.DrawPicture(picture);
-                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Foreground);
+                    SkiaWatermarkRenderer.Draw(pageCanvas, _currentPage, (float)_bounds.Height, PdfDpi, WatermarkLayer.Foreground, maxImageDpi: _maxImageDpi);
                 }
                 finally { _document.EndPage(); }
             }
@@ -123,7 +130,7 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
                 try
                 {
                     SkiaWatermarkRenderer.Draw(_canvas, _currentPage, (float)_currentPage.PageHeight.ToPoints(),
-                        PdfDpi, WatermarkLayer.Foreground);
+                        PdfDpi, WatermarkLayer.Foreground, maxImageDpi: _maxImageDpi);
                 }
                 finally { _document.EndPage(); }
             }
@@ -176,7 +183,8 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
     {
         EnsurePage();
         _bounds?.CountOperation();
-        SkiaPrimitiveRenderer.DrawImage(_canvas!, imageData, bounds, PdfDpi, sizing, angle, _bounds is null ? null : Track);
+        SkiaPrimitiveRenderer.DrawImage(_canvas!, imageData, bounds, PdfDpi, sizing, angle,
+            _bounds is null ? null : Track, _maxImageDpi);
     }
 
     public void DrawPath(Action<IPathBuilder> build, PenStyle? pen, BrushStyle? fill)

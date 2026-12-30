@@ -59,8 +59,11 @@ jobs:
       - name: Build (0 warnings expected)
         run: dotnet build OmniReport.slnx -c Release --no-restore -warnaserror
 
-      - name: Check MIT licenses for PDF signing
+      - name: Check MIT licenses for PDF signing and protection
         run: python tools/quality/pdf_signing_licenses.py
+
+      - name: Audit PDF protection dependencies
+        run: dotnet restore src/Output/Reporting.Output.Pdf.Protection -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror
 
       - name: Validate original and signed PDF/A-2b documents with veraPDF
         run: python tools/quality/pdf_archive.py --signed
@@ -94,6 +97,7 @@ jobs:
 
       - name: Test + coverage
         env:
+          OMNI_PROTECTION_CORPUS: ${{ runner.temp }}/protected-pdf
           OMNIREPORT_PDF417_DIR: ${{ runner.temp }}/pdf417
           OMNIREPORT_DATAMATRIX_DIR: ${{ runner.temp }}/datamatrix
           OMNIREPORT_FIDELITY_DIR: ${{ runner.temp }}/fidelity
@@ -133,6 +137,10 @@ jobs:
         run: |
           python -m pip install --only-binary=:all: -r tools/quality/fidelity-requirements.txt
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/quality/pdf_protection.py "$env:RUNNER_TEMP/protected-pdf"
+          if ($LASTEXITCODE -ne 0) { throw "Protected PDF verification failed." }
+          python -B tools/quality/check_protection_worker.py "$env:RUNNER_TEMP/protected-pdf"
+          if ($LASTEXITCODE -ne 0) { throw "Protected PDF consumer failed." }
           python -B tools/quality/pdf417.py "$env:RUNNER_TEMP/pdf417"
           if ($LASTEXITCODE -ne 0) { throw "PDF417 verification failed." }
           python -B tools/quality/pdf417_labels.py "$env:RUNNER_TEMP/pdf417/labels"
@@ -234,8 +242,11 @@ jobs:
       - name: Build
         run: dotnet build CrossPlat.slnx -c Release --no-restore -warnaserror
 
-      - name: Check MIT licenses for PDF signing
+      - name: Check MIT licenses for PDF signing and protection
         run: python tools/quality/pdf_signing_licenses.py
+
+      - name: Audit PDF protection dependencies
+        run: dotnet restore src/Output/Reporting.Output.Pdf.Protection -p:NuGetAudit=true -p:NuGetAuditMode=all -warnaserror
 
       - name: Validate original and signed PDF/A-2b documents with veraPDF
         run: python tools/quality/pdf_archive.py --signed --pdfsig

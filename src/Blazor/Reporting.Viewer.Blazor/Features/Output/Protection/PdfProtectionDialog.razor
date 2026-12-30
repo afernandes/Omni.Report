@@ -1,0 +1,57 @@
+@namespace Reporting.Viewer.Blazor
+@using Reporting.Output.Pdf
+
+@if (_pending is not null)
+{
+    <dialog class="pdf-dialog" @ref="_dialog" aria-labelledby="@_id" @onkeydown:stopPropagation>
+        <div class="pdf-shell">
+            <header>
+                <h2 id="@_id" tabindex="-1">@T("Protected PDF")</h2>
+                <small>AES-256</small>
+            </header>
+            <section>
+                <strong>@_name</strong>
+                <p>@T("The server manages both passwords. A password is required to open this file.")</p>
+                <fieldset disabled="@(_busy || _locked)">
+                    <legend>@T("Reader permissions")</legend>
+                    <label class="printing">@T("Printing")
+                        <select @bind="Printing">
+                            <option value="None">@T("Not allowed")</option>
+                            <option value="LowResolution">@T("Low resolution")</option>
+                            <option value="HighQuality">@T("High quality")</option>
+                        </select>
+                    </label>
+                    <div class="choices">
+                        <label><input type="checkbox" checked="@_permissions.AllowCopy"
+                                      @onchange="e => _permissions = _permissions with { AllowCopy = e.Value is true }" />@T("Copy content")</label>
+                        <label><input type="checkbox" checked="@_permissions.AllowModify"
+                                      @onchange="e => _permissions = _permissions with { AllowModify = e.Value is true }" />@T("Edit content")</label>
+                        <label><input type="checkbox" checked="@_permissions.AllowAnnotations"
+                                      @onchange="e => _permissions = _permissions with { AllowAnnotations = e.Value is true }" />@T("Add annotations")</label>
+                        <label><input type="checkbox" checked="@_permissions.AllowFormFilling"
+                                      @onchange="e => _permissions = _permissions with { AllowFormFilling = e.Value is true }" />@T("Fill forms")</label>
+                        <label><input type="checkbox" checked="@_permissions.AllowAssembly"
+                                      @onchange="e => _permissions = _permissions with { AllowAssembly = e.Value is true }" />@T("Rearrange pages")</label>
+                    </div>
+                </fieldset>
+                @if (_locked)
+                {
+                    <p>@T("Permissions are set by the application.")</p>
+                }
+                <p>@T("Use a PDF 2.0 reader. Permission enforcement depends on the reader.")</p>
+                <p>@T("Protection cannot be combined with PDF/A or digital signatures.")</p>
+            </section>
+            <footer>
+                <button type="button" data-dismiss @onclick="CancelAsync">@T("Cancel")</button>
+                @if (_busy)
+                {
+                    <span role="status">@T(_status)</span>
+                }
+                else
+                {
+                    <button type="button" class="confirm" @onclick="Confirm">@T("Export protected PDF")</button>
+                }
+            </footer>
+        </div>
+    </dialog>
+}

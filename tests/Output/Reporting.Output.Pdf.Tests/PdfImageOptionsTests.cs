@@ -72,6 +72,23 @@ public sealed class PdfImageOptionsTests
         Assert.Equal(400, Assert.Single(original.GetPage(1).GetImages()).WidthInSamples);
     }
 
+    [Fact]
+    public void CreateCanvasContext_FileResolutionLimit_ResamplesDirectImages()
+    {
+        var report = Record(SKEncodedImageFormat.Png);
+        using var output = new MemoryStream();
+        using (var canvas = PdfExportOptions.Default.CreateCanvasContext(output, "Image",
+            pdf => pdf.MaxImageDpi(100), leaveOpen: true))
+        {
+            RenderedReportPlayer.PlayPage(report.Pages[0], canvas);
+        }
+
+        using var document = PdfDocument.Open(output.ToArray());
+        var image = Assert.Single(document.GetPage(1).GetImages());
+        Assert.Equal(100, image.WidthInSamples);
+        Assert.Equal(50, image.HeightInSamples);
+    }
+
     [Theory]
     [InlineData(ImageSizing.Stretch, 90, 50, 100)]
     // The PDF embeds the central quarter of the 200 x 100 resampled bitmap.

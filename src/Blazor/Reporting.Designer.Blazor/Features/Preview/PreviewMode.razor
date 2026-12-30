@@ -60,9 +60,12 @@
         <div class="preview-actions" hidden="@_detailActive">
             @if (PrimaryExporter is { } primary)
             {
-                var choosePdf = primary.Exporter is Reporting.Output.Pdf.IProfiledPdfExporter { AllowProfileSelection: true };
-                var signing = primary.Format == "pdf" ? Signing : null;
-                var hasAlternatives = choosePdf || signing is not null || Exporters!.Count > 1;
+                var prompt = primary.Format == "pdf" ? ProtectionPrompt : null;
+                var required = prompt?.Required == true;
+                var canProtect = prompt is not null && (!IsArchive(primary) || primary.Exporter is IProfiledPdfExporter { AllowProfileSelection: true });
+                var choosePdf = !required && primary.Exporter is Reporting.Output.Pdf.IProfiledPdfExporter { AllowProfileSelection: true };
+                var signing = !required && primary.Format == "pdf" ? Signing : null;
+                var hasAlternatives = (!required && canProtect) || choosePdf || signing is not null || Exporters!.Count > 1;
                 @if (_signing)
                 {
                     <span role="status">@T("Authorizing and signing PDF…")</span>
@@ -70,13 +73,21 @@
                 }
                 <div class="tb-group export-split" aria-busy="@(IsBusy ? "true" : "false")">
                     <button class="tb-btn primary @(hasAlternatives ? "split-main" : null)" type="button"
-                            title="@ExportTitle(primary)" disabled="@ExportDisabled"
-                            @onclick="() => OnExport.InvokeAsync(primary)">
-                        <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" /> @(IsArchive(primary) ? "PDF/A-2b" : primary.Label)
+                            title="@(required ? T("Protected PDF") : ExportTitle(primary))" disabled="@(ExportDisabled || (required && !canProtect))"
+                            @onclick="() => required ? ProtectAsync(primary) : OnExport.InvokeAsync(primary)">
+                        <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" /> @(required ? T("Protected PDF") : IsArchive(primary) ? "PDF/A-2b" : primary.Label)
                     </button>
                     @if (hasAlternatives)
                     {
                         <DropdownMenu Label="@T("More export formats")" SplitTrigger="true" Disabled="@ExportDisabled">
+                            @if (!required && canProtect)
+                            {
+                                <button class="dropdown-item pdf-protected" type="button" disabled="@ExportDisabled"
+                                        @onclick="() => ProtectAsync(primary)">
+                                    <Icon Name="@primary.IconName" Size="16" CssClass="icon icon-16" />
+                                    <span>@T("Protected PDF")</span>
+                                </button>
+                            }
                             @if (choosePdf)
                             {
                                 <button class="dropdown-item pdf-alternative" type="button" disabled="@ExportDisabled"

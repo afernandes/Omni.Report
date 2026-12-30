@@ -4,6 +4,9 @@
 window.omniViewer = window.omniViewer || {
     transfers: new Map(),
     openExcelDialog(dialog) {
+        window.omniViewer.openExportDialog(dialog);
+    },
+    openExportDialog(dialog) {
         dialog.addEventListener("cancel", event => {
             event.preventDefault();
             dialog.querySelector("[data-dismiss]")?.click();

@@ -26,6 +26,7 @@ public sealed record ExporterDescriptor(
     int Order = 100,
     bool IsPrimary = false)
 {
+    internal bool Protect { get; init; }
     internal bool UsesDefaultDescription { get; init; }
 
     /// <summary>Mime type for HTTP responses / data URIs.</summary>

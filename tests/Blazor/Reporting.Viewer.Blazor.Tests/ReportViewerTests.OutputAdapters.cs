@@ -79,4 +79,34 @@ public partial class ReportViewerTests
         Assert.Equal(1, output.PdfCount);
         Assert.NotEmpty(download!.Bytes);
     }
+
+    [Fact]
+    public void Export_AsyncCallbacks_CanCancelOrConfigureOneDownload()
+    {
+        var calls = new List<string>();
+        var downloads = new List<ReportExportEventArgs>();
+        var cut = Render<ReportViewer>(parameters => parameters
+            .Add(viewer => viewer.Report, BuildSampleReport())
+            .Add(viewer => viewer.OnExporting, args =>
+            {
+                calls.Add(args.Format);
+                args.Cancel = calls.Count == 1;
+                args.FileName = "order/42";
+            })
+            .Add(viewer => viewer.OnPdfExporting, async args =>
+            {
+                await Task.Yield();
+                calls.Add(args.FileName);
+                args.Options.Title("Order42");
+            })
+            .Add(viewer => viewer.OnExported, args => downloads.Add(args)));
+        cut.Find("button[title='Export PDF']").Click();
+        Assert.Equal(["pdf"], calls);
+        Assert.Empty(downloads);
+        cut.Find("button[title='Export PDF']").Click();
+        cut.WaitForState(() => downloads.Count == 1, TimeSpan.FromSeconds(10));
+        Assert.Equal(["pdf", "pdf", "order/42"], calls);
+        Assert.Equal("order_42.pdf", downloads[0].FileName);
+        Assert.Contains("Order42", System.Text.Encoding.ASCII.GetString(downloads[0].Bytes));
+    }
 }

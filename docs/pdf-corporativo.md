@@ -2,6 +2,80 @@
 
 O perfil padrão continua sendo PDF comum. Use PDF/A-2b para arquivamento visual. O perfil pertence à operação de saída e não muda o relatório nem o REPDOC. Gerar com esse perfil não certifica qualquer documento. Para exigir conformidade, valide os bytes finais de cada arquivo.
 
+## Configurar um arquivo por vez · P2.3D.1
+
+Com `Reporting.Output.Pdf`, defina os padrões uma vez. A chamada que gera o arquivo pode substituir somente os campos necessários. A prioridade é ajuste do arquivo, padrão do host e padrão da biblioteca. Restrições do host continuam obrigatórias.
+
+```csharp
+var defaults = new PdfOptionsBuilder()
+    .Defaults(pdf => pdf.Author("Accounting").Creator("Point of sale").ImageQuality(90, 300))
+    .Profile(PdfProfile.Standard, allowSelection: true)
+    .Build();
+
+var exporter = new SkiaPdfExporter(defaults);
+await exporter.ExportAsync(report, reviewStream, pdf => pdf
+    .Title("Invoice 1024 - Review")
+    .Metadata(subject: "Internal review")
+    .Keywords("invoice", "review")
+    .ImageQuality(80), cancellationToken);
+
+await exporter.ExportAsync(report, originalStream, cancellationToken);
+```
+
+A primeira via mantém o autor, o criador e o limite de 300 dpi. A segunda volta à qualidade 90 e usa o nome do relatório como título. As duas chamadas podem compartilhar o exportador com fluxos distintos. Cada operação recebe seu próprio construtor de opções. Não o armazene nem o modifique depois de concluir a configuração.
+
+- `Metadata` preserva campos omitidos ou nulos. Use os métodos individuais, como `Author(null)`, para retirar uma substituição herdada. `Title(null)` restaura o título derivado do documento.
+- `ImageQuality` ativa a compressão. Use `CompressImages(false)` para desativá-la, `MaxImageDpi(null)` para remover o limite de resolução e `SubsetFonts(false)` para solicitar fontes completas. `CreationDate` recebe `DateTimeOffset?` e converte a data para UTC.
+- `Profile(PdfProfile.PdfA2b)` exige que o perfil já esteja selecionado ou que o host permita a troca. O validador de arquivos, os limites de validação e as regras de impressão pertencem ao host.
+- `defaults.ForExport(configure)` retorna opções imutáveis. `exporter.WithOptions(configure)` retorna um exportador configurado para a operação. Na integração via DI, a capacidade de configuração é identificada por `IConfigurablePdfExporter`. Um exportador personalizado sem essa capacidade ainda aceita mudança de nome e cancelamento. Ajustes de PDF incompatíveis interrompem o download.
+
+### REPDOC e Canvas Low Level
+
+Com `Reporting.Layout` e `Reporting.Output`, abra um REPDOC já preparado e escolha as páginas originais. Para o Canvas direto, configure antes do primeiro desenho. O exemplo também mostra como reproduzir uma página já gravada.
+
+```csharp
+using var package = RenderedReportFile.OpenPackage(input);
+await exporter.ExportAsync(package, selectedStream, pdf => pdf.Title("Order - Page 1"),
+    cancellationToken, selection: PageRange.Parse("1"));
+
+using (var context = defaults.CreateCanvasContext(canvasStream, "Order",
+    pdf => pdf.Title("Order - Copy"), leaveOpen: true))
+{
+    RenderedReportPlayer.PlayPage(report.Pages[0], context);
+}
+```
+
+O limite de resolução também se aplica às imagens e marcas-d’água do Canvas direto. A otimização de fontes por análise de todos os textos (`SubsetFonts`) é exclusiva do exportador de páginas preparadas. No desenho direto, o Skia gerencia a incorporação das fontes. Se o perfil exigir validação externa, use o fluxo de exportação preparado para validar o arquivo completo. Para [assinatura](assinatura-pdf.md), importe `Reporting.Output.Pdf.Signing` e use a mesma configuração em `SignedPdfExporter.ExportAsync` ou após a ação de desenho em `DrawAsync`. A assinatura cobre os metadados finais. A autorização continua vinculada ao documento original.
+
+### Designer, ReportViewer e CanvasViewer
+
+No Blazor, importe `Reporting.Viewer.Blazor` e associe os eventos ao `ReportDesigner` ou ao `ReportViewer`. O exemplo CanvasViewer usa esse mesmo Viewer.
+
+```razor
+<ReportViewer Report="_report" OnExporting="BeforeExport" OnPdfExporting="BeforePdf" />
+```
+
+No arquivo de código do componente, use o primeiro evento para decisões comuns aos downloads e o segundo para os ajustes de PDF. Ambos aceitam métodos assíncronos.
+
+```csharp
+private static void BeforeExport(ReportExportingEventArgs args)
+{
+    if (args.PageCount == 0)
+        args.Cancel = true;
+}
+
+private static void BeforePdf(PdfExportingEventArgs args)
+{
+    args.CancellationToken.ThrowIfCancellationRequested();
+    args.FileName = args.IsSigned ? "invoice-1024-signed.pdf" : "invoice-1024.pdf";
+    args.Options.Title("Invoice 1024").Subject("Sales");
+}
+```
+
+O evento geral ocorre primeiro. Se ele cancelar, o evento específico não é chamado. Ambos podem cancelar antes da geração do arquivo. A prévia e a impressão pelo navegador não disparam esses eventos. O nome do download é independente do título interno. Consulte `DocumentName`, `PageCount` e `Selection` para conhecer o documento e o intervalo. No evento de PDF, `Profile` identifica o perfil solicitado inicialmente. Preserve o sufixo de assinatura ao personalizar o nome se quiser diferenciar as vias.
+
+Para senhas e permissões por arquivo, consulte a [integração opcional de proteção D.2](protecao-pdf.md).
+
 ## Habilitar no host
 
 Com a integração ASP.NET Core e o pacote de saída PDF, importe `Reporting.Hosting` e `Reporting.Output.Pdf`.

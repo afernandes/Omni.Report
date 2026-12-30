@@ -5,6 +5,8 @@ using Reporting.Designer.Blazor.Features.Preview;
 using Reporting.Designer.Blazor.Services;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Layout;
+using Reporting.Output.Pdf;
+using Reporting.Viewer.Blazor;
 using Xunit;
 
 namespace Reporting.Designer.Blazor.Tests;
@@ -31,6 +33,42 @@ public sealed class DesignerOutputSessionTests : IDisposable
             _downloads++;
             return Task.CompletedTask;
         }, NullLogger.Instance);
+    }
+
+    [Fact]
+    public async Task ExportAsync_PreparedPreview_UsesFileSettingsOnlyOnce()
+    {
+        await ShowAsync(_preview, "Invoice");
+        var downloads = new List<(string Name, string Content)>();
+        using var session = new DesignerOutputSession(_preview, new ExporterRegistry([], [new SkiaPdfExporter()]),
+            () => throw new InvalidOperationException(), () => _printer, (name, _, bytes, _) =>
+            {
+                downloads.Add((name, System.Text.Encoding.ASCII.GetString(bytes)));
+                return Task.CompletedTask;
+            }, NullLogger.Instance)
+        {
+            PrepareExport = (exporter, _, _, _, _) =>
+            {
+                var callback = Microsoft.AspNetCore.Components.EventCallback.Factory.Create<PdfExportingEventArgs>(
+                    this, (PdfExportingEventArgs args) =>
+                    {
+                        if (downloads.Count != 0) return;
+                        args.FileName = "draft";
+                        args.Options.Title("DraftCopy");
+                    });
+                return ReportExportPreparation.PrepareAsync(exporter, "Invoice", "Invoice.pdf", 1, null,
+                    default, callback, default);
+            }
+        };
+        var descriptor = Assert.Single(session.Exporters);
+        await session.ExportAsync(descriptor, refresh: false);
+        await session.ExportAsync(descriptor, refresh: false);
+        Assert.Null(session.ExportError);
+        Assert.Equal(2, downloads.Count);
+        Assert.Equal("draft.pdf", downloads[0].Name);
+        Assert.Contains("DraftCopy", downloads[0].Content);
+        Assert.Equal("Invoice.pdf", downloads[1].Name);
+        Assert.DoesNotContain("DraftCopy", downloads[1].Content);
     }
 
     private static Task<PreparedReport?> ShowAsync(PreviewSession session, string name) =>

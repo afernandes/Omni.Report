@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);PROTECTION_TEST_HOST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../../../src/Output/Reporting.Output.Pdf.Protection/Reporting.Output.Pdf.Protection.csproj" />
+    <Compile Include="$(MSBuildThisFileDirectory)BrowserHost.cs;$(MSBuildThisFileDirectory)TestProtectionPolicy.cs" Link="ProtectionTests/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

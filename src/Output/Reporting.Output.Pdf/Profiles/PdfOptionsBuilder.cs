@@ -1,7 +1,7 @@
 namespace Reporting.Output.Pdf;
 
 /// <summary>Builds an immutable configuration for one host registration.</summary>
-public sealed class PdfOptionsBuilder
+public sealed class PdfOptionsBuilder : PdfSettingsBuilder<PdfOptionsBuilder>
 {
     private PdfExportOptions _options = PdfExportOptions.Default;
 
@@ -17,22 +17,16 @@ public sealed class PdfOptionsBuilder
         return this;
     }
 
-    public PdfOptionsBuilder Metadata(string? title = null, string? author = null, string? creator = null,
-        string? subject = null, string? keywords = null)
+    private protected override PdfOptionsBuilder Change(Func<PdfExportOptions, PdfExportOptions> update)
     {
-        _options = _options with { Title = title, Author = author, Creator = creator, Subject = subject, Keywords = keywords };
+        _options = update(_options);
         return this;
     }
 
-    public PdfOptionsBuilder SubsetFonts(bool enabled = true)
+    public PdfOptionsBuilder Defaults(Action<PdfOptionsBuilder> configure)
     {
-        _options = _options with { SubsetFonts = enabled };
-        return this;
-    }
-
-    public PdfOptionsBuilder ImageQuality(int quality, int? maxImageDpi = null)
-    {
-        _options = _options with { CompressImages = true, ImageQuality = quality, MaxImageDpi = maxImageDpi };
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(this);
         return this;
     }
 

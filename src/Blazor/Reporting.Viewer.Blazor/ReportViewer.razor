@@ -3,6 +3,7 @@
 
 <div @ref="_root" class="omni-viewer" data-testid="omni-viewer">
 
+    <PdfProtectionDialog @ref="_protectionDialog" OnCancel="CancelOutputAsync" />
     @{ bool showParameterButton = Source is not null && _history.Count == 0 && (HasVisibleParameters || (_source is null && _lastError is not null)); }
     @if (_excelOpen && XlsxExporter is Reporting.Output.IExcelExporter excel)
     {
@@ -155,12 +156,12 @@
                         {
                             <div class="pdf-action">
                                 <button class="tb-btn primary" type="button" @onclick="ExportPdfAsync"
-                                        disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)"
+                                        disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange || (ProtectDownload && !CanProtect))"
                                         title="@PdfTitle"
                                         aria-label="@PdfTitle">
-                                    @(SignDownload ? PdfTitle : DownloadProfile == PdfProfile.Standard ? "PDF" : "PDF/A-2b")
+                                    @(ProtectDownload ? Text("Protected PDF") : SignDownload ? PdfTitle : DownloadProfile == PdfProfile.Standard ? "PDF" : "PDF/A-2b")
                                 </button>
-                                @if (PdfFactory.AllowProfileSelection || Signing is not null)
+                                @if (ProtectionPrompt?.Required != true && (CanProtect || PdfFactory.AllowProfileSelection || Signing is not null))
                                 {
                                     <label class="pdf-profile" title="@Text("PDF profile")">
                                         <span aria-hidden="true">▾</span>
@@ -172,6 +173,10 @@
                                             @if (PdfFactory.AllowProfileSelection || PdfFactory.Profile == PdfProfile.PdfA2b)
                                             {
                                                 <option value="PdfA2b">@Text("PDF/A-2b · Archiving")</option>
+                                            }
+                                            @if (CanProtect)
+                                            {
+                                                <option value="Protected">@Text("Protected PDF")</option>
                                             }
                                             @if (Signing?.Supports(PdfProfile.Standard) == true)
                                             {

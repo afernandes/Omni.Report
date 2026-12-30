@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Reporting.Localization;
+using Reporting.Output.Pdf;
 using Microsoft.JSInterop;
 using Reporting.Viewer.Blazor;
 
@@ -36,7 +37,7 @@ public static partial class ServiceCollectionExtensions
         // matches reality: there's no reason to share the service across users — it's
         // stateless on the .NET side, the JS interop is naturally per-circuit.
         services.TryAddScoped(sp => new BrowserPrintService(
-            sp.GetRequiredService<IJSRuntime>(), BrowserReportOutput.ResolvePdfFactory(sp)));
+            sp.GetRequiredService<IJSRuntime>(), BrowserReportOutput.ResolvePdfFactory(sp), sp.GetService<IPdfDownloadPolicy>()));
         services.TryAddScoped<IDesignerPrintService>(sp => sp.GetRequiredService<BrowserPrintService>());
         // Registry is Singleton (stateless once built — DI containers may inject scoped
         // IReportExporter instances if the host wants per-circuit options, but the
@@ -72,7 +73,7 @@ public static partial class ServiceCollectionExtensions
         services.TryAddSingleton<TPrinter>();
         services.TryAddSingleton<Reporting.Printing.IReportPrinter>(sp => sp.GetRequiredService<TPrinter>());
         services.TryAddScoped(sp => new BrowserPrintService(
-            sp.GetRequiredService<IJSRuntime>(), BrowserReportOutput.ResolvePdfFactory(sp)));
+            sp.GetRequiredService<IJSRuntime>(), BrowserReportOutput.ResolvePdfFactory(sp), sp.GetService<IPdfDownloadPolicy>()));
         // Replace whatever IDesignerPrintService was registered with the adapter.
         services.RemoveAll<IDesignerPrintService>();
         services.AddScoped<IDesignerPrintService>(sp => new NativePrinterAdapter(

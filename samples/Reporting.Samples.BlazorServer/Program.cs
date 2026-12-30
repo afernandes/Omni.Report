@@ -96,6 +96,10 @@ builder.Services.AddOmniReportExporters();
 // demo .omnireport files in /wwwroot/reports to function.
 builder.Services.AddHttpClient();
 
+#if PROTECTION_TEST_HOST
+Reporting.Output.Pdf.Protection.Tests.BrowserHost.Register(builder.Services);
+#endif
+
 #if SIGNING_TEST_HOST
 Reporting.Output.Pdf.Signing.Tests.BrowserHost.Register(builder.Services);
 #endif

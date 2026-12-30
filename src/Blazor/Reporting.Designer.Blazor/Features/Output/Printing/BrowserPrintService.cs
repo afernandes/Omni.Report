@@ -4,6 +4,7 @@ using Reporting.Common;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Output;
+using Reporting.Output.Pdf;
 using Reporting.Viewer.Blazor;
 using Reporting.Paper;
 
@@ -36,11 +37,13 @@ public sealed class BrowserPrintService : IDesignerPrintService
     private readonly IJSRuntime _js;
 
     private readonly IPdfExporterFactory _pdfFactory;
+    private readonly IPdfDownloadPolicy? _policy;
 
     public BrowserPrintService(IJSRuntime js) : this(js, BrowserReportOutput.Default) { }
 
-    public BrowserPrintService(IJSRuntime js, IPdfExporterFactory pdfFactory)
+    public BrowserPrintService(IJSRuntime js, IPdfExporterFactory pdfFactory, IPdfDownloadPolicy? policy = null)
     {
+        _policy = policy;
         _pdfFactory = pdfFactory ?? throw new ArgumentNullException(nameof(pdfFactory));
         _js = js;
     }
@@ -62,11 +65,18 @@ public sealed class BrowserPrintService : IDesignerPrintService
         ArgumentNullException.ThrowIfNull(request);
         using var pages = report.OpenPages(request.SelectedIndexes(report.PageCount), cancellationToken);
         var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics };
-        return PrintAsync(selected, request with { RangeMode = PrintPageRangeMode.All }, cancellationToken);
+        return PrintCoreAsync(selected, request, report.PageCount, true, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public async Task PrintAsync(RenderedReport report, PrintRequest request, CancellationToken cancellationToken = default)
+    public Task PrintAsync(RenderedReport report, PrintRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        return PrintCoreAsync(report, request, report.PageCount, false, cancellationToken);
+    }
+
+    private async Task PrintCoreAsync(RenderedReport report, PrintRequest request, int pageCount,
+        bool alreadyFiltered, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(request);
@@ -81,11 +91,26 @@ public sealed class BrowserPrintService : IDesignerPrintService
         // Apply the user's overrides (page size / orientation / margins / range) as a
         // re-paginated subset before rendering. The renderer doesn't know about ranges —
         // we filter the page list here so the PDF only contains what should be printed.
-        var filtered = ApplyRequestToReport(report, request);
+        var filtered = ApplyRequestToReport(report, alreadyFiltered ? request with { RangeMode = PrintPageRangeMode.All } : request);
 
         var exporter = request.OutputMode == PrintOutputMode.BrowserDialog
             ? _pdfFactory.CreatePrintPdf(report.Name)
             : _pdfFactory.CreatePdf(report.Name);
+        if (_policy is not null)
+        {
+            PageRange? selection = null;
+            if (request.SelectedIndexes(pageCount) is { } indexes)
+            {
+                var selected = indexes.ToArray();
+                if (selected.Length == 0 || selected[^1] - selected[0] + 1 != selected.Length)
+                    throw new InvalidOperationException("PDF authorization requires a contiguous page range.");
+                selection = new PageRange(selected[0] + 1, selected[^1] + 1);
+            }
+
+            var purpose = request.OutputMode == PrintOutputMode.BrowserDialog ? PdfPurpose.Print : PdfPurpose.Download;
+            exporter = await _policy.PrepareAsync(exporter, report.Name, pageCount, selection, null,
+                cancellationToken, purpose);
+        }
         var pdf = await exporter.ExportToBytesAsync(filtered, cancellationToken);
 
         switch (request.OutputMode)

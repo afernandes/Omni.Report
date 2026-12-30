@@ -3,7 +3,7 @@ using Reporting.Layout;
 namespace Reporting.Output.Pdf.Signing;
 
 internal sealed class SignedPdfOperation(SignedPdfExporter exporter, int pageCount, PageRange? selection)
-    : ISignedPdfExporter
+    : ISignedPdfExporter, IConfigurablePdfExporter
 {
     public string Format => "pdf";
     public string FileExtension => ".pdf";
@@ -13,6 +13,9 @@ internal sealed class SignedPdfOperation(SignedPdfExporter exporter, int pageCou
 
     public IProfiledPdfExporter WithProfile(PdfProfile profile) =>
         new SignedPdfOperation(exporter.ForDownload(profile), pageCount, selection);
+
+    public IConfigurablePdfExporter WithOptions(PdfOperationBuilder operation) =>
+        new SignedPdfOperation(exporter.WithOptions(operation), pageCount, selection);
 
     public void Export(RenderedReport report, Stream output) =>
         throw new NotSupportedException("Use asynchronous PDF signing.");

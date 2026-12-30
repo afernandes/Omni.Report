@@ -14,7 +14,7 @@ namespace Reporting.Output.Pdf;
 /// stays selectable and shapes remain vector, unlike <c>SkiaRenderingContext.ToPdfBytes()</c>
 /// which rasterizes each page first.
 /// </summary>
-public sealed class SkiaPdfExporter : IProfiledPdfExporter
+public sealed class SkiaPdfExporter : IConfigurablePdfExporter
 {
     /// <summary>PDFs measure coordinates in PostScript points (1pt = 1/72 inch).</summary>
     public const float PdfDpi = 72f;
@@ -32,11 +32,16 @@ public sealed class SkiaPdfExporter : IProfiledPdfExporter
         _options.Validate();
     }
 
+    internal PdfExportOptions Options => _options;
+
     public PdfProfile Profile => _options.Profile;
     public bool AllowProfileSelection => _options.AllowProfileSelection;
 
     public IProfiledPdfExporter WithProfile(PdfProfile profile) =>
         new SkiaPdfExporter(_options.ForPurpose(PdfPurpose.Download, profile));
+
+    public IConfigurablePdfExporter WithOptions(PdfOperationBuilder operation) =>
+        new SkiaPdfExporter(operation.ApplyTo(_options));
 
     public string Format => "pdf";
     public string FileExtension => ".pdf";

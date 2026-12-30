@@ -375,16 +375,22 @@ public partial class ReportViewer : ComponentBase, IDisposable
     // ── Export / Print ──────────────────────────────────────────────────────────
 
     private ISignedPdfDownloads? Signing => OperatingSystem.IsBrowser() ? null : Services.GetService<ISignedPdfDownloads>();
+    private PdfProtectionDialog? _protectionDialog;
+    private PdfProtectionPrompt? ProtectionPrompt => OperatingSystem.IsBrowser() ? null :
+        Services.GetService<IPdfDownloadPolicy>()?.Prompt;
+    private bool CanProtect => ProtectionPrompt is not null &&
+        (PdfFactory.Profile == PdfProfile.Standard || PdfFactory.AllowProfileSelection);
+    private bool ProtectDownload => PdfChoice == "Protected";
     private string? _pdfChoice;
     private string PdfChoice
     {
-        get => _pdfChoice ?? PdfFactory.Profile.ToString();
+        get => ProtectionPrompt?.Required == true ? "Protected" : _pdfChoice ?? PdfFactory.Profile.ToString();
         set => _pdfChoice = value;
     }
 
     private bool SignDownload => PdfChoice is "SignedStandard" or "SignedPdfA2b";
     private PdfProfile DownloadProfile => PdfChoice is "SignedPdfA2b" or "PdfA2b" ? PdfProfile.PdfA2b : PdfProfile.Standard;
-    private string PdfTitle => SignDownload
+    private string PdfTitle => ProtectDownload ? Text(CanProtect ? "Export protected PDF" : "The requested PDF profile is unavailable.") : SignDownload
         ? Text(DownloadProfile == PdfProfile.Standard ? "Signed PDF" : "Signed PDF/A-2b")
         : Text(DownloadProfile == PdfProfile.Standard ? "Export PDF" : "Export PDF/A-2b");
 
@@ -421,7 +427,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             }
             exporter = selectable.WithProfile(DownloadProfile);
         }
-        await RunExportAsync("pdf", exporter);
+        await RunBrowserOutputAsync("pdf", exporter, OutputRange, null, protect: ProtectDownload);
     }
 
     // XLSX comes from the host (an IReportExporter with Format "xlsx", e.g. via Output.All's

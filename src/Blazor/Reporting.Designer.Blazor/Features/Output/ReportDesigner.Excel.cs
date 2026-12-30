@@ -39,6 +39,10 @@ public partial class ReportDesigner
             var token = cancellation.Token;
             try
             {
+                var operation = await ReportExportPreparation.PrepareAsync(job.Exporter, document.Name,
+                    OutputFileName.Sanitize(document.Name) + job.Exporter.FileExtension, document.PageCount,
+                    job.Range, OnExporting, OnPdfExporting, token);
+                if (operation is null || !ReferenceEquals(document, _preview.Document)) return;
                 using var output = ViewerOutputStorage.Create();
                 if (job.Analysis is { } source)
                 {
@@ -53,8 +57,7 @@ public partial class ReportDesigner
                 output.Position = 0;
                 using var stream = new DotNetStreamReference(output, leaveOpen: true);
                 await Js.InvokeVoidAsync("omniViewer.download", token,
-                    OutputFileName.Sanitize(document.Name) + job.Exporter.FileExtension,
-                    job.Exporter.ContentType, stream, job.TransferId);
+                    operation.FileName, job.Exporter.ContentType, stream, job.TransferId);
             }
             catch (Exception) when (token.IsCancellationRequested) { }
             catch (Exception error)

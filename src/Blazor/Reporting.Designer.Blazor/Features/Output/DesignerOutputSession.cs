@@ -4,6 +4,7 @@ using Reporting.Designer.Blazor.Services;
 using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
+using Reporting.Viewer.Blazor;
 
 namespace Reporting.Designer.Blazor.Features.Output;
 
@@ -27,6 +28,9 @@ internal sealed class DesignerOutputSession(
     public PrintJob? PendingPrint { get; private set; }
     public bool IsBusy => _running || PendingPrint is not null;
     public string? ExportError { get; private set; }
+    public Func<IReportExporter, PreparedReport, string, PageRange?, CancellationToken,
+        Task<ReportExportPreparation?>>? PrepareExport
+    { get; init; }
     public Action? Changed { get; init; }
     public Func<ExporterDescriptor, Exception, Task>? ExportFailed { get; init; }
 
@@ -35,16 +39,33 @@ internal sealed class DesignerOutputSession(
         {
             ExportError = null;
             var signed = descriptor.Exporter as ISignedPdfExporter;
-            using var cancellation = signed is null ? null : CancellationTokenSource.CreateLinkedTokenSource(token);
+            using var cancellation = signed is null && descriptor.Format != "pdf" ? null : CancellationTokenSource.CreateLinkedTokenSource(token);
+            var preparing = true;
+            var protectedDownload = false;
             _signing = cancellation;
             token = cancellation?.Token ?? token;
             try
             {
                 var fileName = OutputFileName.Sanitize(document.Name) + (signed is null ? "" : "-signed") + descriptor.FileExtension;
-                using var buffer = new MemoryStream();
-                if (signed is null)
+                var exporter = descriptor.Exporter;
+                if (PrepareExport is not null)
                 {
-                    await descriptor.Exporter.ExportAsync(document, buffer, cancellationToken: token);
+                    var operation = await PrepareExport(exporter, document, fileName, null, token);
+                    if (operation is null || !ReferenceEquals(document, preview.Document)) return;
+                    protectedDownload = descriptor.Format == "pdf" && operation.Exporter is IProtectedPdfExporter;
+                    (exporter, fileName) = operation;
+                    signed = exporter as ISignedPdfExporter;
+                }
+                preparing = false;
+                using var buffer = new MemoryStream();
+                if (protectedDownload)
+                {
+                    using var pages = document.OpenPages(cancellationToken: token);
+                    await Task.Run(() => ((IProtectedPdfExporter)exporter).ExportPagesAsync(document.Name, pages, buffer, token), token);
+                }
+                else if (signed is null)
+                {
+                    await exporter.ExportAsync(document, buffer, cancellationToken: token);
                 }
                 else
                 {
@@ -60,7 +81,9 @@ internal sealed class DesignerOutputSession(
             }
             catch (Exception error) when (!token.IsCancellationRequested || signed is not null)
             {
-                if (signed is not null)
+                if (preparing || protectedDownload)
+                    error = new InvalidOperationException(Localize("Could not prepare the export. Check the settings and try again."));
+                else if (signed is not null)
                     error = new InvalidOperationException(Localize(signed.FailureMessage(error)));
                 // A provider timeout is a failure. A late failure belongs only to its original preview.
                 DesignerLog.ExportFailed(logger, descriptor.Format, error);
