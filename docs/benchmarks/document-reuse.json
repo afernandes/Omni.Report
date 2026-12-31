@@ -1,0 +1,2473 @@
+{
+  "frequency": {
+    "visits": 5,
+    "revisions": 1,
+    "potentialHits": 4
+  },
+  "sequential": {
+    "simple-10000": {
+      "pages": 228,
+      "maxRowsAtFirst": 56,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.73873026072033,
+        "persistedMs": 49.03526682342378
+      },
+      "processPeakBytes": 92602368,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 20,
+          "p50": 5.3782,
+          "p95": 6.4065
+        },
+        "streamMs": {
+          "samples": 20,
+          "p50": 34.133849999999995,
+          "p95": 242.0084
+        },
+        "prepareFirstMs": {
+          "samples": 20,
+          "p50": 74.8925,
+          "p95": 328.9254
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 0.24655,
+          "p95": 1.3333
+        },
+        "saveMs": {
+          "samples": 20,
+          "p50": 110.78014999999999,
+          "p95": 351.8678
+        },
+        "reopenMs": {
+          "samples": 20,
+          "p50": 1.3763,
+          "p95": 3.1708
+        },
+        "warmMs": {
+          "samples": 20,
+          "p50": 1.3564500000000002,
+          "p95": 3.4836
+        },
+        "lastMs": {
+          "samples": 20,
+          "p50": 0.0931,
+          "p95": 0.2878
+        },
+        "scanMs": {
+          "samples": 20,
+          "p50": 64.80855,
+          "p95": 216.8555
+        },
+        "temporaryBytes": {
+          "samples": 20,
+          "p50": 8016845.0,
+          "p95": 8016845
+        },
+        "packageBytes": {
+          "samples": 20,
+          "p50": 233823.0,
+          "p95": 234576
+        },
+        "expandedBytes": {
+          "samples": 20,
+          "p50": 5908438.0,
+          "p95": 5908438
+        },
+        "firstBytes": {
+          "samples": 20,
+          "p50": 42989.0,
+          "p95": 43010
+        },
+        "scanBytes": {
+          "samples": 20,
+          "p50": 199552.5,
+          "p95": 200289
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 174618420.0,
+          "p95": 175991896
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 20,
+          "p50": 374.4625,
+          "p95": 1644.6270000000002
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 76.02449999999999,
+          "p95": 334.2586
+        },
+        "persistedMs": {
+          "samples": 20,
+          "p50": 196.21505000000002,
+          "p95": 689.7568000000001
+        }
+      }
+    },
+    "grouped-10000": {
+      "pages": 232,
+      "maxRowsAtFirst": 52,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.80516168156733,
+        "persistedMs": 54.35089366432884
+      },
+      "processPeakBytes": 102510592,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 20,
+          "p50": 6.715,
+          "p95": 10.3281
+        },
+        "streamMs": {
+          "samples": 20,
+          "p50": 59.4471,
+          "p95": 304.9995
+        },
+        "prepareFirstMs": {
+          "samples": 20,
+          "p50": 95.06604999999999,
+          "p95": 374.9482
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 0.22175,
+          "p95": 1.5902
+        },
+        "saveMs": {
+          "samples": 20,
+          "p50": 115.4306,
+          "p95": 424.7383
+        },
+        "reopenMs": {
+          "samples": 20,
+          "p50": 1.2783,
+          "p95": 3.3188
+        },
+        "warmMs": {
+          "samples": 20,
+          "p50": 1.4165,
+          "p95": 3.0303
+        },
+        "lastMs": {
+          "samples": 20,
+          "p50": 0.24555,
+          "p95": 1.1191
+        },
+        "scanMs": {
+          "samples": 20,
+          "p50": 65.3586,
+          "p95": 215.5799
+        },
+        "temporaryBytes": {
+          "samples": 20,
+          "p50": 8185531.0,
+          "p95": 8185531
+        },
+        "packageBytes": {
+          "samples": 20,
+          "p50": 247206.0,
+          "p95": 247760
+        },
+        "expandedBytes": {
+          "samples": 20,
+          "p50": 6028021.0,
+          "p95": 6028021
+        },
+        "firstBytes": {
+          "samples": 20,
+          "p50": 43767.0,
+          "p95": 43790
+        },
+        "scanBytes": {
+          "samples": 20,
+          "p50": 212259.5,
+          "p95": 212815
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 218201148.0,
+          "p95": 220098176
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 20,
+          "p50": 475.33025,
+          "p95": 1874.741
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 95.93185,
+          "p95": 381.30899999999997
+        },
+        "persistedMs": {
+          "samples": 20,
+          "p50": 218.85674999999998,
+          "p95": 807.4657
+        }
+      }
+    },
+    "labels-10000": {
+      "pages": 334,
+      "maxRowsAtFirst": 38,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.80152322818171,
+        "persistedMs": 43.65228871937997
+      },
+      "processPeakBytes": 91934720,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 20,
+          "p50": 0.86905,
+          "p95": 1.6357
+        },
+        "streamMs": {
+          "samples": 20,
+          "p50": 26.37115,
+          "p95": 259.0499
+        },
+        "prepareFirstMs": {
+          "samples": 20,
+          "p50": 79.194,
+          "p95": 388.9919
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 0.19815,
+          "p95": 1.0077
+        },
+        "saveMs": {
+          "samples": 20,
+          "p50": 136.78865,
+          "p95": 427.262
+        },
+        "reopenMs": {
+          "samples": 20,
+          "p50": 1.5063,
+          "p95": 3.4823
+        },
+        "warmMs": {
+          "samples": 20,
+          "p50": 1.365,
+          "p95": 3.2035
+        },
+        "lastMs": {
+          "samples": 20,
+          "p50": 0.08385000000000001,
+          "p95": 0.3371
+        },
+        "scanMs": {
+          "samples": 20,
+          "p50": 71.0942,
+          "p95": 242.7478
+        },
+        "temporaryBytes": {
+          "samples": 20,
+          "p50": 10488110.0,
+          "p95": 10488110
+        },
+        "packageBytes": {
+          "samples": 20,
+          "p50": 339950.0,
+          "p95": 340828
+        },
+        "expandedBytes": {
+          "samples": 20,
+          "p50": 6715982.0,
+          "p95": 6715982
+        },
+        "firstBytes": {
+          "samples": 20,
+          "p50": 60433.0,
+          "p95": 60457
+        },
+        "scanBytes": {
+          "samples": 20,
+          "p50": 289936.0,
+          "p95": 290807
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 210821932.0,
+          "p95": 212307952
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 20,
+          "p50": 395.97,
+          "p95": 1944.9595
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 79.9464,
+          "p95": 397.4935
+        },
+        "persistedMs": {
+          "samples": 20,
+          "p50": 218.64329999999998,
+          "p95": 859.7011
+        }
+      }
+    },
+    "images-10000": {
+      "pages": 228,
+      "maxRowsAtFirst": 50,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.70200633725615,
+        "persistedMs": 42.25318185661014
+      },
+      "processPeakBytes": 93147136,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 20,
+          "p50": 5.2445,
+          "p95": 7.9614
+        },
+        "streamMs": {
+          "samples": 20,
+          "p50": 31.0806,
+          "p95": 57.7128
+        },
+        "prepareFirstMs": {
+          "samples": 20,
+          "p50": 91.39185,
+          "p95": 247.7285
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 0.34945,
+          "p95": 1.7358
+        },
+        "saveMs": {
+          "samples": 20,
+          "p50": 161.74175,
+          "p95": 573.6091
+        },
+        "reopenMs": {
+          "samples": 20,
+          "p50": 1.4773999999999998,
+          "p95": 3.2267
+        },
+        "warmMs": {
+          "samples": 20,
+          "p50": 1.50045,
+          "p95": 3.5895
+        },
+        "lastMs": {
+          "samples": 20,
+          "p50": 0.12545,
+          "p95": 0.4875
+        },
+        "scanMs": {
+          "samples": 20,
+          "p50": 90.97255000000001,
+          "p95": 309.0734
+        },
+        "temporaryBytes": {
+          "samples": 20,
+          "p50": 13618656.0,
+          "p95": 13618656
+        },
+        "packageBytes": {
+          "samples": 20,
+          "p50": 330559.0,
+          "p95": 331493
+        },
+        "expandedBytes": {
+          "samples": 20,
+          "p50": 9888891.0,
+          "p95": 9888891
+        },
+        "firstBytes": {
+          "samples": 20,
+          "p50": 43419.5,
+          "p95": 43440
+        },
+        "scanBytes": {
+          "samples": 20,
+          "p50": 296288.0,
+          "p95": 297214
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 253189868.0,
+          "p95": 253875056
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 20,
+          "p50": 456.95925,
+          "p95": 1238.6425
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 92.70904999999999,
+          "p95": 254.6717
+        },
+        "persistedMs": {
+          "samples": 20,
+          "p50": 262.09364999999997,
+          "p95": 834.2444
+        }
+      }
+    },
+    "slow-10000": {
+      "pages": 228,
+      "maxRowsAtFirst": 89,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.89076349226316,
+        "persistedMs": 66.44554821174488
+      },
+      "processPeakBytes": 95993856,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 20,
+          "p50": 113.17875000000001,
+          "p95": 120.0027
+        },
+        "streamMs": {
+          "samples": 20,
+          "p50": 137.77555,
+          "p95": 178.2099
+        },
+        "prepareFirstMs": {
+          "samples": 20,
+          "p50": 169.90265,
+          "p95": 301.9844
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 0.23845,
+          "p95": 2.2469
+        },
+        "saveMs": {
+          "samples": 20,
+          "p50": 108.59035,
+          "p95": 460.3712
+        },
+        "reopenMs": {
+          "samples": 20,
+          "p50": 1.3394,
+          "p95": 3.3574
+        },
+        "warmMs": {
+          "samples": 20,
+          "p50": 1.29855,
+          "p95": 2.4953
+        },
+        "lastMs": {
+          "samples": 20,
+          "p50": 0.089,
+          "p95": 0.3179
+        },
+        "scanMs": {
+          "samples": 20,
+          "p50": 60.17025,
+          "p95": 226.0127
+        },
+        "temporaryBytes": {
+          "samples": 20,
+          "p50": 8016845.0,
+          "p95": 8016845
+        },
+        "packageBytes": {
+          "samples": 20,
+          "p50": 233851.5,
+          "p95": 234553
+        },
+        "expandedBytes": {
+          "samples": 20,
+          "p50": 5908438.0,
+          "p95": 5908438
+        },
+        "firstBytes": {
+          "samples": 20,
+          "p50": 42994.5,
+          "p95": 43020
+        },
+        "scanBytes": {
+          "samples": 20,
+          "p50": 199561.0,
+          "p95": 200267
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 171103736.0,
+          "p95": 173392408
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 20,
+          "p50": 849.5132500000001,
+          "p95": 1509.922
+        },
+        "retainedMs": {
+          "samples": 20,
+          "p50": 170.82355,
+          "p95": 310.972
+        },
+        "persistedMs": {
+          "samples": 20,
+          "p50": 284.89464999999996,
+          "p95": 772.4312
+        }
+      }
+    },
+    "simple-100000": {
+      "pages": 2273,
+      "maxRowsAtFirst": 46,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.95930909703236,
+        "persistedMs": 54.99646970537487
+      },
+      "processPeakBytes": 101351424,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 7.6237,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 504.0295,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 1209.6831,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.5869,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 1862.4394,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 20.8844,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 12.0784,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.237,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 1022.0214,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 80267450,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 2335077,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 59181375,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 377426,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 1999126,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 1737525376,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 6048.4155,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 1211.0099,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 3205.9473,
+          "p95": null
+        }
+      }
+    },
+    "grouped-100000": {
+      "pages": 2319,
+      "maxRowsAtFirst": 47,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.98228188035931,
+        "persistedMs": 54.245878365824105
+      },
+      "processPeakBytes": 107544576,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 8.8599,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 825.282,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 1710.396,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.3063,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 1796.3532,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 15.3238,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 8.9755,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.0988,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 1037.9103,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 81958190,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 2472571,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 60380318,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 386320,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 2128498,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 2169943824,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 8551.98,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 1713.21,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 3337.4898,
+          "p95": null
+        }
+      }
+    },
+    "labels-100000": {
+      "pages": 3334,
+      "maxRowsAtFirst": 39,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.97874430857914,
+        "persistedMs": 47.228574265102054
+      },
+      "processPeakBytes": 105144320,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 5.8166,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 299.2744,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 877.3293,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.2174,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 1360.8598,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 11.6963,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 10.6908,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.1014,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 722.2542,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 104981446,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 3400949,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 67258319,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 550786,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 2908628,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 2105347680,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 4386.6465,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 878.1989,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 2314.8959,
+          "p95": null
+        }
+      }
+    },
+    "images-100000": {
+      "pages": 2273,
+      "maxRowsAtFirst": 50,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.95115286333126,
+        "persistedMs": 48.158270488779145
+      },
+      "processPeakBytes": 103555072,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 6.4104,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 336.8317,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 1026.7132,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.6269,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 1645.2104,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 11.4019,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 14.6543,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.2849,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 935.7155,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 136285621,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 3297508,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 98985917,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 377850,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 2961565,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 2519695720,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 5133.566,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 1029.2207999999998,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 2661.3294,
+          "p95": null
+        }
+      }
+    },
+    "slow-100000": {
+      "pages": 2273,
+      "maxRowsAtFirst": 89,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.9715251977665,
+        "persistedMs": 45.724667390960825
+      },
+      "processPeakBytes": 106250240,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 115.0184,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 413.8197,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 762.602,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.2625,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 1138.0848,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 15.3918,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 8.9398,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.2287,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 672.1361,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 80267450,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 2337126,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 59181375,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 377462,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 2001170,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 1702462584,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 3813.0099999999998,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 763.6519999999999,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 1962.254,
+          "p95": null
+        }
+      }
+    },
+    "simple-1000000": {
+      "pages": 22728,
+      "maxRowsAtFirst": 48,
+      "reuseReads": 0,
+      "projectedSavingsPercent": {
+        "retainedMs": 79.99720665673023,
+        "persistedMs": 45.39177439101789
+      },
+      "processPeakBytes": 153821184,
+      "metrics": {
+        "streamFirstMs": {
+          "samples": 3,
+          "p50": 6.6821,
+          "p95": null
+        },
+        "streamMs": {
+          "samples": 3,
+          "p50": 2722.2944,
+          "p95": null
+        },
+        "prepareFirstMs": {
+          "samples": 3,
+          "p50": 6461.4803,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 0.2183,
+          "p95": null
+        },
+        "saveMs": {
+          "samples": 3,
+          "p50": 10966.2199,
+          "p95": null
+        },
+        "reopenMs": {
+          "samples": 3,
+          "p50": 78.7348,
+          "p95": null
+        },
+        "warmMs": {
+          "samples": 3,
+          "p50": 79.4144,
+          "p95": null
+        },
+        "lastMs": {
+          "samples": 3,
+          "p50": 0.1011,
+          "p95": null
+        },
+        "scanMs": {
+          "samples": 3,
+          "p50": 6231.4158,
+          "p95": null
+        },
+        "temporaryBytes": {
+          "samples": 3,
+          "p50": 803696305,
+          "p95": null
+        },
+        "packageBytes": {
+          "samples": 3,
+          "p50": 23349545,
+          "p95": null
+        },
+        "expandedBytes": {
+          "samples": 3,
+          "p50": 592832900,
+          "p95": null
+        },
+        "firstBytes": {
+          "samples": 3,
+          "p50": 3718266,
+          "p95": null
+        },
+        "scanBytes": {
+          "samples": 3,
+          "p50": 20000370,
+          "p95": null
+        },
+        "allocatedBytes": {
+          "samples": 3,
+          "p50": 17378820640,
+          "p95": null
+        }
+      },
+      "projection": {
+        "baselineMs": {
+          "samples": 3,
+          "p50": 32307.4015,
+          "p95": null
+        },
+        "retainedMs": {
+          "samples": 3,
+          "p50": 6462.3259,
+          "p95": null
+        },
+        "persistedMs": {
+          "samples": 3,
+          "p50": 17681.057,
+          "p95": null
+        }
+      }
+    }
+  },
+  "disk": {
+    "disk-10000": {
+      "coldMs": {
+        "samples": 20,
+        "p50": 2.75605,
+        "p95": 3.2683
+      },
+      "warmMs": {
+        "samples": 20,
+        "p50": 2.0569,
+        "p95": 2.6775
+      }
+    },
+    "disk-100000": {
+      "coldMs": {
+        "samples": 20,
+        "p50": 7.48055,
+        "p95": 12.3297
+      },
+      "warmMs": {
+        "samples": 20,
+        "p50": 6.5929,
+        "p95": 14.4845
+      }
+    },
+    "disk-1000000": {
+      "coldMs": {
+        "samples": 20,
+        "p50": 100.13925,
+        "p95": 143.5425
+      },
+      "warmMs": {
+        "samples": 20,
+        "p50": 97.7822,
+        "p95": 119.2662
+      }
+    }
+  },
+  "readers": {
+    "readers-10000": {
+      "1-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 2.5250000000000004,
+          "p95": 3.9995
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 2.5919,
+          "p95": 4.0659
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 485056.0,
+          "p95": 492216
+        },
+        "processPeakBytes": 91561984
+      },
+      "1-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 0.45815,
+          "p95": 0.7567
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 0.4632,
+          "p95": 0.764
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 91416.0,
+          "p95": 91416
+        },
+        "processPeakBytes": 91561984
+      },
+      "4-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 1.8063500000000001,
+          "p95": 4.3515
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 2.37395,
+          "p95": 4.4775
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 1937848.0,
+          "p95": 1938312
+        },
+        "processPeakBytes": 94068736
+      },
+      "4-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 0.8543499999999999,
+          "p95": 2.0819
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 1.3923,
+          "p95": 2.7037
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 363864.0,
+          "p95": 363960
+        },
+        "processPeakBytes": 94068736
+      },
+      "4-4-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 1.59175,
+          "p95": 3.6738
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 1.8267,
+          "p95": 4.3367
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 1937848.0,
+          "p95": 1938088
+        },
+        "processPeakBytes": 94072832
+      },
+      "16-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 3.49545,
+          "p95": 5.9102
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 5.7216,
+          "p95": 6.3702
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 7750040.0,
+          "p95": 7750152
+        },
+        "processPeakBytes": 96911360
+      },
+      "16-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 2.29045,
+          "p95": 4.6293
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 4.44785,
+          "p95": 5.9465
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 1453752.0,
+          "p95": 1453784
+        },
+        "processPeakBytes": 96911360
+      },
+      "16-16-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 3.0027,
+          "p95": 5.5227
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 4.59145,
+          "p95": 6.4511
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 7752072.0,
+          "p95": 7752368
+        },
+        "processPeakBytes": 96911360
+      }
+    },
+    "readers-100000": {
+      "1-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 6.7063500000000005,
+          "p95": 13.965
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 6.75185,
+          "p95": 14.0024
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 3459160.0,
+          "p95": 3531968
+        },
+        "processPeakBytes": 122085376
+      },
+      "1-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 0.30720000000000003,
+          "p95": 0.4162
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 0.31445,
+          "p95": 0.4209
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 91416.0,
+          "p95": 91416
+        },
+        "processPeakBytes": 122085376
+      },
+      "4-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 12.549900000000001,
+          "p95": 28.0531
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 14.242899999999999,
+          "p95": 28.8463
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 13835488.0,
+          "p95": 13849960
+        },
+        "processPeakBytes": 123924480
+      },
+      "4-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 0.74855,
+          "p95": 1.572
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 1.032,
+          "p95": 1.577
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 363864.0,
+          "p95": 363960
+        },
+        "processPeakBytes": 123924480
+      },
+      "4-4-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 12.036950000000001,
+          "p95": 26.2941
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 12.5256,
+          "p95": 26.8887
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 13834252.0,
+          "p95": 13853920
+        },
+        "processPeakBytes": 123924480
+      },
+      "16-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 47.93155,
+          "p95": 79.8239
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 66.9794,
+          "p95": 82.6921
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 55350416.0,
+          "p95": 55361000
+        },
+        "processPeakBytes": 147873792
+      },
+      "16-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 2.94605,
+          "p95": 7.8357
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 5.3916,
+          "p95": 9.2866
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 1453752.0,
+          "p95": 1453784
+        },
+        "processPeakBytes": 147873792
+      },
+      "16-16-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 47.36495,
+          "p95": 81.6212
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 70.87765,
+          "p95": 83.9533
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 55346744.0,
+          "p95": 55363712
+        },
+        "processPeakBytes": 147873792
+      }
+    },
+    "readers-1000000": {
+      "1-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 109.77055,
+          "p95": 141.8636
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 109.8393,
+          "p95": 141.917
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 32570188.0,
+          "p95": 33295208
+        },
+        "processPeakBytes": 156372992
+      },
+      "1-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 20,
+          "p50": 0.44685,
+          "p95": 0.7868
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 0.4547,
+          "p95": 0.805
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 91416.0,
+          "p95": 91416
+        },
+        "processPeakBytes": 156372992
+      },
+      "4-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 249.05355,
+          "p95": 298.006
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 258.4794,
+          "p95": 298.0676
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 130277224.0,
+          "p95": 130297064
+        },
+        "processPeakBytes": 243146752
+      },
+      "4-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 1.12705,
+          "p95": 2.3302
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 1.8180999999999998,
+          "p95": 3.0403
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 363864.0,
+          "p95": 363864
+        },
+        "processPeakBytes": 243146752
+      },
+      "4-4-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 80,
+          "p50": 246.74970000000002,
+          "p95": 307.1637
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 254.77215,
+          "p95": 308.0983
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 130282460.0,
+          "p95": 130303840
+        },
+        "processPeakBytes": 243146752
+      },
+      "16-1-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 782.8641,
+          "p95": 972.484
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 918.8574,
+          "p95": 1067.1907
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 521102488.0,
+          "p95": 521128640
+        },
+        "processPeakBytes": 640479232
+      },
+      "16-1-retained": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 3.82085,
+          "p95": 11.5279
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 7.97315,
+          "p95": 21.1975
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 1453752.0,
+          "p95": 1453784
+        },
+        "processPeakBytes": 640479232
+      },
+      "16-16-reopened": {
+        "reads": null,
+        "latencyMs": {
+          "samples": 320,
+          "p50": 805.4262,
+          "p95": 996.9239
+        },
+        "elapsedMs": {
+          "samples": 20,
+          "p50": 945.2728999999999,
+          "p95": 1062.4893
+        },
+        "allocatedBytes": {
+          "samples": 20,
+          "p50": 521104412.0,
+          "p95": 521121184
+        },
+        "processPeakBytes": 653680640
+      }
+    }
+  },
+  "burst": {
+    "1-1-independent": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 20,
+        "p50": 129.6866,
+        "p95": 160.103
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 129.69275,
+        "p95": 160.1141
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 5470068.0,
+        "p95": 5595824
+      },
+      "processPeakBytes": 91774976
+    },
+    "1-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 20,
+        "p50": 132.03924999999998,
+        "p95": 170.0443
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 132.04505,
+        "p95": 170.052
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 5471720.0,
+        "p95": 5685952
+      },
+      "processPeakBytes": 91787264
+    },
+    "1-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 20,
+        "p50": 2.65985,
+        "p95": 5.872
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 2.6697499999999996,
+        "p95": 5.8867
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 192080.0,
+        "p95": 196520
+      },
+      "processPeakBytes": 91787264
+    },
+    "1-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 20,
+        "p50": 0.8224499999999999,
+        "p95": 5.1325
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 0.83205,
+        "p95": 5.1497
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 91512.0,
+        "p95": 91512
+      },
+      "processPeakBytes": 91787264
+    },
+    "4-1-independent": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 125.19579999999999,
+        "p95": 153.1623
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 127.09845,
+        "p95": 153.1666
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 22058220.0,
+        "p95": 22167272
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 120.29685,
+        "p95": 131.0821
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 121.2709,
+        "p95": 131.0846
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 5638648.0,
+        "p95": 5638800
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 1.98915,
+        "p95": 4.4913
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 2.5465999999999998,
+        "p95": 4.4946
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 760400.0,
+        "p95": 760640
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 1.28275,
+        "p95": 2.517
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 2.1701,
+        "p95": 2.9644
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 364016.0,
+        "p95": 364016
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-4-independent": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 130.3543,
+        "p95": 137.132
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 133.00824999999998,
+        "p95": 138.2995
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 22055744.0,
+        "p95": 22248144
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-4-miss": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 127.92865,
+        "p95": 138.2586
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 129.2249,
+        "p95": 139.8776
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 22083340.0,
+        "p95": 22247304
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-4-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 1.9633500000000002,
+        "p95": 5.2404
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 2.2075,
+        "p95": 5.9521
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 760624.0,
+        "p95": 760640
+      },
+      "processPeakBytes": 100794368
+    },
+    "4-4-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 80,
+        "p50": 0.7353,
+        "p95": 1.7215
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 0.8383,
+        "p95": 2.3874
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 364016.0,
+        "p95": 364016
+      },
+      "processPeakBytes": 100794368
+    },
+    "16-1-independent": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 164.6603,
+        "p95": 189.6403
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 172.4129,
+        "p95": 196.1371
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 90576740.0,
+        "p95": 91300920
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 124.24835,
+        "p95": 134.696
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 127.58865,
+        "p95": 135.7994
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 6730724.0,
+        "p95": 6862568
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 3.76595,
+        "p95": 10.1993
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 5.89905,
+        "p95": 11.4052
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 3040048.0,
+        "p95": 3040288
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 3.7078,
+        "p95": 7.9617
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 7.3129,
+        "p95": 8.9987
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 1454288.0,
+        "p95": 1454768
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-16-independent": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 161.50525,
+        "p95": 185.2739
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 169.30304999999998,
+        "p95": 186.2451
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 90429712.0,
+        "p95": 91062992
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-16-miss": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 167.01760000000002,
+        "p95": 198.5828
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 175.83735000000001,
+        "p95": 202.5606
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 90550352.0,
+        "p95": 91091184
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-16-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 2.6166,
+        "p95": 5.6416
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 3.72825,
+        "p95": 7.4927
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 3042016.0,
+        "p95": 3042256
+      },
+      "processPeakBytes": 103723008
+    },
+    "16-16-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 320,
+        "p50": 1.2034500000000001,
+        "p95": 3.2226
+      },
+      "elapsedMs": {
+        "samples": 20,
+        "p50": 2.0411,
+        "p95": 3.674
+      },
+      "allocatedBytes": {
+        "samples": 20,
+        "p50": 1456208.0,
+        "p95": 1456208
+      },
+      "processPeakBytes": 103723008
+    }
+  },
+  "missComparison": {
+    "1-1": {
+      "p95ChangePercent": 6.209315253305674,
+      "withinFivePercent": false,
+      "avoidedReads": 0
+    },
+    "4-1": {
+      "p95ChangePercent": -14.416210777717488,
+      "withinFivePercent": true,
+      "avoidedReads": 3
+    },
+    "4-4": {
+      "p95ChangePercent": 0.8215442055829393,
+      "withinFivePercent": true,
+      "avoidedReads": 0
+    },
+    "16-1": {
+      "p95ChangePercent": -28.972902911459222,
+      "withinFivePercent": true,
+      "avoidedReads": 15
+    },
+    "16-16": {
+      "p95ChangePercent": 7.183364737288951,
+      "withinFivePercent": false,
+      "avoidedReads": 0
+    }
+  },
+  "confirmation": {
+    "1-1-independent": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 60,
+        "p50": 122.7099,
+        "p95": 151.9817
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 122.7131,
+        "p95": 151.9853
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 5458256.0,
+        "p95": 5580328
+      },
+      "processPeakBytes": 94490624
+    },
+    "1-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 60,
+        "p50": 122.10794999999999,
+        "p95": 153.5665
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 122.10905,
+        "p95": 153.5738
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 5394644.0,
+        "p95": 5598328
+      },
+      "processPeakBytes": 94490624
+    },
+    "1-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 60,
+        "p50": 1.346,
+        "p95": 2.8422
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 1.34875,
+        "p95": 2.8474
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 190768.0,
+        "p95": 192880
+      },
+      "processPeakBytes": 94961664
+    },
+    "1-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 60,
+        "p50": 0.4615,
+        "p95": 1.5085
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 0.46640000000000004,
+        "p95": 1.522
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 91448.0,
+        "p95": 91512
+      },
+      "processPeakBytes": 94490624
+    },
+    "4-1-independent": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 129.31465,
+        "p95": 151.0332
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 131.6318,
+        "p95": 152.7541
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 22081180.0,
+        "p95": 22331864
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 124.30199999999999,
+        "p95": 139.1539
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 125.1927,
+        "p95": 139.1561
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 5638616.0,
+        "p95": 5731520
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 2.20845,
+        "p95": 7.9179
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 2.66205,
+        "p95": 8.5122
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 760400.0,
+        "p95": 760640
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 1.4588,
+        "p95": 2.9706
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 2.5406,
+        "p95": 3.2987
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 364016.0,
+        "p95": 364016
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-4-independent": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 131.4579,
+        "p95": 145.9014
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 134.32074999999998,
+        "p95": 146.8613
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 22064744.0,
+        "p95": 22327632
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-4-miss": {
+      "reads": 4,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 130.35395,
+        "p95": 143.2123
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 132.0543,
+        "p95": 143.3602
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 22081612.0,
+        "p95": 22374600
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-4-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 1.8709,
+        "p95": 8.4987
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 2.0631,
+        "p95": 13.5231
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 760400.0,
+        "p95": 760640
+      },
+      "processPeakBytes": 100610048
+    },
+    "4-4-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 240,
+        "p50": 0.795,
+        "p95": 2.1473
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 0.91055,
+        "p95": 2.8048
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 364016.0,
+        "p95": 364016
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-1-independent": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 155.56220000000002,
+        "p95": 200.0523
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 172.45024999999998,
+        "p95": 220.7997
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 89752496.0,
+        "p95": 90134376
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-1-miss": {
+      "reads": 1,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 125.5484,
+        "p95": 139.5265
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 130.22155,
+        "p95": 143.5771
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 6730472.0,
+        "p95": 6946704
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-1-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 4.0142500000000005,
+        "p95": 9.7596
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 5.99985,
+        "p95": 14.382
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 3040048.0,
+        "p95": 3040288
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-1-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 3.536,
+        "p95": 8.5061
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 6.74665,
+        "p95": 10.5171
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 1454288.0,
+        "p95": 1454288
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-16-independent": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 156.17649999999998,
+        "p95": 198.8146
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 178.6816,
+        "p95": 218.5033
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 89396456.0,
+        "p95": 89993872
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-16-miss": {
+      "reads": 16,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 153.2303,
+        "p95": 194.2795
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 175.52089999999998,
+        "p95": 209.9253
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 89505964.0,
+        "p95": 90113280
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-16-reopened": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 2.9825999999999997,
+        "p95": 7.9834
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 4.7948,
+        "p95": 11.3224
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 3042016.0,
+        "p95": 3054368
+      },
+      "processPeakBytes": 100610048
+    },
+    "16-16-retained": {
+      "reads": 0,
+      "latencyMs": {
+        "samples": 960,
+        "p50": 1.2258499999999999,
+        "p95": 3.2973
+      },
+      "elapsedMs": {
+        "samples": 60,
+        "p50": 1.9141,
+        "p95": 4.072
+      },
+      "allocatedBytes": {
+        "samples": 60,
+        "p50": 1456208.0,
+        "p95": 1456208
+      },
+      "processPeakBytes": 100610048
+    }
+  },
+  "confirmationComparison": {
+    "1-1": {
+      "p95ChangePercent": 1.0427571214165925,
+      "withinFivePercent": true,
+      "avoidedReads": 0
+    },
+    "4-1": {
+      "p95ChangePercent": -7.86535675599802,
+      "withinFivePercent": true,
+      "avoidedReads": 3
+    },
+    "4-4": {
+      "p95ChangePercent": -1.8430940347385265,
+      "withinFivePercent": true,
+      "avoidedReads": 0
+    },
+    "16-1": {
+      "p95ChangePercent": -30.254988320554176,
+      "withinFivePercent": true,
+      "avoidedReads": 15
+    },
+    "16-16": {
+      "p95ChangePercent": -2.2810699013050346,
+      "withinFivePercent": true,
+      "avoidedReads": 0
+    }
+  }
+}
