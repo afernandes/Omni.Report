@@ -1,5 +1,7 @@
 # Benchmarks
 
+A [P2.4A](desempenho-cache-documentos.md) compara fluxo incremental, retenção do temporário e REPDOC v4 com até 1 milhão de registros, 16 leitores e uma fonte SQLite com atraso controlado.
+
 A [medição de globalização](desempenho-globalizacao.md) compara o texto direto com catálogos incorporados e externos até 1 milhão de registros.
 
 A [medição de fontes de dados](validacao-fontes.md#medir-a-leitura) compara amostragem, cancelamento e leitura integral em seis cenários com `--sources`.

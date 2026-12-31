@@ -1,18 +1,18 @@
 # Omni.Report — Roadmap ativo
 
-Revisão após a [integração da R.6F na main](https://github.com/afernandes/Omni.Report/pull/374). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
+Revisão após a [integração da P3.6A–E.4 na main](https://github.com/afernandes/Omni.Report/pull/386). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
 
 ## P0 · Estabilização e distribuição
 
 | Ordem | Entrega | Estado e critério de conclusão |
 |---|---|---|
 | P0.1A | Consolidar o planejamento | Concluída. Histórico separado, decisões e prioridades reunidas nesta página. |
-| P0.1B | Revisar a distribuição | Validada localmente e no CI do PR #374. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
+| P0.1B | Revisar a distribuição | Validada localmente e na CI do PR #386, com 49 pacotes. Consumidores isolados restauram o conjunto completo, incluindo Android, sem referências a projetos. |
 | P0.1C | Preparar a versão 0.2.0 | [Pacotes locais e verificação](docs/distribuicao-0.2.0.md), [notas](CHANGELOG.md) e templates na mesma versão. |
-| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo as entregas até a R.6F e a correção da referência ao REPDOC v1 para v4. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
+| P0.1D | Publicar a versão | **Aguarda aprovação separada.** Revisar as notas da versão, incluindo as entregas até a P3.6E.4 e a correção da referência ao REPDOC v1 para v4. Confirmar os checks do commit escolhido, gerar os artefatos desse commit, publicar, validar instalação pelos feeds públicos e atualizar a Wiki. |
 | P0.2 | [Fidelidade visual e impressão](docs/fidelidade-visual-p0-2.md) | Comparação local dos quatro destinos e testes de impressão virtual. Verificação adicionada ao CI do Windows. Homologação física por equipamento em aberto. |
-| P0.3A | [Diagnóstico de contêineres](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Limites locais, rotação, expressões, crescimento, navegação e correção no Designer. |
-| P0.3B | [Imagens no PDF](docs/diagnosticos-imagens-p0-3.md) | Implementada localmente. Qualidade JPEG e limite de resolução opcionais na exportação integral e indexada. |
+| P0.3A | [Diagnóstico de contêineres](docs/diagnosticos-imagens-p0-3.md) | Integrada no PR #375. Limites locais, rotação, expressões, crescimento, navegação e correção no Designer. |
+| P0.3B | [Imagens no PDF](docs/diagnosticos-imagens-p0-3.md) | Integrada no PR #375. Qualidade JPEG e limite de resolução opcionais na exportação integral e indexada. |
 
 ## Produto já integrado
 
@@ -55,22 +55,39 @@ A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber)
 
 ## Próximas entregas propostas para aprovação
 
-A ordem parte das validações de lotes de etiquetas da P2.1D. A publicação da P0.1D exige decisão separada. A homologação física da P0.2 pode ocorrer em paralelo.
+### Homologações e preparação da versão em paralelo
 
-| Ordem | Item | Resultado esperado |
+- **P0.2 e P3.4** · Validar em impressoras e leitores reais do PDV. Conferir dimensões, recorte, margens e leitura das etiquetas nas quatro orientações. Registrar equipamento, mídia, DPI e resultado.
+- **P2.3C e D** · Completar a homologação externa de assinatura e proteção em leitores independentes e no serviço Windows instalado. Decidir separadamente a distribuição dos módulos experimentais.
+- **P0.1C e D** · Atualizar o changelog e a matriz de pacotes antes de selecionar o commit da versão. A publicação NuGet exige aprovação separada.
+
+### Fila de desenvolvimento
+
+| Ordem | Item | Primeiro resultado esperado |
 |---|---|---|
-| 1 | [P3.4 · Códigos 2D](docs/plano-p3-4-codigos-2d.md) | A a D implementadas. Data Matrix no Designer, Code First e Canvas, com teste por registro e análise de impressão por DPI. [P3.4E · GS1 e Digital Link](docs/plano-p3-4e-gs1.md) com E.1 a E.5 implementadas, incluindo [GS1 DataMatrix, GS1-128 e Digital Link](docs/gs1-validacao.md). [Exemplos 37 a 39 e medições](docs/gs1-etiquetas.md) até 100 mil etiquetas. Homologação física pendente. [P3.4F · PDF417](docs/plano-p3-4f-pdf417.md) com F.1 a F.5 implementadas. [Exemplo 40, verificação de leitura e medições](docs/pdf417.md) até 100 mil volumes. |
-| 2 | [P2.3 · PDF corporativo](docs/plano-p2-3-pdf-corporativo.md) | A e B integradas no PR #381. [Assinatura C.1–C.5](docs/assinatura-pdf.md) integrada no PR #382, com homologação e distribuição pendentes. [D.1 · Opções por arquivo](docs/pdf-corporativo.md) implementada localmente e validada no navegador. [D.2 · Proteção e permissões](docs/protecao-pdf.md) implementada localmente, em avaliação controlada. [D.3](docs/plano-p2-3d-protecao-pdf.md) implementada localmente, com homologação pelo gerenciador de serviços Windows pendente. [D.4 · Interface de proteção](docs/protecao-pdf.md#habilitar-o-diálogo) implementada localmente. [D.5 · Benchmarks e aceite local](docs/aceite-protecao-pdf.md) com 100 mil registros. Homologação externa em Acrobat Reader independente, leitores do PDV e serviço Windows instalado ainda pendente. Acessibilidade segue separada. |
-| 3 | P2.4 · Cache de documentos preparados | Medir a economia em consultas repetidas. Distinguir o cache compartilhado das páginas locais do Viewer. Invalidar por dados, definição, parâmetros, recursos e tema. Testar isolamento por empresa e permissões. |
-| 4 | P3.3C · Formulários e marcas reutilizáveis | Começar por imagem-guia de formulário pré-impresso com controle por destino. Depois avaliar catálogo, múltiplas marcas e recursos dinâmicos conforme o [plano](docs/plano-marca-dagua-p5.md). |
-| 5 | [P3.6 · Globalização do conteúdo](docs/plano-p3-6-globalizacao.md) | [A a E.4](docs/globalizacao.md) implementadas. Editor, prévia por idioma, Tr(), Lua e funções registradas em C#. Exemplos 41 e 42. Intercâmbio JSON e Excel v1 com revisão e histórico. Viewer com idioma por execução e saídas localizadas. [RDL opcional](docs/rdl-import.md) e metadados de idioma no REPDOC. [Desempenho e isolamento](docs/desempenho-globalizacao.md) validados até 1 milhão de linhas em execução individual e com quatro execuções simultâneas de 2 mil linhas. Etapa F planejada. |
-| 6 | P3.8 · Consultas visuais | Compor consultas parametrizadas sobre fontes e operações autorizadas pelo host. |
-| 7 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção e encerramento. |
+| 1 | [P3.3C · Formulários e marcas reutilizáveis](docs/plano-marca-dagua-p5.md) | Alinhar campos sobre imagem-guia, incluir o timbre no PDF e omiti-lo ao imprimir em papel pré-impresso. Validar o destino também após reabrir um REPDOC. Depois avaliar catálogo e múltiplas marcas. |
+| 2 | P3.8 · Consultas visuais | Permitir escolher campos, filtros parametrizados e ordenação nas fontes autorizadas pelo host. Apresentar amostra limitada e reproduzir a consulta no Code First. |
+| 3 | [P3.6F · Globalização avançada](docs/plano-p3-6-globalizacao.md) | Começar por pseudolocalização e comparação visual para detectar cortes. Planejar pluralização, layout regional, XLIFF, escrita bidirecional e tradução assistida conforme a demanda. |
+| 4 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção limitada e encerramento garantido. |
+
+### P2.4 · Reuso entre execuções em espera
+
+[P2.4A concluída](docs/desempenho-cache-documentos.md). Manter B–F fora da fila ativa. Na emissão única não há segunda consulta a evitar. O Viewer continua usando o documento aberto e o aplicativo pode salvar e reabrir um REPDOC explicitamente. Nenhuma retenção automática entre execuções.
+
+Retomar somente com demanda observada por revisões equivalentes, autorizadas e válidas. Exigir ganho líquido sobre o fluxo usado pelo cliente, incluindo custos de retenção, invalidação e coordenação. O [plano de arquitetura](docs/plano-p2-4-cache-documentos.md) reserva a implementação para uma extensão independente, sem referência obrigatória do motor, da interface ou dos exportadores.
+
+### Entregas recentes na main
+
+| PR | Item | Alcance e pendências |
+|---|---|---|
+| #378 e #380 | [P3.4 · Códigos 2D](docs/plano-p3-4-codigos-2d.md) | A a D implementadas. Data Matrix no Designer, Code First e Canvas, com teste por registro e análise de impressão por DPI. [P3.4E · GS1 e Digital Link](docs/plano-p3-4e-gs1.md) com E.1 a E.5 implementadas, incluindo [GS1 DataMatrix, GS1-128 e Digital Link](docs/gs1-validacao.md). [Exemplos 37 a 39 e medições](docs/gs1-etiquetas.md) até 100 mil etiquetas. Homologação física pendente. [P3.4F · PDF417](docs/plano-p3-4f-pdf417.md) com F.1 a F.5 implementadas. [Exemplo 40, verificação de leitura e medições](docs/pdf417.md) até 100 mil volumes. |
+| #381–383 | [P2.3 · PDF corporativo](docs/plano-p2-3-pdf-corporativo.md) | A e B integradas no PR #381. [Assinatura C.1–C.5](docs/assinatura-pdf.md) integrada no PR #382, com homologação e distribuição pendentes. [D.1 · Opções por arquivo](docs/pdf-corporativo.md) integrada no PR #383 e validada no navegador. [D.2 · Proteção e permissões](docs/protecao-pdf.md) integrada no PR #383, em avaliação controlada. [D.3](docs/plano-p2-3d-protecao-pdf.md) integrada no PR #383, com homologação pelo gerenciador de serviços Windows pendente. [D.4 · Interface de proteção](docs/protecao-pdf.md#habilitar-o-diálogo) integrada no PR #383. [D.5 · Benchmarks e aceite local](docs/aceite-protecao-pdf.md) com 100 mil registros. Homologação externa em Acrobat Reader independente, leitores do PDV e serviço Windows instalado ainda pendente. Acessibilidade segue separada. |
+| #386 | [P3.6 · Globalização do conteúdo](docs/plano-p3-6-globalizacao.md) | [A a E.4](docs/globalizacao.md) implementadas. Editor, prévia por idioma, Tr(), Lua e funções registradas em C#. Exemplos 41 e 42. Intercâmbio JSON e Excel v1 com revisão e histórico. Viewer com idioma por execução e saídas localizadas. [RDL opcional](docs/rdl-import.md) e metadados de idioma no REPDOC. [Desempenho e isolamento](docs/desempenho-globalizacao.md) validados até 1 milhão de linhas em execução individual e com quatro execuções simultâneas de 2 mil linhas. Etapa F planejada. |
 
 ### Evidências para a priorização
 
 - **P2.1D · referência v3.** O [benchmark do 36D](docs/rotacao-de-conteineres.md#desempenho-do-exemplo-36d) repetiu uma página preparada mil vezes. O arquivo de 10,42 MiB expande para 510,63 MiB, acima dos [256 MiB padrão](src/Reporting.Document/Serialization/Package/RepDocLimits.cs). A exportação indexada teve pico gerenciado de 17,10 MiB e alocou 4,98 GB ao longo da execução.
-- **P2.1D · D.1 a D.5 implementadas localmente.** [Contrato e validação integrada](docs/plano-documento-canvas.md#validação-integrada-do-v4), [cache de conteúdo](docs/plano-documento-canvas.md#pdf-indexado-na-p21d4) e [cargas distintas](docs/plano-documento-canvas.md#cargas-realistas-da-p21d5). O lote de 4.000 etiquetas ocupou 5.350.074 bytes. Os 8.000 lotes vetoriais eram distintos. Avaliar o compartilhamento de imagens maiores e estilos antes de considerar uma nova revisão do formato.
+- **P2.1D · D.1 a D.5 integradas no PR #376.** [Contrato e validação integrada](docs/plano-documento-canvas.md#validação-integrada-do-v4), [cache de conteúdo](docs/plano-documento-canvas.md#pdf-indexado-na-p21d4) e [cargas distintas](docs/plano-documento-canvas.md#cargas-realistas-da-p21d5). O lote de 4.000 etiquetas ocupou 5.350.074 bytes. Os 8.000 lotes vetoriais eram distintos. Avaliar o compartilhamento de imagens maiores e estilos antes de considerar uma nova revisão do formato.
 - **P2.1D · v4.** O mesmo cenário de mil folhas repetidas coube nos limites padrão de leitura indexada, com 39,62 MiB expandidos. O teste em navegador verificou busca, miniaturas, seleção, cancelamento e reabertura sem executar o desenho. A [comparação de fidelidade](docs/fidelidade-visual-p0-2.md) incluiu três folhas da impressora virtual e a [distribuição local](docs/refatoracao-r10f.md) validou os consumidores independentes. A homologação em dispositivos físicos segue separada.
 
 ### Outras entregas integradas
@@ -139,5 +156,10 @@ Além da fila acima, manter para planejamento a ampliação dos diagnósticos de
 | P2.1C e P2.5 | Grupos ordenados e paginação REST | [365](https://github.com/afernandes/Omni.Report/pull/365) |
 | P3.1, P3.2 e P3.3B | Regras, estilos, temas e marca-d’água dinâmica | [366](https://github.com/afernandes/Omni.Report/pull/366), [367](https://github.com/afernandes/Omni.Report/pull/367) |
 | R.1–R.6F | Rotação, edição de grupos e contêineres aninhados | [368](https://github.com/afernandes/Omni.Report/pull/368), [373](https://github.com/afernandes/Omni.Report/pull/373), [374](https://github.com/afernandes/Omni.Report/pull/374) |
+| P0.3A–B | Diagnósticos de contêineres e imagens no PDF | [375](https://github.com/afernandes/Omni.Report/pull/375) |
+| P2.1D | REPDOC v4 | [376](https://github.com/afernandes/Omni.Report/pull/376) |
+| P3.4A–F | Data Matrix, GS1 e PDF417 | [378](https://github.com/afernandes/Omni.Report/pull/378), [380](https://github.com/afernandes/Omni.Report/pull/380) |
+| P2.3A–D | PDF/A-2b, assinatura e proteção | [381](https://github.com/afernandes/Omni.Report/pull/381), [382](https://github.com/afernandes/Omni.Report/pull/382), [383](https://github.com/afernandes/Omni.Report/pull/383) |
+| P3.6A–E.4 | Globalização e RDL opcional | [386](https://github.com/afernandes/Omni.Report/pull/386) |
 
 A R10E foi cancelada. O Minimal permanece focado no desenho direto e fluente. A localização, o editor de cores E1–E4, o teste de expressões por registro, o ajuste de zoom, a navegação por seção e a marca-d’água A já têm implementação. O [changelog](CHANGELOG.md) registra as entregas por versão.

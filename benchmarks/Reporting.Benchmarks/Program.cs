@@ -1,5 +1,29 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--reuse-readers", .. var readerArguments])
+{
+    await Reporting.Benchmarks.DocumentReuse.ReuseReaders.RunAsync(readerArguments);
+    return;
+}
+
+if (args is ["--reuse-io", .. var diskArguments])
+{
+    await Reporting.Benchmarks.DocumentReuse.ReuseDisk.RunAsync(diskArguments);
+    return;
+}
+
+if (args is ["--reuse-burst", .. var burstArguments])
+{
+    await Reporting.Benchmarks.DocumentReuse.ReuseBurst.RunAsync(burstArguments);
+    return;
+}
+
+if (args is ["--reuse", .. var reuseArguments])
+{
+    await Reporting.Benchmarks.DocumentReuse.ReuseMeasurement.RunAsync(reuseArguments);
+    return;
+}
+
 if (args is ["--globalization", "baseline" or "embedded" or "external", var globalizationCount] &&
     int.TryParse(globalizationCount, out int localizedRows) && localizedRows > 0)
 {
