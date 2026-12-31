@@ -57,5 +57,6 @@ public sealed partial class ReportViewerSource
 
     /// <summary>Resolves the complete option list for a query-backed parameter against the current draft values.</summary>
     public Func<ParameterAvailableValues, IReadOnlyDictionary<string, object?>, CancellationToken,
-        Task<IReadOnlyList<ParameterValue>>>? ResolveValuesAsync { get; init; }
+        Task<IReadOnlyList<ParameterValue>>>? ResolveValuesAsync
+    { get; init; }
 }

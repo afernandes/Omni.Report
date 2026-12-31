@@ -92,9 +92,19 @@ internal static class GlobalizationMeasurement
         if (!publish) return;
         Console.WriteLine(JsonSerializer.Serialize(new
         {
-            mode, count, pages, readAtFirst, firstMs, seconds = timer.Elapsed.TotalSeconds,
-            peakBytes = process.PeakWorkingSet64, allocatedBytes = bytes, calls, hits,
-            warmupRows = WarmupRows, runtime = Environment.Version.ToString(), processors = Environment.ProcessorCount
+            mode,
+            count,
+            pages,
+            readAtFirst,
+            firstMs,
+            seconds = timer.Elapsed.TotalSeconds,
+            peakBytes = process.PeakWorkingSet64,
+            allocatedBytes = bytes,
+            calls,
+            hits,
+            warmupRows = WarmupRows,
+            runtime = Environment.Version.ToString(),
+            processors = Environment.ProcessorCount
         }));
     }
 }

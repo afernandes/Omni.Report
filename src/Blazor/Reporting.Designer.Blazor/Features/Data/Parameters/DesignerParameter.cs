@@ -118,13 +118,13 @@ public sealed class DesignerParameter : Notifying
     /// <summary>CLR type the runtime coerces prompted input to (maps from <see cref="Type"/>).</summary>
     public System.Type ClrType => _declaredType is not null && Type != DesignerFieldType.Text && ClassifyClr(_declaredType) == Type
         ? _declaredType : Type switch
-    {
-        DesignerFieldType.Number => typeof(double),
-        DesignerFieldType.Money => typeof(decimal),
-        DesignerFieldType.Date => typeof(DateTime),
-        DesignerFieldType.Bool => typeof(bool),
-        _ => typeof(string),
-    };
+        {
+            DesignerFieldType.Number => typeof(double),
+            DesignerFieldType.Money => typeof(decimal),
+            DesignerFieldType.Date => typeof(DateTime),
+            DesignerFieldType.Bool => typeof(bool),
+            _ => typeof(string),
+        };
 
     /// <summary>Materializes the core <see cref="Reporting.Parameters.ReportParameter"/> so the
     /// definition (and .repx) persists the full parameter — not just its name/type.</summary>

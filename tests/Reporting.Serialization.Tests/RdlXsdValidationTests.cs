@@ -54,7 +54,8 @@ public class RdlXsdValidationTests
             .Language("en-US").Message("title", "Invoice")
             .Translate("pt", "title", "Invoice", "Fatura & serviço")
             .Detail(band => band.Height(10).Label("Invoice").Id("heading").At(0, 0).Size(90, 6))
-            .Build().TemplateDefinition with { TranslationLanguages = new(["pt", "de"]) };
+            .Build().TemplateDefinition with
+        { TranslationLanguages = new(["pt", "de"]) };
         var exporter = new RdlExporter();
         var bytes = exporter.SaveToBytes(definition);
         Assert.Empty(ValidationErrors(bytes));
