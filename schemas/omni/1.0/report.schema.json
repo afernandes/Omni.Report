@@ -35,6 +35,22 @@
     "scripts": {"type": "array", "items": {"$ref": "#/$defs/script"}},
     "resources": {"type": "array", "items": {"$ref": "#/$defs/resource"}},
     "namedStyles": {"type": "object", "additionalProperties": {"$ref": "#/$defs/style"}},
+    "messages": {"type": "object", "additionalProperties": {"type": "string"}},
+    "translationLanguages": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "translations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "key", "original", "text"],
+        "properties": {
+          "language": {"type": "string", "minLength": 1},
+          "key": {"type": "string", "minLength": 1},
+          "original": {"type": "string"},
+          "text": {"type": "string"}
+        }
+      }
+    },
     "metadata": {"type": "object", "additionalProperties": {"type": "string"}},
     "reportHeader": {"$ref": "#/$defs/band"},
     "pageHeader": {"$ref": "#/$defs/band"},
@@ -261,6 +277,9 @@
       "properties": {
         "name": {"type": "string", "pattern": "\\S"},
         "type": {"$ref": "#/$defs/type"},
+        "description": {"type": "string"},
+        "validationMessage": {"type": "string"},
+        "promptKey": {"type": "string"},
         "prompt": {"type": "string"},
         "required": {"type": "boolean"},
         "allowMultiple": {"type": "boolean"},
@@ -981,6 +1000,8 @@
       "properties": {
         "kind": {"type": "string", "pattern": "\\S"},
         "title": {"type": "string"},
+        "categoryAxisTitle": {"type": "string"},
+        "valueAxisTitle": {"type": "string"},
         "showLegend": {"type": "boolean"},
         "series": {"type": "array", "items": {"$ref": "#/$defs/series"}}
       },
@@ -993,6 +1014,7 @@
         "valueExpression": {"type": "string"},
         "minimumExpression": {"type": "string"},
         "maximumExpression": {"type": "string"},
+        "title": {"type": "string"},
         "ranges": {
           "type": "array",
           "items": {
@@ -1024,6 +1046,7 @@
       "properties": {
         "kind": {"type": "string", "pattern": "\\S"},
         "valueExpression": {"type": "string"},
+        "title": {"type": "string"},
         "states": {
           "type": "array",
           "items": {

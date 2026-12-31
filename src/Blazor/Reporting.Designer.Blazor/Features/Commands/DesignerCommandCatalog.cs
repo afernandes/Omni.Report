@@ -25,7 +25,7 @@ internal static class DesignerCommandCatalog
     internal static string InsertId(DesignerElementKind kind) => "insert." + kind.ToString().ToLowerInvariant();
 
     /// <summary>Builds the list for this host: the fixed commands plus one export per registered exporter.</summary>
-    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null, bool hasStorage = false)
+    internal static IReadOnlyList<DesignerCommand> Build(IReadOnlyList<ExporterDescriptor> exporters, Func<string, string>? translate = null, bool hasStorage = false, bool hasRdl = false)
     {
         translate ??= static key => key;
         var commands = new List<DesignerCommand>
@@ -45,7 +45,7 @@ internal static class DesignerCommandCatalog
             commands.Add(new("file.export." + exporters[i].Format, string.Format(System.Globalization.CultureInfo.CurrentCulture, translate("Export {0}"), exporters[i].Label), "File",
                 exporters[i].IconName, StartsGroup: i == 0));
         }
-        commands.Add(new("file.export.rdl", translate("Export RDL (.rdl)"), "File", "file-code", StartsGroup: true));
+        if (hasRdl) commands.Add(new("file.export.rdl", translate("Export RDL (.rdl)"), "File", "file-code", StartsGroup: true));
         commands.Add(new("file.print", translate("Print"), "File", "printer", "Ctrl+P", StartsGroup: true));
 
         commands.AddRange(
@@ -119,6 +119,7 @@ internal static class DesignerCommandCatalog
             new("report.themes", translate("Report themes…"), "Report", "palette"),
             new("report.styles", translate("Style manager…"), "Report", "layers"),
             new("report.colors", translate("Replace colors…"), "Report", "replace"),
+            new("report.globalization", translate("Globalization…"), "Report", "languages"),
             new("report.pagesetup", translate("Page setup…"), "Report", "file-cog"),
             new("view.preview", translate("Preview"), "Report", "play", "F5"),
             new("report.code", translate("Report code"), "Report", "file-code"),

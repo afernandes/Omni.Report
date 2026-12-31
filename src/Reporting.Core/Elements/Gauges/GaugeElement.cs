@@ -28,4 +28,9 @@ public sealed record GaugeElement : ReportElement
     /// (start expr, end expr, color hex).</summary>
     [PropertyGrid(Category = "Gauge", Order = 5, Label = "Ranges", Editor = "list")]
     public EquatableArray<GaugeRange> Ranges { get; init; } = EquatableArray<GaugeRange>.Empty;
+
+    /// <summary>Optional title displayed within the component bounds.</summary>
+    [PropertyGrid(Category = "Gauge", Order = 6, Label = "Title")]
+    [System.ComponentModel.Localizable(true)]
+    public string? Title { get; init; }
 }

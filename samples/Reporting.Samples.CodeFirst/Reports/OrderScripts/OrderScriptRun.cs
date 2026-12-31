@@ -8,7 +8,12 @@ internal sealed class OrderScriptRun(IReportScriptRun lua, string financeSource,
 {
     private RoslynCodeEvaluator? _finance;
 
-    public object? Invoke(string name, object?[] arguments)
+    public object? Invoke(string name, object?[] arguments) => InvokeCore(name, arguments, null);
+
+    public object? Invoke(string name, object?[] arguments, Globalization.ReportMessages messages) =>
+        InvokeCore(name, arguments, messages);
+
+    private object? InvokeCore(string name, object?[] arguments, Globalization.ReportMessages? messages)
     {
         cancellationToken.ThrowIfCancellationRequested();
         // Only these entry points belong to the reviewed Finance module.
@@ -17,7 +22,7 @@ internal sealed class OrderScriptRun(IReportScriptRun lua, string financeSource,
             _finance ??= new RoslynCodeEvaluator(financeSource);
             return _finance.Invoke(name, arguments);
         }
-        return lua.Invoke(name, arguments);
+        return messages is null ? lua.Invoke(name, arguments) : lua.Invoke(name, arguments, messages);
     }
 
     public void Dispose()

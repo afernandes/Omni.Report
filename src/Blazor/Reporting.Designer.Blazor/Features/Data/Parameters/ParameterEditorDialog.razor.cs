@@ -140,6 +140,8 @@ public partial class ParameterEditorDialog
 
         var result = _draft.Copy();
         result.Name = result.Name.Trim();
+        if (_original is not null && _original.Name != result.Name)
+            result.PromptKey ??= $"Parameters.{_original.Name}.Prompt";
         if (result.Name.Length == 0 || Parameters.Any(p => p != _original &&
             string.Equals(p.Name, result.Name, StringComparison.OrdinalIgnoreCase)))
         {

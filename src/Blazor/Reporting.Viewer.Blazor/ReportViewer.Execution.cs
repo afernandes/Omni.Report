@@ -46,6 +46,8 @@ public partial class ReportViewer
         if (Source is null || InteractionBusy || _history.Count > 0) return Task.CompletedTask;
         if (HasVisibleParameters && (HasEditableParameters || _source is not null))
         {
+            _promptLanguage = _contentLanguage?.ForExecution();
+            _promptMessages = Source.PromptMessages(_promptLanguage);
             _parametersOpen = true;
             return Task.CompletedTask;
         }
@@ -57,6 +59,8 @@ public partial class ReportViewer
         _execution?.Cancel();
         _execution = null;
         _parametersOpen = false;
+        _promptLanguage = null;
+        _promptMessages = null;
         _focusParameterButton = true;
         _lastError = null;
     }
@@ -71,7 +75,7 @@ public partial class ReportViewer
             {
                 throw new InvalidOperationException(problem);
             }
-            return source.PrepareAsync(bound, token);
+            return source.PrepareInLanguageAsync(_parametersOpen ? _promptLanguage : _contentLanguage?.ForExecution(), bound, token);
         }, openDetail: false))
         {
             _appliedValues = bound;
@@ -84,7 +88,8 @@ public partial class ReportViewer
             ? target with { Parameters = source.BindFixedValues(target.Parameters) } : target, token), openDetail: true)
         : Task.CompletedTask;
 
-    private async Task<bool> ExecuteAsync(Func<CancellationToken, Task<PreparedReport>> prepare, bool openDetail)
+    private async Task<bool> ExecuteAsync(Func<CancellationToken, Task<PreparedReport>> prepare, bool openDetail,
+        bool changingLanguage = false)
     {
         if (InteractionBusy || _disposed) return false;
         _search.Cancel();
@@ -119,6 +124,7 @@ public partial class ReportViewer
             {
                 Logger.LogWarning(ex, "Could not prepare the requested report.");
                 _lastError = openDetail ? Text("Could not open the detail report. Try again.")
+                    : changingLanguage ? Text("Could not change the report language. Try again.")
                     : Text("Could not apply the parameters. Try again.");
             }
             return false;
@@ -151,6 +157,8 @@ public partial class ReportViewer
         _focusNavigation = false;
         _focusParameterButton = false;
         _parametersOpen = false;
+        _promptLanguage = null;
+        _promptMessages = null;
         _appliedValues = null;
     }
 

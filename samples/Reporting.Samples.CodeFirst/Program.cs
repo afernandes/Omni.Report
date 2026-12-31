@@ -31,6 +31,12 @@ if (args is ["--pdf-archive-check", var directory])
     return;
 }
 
+if (args is ["--sample", "42", ..] && args.Length <= 3)
+{
+    await DashboardTranslationExample.RunAsync(args.Length == 3 ? args[2] : "out");
+    return;
+}
+
 if (args is ["--sample", "gs1" or "37" or "38" or "39" or "40", ..] && args.Length <= 3)
 {
     foreach (var example in ILabelExample.All.Where(e => args[1] == "gs1" ? e is Gs1LabelExample : args[1] == e.Number))

@@ -14,7 +14,9 @@ internal static class Program
         using var lifetime = new Timer(_ => Environment.Exit(2), null, TimeSpan.FromSeconds(35), Timeout.InfiniteTimeSpan);
         try
         {
-            var modules = JsonSerializer.Deserialize<string[]>(Console.ReadLine() ?? "")!;
+            using var setup = JsonDocument.Parse(Console.ReadLine() ?? "");
+            var modules = setup.RootElement.GetProperty("sources").Deserialize<string[]>()!;
+            var messages = new LuaMessages(setup.RootElement);
             var script = new Script(CoreModules.None);
             var environment = new Table(script);
             var chunks = modules.Select((source, index) =>
@@ -29,6 +31,7 @@ internal static class Program
                 // Reuse bytecode, but give each expression fresh globals and local closures.
                 // Look-ahead, repeated pages and record testing may evaluate a row more than once.
                 environment.Clear();
+                messages.Install(script, environment);
                 foreach (var chunk in chunks) script.Call(chunk);
                 var function = environment.Get(name);
                 if (function.Type != DataType.Function)
@@ -45,7 +48,7 @@ internal static class Program
             }
             return 0;
         }
-        catch (Exception ex) when (ex is InterpreterException or InvalidOperationException or JsonException or ArgumentException)
+        catch (Exception ex) when (ex is InterpreterException or InvalidOperationException or JsonException or ArgumentException or FormatException)
         {
             string error = ex is InterpreterException lua ? lua.DecoratedMessage ?? lua.Message : ex.Message;
             Console.WriteLine(JsonSerializer.Serialize(new { error = error[..Math.Min(error.Length, 512)] }));

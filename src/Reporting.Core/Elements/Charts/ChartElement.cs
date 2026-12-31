@@ -14,6 +14,7 @@ public sealed record ChartElement : ReportElement
 
     /// <summary>Optional caption drawn above the plot area. Null draws no title.</summary>
     [PropertyGrid(Category = "Chart", Order = 2, Label = "Title")]
+    [System.ComponentModel.Localizable(true)]
     public string? Title { get; init; }
 
     /// <summary>Whether to draw the series legend.</summary>
@@ -23,4 +24,14 @@ public sealed record ChartElement : ReportElement
     /// <summary>The series plotted. An empty collection renders an empty plot area.</summary>
     [PropertyGrid(Category = "Chart", Order = 4, Label = "Series", Editor = "list")]
     public EquatableArray<ChartSeries> Series { get; init; } = EquatableArray<ChartSeries>.Empty;
+
+    /// <summary>Optional category axis title displayed within the component bounds.</summary>
+    [PropertyGrid(Category = "Chart", Order = 5, Label = "Category axis title")]
+    [System.ComponentModel.Localizable(true)]
+    public string? CategoryAxisTitle { get; init; }
+
+    /// <summary>Optional value axis title displayed within the component bounds.</summary>
+    [PropertyGrid(Category = "Chart", Order = 6, Label = "Value axis title")]
+    [System.ComponentModel.Localizable(true)]
+    public string? ValueAxisTitle { get; init; }
 }

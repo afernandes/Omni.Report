@@ -65,6 +65,10 @@
         <button type="button" class="sandbox-btn" data-testid="@($"load-sample-{example.Slug}")"
                 @onclick="() => LoadSample(example.Slug)">@example.Number · @example.Title</button>
     }
+    <button type="button" class="sandbox-btn" data-testid="load-sample-localized-orders"
+            @onclick='() => LoadSample("localized-orders")'>41 · Localized orders</button>
+    <button type="button" class="sandbox-btn" data-testid="load-sample-localized-dashboard"
+            @onclick='() => LoadSample("localized-dashboard")'>42 · Localized dashboard</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-order-scripts"
             @onclick='() => LoadSample("order-scripts")'>28 · Order scripts</button>
     <button type="button" class="sandbox-btn" data-testid="load-sample-expiry-badge"

@@ -278,6 +278,11 @@ public sealed partial class DesignerState : Notifying
     /// <summary>Serializes a copy of the active report as a native JSON definition.</summary>
     public byte[] SaveRepJson() => new RepJsonSerializer(Components).SaveToBytes(BuildDefinition());
 
+    /// <summary>Optional report definition interchange for this designer.</summary>
+    public IRdlAdapter? RdlAdapter { get; set; }
+
+    internal IRdlAdapter RequireRdl() => RdlAdapter ?? throw new InvalidOperationException("RDL support is not registered.");
+
     /// <summary>Loads an RDL (<c>.rdl</c>) blob via the RDL importer and replaces the active tab's report
     /// (same restore path as <see cref="Load"/> — data sources, relations, parameters, variables).</summary>
     public void LoadRdl(byte[] rdlBytes) => LoadRdl(rdlBytes, false);
@@ -285,7 +290,7 @@ public sealed partial class DesignerState : Notifying
     public string? LoadRdl(byte[] rdlBytes, bool strictMode)
     {
         ArgumentNullException.ThrowIfNull(rdlBytes);
-        var definition = new RdlExporter { StrictMode = strictMode }.LoadFromBytes(rdlBytes);
+        var definition = RequireRdl().Import(rdlBytes, strictMode);
         LoadDefinition(definition);
         return definition.Metadata.TryGetValue("ImportWarnings", out var warnings) ? warnings : null;
     }
@@ -337,10 +342,7 @@ public sealed partial class DesignerState : Notifying
 
     public byte[] SaveRdl(bool strictMode, out IReadOnlyList<string> warnings)
     {
-        var exporter = new RdlExporter { StrictMode = strictMode };
-        var bytes = exporter.SaveToBytes(BuildDefinition());
-        warnings = exporter.Warnings;
-        return bytes;
+        return RequireRdl().Export(BuildDefinition(), strictMode, out warnings);
     }
 
     /// <summary>Builds the immutable <see cref="ReportDefinition"/> with the designer's

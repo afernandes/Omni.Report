@@ -9,6 +9,9 @@ public sealed record RenderedReport(
     string Name,
     EquatableArray<RenderedPage> Pages)
 {
+    /// <summary>Optional execution metadata, independent of the reader's locale.</summary>
+    public DocumentGlobalization? Globalization { get; init; }
+
     /// <summary>Unsupported definition features encountered by pagination, including nested reports.</summary>
     public EquatableArray<PaginationDiagnostic> Diagnostics { get; init; } = EquatableArray<PaginationDiagnostic>.Empty;
 

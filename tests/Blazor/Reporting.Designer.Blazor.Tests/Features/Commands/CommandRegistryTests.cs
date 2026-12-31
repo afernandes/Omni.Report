@@ -69,7 +69,7 @@ public sealed class CommandRegistryTests : BunitContext
     [Fact]
     public void TopBar_CompactTrigger_ControlsTheSameSixMenusAndKeyboardFileActions()
     {
-        var bar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([]))
+        var bar = Render<TopBar>(p => p.Add(x => x.Commands, DesignerCommandCatalog.Build([], hasRdl: true))
             .AddCascadingValue(new DesignerMenuCoordinator()));
         var toggle = bar.Find(".main-menu-toggle");
         toggle.GetAttribute("aria-expanded").Should().Be("false");

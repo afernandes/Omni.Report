@@ -314,16 +314,12 @@
 (function () {
     if (window.omniDesignerPrint) return;
     if (!document?.head) return;
-    // Resolve our own script path so we can locate the sibling print module.
-    // This works regardless of how the host references designer.js (RCL prefix,
-    // CDN, fingerprinted path, etc.) — we look up the actual <script> element.
-    const here = Array.from(document.querySelectorAll("script"))
-        .map(s => s.src)
-        .filter(s => s && s.endsWith("/js/designer.js"))[0];
+    // Blazor can fingerprint the entry point, for example designer.abc123.js.
+    const here = document.currentScript?.src || Array.from(document.scripts)
+        .find(script => /\/js\/designer(?:\.[\w-]+)?\.js$/.test(new URL(script.src || document.baseURI).pathname))?.src;
     if (!here) return;
-    const base = here.substring(0, here.lastIndexOf("/"));
     const tag = document.createElement("script");
-    tag.src = base + "/designer-print.js";
+    tag.src = new URL("designer-print.js", here).href;
     tag.async = true;
     document.head.appendChild(tag);
 })();

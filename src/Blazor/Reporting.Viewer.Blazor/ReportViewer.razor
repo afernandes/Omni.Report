@@ -14,7 +14,7 @@
     }
     @if (_parametersOpen && Source is not null)
     {
-        <ViewerParameterPanel @key="Source" Source="Source" AppliedValues="_appliedValues" Busy="InteractionBusy"
+        <ViewerParameterPanel @key="Source" Source="Source" Messages="_promptMessages" AppliedValues="_appliedValues" Busy="InteractionBusy"
                               Error="@_lastError" OnCancel="CloseParameters" OnApply="ApplyAsync" />
     }
     @if (_history.Count > 0)
@@ -40,6 +40,27 @@
             }
             @if (ResolvedOptions.ShowToolbar)
             {
+                @if (_history.Count == 0 && Source is { Languages.Count: > 0 } multilingual)
+                {
+                    <select class="report-language" title="@Text("Report language")" aria-label="@Text("Report language")"
+                            disabled="@(InteractionBusy || _parametersOpen || _excelOpen)"
+                            @bind:get="LanguageCode" @bind:set="ChangeLanguageAsync">
+                        <option value="">@Text("Original")</option>
+                        @foreach (var choice in multilingual.Languages)
+                        {
+                            <option value="@choice.Language.Name" lang="@choice.Language.Name">@choice.Language.NativeName</option>
+                        }
+                    </select>
+                }
+                else if (DocumentCulture is { } metadata)
+                {
+                    var content = metadata.Language.Length == 0 ? Text("Original") : metadata.Language;
+                    var format = metadata.FormatCulture.Length == 0 ? Text("Invariant") : metadata.FormatCulture;
+                    var description = Text("Report language: {0}. Formatting culture: {1}.", content, format);
+                    <span class="document-culture" title="@description" aria-label="@description" role="note">
+                        @(content == format ? content : $"{content} · {format}")
+                    </span>
+                }
                 @if (SearchEnabled)
                 {
                     <button class="tb-btn search-trigger" type="button" @onclick="OpenSearch"
@@ -195,6 +216,17 @@
                                 <button class="tb-btn" type="button" @onclick="ExportXlsxAsync"
                                         disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" title="@Text("Export XLSX")" aria-label="@Text("Export XLSX")">XLSX</button>
                             }
+                            @if (ResolvedOptions.ShowAdditionalExports && AdditionalExports.Length > 0)
+                            {
+                                <select @key="_exportSelection" class="additional-export" aria-label="@Text("More formats")"
+                                        disabled="@(InteractionBusy || PageCount == 0 || InvalidOutputRange)" @onchange="ExportAdditionalAsync">
+                                    <option value="">@Text("More formats")</option>
+                                    @foreach (var exporter in AdditionalExports)
+                                    {
+                                        <option value="@exporter.Format">@exporter.Format.ToUpperInvariant()</option>
+                                    }
+                                </select>
+                            }
                         }
                         @if (ResolvedOptions.ShowPrint && CanPrint)
                         {
@@ -312,7 +344,7 @@
                             }
                         }
                     }
-                    @if (_selectedSection >= 0 && _sections[_selectedSection].PageIndex == _currentPageIndex)
+                    @if (_selectedSection >= 0 && _selectedSection < _sections.Count && _sections[_selectedSection].PageIndex == _currentPageIndex)
                     {
                         var target = _sections[_selectedSection];
                         <span @ref="_sectionTarget" class="section-target" tabindex="-1"

@@ -123,6 +123,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             ResetExecution();
             _inputDocument = input;
             _inputSource = Source;
+            _contentLanguage = Source?.InitialLanguage;
         }
         RefreshDocument();
         if (_search.Open && !CanOpen(_search.Mode)) CloseSearch();
@@ -544,6 +545,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         ResetExecution();
         _pages = null;
         _sections = [];
+        _selectedSection = -1;
         _thumbnails = null;
         _source = null;
         _pageImage = null;

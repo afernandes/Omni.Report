@@ -26,7 +26,11 @@ public partial class DesignerPage
     {
         Components = ReportComponentCatalog.Empty.With<ExpiryBadgeElement>(),
         // Rebind only public demo data. Report files contain the schema, not live rows.
-        ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
+        ResolvePreviewDataSources = definition => definition.DataSources.Any(source => source.Name == Sample42_LocalizedDashboard.SourceName)
+            ? Sample42_LocalizedDashboard.Build().DataSources
+            : definition.DataSources.Any(source => source.Name == Sample41_LocalizedOrders.SourceName)
+            ? Sample41_LocalizedOrders.Build().DataSources
+            : definition.DataSources.Any(source => source.Name == Sample28_OrderScripts.SourceName)
             ? Sample28_OrderScripts.Build().DataSources
             : definition.DataSources.Any(source => source.Name == Sample26_WatermarkedInvoice.SourceName)
                 ? Sample26_WatermarkedInvoice.BuildCopies().DataSources
@@ -106,6 +110,8 @@ public partial class DesignerPage
                 "child" => ReportBuilder.Create("Product sheet")
                     .Detail(b => b.Height(42).Subreport("Expiry").Bounds(8, 4, 96, 30)).Build(),
                 "expiry-badge" => ExpiryBadgeReport.Build(),
+                "localized-orders" => Sample41_LocalizedOrders.Build(),
+                "localized-dashboard" => Sample42_LocalizedDashboard.Build(),
                 "order-scripts" => Sample28_OrderScripts.Build(),
                 "matriz" => Sample18_MatrizGrande.Build(),
                 "crosstab-largo" => Sample19_CrosstabLargo.Build(),

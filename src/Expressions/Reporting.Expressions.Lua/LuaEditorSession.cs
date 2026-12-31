@@ -48,16 +48,35 @@ internal sealed class LuaEditorSession : IScriptEditorSession
             var libraries = new[] { "basic", "bit", "bit32", "coroutine", "debug", "ffi", "io", "jit", "math", "os", "package", "string", "table", "table.clear", "table.new", "utf8" };
             var settings = new Dictionary<string, object>
             {
-                ["runtime.version"] = "Lua 5.2", ["runtime.builtin"] = libraries.ToDictionary(k => k, _ => "disable"),
-                ["workspace.checkThirdParty"] = false, ["workspace.library"] = Array.Empty<string>(),
-                ["workspace.useGitIgnore"] = false, ["workspace.ignoreDir"] = new[] { "logs", "meta" },
-                ["diagnostics.workspaceDelay"] = 0, ["telemetry.enable"] = false
+                ["runtime.version"] = "Lua 5.2",
+                ["runtime.builtin"] = libraries.ToDictionary(k => k, _ => "disable"),
+                ["workspace.checkThirdParty"] = false,
+                ["workspace.library"] = Array.Empty<string>(),
+                ["workspace.useGitIgnore"] = false,
+                ["workspace.ignoreDir"] = new[] { "logs", "meta" },
+                ["diagnostics.workspaceDelay"] = 0,
+                ["telemetry.enable"] = false
             };
             await File.WriteAllTextAsync(Path.Combine(workspace.FullName, ".luarc.json"), JsonSerializer.Serialize(settings), cancellationToken).ConfigureAwait(false);
+            const string declarations = """
+                ---@meta
+                ---@type { Language: string, Culture: string }
+                Report = {}
+                ---@param key string
+                ---@param ... string|number|boolean
+                ---@return string
+                function Tr(key, ...) end
+                """;
+            await File.WriteAllTextAsync(Path.Combine(workspace.FullName, "report-api.lua"), declarations,
+                cancellationToken).ConfigureAwait(false);
             var start = new ProcessStartInfo(executable)
             {
-                WorkingDirectory = workspace.FullName, RedirectStandardInput = true, RedirectStandardOutput = true,
-                RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
+                WorkingDirectory = workspace.FullName,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
             };
             start.ArgumentList.Add("--stdio");
             start.ArgumentList.Add("--logpath=" + Path.Combine(workspace.FullName, "logs"));
@@ -70,9 +89,18 @@ internal sealed class LuaEditorSession : IScriptEditorSession
             var uri = new Uri(workspace.FullName + Path.DirectorySeparatorChar).AbsoluteUri;
             await session._rpc.InvokeWithParameterObjectAsync<JsonElement>("initialize", new
             {
-                processId = Environment.ProcessId, rootUri = uri, workspaceFolders = new[] { new { uri, name = "Report" } },
-                capabilities = new { textDocument = new { documentSymbol = new { hierarchicalDocumentSymbolSupport = true },
-                    hover = new { contentFormat = new[] { "plaintext" } }, completion = new { completionItem = new { snippetSupport = false } } } }
+                processId = Environment.ProcessId,
+                rootUri = uri,
+                workspaceFolders = new[] { new { uri, name = "Report" } },
+                capabilities = new
+                {
+                    textDocument = new
+                    {
+                        documentSymbol = new { hierarchicalDocumentSymbolSupport = true },
+                        hover = new { contentFormat = new[] { "plaintext" } },
+                        completion = new { completionItem = new { snippetSupport = false } }
+                    }
+                }
             }, timeout.Token).ConfigureAwait(false);
             await session._rpc.NotifyWithParameterObjectAsync("initialized", new { }).ConfigureAwait(false);
             for (int i = 0; i < sources.Count; i++)
@@ -143,7 +171,8 @@ internal sealed class LuaEditorSession : IScriptEditorSession
             _diagnostics.TryRemove(document, out _);
             await _rpc.NotifyWithParameterObjectAsync("textDocument/didChange", new
             {
-                textDocument = new { uri = _uris[document], version }, contentChanges = new[] { new { text = source } }
+                textDocument = new { uri = _uris[document], version },
+                contentChanges = new[] { new { text = source } }
             }).WaitAsync(cancellationToken).ConfigureAwait(false);
             _texts[document] = source;
         }

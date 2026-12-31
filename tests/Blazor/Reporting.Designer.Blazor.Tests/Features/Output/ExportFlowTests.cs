@@ -35,7 +35,7 @@ public sealed class ExportFlowTests : BunitContext
 
         var exportItems = topBar.FindAll(".dropdown-item").Select(i => i.TextContent.Trim())
             .Where(t => t.StartsWith("Export", StringComparison.Ordinal)).ToList();
-        exportItems.Should().BeEquivalentTo(["Export PDF", "Export XML", "Export RDL (.rdl)"],
+        exportItems.Should().BeEquivalentTo(["Export PDF", "Export XML"],
             "DOCX, CSV and the other formats were not registered, so they must not appear");
     }
 

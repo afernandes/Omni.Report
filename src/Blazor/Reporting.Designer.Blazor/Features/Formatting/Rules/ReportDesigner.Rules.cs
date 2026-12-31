@@ -95,9 +95,11 @@ public partial class ReportDesigner
         using var scripts = OpenScriptRun(definition, token);
         var request = new PaginationRequest
         {
+            Language = PreviewContentLanguage,
             Definition = definition,
             DataSources = BuildRuntimeRegistry(),
             Parameters = CoerceParameterValues(),
+            ScriptRun = scripts,
             ReportScriptResolver = ScriptResolver(definition, scripts),
             Functions = ActiveFunctions,
             Limits = PreviewLimits

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Reporting.Serialization</RootNamespace>
+    <PackageValidationBaselineVersion></PackageValidationBaselineVersion>
+    <Description>OmniReport — optional SSRS RDL import and export.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Reporting.Serialization\Reporting.Serialization.csproj" />
+    <InternalsVisibleTo Include="Reporting.Serialization.Tests" />
+  </ItemGroup>
+</Project>

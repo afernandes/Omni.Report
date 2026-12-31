@@ -51,6 +51,7 @@ public abstract record ReportElement
     /// contributes an entry to the report's Document Map (table-of-contents) shown by
     /// interactive viewers. Hierarchical maps are built from the band structure — siblings
     /// at the same band depth become siblings in the map.</summary>
+    [System.ComponentModel.Localizable(true)]
     public string? DocumentMapLabel { get; init; }
 
     /// <summary>RDL <c>&lt;Action&gt;</c>: at most one action per element. Null = element

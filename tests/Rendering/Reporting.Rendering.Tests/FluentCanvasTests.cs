@@ -1,5 +1,6 @@
 using Reporting.Elements;
 using Reporting.Geometry;
+using Reporting.Globalization;
 using Reporting.Layout;
 using Reporting.Layout.Primitives;
 using Reporting.Paper;
@@ -13,6 +14,52 @@ namespace Reporting.Rendering.Tests;
 
 public sealed class FluentCanvasTests
 {
+    [Fact]
+    public void DrawPage_LocalizedWatermark_RecordsMatchingPageAndDrawingLanguage()
+    {
+        var messages = new ReportLanguage("fr-CA").Bind([
+            new("fr", "Page.Watermark.Text", "Draft", "Brouillon"),
+            new("fr", "sales.Title", "Sales", "Ventes")
+        ]);
+        var original = new PageWatermark { Text = new("Draft") };
+        var setup = PageSetup.A4Portrait with { Watermark = original.Localize(messages) };
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        recorder.DrawPage(setup, page => page.Text(messages, "sales.Title", "Sales", text => text.Size(50, 10)));
+        var page = Assert.Single(recorder.ToRenderedReport().Pages);
+        Assert.Equal("Brouillon", page.PageSetup.Watermark!.Text!.Value);
+        Assert.Equal("Ventes", Assert.Single(page.Primitives.OfType<DrawTextPrimitive>()).Text);
+        Assert.Equal("Draft", original.Text.Value);
+    }
+
+    [Fact]
+    public void DrawPage_NumberedMessage_PreservesTheFormattedTextInTheRecording()
+    {
+        var messages = new Globalization.ReportLanguage("fr-CA", "en-US") { CurrencySymbol = "CAD" }
+            .Bind([new("fr", "price", "{0} costs {1:C2}", "{1:C2} · {0}")],
+                messages: new Dictionary<string, string> { ["price"] = "{0} costs {1:C2}" });
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        recorder.DrawPage(PageSetup.A4Portrait, page =>
+            page.Text(messages.Tr("price", "A", 1234.50m), text => text.Size(90, 8)));
+        var text = Assert.Single(recorder.ToRenderedReport().Pages[0].Primitives.OfType<DrawTextPrimitive>());
+        Assert.Equal("CAD1,234.50 · A", text.Text);
+    }
+
+    [Fact]
+    public void Text_LocalizedDrawing_ResolvesBeforeRecordingAndPreservesDirectContext()
+    {
+        var messages = new Globalization.ReportLanguage("fr-CA", "en-US")
+            .Bind([new("fr", "order", "Order", "Commande")]);
+        using var recorder = new RecordingRenderingContext(new AverageWidthTextMeasurer());
+        recorder.DrawPage(PageSetup.A4Portrait, page =>
+        {
+            Assert.Same(recorder, page.Context);
+            page.Text(messages, "order", "Order", text => text.Size(50, 10));
+            page.Text(messages.Format(1234.50m, "N2"), text => text.At(0, 12).Size(40, 10));
+        });
+        var labels = recorder.ToRenderedReport().Pages[0].Primitives.OfType<DrawTextPrimitive>();
+        Assert.Equal(["Commande", "1,234.50"], labels.Select(item => item.Text));
+    }
+
     [Fact]
     public void Text_ReusedColumnAndStyle_PreservesBoundsStyleAndCallOrder()
     {

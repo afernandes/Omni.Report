@@ -515,7 +515,8 @@ public sealed partial class BandContent
     /// <summary>Starts a chart element. Add data with <see cref="Series(string,string,string,Color?)"/>;
     /// the series bind to the report's primary data source. Place charts in a report/page
     /// header or footer (not the detail band, which would re-emit the chart per row).</summary>
-    public BandContent Chart(ChartKind kind = ChartKind.Bar, string? title = null)
+    public BandContent Chart(ChartKind kind = ChartKind.Bar, string? title = null,
+        string? categoryAxisTitle = null, string? valueAxisTitle = null)
     {
         Flush();
         _pending = new ChartElement
@@ -523,9 +524,15 @@ public sealed partial class BandContent
             Bounds = Reporting.Geometry.Rectangle.Empty,
             Kind = kind,
             Title = title,
+            CategoryAxisTitle = categoryAxisTitle,
+            ValueAxisTitle = valueAxisTitle,
         };
         return this;
     }
+
+    /// <summary>Starts a chart without axis titles.</summary>
+    public BandContent Chart(ChartKind kind, string? title)
+        => Chart(kind, title, null, null);
 
     /// <summary>Adds a data series to the pending chart. <paramref name="categoryExpression"/>
     /// and <paramref name="valueExpression"/> are NCalc expressions evaluated per row
@@ -587,17 +594,22 @@ public sealed partial class BandContent
     /// The value is evaluated once per band, so an aggregate like <c>"Sum(Fields.Total)"</c>
     /// in a group/report footer shows that scope's total. Add coloured zones with
     /// <see cref="GaugeBand"/>.</summary>
-    public BandContent Gauge(string valueExpression, GaugeKind kind = GaugeKind.Radial)
+    public BandContent Gauge(string valueExpression, GaugeKind kind = GaugeKind.Radial, string? title = null)
     {
         Flush();
         _pending = new GaugeElement
         {
             Bounds = Reporting.Geometry.Rectangle.Empty,
             Kind = kind,
+            Title = title,
             ValueExpression = valueExpression,
         };
         return this;
     }
+
+    /// <summary>Starts a gauge without a title.</summary>
+    public BandContent Gauge(string valueExpression, GaugeKind kind)
+        => Gauge(valueExpression, kind, null);
 
     /// <summary>Sets the numeric min/max range of the pending gauge or data bar.</summary>
     public BandContent Range(double min, double max)
@@ -646,17 +658,22 @@ public sealed partial class BandContent
 
     /// <summary>Starts a KPI indicator — an icon (arrow/shape/rating) chosen by which state
     /// range <paramref name="valueExpression"/> falls into. Add ranges with <see cref="State"/>.</summary>
-    public BandContent Indicator(string valueExpression, IndicatorKind kind = IndicatorKind.DirectionalArrow)
+    public BandContent Indicator(string valueExpression, IndicatorKind kind = IndicatorKind.DirectionalArrow, string? title = null)
     {
         Flush();
         _pending = new IndicatorElement
         {
             Bounds = Reporting.Geometry.Rectangle.Empty,
             Kind = kind,
+            Title = title,
             ValueExpression = valueExpression,
         };
         return this;
     }
+
+    /// <summary>Starts an indicator without a title.</summary>
+    public BandContent Indicator(string valueExpression, IndicatorKind kind)
+        => Indicator(valueExpression, kind, null);
 
     /// <summary>Adds a state range to the pending indicator (states are ordered low → high;
     /// the matched state's position drives the icon direction/colour).</summary>

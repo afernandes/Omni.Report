@@ -751,3 +751,17 @@
     min-width: 0;
 }
 ::deep .dlg-modal:has(.matrix-editor) .dlg-foot { flex-wrap: wrap; }
+
+::deep .dlg-modal:has(.translations) { width: min(920px, 100%); }
+::deep .translate-property { display: inline-flex; gap: 3px; width: auto; padding: 0 5px; }
+::deep .translate-property span { color: var(--accent); font-size: 11px; }
+::deep .preview-language {
+    max-width: 108px;
+    min-width: 66px;
+    height: 28px;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-4);
+    font: inherit;
+}

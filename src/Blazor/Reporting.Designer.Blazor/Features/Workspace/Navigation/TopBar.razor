@@ -36,12 +36,15 @@
                 <span class="shortcut">@T("Ctrl+O")</span>
                 <InputFile OnChange="OnLoadFile" accept=".omnireport,.omnireport.json,.repx,.repjson" style="display:none" />
             </label>
-            <label class="dropdown-item" role="button" tabindex="0" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
-                <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
-                <span>@T("Import RDL…")</span>
-                <span class="shortcut"></span>
-                <InputFile OnChange="OnLoadRdlFile" accept=".rdl" style="display:none" />
-            </label>
+            @if (Commands.Any(command => command.Id == "file.export.rdl"))
+            {
+                <label class="dropdown-item" role="button" tabindex="0" style="cursor:pointer;" @onclick="NoOp" @onclick:stopPropagation="true">
+                    <Icon Name="folder-open" Size="12" CssClass="icon icon-12" />
+                    <span>@T("Import RDL…")</span>
+                    <span class="shortcut"></span>
+                    <InputFile OnChange="OnLoadRdlFile" accept=".rdl" style="display:none" />
+                </label>
+            }
             @* file.open is the <label> above (a real InputFile); the palette reaches it through the same id. *@
             @foreach (var command in CommandsOf("File").Skip(1).Where(c => c.Id != "file.open"))
             {

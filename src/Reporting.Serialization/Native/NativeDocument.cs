@@ -15,6 +15,7 @@ internal static class NativeDocument
         {
             throw new FormatException($"Cannot write schema version '{definition.SchemaVersion}' as {Version}.");
         }
+        CheckTranslations(definition);
         var root = JsonSerializer.SerializeToNode(definition, options)!.AsObject();
         Transform(root, writing: true);
         return root;
@@ -24,10 +25,28 @@ internal static class NativeDocument
     {
         Transform(root, writing: false);
         var definition = root.Deserialize<ReportDefinition>(options)!;
+        CheckTranslations(definition);
         return definition with
         {
             Parameters = EquatableArray.From(definition.Parameters.Select(p => NativeDefaults.Restore(p, options)))
         };
+    }
+
+    private static void CheckTranslations(ReportDefinition definition)
+    {
+        try
+        {
+            foreach (var message in definition.Messages)
+                Globalization.ReportMessages.ValidateMessage(message.Key, message.Value);
+            var languages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var name in definition.TranslationLanguages)
+            {
+                if (!languages.Add(new Globalization.ReportLanguage(name).Language.Name))
+                    throw new FormatException("Duplicate translation language.");
+            }
+            if (definition.Translations.Count > 0) Globalization.ReportMessages.Validate(definition.Translations);
+        }
+        catch (ArgumentException error) { throw new FormatException("Invalid report translation catalog.", error); }
     }
 
     private static void Transform(JsonObject root, bool writing)

@@ -81,7 +81,7 @@ public static class ReportExporterExtensions
             return;
         }
 
-        var rendered = new RenderedReport(report.Name, new(selected)) { Diagnostics = report.Diagnostics };
+        var rendered = new RenderedReport(report.Name, new(selected)) { Diagnostics = report.Diagnostics, Globalization = report.Globalization };
         await exporter.ExportAsync(rendered, output, cancellationToken).ConfigureAwait(false);
     }
 

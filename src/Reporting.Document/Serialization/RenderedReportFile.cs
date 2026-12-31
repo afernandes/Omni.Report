@@ -19,7 +19,7 @@ public static class RenderedReportFile
         RepDocLimits? limits = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(report);
-        PackageWriter.Write(report.Name, report.Diagnostics, report.PageCount, report.Pages,
+        PackageWriter.Write(report.Name, report.Globalization, report.Diagnostics, report.PageCount, report.Pages,
             destination, limits ?? new(), cancellationToken);
     }
 
@@ -29,7 +29,7 @@ public static class RenderedReportFile
     {
         ArgumentNullException.ThrowIfNull(report);
         using var pages = report.OpenPages(cancellationToken: cancellationToken);
-        PackageWriter.Write(report.Name, report.Diagnostics, pages.Count, pages,
+        PackageWriter.Write(report.Name, report.Globalization, report.Diagnostics, pages.Count, pages,
             destination, limits ?? new(), cancellationToken);
     }
 

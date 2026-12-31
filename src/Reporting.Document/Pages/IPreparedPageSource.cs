@@ -8,6 +8,9 @@ public interface IPreparedPageSource
     /// <summary>Document name used for the output job.</summary>
     string Name { get; }
 
+    /// <summary>Reads document language and formatting without loading any physical page.</summary>
+    DocumentGlobalization? Globalization => null;
+
     /// <summary>Number of pages available for selection. Throws if the source has been disposed.</summary>
     int PageCount { get; }
 

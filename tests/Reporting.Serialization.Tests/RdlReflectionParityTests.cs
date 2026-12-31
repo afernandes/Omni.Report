@@ -48,7 +48,6 @@ public class RdlReflectionParityTests
     /// <summary>Properties EVERY surviving element loses through the projection today.</summary>
     private static readonly HashSet<string> CommonLossy = new()
     {
-        "Id",                   // by design: RDL identity is <c>@Name</c>, regenerated on import (omni_auto_ prefix)
         "Style",                // the style projection is partial (not every Style facet maps to RDL <Style>)
         "ConditionalFormats",   // native-only concept — SSRS expresses it as per-property expressions
         "PropertyExpressions",  // ditto: RDL binds expressions per attribute, not as a generic bag
@@ -61,7 +60,7 @@ public class RdlReflectionParityTests
         ["GaugeElement"] = ["Ranges"],                                  // gauge ranges not projected
         ["ImageElement"] = ["Source", "Path", "Expression", "InlineData", "Angle"], // one source, no image rotation
         ["LineElement"] = ["Direction", "Pen"],                         // direction is re-derived from geometry
-        ["RectangleElement"] = ["FillColor", "CornerRadius", "Children", "Angle"], // RDL does not project container geometry or rotation.
+        ["RectangleElement"] = ["FillColor", "CornerRadius", "Angle"], // RDL does not project container geometry or rotation.
         ["TablixElement"] = ["RowGroups", "ColumnGroups", "Cells", "ColumnWidths", "MasterRelation"], // reshaped by the Tablix projection
         // WritingMode does not preserve the clockwise rotation contract (RDL_TEXT_ANGLE).
         ["LabelElement"] = ["Angle"],

@@ -5,7 +5,7 @@ using Reporting.Parameters;
 namespace Reporting.Viewer.Blazor;
 
 /// <summary>Host-provided execution and parameter metadata for an interactive report.</summary>
-public sealed class ReportViewerSource
+public sealed partial class ReportViewerSource
 {
     private readonly FrozenDictionary<string, FixedReportParameter> _fixedValues = FrozenDictionary<string, FixedReportParameter>.Empty;
     private readonly FrozenDictionary<string, string> _parameterGroups = FrozenDictionary<string, string>.Empty;
@@ -57,5 +57,6 @@ public sealed class ReportViewerSource
 
     /// <summary>Resolves the complete option list for a query-backed parameter against the current draft values.</summary>
     public Func<ParameterAvailableValues, IReadOnlyDictionary<string, object?>, CancellationToken,
-        Task<IReadOnlyList<ParameterValue>>>? ResolveValuesAsync { get; init; }
+        Task<IReadOnlyList<ParameterValue>>>? ResolveValuesAsync
+    { get; init; }
 }

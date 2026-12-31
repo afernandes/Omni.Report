@@ -38,6 +38,34 @@ public sealed class ReportBuilderRoot
     }
     private readonly List<DataSourceDefinition> _dataSourceDefinitions = [];
     private readonly List<GroupBuilder> _groups = [];
+    private readonly List<Globalization.ReportTranslation> _translations = [];
+
+    private readonly Dictionary<string, string> _messages = new(StringComparer.Ordinal);
+
+    /// <summary>Declares an original message with numbered placeholders for Tr calls.</summary>
+    public ReportBuilderRoot Message(string key, string original)
+    {
+        Globalization.ReportMessages.ValidateMessage(key, original);
+        _messages.Add(key, original);
+        return this;
+    }
+
+    private readonly HashSet<string> _translationLanguages = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Declares a language even when it has no reviewed translations yet.</summary>
+    public ReportBuilderRoot TranslationLanguage(string language)
+    {
+        _translationLanguages.Add(new Globalization.ReportLanguage(language).Language.Name);
+        return this;
+    }
+
+    /// <summary>Adds one reviewed translation. Use the persistent element ID and property or a prompt key.</summary>
+    public ReportBuilderRoot Translate(string language, string key, string original, string text)
+    {
+        _translations.Add(new(language, key, original, text));
+        return this;
+    }
+
     private readonly Dictionary<string, string> _metadata = [];
     private readonly Dictionary<string, Style> _namedStyles = [];
     private readonly List<ReportScript> _scripts = [];
@@ -465,6 +493,7 @@ public sealed class ReportBuilderRoot
                 PageBreak: _detailPageBreak,
                 DataSetName: _detailDataSet);
 
+        Globalization.ReportMessages.Validate(_translations);
         var definition = new ReportDefinition(_name, _pageSetup.Build(), detail)
         {
             Parameters = _parameters.Build(),
@@ -475,6 +504,9 @@ public sealed class ReportBuilderRoot
             PageHeader = _pageHeader is null ? null : GroupBuilder.BuildReportBand(_pageHeader, BandKind.PageHeader),
             PageFooter = _pageFooter is null ? null : GroupBuilder.BuildReportBand(_pageFooter, BandKind.PageFooter),
             ReportFooter = _reportFooter is null ? null : GroupBuilder.BuildReportBand(_reportFooter, BandKind.ReportFooter),
+            Messages = new EquatableDictionary<string, string>(_messages),
+            TranslationLanguages = EquatableArray.From(_translationLanguages),
+            Translations = EquatableArray.From(_translations),
             Metadata = new EquatableDictionary<string, string>(_metadata),
             NamedStyles = new EquatableDictionary<string, Style>(_namedStyles),
             Scripts = new EquatableArray<ReportScript>(_scripts),

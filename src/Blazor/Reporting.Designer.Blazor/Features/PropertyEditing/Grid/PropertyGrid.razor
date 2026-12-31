@@ -28,6 +28,15 @@ else
                 @BandLabel
             </div>
         </div>
+        @if (Designer is not null && TranslationKey(model) is { } translationKey)
+        {
+            var count = Report?.Translations.Count(t => t.Key == translationKey) ?? 0;
+            <button type="button" class="icon-btn translate-property" title="@T("Translate property")"
+                    aria-label="@T("Translate property")" @onclick="() => Designer.OpenTranslations(translationKey)">
+                <Icon Name="languages" Size="15" />
+                @if (count > 0) { <span>@count</span> }
+            </button>
+        }
         <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-tertiary);padding:1px 5px;border:1px solid var(--border);border-radius:2px;">@T("1 selected")</span>
     </div>
 

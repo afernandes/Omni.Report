@@ -16,7 +16,7 @@ internal static class DefinitionInspection
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!includeNestedReports && value is ReportDefinition && !ReferenceEquals(value, root)) continue;
-            if (value is Reporting.Data.AnalysisProjection) continue;
+            if (value is Reporting.Data.AnalysisProjection or Reporting.Common.EquatableArray<Globalization.ReportTranslation>) continue;
             if (value is byte[] or Reporting.Common.EquatableArray<byte> or ReadOnlyMemory<byte> or Memory<byte>) continue;
             if (value is string) { yield return value; continue; }
             var type = value.GetType();
@@ -36,6 +36,8 @@ internal static class DefinitionInspection
 
             foreach (var property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
+                if (value is ReportDefinition && property.Name is nameof(ReportDefinition.Messages) or nameof(ReportDefinition.TranslationLanguages))
+                    continue;
                 if (property.GetIndexParameters().Length == 0 && property.GetValue(value) is { } child) pending.Push(child);
             }
         }

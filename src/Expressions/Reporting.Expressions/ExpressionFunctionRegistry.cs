@@ -33,6 +33,13 @@ public sealed class ExpressionFunctionRegistry
         {
             case NCalc.Function call:
                 var name = call.Identifier.Name;
+                if (name.Equals("Tr", StringComparison.OrdinalIgnoreCase) && call.Parameters.Count is < 1 or > 65)
+                    return "Tr(key, ...)";
+                if ((name.Equals("ReportLanguage", StringComparison.OrdinalIgnoreCase) ||
+                     name.Equals("ReportCulture", StringComparison.OrdinalIgnoreCase)) && call.Parameters.Count != 0)
+                {
+                    return $"{name}()";
+                }
                 if (name.StartsWith("Code_", StringComparison.Ordinal) && _functions.TryGetValue(name[5..], out var function)
                     && call.Parameters.Count != function.ParameterCount)
                 {
@@ -51,8 +58,9 @@ public sealed class ExpressionFunctionRegistry
     }
 
     /// <summary>Routes registered names first and forwards other names to the optional resolver.</summary>
-    public Func<string, object?[], object?> CreateResolver(Func<string, object?[], object?>? fallback = null)
-        => (name, args) => _functions.TryGetValue(name, out var function) ? function.Invoke(args)
+    public Func<string, object?[], object?> CreateResolver(Func<string, object?[], object?>? fallback = null,
+        Globalization.ReportMessages? messages = null)
+        => (name, args) => _functions.TryGetValue(name, out var function) ? function.Invoke(args, messages)
             : fallback is not null ? fallback(name, args)
             : throw new InvalidOperationException($"Unknown application function 'Code.{name}'.");
 }

@@ -21,6 +21,7 @@
     <Project Path="src/Reporting.Layout/Reporting.Layout.csproj" />
     <Project Path="src/Reporting.Localization/Reporting.Localization.csproj" />
     <Project Path="src/Reporting.Maps/Reporting.Maps.csproj" />
+    <Project Path="src/Reporting.Serialization.Rdl/Reporting.Serialization.Rdl.csproj" />
     <Project Path="src/Reporting.Serialization/Reporting.Serialization.csproj" />
   </Folder>
   <Folder Name="/src/Blazor/">

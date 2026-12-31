@@ -143,7 +143,7 @@ public sealed class ExportConsistencyTests : BunitContext
     {
         var topBar = Render<TopBar>(p => p
             .Add(x => x.Commands, DesignerCommandCatalog.Build(
-                [new ExporterDescriptor(_exporter, "Registro", "Exporta para teste", "file")]))
+                [new ExporterDescriptor(_exporter, "Registro", "Exporta para teste", "file")], hasRdl: true))
             .Add(x => x.IsBusy, true)
             .AddCascadingValue(new DesignerMenuCoordinator()));
 

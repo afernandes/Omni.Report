@@ -50,11 +50,39 @@ public sealed class Report
         return Project(editor.Definition, ThemeProjection);
     }
 
-    private Report Project(ReportDefinition source, Func<ReportDefinition, ReportDefinition>? projection) =>
+    /// <summary>Returns an independent execution that retains the original template for persistence.</summary>
+    public Report WithLanguage(Globalization.ReportLanguage language)
+    {
+        ArgumentNullException.ThrowIfNull(language);
+        return Project(TemplateDefinition, ThemeProjection, language);
+    }
+
+    /// <summary>Applies valid JSON translations to a new report, preserving the host and theme configuration.</summary>
+    public Report WithTranslations(ReadOnlyMemory<byte> json, Func<Globalization.TranslationDifference, bool>? select = null) =>
+        Project(TemplateDefinition.ImportTranslations(json, select), ThemeProjection);
+
+    /// <summary>Applies selected spreadsheet translations without changing the original report.</summary>
+    public Report WithTranslations(IEnumerable<Globalization.TranslationRow> rows,
+        Func<Globalization.TranslationDifference, bool>? select = null) =>
+        Project(TemplateDefinition.ImportTranslations(rows, select), ThemeProjection);
+
+    /// <summary>Current execution settings. Null preserves ordinary report behavior.</summary>
+    public Globalization.ReportLanguage? Language { get; private init; }
+
+    /// <summary>Returns a report whose scripts run only through the supplied host policy.</summary>
+    public Report WithScripts(Expressions.Scripting.IReportScriptExecutionHost host) =>
+        Project(TemplateDefinition, ThemeProjection, scripts: host ?? throw new ArgumentNullException(nameof(host)));
+
+    private Expressions.Scripting.IReportScriptExecutionHost? ScriptHost { get; init; }
+
+    private Report Project(ReportDefinition source, Func<ReportDefinition, ReportDefinition>? projection,
+        Globalization.ReportLanguage? language = null, Expressions.Scripting.IReportScriptExecutionHost? scripts = null) =>
         new(projection?.Invoke(source) ?? source, DataSources)
         {
             TemplateDefinition = source,
             ThemeProjection = projection,
+            Language = language ?? Language,
+            ScriptHost = scripts ?? ScriptHost,
             Functions = Functions,
             DigitalLink = DigitalLink,
             MapShapes = MapShapes
@@ -73,6 +101,7 @@ public sealed class Report
         => new ReportPaginator().StreamAnalysis(new PaginationRequest
         {
             Definition = Definition,
+            Language = Language,
             DataSources = DataSources,
             Functions = Functions,
             Parameters = parameters ?? new Dictionary<string, object?>()
@@ -86,26 +115,41 @@ public sealed class Report
         => new ReportPaginator().ProjectAsync(new PaginationRequest
         {
             Definition = Definition,
+            Language = Language,
             DataSources = DataSources,
             Functions = Functions,
             Parameters = parameters ?? new Dictionary<string, object?>()
         }, authorize, cancellationToken);
 
     /// <summary>Paginates the report with the given parameters (optional).</summary>
-    public Task<RenderedReport> PaginateAsync(
+    public async Task<RenderedReport> PaginateAsync(
         IReadOnlyDictionary<string, object?>? parameters = null,
         CancellationToken cancellationToken = default)
     {
-        var paginator = new ReportPaginator();
-        var request = new PaginationRequest
+        using var run = ScriptHost?.Open(Definition, cancellationToken);
+        return await new ReportPaginator().PaginateAsync(CreateRequest(parameters, run), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Prepares a fresh document for interactive viewing, retaining the language and host registrations.</summary>
+    public async Task<PreparedReport> PrepareAsync(IReadOnlyDictionary<string, object?>? parameters = null,
+        PreparedReportOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        using var run = ScriptHost?.Open(Definition, cancellationToken);
+        return await new ReportPaginator().PrepareAsync(CreateRequest(parameters, run), options, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private PaginationRequest CreateRequest(IReadOnlyDictionary<string, object?>? parameters,
+        Expressions.Scripting.IReportScriptRun? run) => new()
         {
+            ScriptRun = run,
             Definition = Definition,
+            Language = Language,
             Functions = Functions,
             DigitalLink = DigitalLink,
             MapShapes = MapShapes,
             DataSources = DataSources,
             Parameters = parameters ?? new Dictionary<string, object?>(),
         };
-        return paginator.PaginateAsync(request, cancellationToken);
-    }
 }

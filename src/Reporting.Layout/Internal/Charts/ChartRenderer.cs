@@ -74,10 +74,21 @@ internal static partial class ChartRenderer
             list.Add(Text(chart.Title!, x0, y0, w, titleH, 9, bold: true, HorizontalAlignment.Center, chart.Id));
         }
 
+        bool cartesian = chart.Kind is not (ChartKind.Pie or ChartKind.Radar);
+        double categoryHeight = cartesian && !string.IsNullOrEmpty(chart.CategoryAxisTitle) ? Math.Min(5, h * 0.1) : 0;
+        double valueHeight = cartesian && !string.IsNullOrEmpty(chart.ValueAxisTitle) ? Math.Min(5, h * 0.1) : 0;
+        if (valueHeight > 0)
+            list.Add(Text(chart.ValueAxisTitle!, x0, y0 + titleH, w, valueHeight, 7, false, HorizontalAlignment.Left, chart.Id));
+        if (categoryHeight > 0)
+        {
+            list.Add(Text(chart.CategoryAxisTitle!, x0, y0 + h - legendH - categoryHeight, w, categoryHeight,
+                7, false, HorizontalAlignment.Center, chart.Id));
+        }
+
         double plotX = x0;
-        double plotY = y0 + titleH;
+        double plotY = y0 + titleH + valueHeight;
         double plotW = w;
-        double plotH = h - titleH - legendH;
+        double plotH = h - titleH - legendH - valueHeight - categoryHeight;
         if (plotH <= 1)
         {
             return list;

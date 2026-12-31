@@ -11,5 +11,6 @@ public sealed record TablixCell(int RowIndex, int ColumnIndex, ReportElement? Co
     int ColumnSpan = 1, int RowSpan = 1)
 {
     /// <summary>The title displayed above this measure in a horizontal matrix.</summary>
+    [System.ComponentModel.Localizable(true)]
     public string? MeasureTitle { get; init; }
 }

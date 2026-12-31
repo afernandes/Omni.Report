@@ -58,6 +58,8 @@ def check_graph(graph):
             forbidden = {item for item in names if item not in shared and not item.startswith("Reporting.Output.")}
             if forbidden:
                 raise ValueError(f"{name} exceeds its document boundary: {sorted(forbidden)}")
+        if "Reporting.Serialization.Rdl" in names:
+            raise ValueError(f"RDL must remain an optional extension in {source}")
         if name == "Reporting.Layout":
             if any(path.startswith(("src/Blazor/", "src/Output/", "src/Printing/")) for path in dependencies):
                 raise ValueError(f"{source} cannot depend on UI, output or printing")

@@ -13,6 +13,7 @@ internal sealed partial class PaginationSession
     /// <summary>How deep nested subreports may go before we stop recursing — guards a report that
     /// references itself (directly or via a cycle in the resolver).</summary>
     private const int MaxSubreportDepth = 4;
+    private readonly Dictionary<ReportDefinition, ReportDefinition> _localizedChildren = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Renders a <see cref="SubreportElement"/> by paginating the referenced child report
     /// as a single continuous page at the subreport's width, then offsetting + clipping the child's
@@ -30,6 +31,13 @@ internal sealed partial class PaginationSession
             return [];
         }
 
+        if (request.Language is { } language)
+        {
+            if (!_localizedChildren.TryGetValue(childDef, out var translated))
+                _localizedChildren[childDef] = translated = childDef.Localize(language);
+            childDef = translated;
+        }
+
         // Child parameters: inherit the parent's, then apply the bindings. Each binding expression
         // is evaluated in the PARENT context so {Fields.x}/{Parameters.y} resolve against the row
         // that owns the subreport.
@@ -44,6 +52,7 @@ internal sealed partial class PaginationSession
         var childRequest = new PaginationRequest
         {
             Definition = childDef with { PageSetup = new PageSetup(new PaperSize("Subreport", bounds.Width, Unit.Zero)) },
+            Language = request.Language,
             StrictBarcodes = request.StrictBarcodes,
             DataSources = request.DataSources,
             Parameters = childParams,

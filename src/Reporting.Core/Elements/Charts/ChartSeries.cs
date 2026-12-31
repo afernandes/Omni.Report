@@ -14,6 +14,7 @@ namespace Reporting.Elements;
 /// <param name="HighExpression">Top of the stock range bar. Ignored by other chart kinds.</param>
 /// <param name="LowExpression">Bottom of the stock range bar. Ignored by other chart kinds.</param>
 public sealed record ChartSeries(
+    [property: System.ComponentModel.Localizable(true)]
     [property: PropertyGrid(Order = 1, Label = "Name")] string Name,
     [property: PropertyGrid(Order = 2, Label = "Category")] string CategoryExpression,
     [property: PropertyGrid(Order = 3, Label = "Value")] string ValueExpression,

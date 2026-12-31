@@ -134,6 +134,9 @@ internal static class RepxWriter
             new XAttribute("Type", Formats.FormatType(p.ValueType)),
             new XAttribute("Required", p.Required),
             new XAttribute("AllowMultiple", p.AllowMultiple));
+        if (p.PromptKey is not null) el.SetAttributeValue("PromptKey", p.PromptKey);
+        if (p.Description is not null) el.SetAttributeValue("Description", p.Description);
+        if (p.ValidationMessage is not null) el.SetAttributeValue("ValidationMessage", p.ValidationMessage);
         if (p.Prompt is not null)
         {
             el.SetAttributeValue("Prompt", p.Prompt);
@@ -581,6 +584,8 @@ internal static class RepxWriter
             new("Kind", chart.Kind.ToString()),
             new("ShowLegend", chart.ShowLegend.ToString()),
         };
+        if (chart.CategoryAxisTitle is not null) content.Add(new XElement("CategoryAxisTitle", chart.CategoryAxisTitle));
+        if (chart.ValueAxisTitle is not null) content.Add(new XElement("ValueAxisTitle", chart.ValueAxisTitle));
         if (chart.Title is not null)
         {
             content.Add(new XElement("Title", chart.Title));
@@ -814,6 +819,7 @@ internal static class RepxWriter
             new("Maximum", g.MaximumExpression),
             new("Value", g.ValueExpression),
         };
+        if (g.Title is not null) content.Add(new XElement("Title", g.Title));
         if (g.Ranges.Count > 0)
         {
             content.Add(new XElement("Ranges", g.Ranges.Select(r => new XElement("Range",
@@ -851,6 +857,7 @@ internal static class RepxWriter
             new("Kind", i.Kind.ToString()),
             new("Value", i.ValueExpression),
         };
+        if (i.Title is not null) content.Add(new XElement("Title", i.Title));
         if (i.States.Count > 0)
         {
             content.Add(new XElement("States", i.States.Select(st => new XElement("State",

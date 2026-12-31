@@ -4,7 +4,7 @@ using Reporting.Styling;
 namespace Reporting.Elements;
 
 /// <summary>Inline text with optional style overrides, value interpretation and interaction.</summary>
-public sealed record TextRun(string Value, Style? Style = null, ElementAction? Action = null)
+public sealed record TextRun([property: System.ComponentModel.Localizable(true)] string Value, Style? Style = null, ElementAction? Action = null)
 {
     /// <summary>Optional destination in the document map.</summary>
     public string? Bookmark { get; init; }

@@ -42,4 +42,7 @@
     <Compile Include="../../../benchmarks/Reporting.Benchmarks/SalesWorkload.cs" Link="Workloads/SalesWorkload.cs" />
     <Compile Include="../../Shared/SvgComparison.cs" Link="SvgComparison.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
+  </ItemGroup>
 </Project>

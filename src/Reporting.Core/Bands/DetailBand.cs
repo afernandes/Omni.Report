@@ -27,7 +27,7 @@ public sealed record DetailBand(
     bool CanGrow = false,
     bool CanShrink = false,
     EquatableArray<SubDetailBand> SubDetails = default,
-    string? NoRowsMessage = null,
+    [property: System.ComponentModel.Localizable(true)] string? NoRowsMessage = null,
     string? FilterExpression = null,
     EquatableArray<SortDescriptor> SortExpressions = default,
     PageBreak PageBreak = PageBreak.None,

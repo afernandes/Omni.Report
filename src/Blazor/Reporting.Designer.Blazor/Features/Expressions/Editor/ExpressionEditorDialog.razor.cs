@@ -68,8 +68,20 @@ public partial class ExpressionEditorDialog : IDisposable
         new("Page", "Page.Total", "Page.Total", "Page.Total", "Total pages")
     ];
 
+    [CascadingParameter] private DesignerState? Session { get; set; }
+
+    private IEnumerable<ExpressionFunctionExample> MessageSuggestions()
+    {
+        if (Session is null) yield break;
+        foreach (var (key, original) in Session.Report.Messages.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            string call = TranslationDialog.Example(key, original);
+            yield return new("Report messages", $"Tr · {key}", call, call, "Translates a message with numbered arguments.");
+        }
+    }
+
     private IEnumerable<ExpressionFunctionExample> Suggestions => PageContextOnly ? PageValues :
-        ExpressionFunctionCatalog.BuiltIns.Concat(Functions?.Functions.Select(f =>
+        ExpressionFunctionCatalog.BuiltIns.Concat(MessageSuggestions()).Concat(Functions?.Functions.Select(f =>
             new ExpressionFunctionExample(f.Category, "Code." + f.Name, f.Signature, f.InsertText, f.Description)) ?? [])
             .Concat(ReportFunctions.DistinctBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
                 .Where(f => Functions?.Functions.Any(host =>

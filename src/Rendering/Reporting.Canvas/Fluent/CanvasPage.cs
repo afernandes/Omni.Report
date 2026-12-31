@@ -27,6 +27,13 @@ public sealed class CanvasPage
     public Size MeasureText(string text, TextStyle style, Unit? maxWidth = null) =>
         Context.MeasureText(text, style, maxWidth);
 
+    /// <summary>Resolves a document message before configuring or measuring its text.</summary>
+    public void Text(Globalization.ReportMessages messages, string key, string original, Action<CanvasTextBuilder> configure)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        Text(messages.Text(key, original), configure);
+    }
+
     /// <summary>Draws text immediately using an existing rectangle and text style.</summary>
     public void Text(string text, Rectangle bounds, TextStyle style)
     {

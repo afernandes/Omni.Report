@@ -17,30 +17,39 @@ public sealed class ParameterListBuilder
     /// <param name="nullable">When true, the parameter may hold a null value.</param>
     /// <param name="allowBlank">When true, an empty string is accepted for text parameters.</param>
     /// <param name="hidden">When true, the parameter is not shown in the prompt UI.</param>
+    /// <param name="description">Optional help displayed with the prompt.</param>
+    /// <param name="validationMessage">Message for a missing required value.</param>
     public ParameterListBuilder Add<T>(string name, string? prompt = null, T? defaultValue = default, bool required = true,
-        ParameterAvailableValues? availableValues = null, bool nullable = false, bool allowBlank = false, bool hidden = false)
+        ParameterAvailableValues? availableValues = null, bool nullable = false, bool allowBlank = false, bool hidden = false,
+        string? description = null, string? validationMessage = null)
     {
         _parameters.Add(new ReportParameter(name, typeof(T), prompt, defaultValue, AllowMultiple: false, required, availableValues,
-            Nullable: nullable, AllowBlank: allowBlank, Hidden: hidden));
+            Nullable: nullable, AllowBlank: allowBlank, Hidden: hidden)
+        { Description = description, ValidationMessage = validationMessage });
         return this;
     }
 
     /// <summary>Defines a multi-select parameter with ordered, typed defaults and optional choices.</summary>
     public ParameterListBuilder AddMultiple<T>(string name, IEnumerable<T>? defaultValues = null,
         string? prompt = null, bool required = true, ParameterAvailableValues? availableValues = null,
-        bool nullable = false, bool allowBlank = false, bool hidden = false) =>
+        bool nullable = false, bool allowBlank = false, bool hidden = false,
+        string? description = null, string? validationMessage = null) =>
         Add(new ReportParameter(name, typeof(T), prompt, defaultValues?.ToArray(), true, required,
-            availableValues, nullable, allowBlank, hidden));
+            availableValues, nullable, allowBlank, hidden)
+        { Description = description, ValidationMessage = validationMessage });
 
     /// <summary>Defines a parameter whose default is evaluated during preparation.</summary>
     public ParameterListBuilder AddExpression<T>(string name, string expression,
         string? prompt = null, bool required = true, ParameterAvailableValues? availableValues = null,
-        bool nullable = false, bool allowBlank = false, bool hidden = false)
+        bool nullable = false, bool allowBlank = false, bool hidden = false,
+        string? description = null, string? validationMessage = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(expression);
         return Add(new ReportParameter(name, typeof(T), prompt, Required: required,
             AvailableValues: availableValues, Nullable: nullable, AllowBlank: allowBlank, Hidden: hidden)
         {
+            Description = description,
+            ValidationMessage = validationMessage,
             DefaultValueExpression = expression
         });
     }

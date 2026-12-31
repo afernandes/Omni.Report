@@ -19,6 +19,6 @@ public partial class ReportDesigner
     }
 
     private Task<PreparedReport> PrepareDraftAsync(WizardPreviewRequest request, CancellationToken token) =>
-        PrepareDefinitionAsync(request.Definition, request.Values, token,
+        PrepareDefinitionAsync(request.Definition, request.Values, token, ContentLanguage,
             request.Definition.DataSources.Select(ViewModels.DesignerDataSource.FromDefinition), request);
 }

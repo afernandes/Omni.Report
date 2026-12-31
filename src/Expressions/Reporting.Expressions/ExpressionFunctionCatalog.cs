@@ -17,7 +17,7 @@ public static class ExpressionFunctionCatalog
             "minute", "month", "monthname", "MultiLookup", "Now", "PageNumber", "Previous",
             "replace", "right", "RowNumber", "rtrim", "RunningTotal", "RunningValue", "second",
             "space", "StDev", "StDevP", "strcomp", "strconv", "strdup", "strreverse",
-            "Sum", "switch", "Today", "TotalPages", "trim", "ucase", "upper",
+            "Tr", "ReportLanguage", "ReportCulture", "Sum", "switch", "Today", "TotalPages", "trim", "ucase", "upper",
             "val", "Var", "VarP", "weekday", "weekdayname", "year",
         }), StringComparer.OrdinalIgnoreCase);
 
@@ -47,6 +47,9 @@ public static class ExpressionFunctionCatalog
         new("String", "Len", "Len(text)", "Len('Omni')", "Length of a string."),
         new("String", "Mid", "Mid(text, start, length)", "Mid('Omni', 1, 2)", "Extracts text starting at a one-based position."),
         new("String", "Replace", "Replace(text, old, new)", "Replace('ABC', 'B', 'X')", "Replaces matching text."),
+        new("String", "Tr", "Tr(key, ...)", "Tr('order.summary', 'A100', 12.50)", "Translates a message with numbered arguments."),
+        new("String", "ReportLanguage", "ReportLanguage()", "ReportLanguage()", "Returns the document language."),
+        new("String", "ReportCulture", "ReportCulture()", "ReportCulture()", "Returns the document formatting culture."),
         new("String", "Concat", "Concat(a, b)", "Concat('A', 'B')", "Joins strings."),
         new("String", "Left", "Left(text, count)", "Left('Omni', 2)", "Returns the first characters."),
         new("String", "Right", "Right(text, count)", "Right('Omni', 2)", "Returns the last characters."),

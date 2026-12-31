@@ -1,0 +1,18 @@
+{
+  "format": "omni-report-translations",
+  "version": 1,
+  "entries": [
+    {
+      "language": "fr",
+      "key": "sales.Title",
+      "original": "Monthly sales",
+      "text": "Ventes mensuelles"
+    },
+    {
+      "language": "fr",
+      "key": "intro.Paragraphs.0.Runs.1.Value",
+      "original": "Region {Parameters.Region}",
+      "text": "Région {Parameters.Region}"
+    }
+  ]
+}

@@ -13,6 +13,7 @@ public sealed record TextBoxElement : TextElement
 {
     /// <summary>Either a raw expression (<c>Fields.Total</c>) or a template mixing literal text with
     /// <c>{expr:format}</c> placeholders. Ignored when <c>TextRuns</c> is non-empty.</summary>
+    [System.ComponentModel.Localizable(true)]
     public required string Expression { get; init; }
 
     /// <summary>If true, the element grows vertically to fit wrapped content.</summary>

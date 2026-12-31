@@ -41,4 +41,7 @@
           Condition="'$(EnableProtectionTestHost)' == 'true'" />
   <Import Project="../../tests/Output/Reporting.Output.Pdf.Signing.Tests/BrowserHost.props"
           Condition="'$(EnableSigningTestHost)' == 'true'" />
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,207 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+
+@if (_review is not null)
+{
+    <TranslationReviewPanel Review="_review" OnMerge="Merge" OnCancel="CloseReview" />
+    return;
+}
+
+<DesignerModal Visible="true" Title="@T("Globalization")" HeadIcon="languages" OnClose="OnClose">
+    <ChildContent>
+        <section class="translations" inert="@_reading">
+            <div class="language-bar" inert="@_messageOpen">
+                <label>@T("Report language")
+                    <select disabled="@(Draft.Languages.Count == 0)" @bind="Draft.Language" @bind:after="() => _confirm = false">
+                        @foreach (var name in Draft.Languages)
+                        {
+                            <option value="@name">@name</option>
+                        }
+                    </select>
+                </label>
+                <button class="icon-btn" type="button" title="@T("Remove language")" aria-label="@T("Remove language")"
+                        disabled="@(Draft.Languages.Count == 0)" @onclick="() => _confirm = true"><Icon Name="trash-2" Size="15" /></button>
+                <input class="new-language" aria-label="@T("New language")" placeholder="pt-BR" list="report-cultures"
+                       @bind="_language" @bind:event="oninput" @onkeydown='e => { if (e.Key == "Enter") Add(); }' />
+                <datalist id="report-cultures">
+                    @foreach (var culture in Cultures)
+                    {
+                        <option value="@culture"></option>
+                    }
+                </datalist>
+                <button class="btn" type="button" disabled="@string.IsNullOrWhiteSpace(_language)" @onclick="Add">
+                    <Icon Name="plus" Size="14" /> @T("Add language")
+                </button>
+            </div>
+            @if (!_messageOpen && !_confirm)
+            {
+                <div class="exchange">
+                    <label class="btn import-json">
+                        @ImportCaption
+                        <InputFile @key="_fileVersion" accept="@FileTypes" disabled="@_reading"
+                                   aria-label="@ImportCaption" OnChange="ReadCatalog" />
+                    </label>
+                    @if (_workbook is not null)
+                    {
+                        <label class="export-format">@T("Export format")
+                            <select value="@(_excel ? "xlsx" : "json")" @onchange='args => _excel = args.Value?.ToString() == "xlsx"'>
+                                <option value="json">JSON</option>
+                                <option value="xlsx">Excel (.xlsx)</option>
+                            </select>
+                        </label>
+                    }
+                    <button type="button" class="btn export-language" disabled="@(Draft.Language.Length == 0 || Draft.HasInvalid)"
+                            @onclick="() => Export(Draft.Language)">@T("Export {0}", Draft.Language)</button>
+                    <button type="button" class="btn export-all" disabled="@(Draft.Languages.Count == 0 || Draft.HasInvalid)"
+                            @onclick="() => Export(null)">@T("Export all languages")</button>
+                </div>
+                @if (_exchangeError is not null)
+                {
+                    <div class="exchange-error" role="alert">@T(_exchangeError)</div>
+                }
+            }
+            @if (_messageOpen)
+            {
+                <div class="message-form">
+                    <label>@T("Message key")
+                        <input class="message-key" @bind="_key" disabled="@_editing" placeholder="order.summary" />
+                    </label>
+                    <label>@T("Original")
+                        <textarea rows="3" class="message-original" @bind="_original" disabled="@_deleteMessage"></textarea>
+                    </label>
+                    <small>@T("Use numbered arguments, for example {0} and {1:C2}.")</small>
+                    @if (_invalidMessage)
+                    {
+                        <div role="alert">@T("Check the unique key, original text and numbered arguments.")</div>
+                    }
+                    <div class="actions">
+                        @if (_editing && !_deleteMessage)
+                        {
+                            <button type="button" class="btn" @onclick="() => _deleteMessage = true">@T("Remove message")</button>
+                        }
+                        @if (_deleteMessage)
+                        {
+                            <span role="alert">@T("Remove this message and all its translations?")</span>
+                        }
+                        <button type="button" class="btn" @onclick="() => _messageOpen = false">@T("Cancel")</button>
+                        <button type="button" class="btn save-message" @onclick="SaveMessage">@T(_deleteMessage ? "Remove" : "Save message")</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="actions">
+                    <button type="button" class="btn new-message" @onclick="() => OpenMessage(null)">
+                        <Icon Name="plus" Size="14" /> @T("New message")
+                    </button>
+                    @if (Draft.Selected is { IsPattern: true } pattern)
+                    {
+                        <button type="button" class="btn" @onclick="() => OpenMessage(pattern)">@T("Edit message")</button>
+                        <small>@Example(pattern.Key, pattern.Original)</small>
+                    }
+                </div>
+                @if (_error)
+                {
+                    <div role="alert">@T("Enter a valid language that has not been added yet.")</div>
+                }
+                @if (_confirm)
+                {
+                    <div class="confirm" role="alert">
+                        @T("Remove {0} and its translations?", Draft.Language)
+                        <button type="button" class="btn" @onclick="() => _confirm = false">@T("Cancel")</button>
+                        <button type="button" class="btn" @onclick="Remove">@T("Remove")</button>
+                    </div>
+                }
+                @if (Draft.Messages.Count == 0 || Draft.Language.Length == 0)
+                {
+                    <div class="empty">
+                        <Icon Name="languages" Size="28" />
+                        <strong>@T(Draft.Messages.Count == 0 ? "No translatable properties" : "Add your first language")</strong>
+                        @T(Draft.Messages.Count == 0 ? "Add a label or text with placeholders to the report." : "Enter a language code above, such as pt-BR or en-US.")
+                    </div>
+                }
+                else
+                {
+                    var complete = Draft.Messages.Count(m => Draft.Status(m) == "Translated");
+                    <div class="coverage">
+                        <span>@T("{0} of {1} translated", complete, Draft.Messages.Count)</span>
+                        <progress max="@Draft.Messages.Count" value="@complete" aria-label="@T("Translation coverage")"></progress>
+                        <strong>@(100 * complete / Draft.Messages.Count)%</strong>
+                    </div>
+                    <div class="translation-layout">
+                        <div class="browser">
+                            <div class="filters">
+                                <input type="search" aria-label="@T("Search translations")" placeholder="@T("Search translations")"
+                                       @bind="_search" @bind:event="oninput" @bind:after="FilterChanged" />
+                                <select aria-label="@T("Translation status")" @bind="_filter" @bind:after="FilterChanged">
+                                    <option value="">@T("All")</option>
+                                    @foreach (var status in Filters)
+                                    {
+                                        <option value="@status">@T(status)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="messages">
+                                @foreach (var item in Matches)
+                                {
+                                    var status = Draft.Status(item);
+                                    <button type="button" @key="item.Key" class="message" aria-pressed="@(Draft.Selected == item ? "true" : "false")"
+                                            @onclick="() => Draft.Selected = item">
+                                        <strong>@item.Original</strong>
+                                        <small title="@item.Key">@item.Key</small>
+                                        <span data-status="@status">@T(status)</span>
+                                    </button>
+                                }
+                                @if (!Matches.Any())
+                                {
+                                    <p>@T("No matching translations")</p>
+                                }
+                            </div>
+                        </div>
+                        @if (Draft.Selected is { } selected)
+                        {
+                            var translation = Draft.Find(selected);
+                            <div class="editor">
+                                <small>@selected.Key</small>
+                                <label>@T("Original")<textarea readonly rows="3" value="@selected.Original"></textarea></label>
+                                <label>@T("Translation") · @Draft.Language
+                                    <textarea class="target" rows="4" @key="(selected.Key, Draft.Language)" value="@translation?.Text"
+                                              placeholder="@(translation is null ? T("Uses fallback until translated") : T("Leave blank"))" lang="@Draft.Language"
+                                              @oninput="e => Draft.Edit(selected, e.Value?.ToString() ?? string.Empty)"></textarea>
+                                </label>
+                                @if (Draft.Status(selected) == "Outdated")
+                                {
+                                    <div class="previous">@T("Previous original") · @translation?.Original</div>
+                                }
+                                @if (Draft.Status(selected) == "Invalid")
+                                {
+                                    <div role="alert">@T("Keep every original placeholder and its format.")</div>
+                                }
+                                <div class="actions">
+                                    <button class="btn" type="button" @onclick="() => Draft.Edit(selected, selected.Original)">@T("Copy original")</button>
+                                    @if (!selected.IsTemplate && selected.Accepts(string.Empty))
+                                    {
+                                        <button class="btn" type="button" @onclick="() => Draft.Edit(selected, string.Empty)">@T("Leave blank")</button>
+                                    }
+                                    <button class="btn" type="button" disabled="@(translation is null)" @onclick="() => Draft.Edit(selected, null)">@T("Use fallback")</button>
+                                    @if (Draft.Status(selected) == "Outdated")
+                                    {
+                                        <button class="btn" type="button" @onclick="() => Draft.Edit(selected, translation!.Text)">@T("Mark reviewed")</button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </section>
+    </ChildContent>
+    <Footer>
+        @if (Draft.HasInvalid)
+        {
+            <span role="alert">@T("Fix invalid translations before applying.")</span>
+        }
+        <button class="btn" type="button" @onclick="OnClose">@T("Cancel")</button>
+        <button class="btn primary" type="button" disabled="@(Draft.HasInvalid || _confirm || _messageOpen || _review is not null || _reading)" @onclick="Apply">@T("Apply")</button>
+    </Footer>
+</DesignerModal>

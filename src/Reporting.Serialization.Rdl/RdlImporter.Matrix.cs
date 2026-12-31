@@ -67,12 +67,15 @@ public sealed partial class RdlImporter
         if (runs.Length > 1) warn("a rich-text measure has multiple runs; only the first value is supported");
         if (runs.FirstOrDefault() is { } run && ReadStyle(run) is { } runStyle)
         {
-            text = text with { Style = text.Style with
+            text = text with
             {
-                Format = runStyle.Format ?? text.Style.Format,
-                Font = runStyle.Font ?? text.Style.Font,
-                ForeColor = runStyle.ForeColor ?? text.Style.ForeColor,
-            } };
+                Style = text.Style with
+                {
+                    Format = runStyle.Format ?? text.Style.Format,
+                    Font = runStyle.Font ?? text.Style.Font,
+                    ForeColor = runStyle.ForeColor ?? text.Style.ForeColor,
+                }
+            };
         }
         var properties = ReadElementCustomProperties(textbox);
         if (properties.TryGetValue("omni:MeasureExpression", out var original))

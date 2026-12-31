@@ -23,6 +23,10 @@
                             var hint = invalid ? inputId + "-hint" : null;
                             <div @key="name" class="parameter-field">
                                 <label for="@inputId">@(parameter.Prompt ?? name)</label>
+                                @if (!string.IsNullOrWhiteSpace(parameter.Description))
+                                {
+                                    <small>@parameter.Description</small>
+                                }
                                 @if (!editable)
                                 {
                                     <output id="@inputId">@string.Join(", ", current)</output>
@@ -69,7 +73,9 @@
                                 }
                                 @if (invalid)
                                 {
-                                    <small id="@hint">@(current.Length == 0 ? Text("A value is required.") : Text("Enter a valid value."))</small>
+                                    <small id="@hint">@(current.Length == 0 || current.All(string.IsNullOrWhiteSpace)
+                                        ? parameter.ValidationMessage ?? Text("A value is required.")
+                                        : Text("Enter a valid value."))</small>
                                 }
                             </div>
                         }

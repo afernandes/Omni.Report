@@ -18,10 +18,18 @@
             {
                 var captured = p;
                 <div class="pp-row @(IsMissing(captured) ? "pp-missing" : null)">
-                    <label class="pp-label" for="@($"{_inputPrefix}-{captured.Name}")">
-                        @(string.IsNullOrWhiteSpace(captured.Prompt) ? captured.Name : captured.Prompt)
+                    <label class="pp-label" aria-label="@(captured.Prompt == "" ? captured.Name : null)" for="@($"{_inputPrefix}-{captured.Name}")">
+                        @(captured.Prompt ?? captured.Name)
                         @if (captured.Required) { <span class="pp-req" title="@T("Required")">*</span> }
                         <span class="pp-type">@T(DesignerFieldTypeLabel.Of(captured.Type))</span>
+                        @if (!string.IsNullOrWhiteSpace(captured.Description))
+                        {
+                            <small class="pp-help">@captured.Description</small>
+                        }
+                        @if (IsMissing(captured) && !string.IsNullOrWhiteSpace(captured.ValidationMessage))
+                        {
+                            <small class="pp-req" role="alert">@captured.ValidationMessage</small>
+                        }
                     </label>
                     @{ var allowed = OptionsFor(captured); }
                     @{ var isQueryDriven = !string.IsNullOrWhiteSpace(captured.AvailableValuesDataSet) && ResolveOptions is not null; }

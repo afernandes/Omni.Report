@@ -20,6 +20,9 @@ public sealed partial class ExpressionEvaluator
     public ExpressionEvaluator(ExpressionCompiler? compiler = null)
         => _compiler = compiler ?? new ExpressionCompiler();
 
+    /// <summary>Document messages shared by the expression and application functions for this execution.</summary>
+    public Globalization.ReportMessages? Messages { get; set; }
+
     /// <summary>Optional resolver for RDL <c>Code.MethodName(...)</c> calls. <c>null</c> by
     /// default — the core engine never executes C#. The opt-in <c>Reporting.Expressions.Roslyn</c>
     /// package sets this to a Roslyn-backed compiler. Receives the method name (without the
@@ -232,6 +235,23 @@ public sealed partial class ExpressionEvaluator
                 return;
             }
 
+            if (name.Equals("Tr", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Parameters.Count is < 1 or > 65 || args.Parameters.Evaluate(0) is not string key)
+                    throw new ArgumentException("Tr expects a message key followed by optional arguments.");
+                var values = new object?[args.Parameters.Count - 1];
+                for (int i = 0; i < values.Length; i++) values[i] = args.Parameters.Evaluate(i + 1);
+                args.Result = (Messages ?? Globalization.ReportMessages.Original([], context.Culture)).Tr(key, values);
+                return;
+            }
+            if (name.Equals("ReportLanguage", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("ReportCulture", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Parameters.Count != 0) throw new ArgumentException($"{name} expects no arguments.");
+                args.Result = name.Equals("ReportLanguage", StringComparison.OrdinalIgnoreCase)
+                    ? Messages?.Language ?? string.Empty : (Messages?.Culture ?? context.Culture).Name;
+                return;
+            }
             if (TryEvaluateBuiltin(name, args, context, out var builtin))
             {
                 args.Result = builtin;

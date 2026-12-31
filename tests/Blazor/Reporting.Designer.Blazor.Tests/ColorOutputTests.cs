@@ -52,12 +52,12 @@ public sealed class ColorOutputTests
             .Detail(d => d.Height(12).Label("Total").At(1, 1).Size(50, 10)
                 .BackgroundGradient(start, end, BackgroundGradientType.DiagonalRight))
             .Build();
-        var state = new DesignerState();
+        var state = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         state.LoadDefinition(report.Definition);
         var colors = ReportColorCollector.Collect(state.Report);
         Assert.Contains(start, colors);
         Assert.Contains(end, colors);
-        var reopened = new DesignerState();
+        var reopened = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         reopened.Load(state.Save());
         var item = Assert.Single(reopened.Report.AllElements());
         Assert.Equal(start, item.BackgroundColor);
@@ -119,9 +119,9 @@ public sealed class ColorOutputTests
             .Detail(d => d.Height(12).Label("Title").At(1, 1).Size(50, 10)
                 .BackgroundGradient(Color.Blue, Color.Red, BackgroundGradientType.Angled, 37))
             .Build();
-        var state = new DesignerState();
+        var state = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         state.LoadDefinition(report.Definition);
-        var reopened = new DesignerState();
+        var reopened = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         if (json) reopened.LoadRepJson(state.SaveRepJson());
         else reopened.Load(state.Save());
         Assert.Equal(37, Assert.Single(reopened.Report.AllElements()).BackgroundGradientAngle);

@@ -33,7 +33,7 @@ Três formas de criar, um único documento para visualizar, exportar, imprimir e
 - **Você escolhe como criar.** Arraste e solte, escreva em C# ou desenhe cada milímetro. A saída passa pelo mesmo pipeline nos três casos.
 - **Feito para ser estendido.** Crie componentes, editores de propriedade, painéis, comandos, assistentes, fontes de dados, exportadores e drivers de impressão.
 - **Do A4 à bobina térmica.** PDF vetorial, Excel, Word e web, além de impressão no Windows, ESC/POS e Android.
-- **Um caminho para sair do SSRS.** Importe arquivos `.rdl`, edite no Designer e exporte de volta. O que não tiver equivalente é informado em avisos.
+- **Um caminho para sair do SSRS.** Com a [extensão opcional RDL](docs/rdl-import.md), importe arquivos `.rdl`, edite no Designer e exporte de volta. O que não tiver equivalente é informado em avisos.
 
 ## Três formas de criar, o mesmo resultado
 

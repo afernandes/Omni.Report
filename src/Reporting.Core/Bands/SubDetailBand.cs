@@ -34,7 +34,7 @@ public sealed record SubDetailBand(
     bool Visible = true,
     EquatableDictionary<string, string> PropertyExpressions = default,
     bool PrintIfEmpty = false,
-    string? NoRowsMessage = null,
+    [property: System.ComponentModel.Localizable(true)] string? NoRowsMessage = null,
     string? FilterExpression = null,
     EquatableArray<SortDescriptor> SortExpressions = default,
     [property: Reporting.Metadata.DrawingProperty]

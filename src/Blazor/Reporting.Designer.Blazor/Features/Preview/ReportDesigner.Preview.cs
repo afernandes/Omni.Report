@@ -7,6 +7,13 @@ namespace Reporting.Designer.Blazor;
 
 public partial class ReportDesigner
 {
+    /// <summary>Optional language for preview and exported report content, independent of the UI.</summary>
+    [Microsoft.AspNetCore.Components.Parameter]
+    public Globalization.ReportLanguage? ContentLanguage { get; set; }
+
+    private IReadOnlyList<DesignerParameter>? _promptParameters;
+    private Globalization.ReportMessages? _promptMessages;
+
     // ─── Preview ────────────────────────────────────────────────────────────────
     // Preview button, F5 and the Preview command. Blocked while exporting or printing because preparing again would replace the
     // document in use.
@@ -70,9 +77,23 @@ public partial class ReportDesigner
             }
         }
 
+        var language = PreviewContentLanguage?.ForExecution();
         IReadOnlyDictionary<string, string?>? prompted = null;
         if (State.Parameters.Count > 0 && (prompt || NeedsParameterPrompt()))
         {
+            var messages = _promptMessages = language?.Bind(PreviewDefinition().Translations);
+            _promptParameters = State.Parameters.Select(parameter =>
+            {
+                var copy = parameter.Copy();
+                if (messages is not null)
+                {
+                    var localized = copy.ToReportParameter().Localize(messages);
+                    copy.Prompt = localized.Prompt;
+                    copy.Description = localized.Description;
+                    copy.ValidationMessage = localized.ValidationMessage;
+                }
+                return copy;
+            }).ToArray();
             var response = _preview.PromptAsync();
             StateHasChanged();
             prompted = await response;
@@ -89,7 +110,7 @@ public partial class ReportDesigner
 
         var definition = PreviewDefinition();
         var values = CoerceParameterValues(prompted);
-        var document = await PrepareDefinitionAsync(definition, prompted, token);
+        var document = await PrepareDefinitionAsync(definition, prompted, token, language);
         if (!token.IsCancellationRequested)
         {
             _analysisDocument = document;
@@ -159,7 +180,7 @@ public partial class ReportDesigner
 
     private async Task<Reporting.Layout.PreparedReport> PrepareDefinitionAsync(ReportDefinition report,
         IReadOnlyDictionary<string, string?>? prompted, CancellationToken token,
-        IEnumerable<DesignerDataSource>? draftSources = null, Features.Creation.WizardPreviewRequest? preview = null)
+        Globalization.ReportLanguage? language, IEnumerable<DesignerDataSource>? draftSources = null, Features.Creation.WizardPreviewRequest? preview = null)
     {
         var registry = BuildRuntimeRegistry(prompted, draftSources);
         if (preview is not null)
@@ -179,8 +200,10 @@ public partial class ReportDesigner
         {
             DigitalLink = Services.GetService(typeof(Reporting.Barcode.Gs1.Gs1DigitalLink)) as Reporting.Barcode.Gs1.Gs1DigitalLink,
             Definition = report,
+            Language = language,
             Measurer = scope.ServiceProvider.GetService<Rendering.ITextMeasurer>(),
             Functions = ActiveFunctions,
+            ScriptRun = scripts,
             ReportScriptResolver = ScriptResolver(report, scripts),
             Limits = PreviewLimits,
             DataSources = registry,

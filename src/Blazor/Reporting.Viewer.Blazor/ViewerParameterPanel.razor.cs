@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Reporting.Parameters;
+using Reporting.Layout;
 using ParameterValue = Reporting.Parameters.ParameterValue;
 
 namespace Reporting.Viewer.Blazor;
@@ -10,6 +11,7 @@ namespace Reporting.Viewer.Blazor;
 public partial class ViewerParameterPanel : IDisposable
 {
     [Parameter, EditorRequired] public ReportViewerSource Source { get; set; } = default!;
+    [Parameter] public Globalization.ReportMessages? Messages { get; set; }
     [Parameter] public bool Busy { get; set; }
     [Parameter] public IReadOnlyDictionary<string, object?>? AppliedValues { get; set; }
     [Parameter] public string? Error { get; set; }
@@ -23,6 +25,7 @@ public partial class ViewerParameterPanel : IDisposable
     private bool HasEditable => Source.Parameters.Any(Source.IsEditable);
     private IEnumerable<IGrouping<string, ReportParameter>> Groups => Source.Parameters
         .Where(p => Source.IsEditable(p) || !p.Hidden && Source.FixedValues.TryGetValue(p.Name, out var fixedValue) && fixedValue.ShowInDialog)
+        .Select(p => Messages is null ? p : p.Localize(Messages))
         .GroupBy(p => Source.ParameterGroups.GetValueOrDefault(p.Name) ?? string.Empty);
 
     private ReportViewerSource? _previous;
@@ -129,7 +132,8 @@ public partial class ViewerParameterPanel : IDisposable
                     ? await source.ResolveValuesAsync!(domain, values, request.Token)
                     : domain.Values.ToArray();
                 request.Token.ThrowIfCancellationRequested();
-                domains[p.Name] = resolved;
+                domains[p.Name] = Messages is null ? resolved : resolved
+                    .Select(option => option with { Label = p.OptionLabel(option, Messages) }).ToArray();
                 var allowed = resolved.Select(option => option.Value).ToHashSet(StringComparer.Ordinal);
                 draft[p.Name] = draft[p.Name].Where(allowed.Contains).ToArray();
             }

@@ -18,6 +18,7 @@ public sealed partial class ReportPaginator
             var result = await Task.Run(() => run.ExecuteAsync(request, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
             document.Diagnostics = result.Diagnostics;
+            document.Globalization = result.Globalization;
             return document;
         }
         catch

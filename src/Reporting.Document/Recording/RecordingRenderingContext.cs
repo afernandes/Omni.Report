@@ -59,6 +59,10 @@ public sealed class RecordingRenderingContext : IClippingRenderingContext, IText
         return new RenderedReport(name, new EquatableArray<RenderedPage>([.. _pages]));
     }
 
+    /// <summary>Captures the catalog context that was used to draw the pages.</summary>
+    public RenderedReport ToLocalizedReport(Globalization.ReportMessages messages, string name = "Canvas") =>
+        ToRenderedReport(name) with { Globalization = DocumentGlobalization.FromMessages(messages) };
+
     /// <summary>Resolves one decoration per recorded page using the original page number and final count.
     /// Returning null suppresses the decoration. The recording remains unchanged.</summary>
     public RenderedReport ToRenderedReport(string name, Func<int, int, PageWatermark?> resolveWatermark)

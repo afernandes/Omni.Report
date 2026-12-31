@@ -16,12 +16,25 @@ public sealed class DesignerParameter : Notifying
     }
 
     private Type? _declaredType;
+    private string? _description;
+    private string? _validationMessage;
+
+    /// <summary>Help shown alongside the input.</summary>
+    public string? Description { get => _description; set => Set(ref _description, value); }
+
+    /// <summary>Message for a missing required value.</summary>
+    public string? ValidationMessage { get => _validationMessage; set => Set(ref _validationMessage, value); }
+
+    internal string? PromptKey { get; set; }
 
     internal DesignerParameter Copy() => new(Name, Type, DefaultValue)
     {
         _declaredType = _declaredType,
+        PromptKey = PromptKey,
         DefaultValueExpression = DefaultValueExpression,
         Prompt = Prompt,
+        Description = Description,
+        ValidationMessage = ValidationMessage,
         Required = Required,
         AllowMultiple = AllowMultiple,
         Hidden = Hidden,
@@ -105,13 +118,13 @@ public sealed class DesignerParameter : Notifying
     /// <summary>CLR type the runtime coerces prompted input to (maps from <see cref="Type"/>).</summary>
     public System.Type ClrType => _declaredType is not null && Type != DesignerFieldType.Text && ClassifyClr(_declaredType) == Type
         ? _declaredType : Type switch
-    {
-        DesignerFieldType.Number => typeof(double),
-        DesignerFieldType.Money => typeof(decimal),
-        DesignerFieldType.Date => typeof(DateTime),
-        DesignerFieldType.Bool => typeof(bool),
-        _ => typeof(string),
-    };
+        {
+            DesignerFieldType.Number => typeof(double),
+            DesignerFieldType.Money => typeof(decimal),
+            DesignerFieldType.Date => typeof(DateTime),
+            DesignerFieldType.Bool => typeof(bool),
+            _ => typeof(string),
+        };
 
     /// <summary>Materializes the core <see cref="Reporting.Parameters.ReportParameter"/> so the
     /// definition (and .repx) persists the full parameter — not just its name/type.</summary>
@@ -126,6 +139,9 @@ public sealed class DesignerParameter : Notifying
             AllowBlank: AllowBlank,
             Hidden: Hidden)
         {
+            PromptKey = PromptKey,
+            Description = Description,
+            ValidationMessage = ValidationMessage,
             DefaultValueExpression = string.IsNullOrWhiteSpace(DefaultValueExpression) ? null : DefaultValueExpression,
         };
 
@@ -231,7 +247,10 @@ public sealed class DesignerParameter : Notifying
         {
             _declaredType = p.ValueType,
             DefaultValueExpression = p.DefaultValueExpression,
+            PromptKey = p.PromptKey,
             Prompt = p.Prompt,
+            Description = p.Description,
+            ValidationMessage = p.ValidationMessage,
             Required = p.Required,
             AllowMultiple = p.AllowMultiple,
             Hidden = p.Hidden,

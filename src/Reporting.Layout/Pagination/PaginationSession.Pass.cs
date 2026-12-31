@@ -224,6 +224,7 @@ internal sealed partial class PaginationSession
         // RDL <Report><Language> (carried in Metadata["Language"]) sets the report's culture, driving
         // Format/FormatDateTime/Style.Format. Opt-in: absent or invalid → null → the context's default culture.
         var culture = def.ResolveCulture();
+        if (request.Language is { } language) culture = language.ResolveFormat(culture);
         var ctx = _planningContext ?? new ReportExpressionContext(_evaluator, culture) { CancellationToken = _cancellationToken };
         ApplyParameters(ctx, request);
         ctx.PrimeReportScope((_reportScopeRows ?? rows).Select(row => row.Fields));

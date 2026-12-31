@@ -4,10 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Reporting.Serialization</RootNamespace>
     <AssemblyName>Reporting.Serialization</AssemblyName>
-    <Description>OmniReport — native report packages, standalone JSON, report projects and adapters for REPX, REPJSON and RDL.</Description>
+    <Description>OmniReport — native report packages, standalone JSON, report projects and adapters for REPX and REPJSON.</Description>
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Reporting.Serialization.Rdl" />
     <ProjectReference Include="..\Reporting.Core\Reporting.Core.csproj" />
   </ItemGroup>
 

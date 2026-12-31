@@ -6,13 +6,13 @@ using Reporting.Styling;
 namespace Reporting.CodeFirst;
 
 /// <summary>
-/// Fluent builder for a banded <see cref="TablixElement"/> table. Each <see cref="Column"/>
+/// Fluent builder for a banded <see cref="TablixElement"/> table. Each <see cref="Column(string, string, double)"/>
 /// adds a header label (cell row 0) and a per-row detail cell (cell row 1); the renderer draws
 /// the header once and repeats the detail row for every record of the bound data source.
 /// </summary>
 public sealed partial class TablixBuilder
 {
-    private readonly List<(string Header, string Expression, double Width)> _columns = [];
+    private readonly List<(string Header, string Expression, double Width, string? HeaderId)> _columns = [];
     private string? _dataSet;
     private string? _masterRelation;
     private TablixElement? _flatTemplate;
@@ -77,15 +77,20 @@ public sealed partial class TablixBuilder
     /// <paramref name="width"/> is an optional relative weight: leave it <c>0</c> for an equal
     /// share, or pass e.g. <c>2</c> to make this column twice as wide as a <c>1</c>-weight column.
     /// Weights only take effect when at least one column sets one.</summary>
-    public TablixBuilder Column(string header, string expression, double width = 0)
+    public TablixBuilder Column(string header, string expression, double width = 0, string? headerId = null)
     {
-        _columns.Add((header, expression, width));
+        _columns.Add((header, expression, width, headerId));
         return this;
     }
+
+    /// <summary>Adds a weighted column without an explicit header ID.</summary>
+    public TablixBuilder Column(string header, string expression, double width)
+        => Column(header, expression, width, null);
 
     private readonly List<(string Expr, string? Sort, bool Desc)> _rowGroups = [];
     private readonly List<(string Expr, string? Sort, bool Desc)> _columnGroups = [];
     private string? _corner;
+    private string? _cornerId;
     private string? _cellExpression;
     private Func<Style, Style>? _cellStyle;
     private readonly List<ConditionalFormat> _cellConditionalFormats = [];
@@ -119,7 +124,12 @@ public sealed partial class TablixBuilder
     }
 
     /// <summary>Top-left corner label of a matrix (optional).</summary>
-    public TablixBuilder Corner(string label) { _corner = label; return this; }
+    public TablixBuilder Corner(string label, string? id = null)
+    {
+        _corner = label;
+        _cornerId = id;
+        return this;
+    }
 
     /// <summary>The matrix body cell's value expression, optionally styled (ForeColor/Font/alignment honoured by the
     /// matrix renderer; e.g. <c>.Cell("Fields.Total", s =&gt; s with { HorizontalAlignment = HorizontalAlignment.Right })</c>).</summary>
@@ -133,7 +143,8 @@ public sealed partial class TablixBuilder
     /// <summary>Appends a measure to the matrix and evaluates its expression for each record.
     /// A value declared with <see cref="Cell"/> occupies the first measure column.</summary>
     public TablixBuilder Measure(string title, string expression, TablixAggregation aggregation = TablixAggregation.Sum,
-        Func<Style, Style>? style = null, IEnumerable<ConditionalFormat>? conditionalFormats = null)
+        Func<Style, Style>? style = null, IEnumerable<ConditionalFormat>? conditionalFormats = null,
+        string? id = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
         ArgumentException.ThrowIfNullOrWhiteSpace(expression);
@@ -145,6 +156,7 @@ public sealed partial class TablixBuilder
         };
         var content = new TextBoxElement
         {
+            Id = id ?? Guid.NewGuid().ToString("n"),
             Expression = $"{functionName}({expression})",
             Bounds = Rectangle.Empty,
             Style = style?.Invoke(Style.Default) ?? Style.Default,
@@ -283,6 +295,7 @@ public sealed partial class TablixBuilder
         {
             cells.Add(new TablixCell(0, c, new LabelElement
             {
+                Id = _columns[c].HeaderId ?? Guid.NewGuid().ToString("n"),
                 Text = _columns[c].Header,
                 Bounds = Rectangle.Empty,
             }));
@@ -312,7 +325,12 @@ public sealed partial class TablixBuilder
 
     private IEnumerable<TablixCell> BuildMatrixCells()
     {
-        yield return new TablixCell(0, 0, new LabelElement { Text = _corner ?? string.Empty, Bounds = Rectangle.Empty });
+        yield return new TablixCell(0, 0, new LabelElement
+        {
+            Id = _cornerId ?? Guid.NewGuid().ToString("n"),
+            Text = _corner ?? string.Empty,
+            Bounds = Rectangle.Empty
+        });
         bool hasValueCell = _cellExpression is not null || _measures.Count == 0;
         if (hasValueCell)
         {

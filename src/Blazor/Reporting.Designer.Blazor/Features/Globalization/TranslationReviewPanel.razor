@@ -1,0 +1,63 @@
+@namespace Reporting.Designer.Blazor.Components
+@using Reporting.Globalization
+@inherits LocalizedDesignerComponent
+
+<DesignerModal Visible="true" Title="@T("Review translations")" HeadIcon="languages" OnClose="OnCancel">
+    <ChildContent>
+        <section class="translations review">
+            <span>@T("Only new and changed translations can be selected. Apply to save the draft.")</span>
+            <div class="tools">
+                <input type="search" placeholder="@T("Search translations")" aria-label="@T("Search translations")"
+                       @bind="_search" @bind:event="oninput" @bind:after="Filter" />
+                <select aria-label="@T("Translation status")" @bind="_status" @bind:after="Filter">
+                    <option value="">@T("All") (@Review.Rows.Count)</option>
+                    @foreach (var group in Review.Rows.GroupBy(row => row.Status).OrderBy(group => group.Key))
+                    {
+                        <option value="@group.Key">@T(Label(group.Key)) (@group.Count())</option>
+                    }
+                </select>
+                <button type="button" class="btn" @onclick="() => _selected.UnionWith(_filtered.Where(row => row.CanApply))">@T("Select filtered")</button>
+                <button type="button" class="btn" @onclick="() => _selected.ExceptWith(_filtered)">@T("Clear filtered")</button>
+            </div>
+            <div class="rows" @key="_page">
+                @if (_filtered.Length == 0)
+                {
+                    <p>@T("No translations to review")</p>
+                }
+                @foreach (var row in _filtered.Skip(_page * PageSize).Take(PageSize))
+                {
+                    <label class="difference" data-status="@row.Status" @key="row">
+                        <input type="checkbox" disabled="@(!row.CanApply)" checked="@_selected.Contains(row)"
+                               @onchange="() => Toggle(row)" aria-label="@($"{row.Language} · {row.Key}")" />
+                        <span class="details">
+                            <span class="identity"><strong>@row.Language · @row.Key</strong><b>@T(Label(row.Status))</b></span>
+                            <span class="original">@row.Original</span>
+                            @if (row.Status == TranslationStatus.Outdated)
+                            {
+                                <span>@T("Current original") · @row.CurrentOriginal</span>
+                            }
+                            <span class="pair">
+                                <span><small>@T("Current translation")</small>@(row.CurrentText ?? "—")</span>
+                                <span><small>@T("Incoming translation")</small>@(row.Text ?? "—")</span>
+                            </span>
+                        </span>
+                    </label>
+                }
+            </div>
+            <div class="tools">
+                @if (PageCount > 1)
+                {
+                    <button class="btn" type="button" disabled="@(_page == 0)" @onclick="() => _page--">@T("Previous")</button>
+                    <span>@(_page + 1) / @PageCount</span>
+                    <button class="btn" type="button" disabled="@(_page + 1 >= PageCount)" @onclick="() => _page++">@T("Next")</button>
+                }
+            </div>
+        </section>
+    </ChildContent>
+    <Footer>
+        <button class="btn back" type="button" @onclick="OnCancel">@T("Back")</button>
+        <button class="btn primary merge" type="button" disabled="@(_selected.Count == 0)" @onclick="Merge">
+            @T("Add to draft ({0})", _selected.Count)
+        </button>
+    </Footer>
+</DesignerModal>

@@ -43,8 +43,12 @@ internal sealed partial class PaginationSession
 
     private Func<string, object?[], object?>? ResolveFunctions(PaginationRequest request)
     {
-        var resolver = request.ReportScriptResolver ?? request.CodeFunctionResolver;
-        return (request.Functions ?? _functions)?.CreateResolver(resolver) ?? resolver;
+        var messages = request.Messages ?? request.Definition.BindMessages(request.Language);
+        _evaluator.Messages = messages;
+        Func<string, object?[], object?>? resolver = request.ScriptRun is { } run
+            ? (name, arguments) => run.Invoke(name, arguments, messages)
+            : request.ReportScriptResolver ?? request.CodeFunctionResolver;
+        return (request.Functions ?? _functions)?.CreateResolver(resolver, messages) ?? resolver;
     }
 
     internal async Task<RenderedReport> ExecuteAsync(PaginationRequest request, CancellationToken ct)
@@ -57,7 +61,11 @@ internal sealed partial class PaginationSession
             await using var reader = ReadSequentialRows(source, ct).GetAsyncEnumerator(ct);
             var pages = await ExecutePassAsync(request, [], _preparedSources,
                 request.Measurer ?? new AverageWidthTextMeasurer(), 0, reader, groupPlan: groupPlan).ConfigureAwait(false);
-            var report = new RenderedReport(request.Definition.Name, new(pages)) { Diagnostics = WithRenderDiagnostics(InspectLimitations(request.Definition)) };
+            var report = new RenderedReport(request.Definition.Name, new(pages))
+            {
+                Globalization = request.DocumentCulture,
+                Diagnostics = WithRenderDiagnostics(InspectLimitations(request.Definition))
+            };
             layout.Complete();
             return report;
         }
@@ -68,7 +76,7 @@ internal sealed partial class PaginationSession
         using var operation = Reporting.Diagnostics.ReportTelemetry.Start("layout", ct);
         var result = ExecutePrepared(request, allSources, ct);
         operation.Complete();
-        return result;
+        return result with { Globalization = request.DocumentCulture };
     }
 
     private PaginationRequest InitializeRequest(PaginationRequest request, CancellationToken ct)
@@ -76,6 +84,7 @@ internal sealed partial class PaginationSession
         _strictBarcodes = request.StrictBarcodes;
         _budget = new PaginationBudget(request.Limits);
         ct.ThrowIfCancellationRequested();
+        request = request.ResolveContent();
         ValidatePageSetup(request.Definition);
         ValidateLayoutExpressions(request, ct);
         if (request.SubreportDepth == 0 && request.Definition.Watermarks is not null)
@@ -136,13 +145,19 @@ internal sealed partial class PaginationSession
         // the last page can't be identified during the forward-only first pass, only its total count can.
         if (!twoPass)
         {
-            return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(firstPass.ToArray())) { Diagnostics = WithRenderDiagnostics(diagnostics) };
+            return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(firstPass.ToArray()))
+            {
+                Diagnostics = WithRenderDiagnostics(diagnostics)
+            };
         }
         _expressionTest = test;
         _strictBarcodes = request.StrictBarcodes;
         _renderDiagnostics.Clear();
         var secondPass = ExecutePass(request, iterationRows, allSources, measurer, totalPagesHint: totalPages);
-        return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(secondPass.ToArray())) { Diagnostics = WithRenderDiagnostics(diagnostics) };
+        return new RenderedReport(request.Definition.Name, new EquatableArray<RenderedPage>(secondPass.ToArray()))
+        {
+            Diagnostics = WithRenderDiagnostics(diagnostics)
+        };
     }
 
     private bool IsBandVisible(IBand band, IReportExpressionContext context)
