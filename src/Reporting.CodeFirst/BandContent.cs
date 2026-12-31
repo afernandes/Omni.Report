@@ -530,6 +530,10 @@ public sealed partial class BandContent
         return this;
     }
 
+    /// <summary>Starts a chart without axis titles.</summary>
+    public BandContent Chart(ChartKind kind, string? title)
+        => Chart(kind, title, null, null);
+
     /// <summary>Adds a data series to the pending chart. <paramref name="categoryExpression"/>
     /// and <paramref name="valueExpression"/> are NCalc expressions evaluated per row
     /// (e.g. <c>"Fields.mes"</c>, <c>"Fields.total"</c>); rows that share a category are summed.</summary>
@@ -603,6 +607,10 @@ public sealed partial class BandContent
         return this;
     }
 
+    /// <summary>Starts a gauge without a title.</summary>
+    public BandContent Gauge(string valueExpression, GaugeKind kind)
+        => Gauge(valueExpression, kind, null);
+
     /// <summary>Sets the numeric min/max range of the pending gauge or data bar.</summary>
     public BandContent Range(double min, double max)
         => MutatePending(e => e switch
@@ -662,6 +670,10 @@ public sealed partial class BandContent
         };
         return this;
     }
+
+    /// <summary>Starts an indicator without a title.</summary>
+    public BandContent Indicator(string valueExpression, IndicatorKind kind)
+        => Indicator(valueExpression, kind, null);
 
     /// <summary>Adds a state range to the pending indicator (states are ordered low → high;
     /// the matched state's position drives the icon direction/colour).</summary>

@@ -6,7 +6,7 @@ using Reporting.Styling;
 namespace Reporting.CodeFirst;
 
 /// <summary>
-/// Fluent builder for a banded <see cref="TablixElement"/> table. Each <see cref="Column"/>
+/// Fluent builder for a banded <see cref="TablixElement"/> table. Each <see cref="Column(string, string, double)"/>
 /// adds a header label (cell row 0) and a per-row detail cell (cell row 1); the renderer draws
 /// the header once and repeats the detail row for every record of the bound data source.
 /// </summary>
@@ -82,6 +82,10 @@ public sealed partial class TablixBuilder
         _columns.Add((header, expression, width, headerId));
         return this;
     }
+
+    /// <summary>Adds a weighted column without an explicit header ID.</summary>
+    public TablixBuilder Column(string header, string expression, double width)
+        => Column(header, expression, width, null);
 
     private readonly List<(string Expr, string? Sort, bool Desc)> _rowGroups = [];
     private readonly List<(string Expr, string? Sort, bool Desc)> _columnGroups = [];
