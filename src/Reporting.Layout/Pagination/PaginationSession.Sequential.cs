@@ -13,7 +13,8 @@ internal sealed partial class PaginationSession
     private static readonly HashSet<string> SequentialFunctions = new(StringComparer.OrdinalIgnoreCase)
     {
         "Abs", "Coalesce", "Concat", "Format", "FormatCurrency", "FormatNumber", "IIf",
-        "IsNothing", "IsNull", "Len", "Lower", "Round", "Trim", "Upper"
+        "IsNothing", "IsNull", "Len", "Lower", "Round", "Trim", "Upper",
+        "Tr", "ReportLanguage", "ReportCulture"
     };
 
     private IReportDataSource? TryGetSequentialSource(PaginationRequest request, SequentialGroupPlan? groupPlan = null)

@@ -14,4 +14,7 @@
     <ProjectReference Include="..\..\samples\Reporting.Samples.CodeFirst\Reporting.Samples.CodeFirst.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
+  </ItemGroup>
 </Project>

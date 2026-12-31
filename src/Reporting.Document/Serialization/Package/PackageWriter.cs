@@ -8,7 +8,7 @@ namespace Reporting.Layout.Internal;
 
 internal static class PackageWriter
 {
-    internal static void Write(string name, EquatableArray<PaginationDiagnostic> diagnostics,
+    internal static void Write(string name, DocumentGlobalization? globalization, EquatableArray<PaginationDiagnostic> diagnostics,
         int count, IEnumerable<RenderedPage> pages, Stream destination, RepDocLimits limits, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -68,7 +68,7 @@ internal static class PackageWriter
         string indexHash = WriteMetadata("index.json", index);
         string sectionsHash = WriteMetadata("sections.json", sections.Sections);
         WriteMetadata("manifest.json", new PackageManifest(PackageJson.Format, PackageJson.Version,
-            name, count, diagnostics, indexHash, sectionsHash));
+            name, count, diagnostics, indexHash, sectionsHash, globalization));
 
         string WriteMetadata<T>(string path, T value)
         {

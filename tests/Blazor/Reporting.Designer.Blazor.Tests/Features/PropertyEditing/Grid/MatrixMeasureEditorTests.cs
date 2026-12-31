@@ -21,7 +21,7 @@ public sealed class MatrixMeasureEditorTests : BunitContext
             .ReportHeader(h => h.Height(10).Tablix(m => m.RowGroup("Fields.Store").ColumnGroup("Fields.Month")
                 .Measure("Units", "Fields.Quantity").Measure("Revenue", "Fields.Revenue", style: s => s with { Format = "N2" }))
                 .At(0, 0).Size(120, 10)).Detail(d => d.Height(0)).Build();
-        var state = new DesignerState();
+        var state = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         state.LoadRdl(new RdlExporter().SaveToBytes(report.Definition));
         var element = state.Report.Bands.SelectMany(b => b.Elements).Single(e => e.TablixIsMatrix);
         var original = element.MatrixMeasures.ToArray();

@@ -15,7 +15,7 @@ public class DesignerRdlRoundTripTests
     [Fact]
     public void Exported_rdl_is_a_2016_report_definition()
     {
-        var rdl = new DesignerState().SaveRdl();
+        var rdl = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() }.SaveRdl();
         var xml = Encoding.UTF8.GetString(rdl);
         xml.Should().Contain("<Report");
         xml.Should().Contain("schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition");
@@ -24,7 +24,7 @@ public class DesignerRdlRoundTripTests
     [Fact]
     public void A_parameter_round_trips_through_designer_rdl_export_and_import()
     {
-        var state = new DesignerState();
+        var state = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         state.Parameters.Clear();
         state.Parameters.Add(new DesignerParameter("ano", DesignerFieldType.Number, "2026")
         {
@@ -33,7 +33,7 @@ public class DesignerRdlRoundTripTests
 
         // Exportar RDL → Importar RDL into a fresh designer.
         var rdl = state.SaveRdl();
-        var reloaded = new DesignerState();
+        var reloaded = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         reloaded.LoadRdl(rdl);
 
         reloaded.Parameters.Should().ContainSingle("the report parameter survives the RDL round-trip");

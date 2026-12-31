@@ -7,7 +7,7 @@ namespace Reporting.Parameters;
 public sealed record ReportParameter(
     string Name,
     Type ValueType,
-    string? Prompt = null,
+    [property: System.ComponentModel.Localizable(true)] string? Prompt = null,
     object? DefaultValue = null,
     bool AllowMultiple = false,
     bool Required = true,
@@ -20,4 +20,15 @@ public sealed record ReportParameter(
     /// in OmniReport syntax, evaluated at run start to seed the value when no literal <see cref="DefaultValue"/>
     /// and no prompted value are supplied. Mutually exclusive with <see cref="DefaultValue"/>.</summary>
     public string? DefaultValueExpression { get; init; }
+
+    /// <summary>Stable semantic key for the prompt. Defaults to Parameters.Name.Prompt.</summary>
+    public string? PromptKey { get; init; }
+
+    /// <summary>Optional help shown next to the input.</summary>
+    [System.ComponentModel.Localizable(true)]
+    public string? Description { get; init; }
+
+    /// <summary>Message shown when a required selection is missing.</summary>
+    [System.ComponentModel.Localizable(true)]
+    public string? ValidationMessage { get; init; }
 }

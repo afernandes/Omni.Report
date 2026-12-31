@@ -31,6 +31,7 @@ internal static class IconCatalog
         "move-vertical"      => "<path d='m8 18 4 4 4-4'/><path d='m8 6 4-4 4 4'/><path d='M12 2v20'/>",
         "file"               => FileOutline,
         "file-text"          => FileOutline + "<path d='M16 13H8'/><path d='M16 17H8'/><path d='M10 9H8'/>",
+        "languages"          => "<path d='M3 5h12M9 2v3m3 0c-1 6-4 9-9 11m2-8c1 3 3 5 6 7m1 6 5-12 5 12m-8-4h6'/>",
         "file-cog"           => FileOutline + "<circle cx='12' cy='15' r='2'/><path d='M12 12v1m0 4v1m-3.46-2.5.87-.5m4.18 0 .87.5m-5.92 1.5.87.5m4.18 0 .87-.5'/>",
         "file-pdf"           => FileOutline + "<path d='M7 18c3-3 5-8 4-9-2-1-1 4 2 6 2 2 5 2 4 0-1-2-7 0-10 3Z'/>",
         "file-spreadsheet"   => FileOutline + "<path d='M8 12h8v6H8zM12 12v6M8 15h8'/>",

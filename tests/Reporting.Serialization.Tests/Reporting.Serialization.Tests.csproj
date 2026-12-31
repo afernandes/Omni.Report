@@ -18,4 +18,7 @@
     <EmbeddedResource Include="..\..\schemas\rdl\2016-01\ReportDefinition.xsd" Link="ReportDefinition.xsd" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
+  </ItemGroup>
 </Project>

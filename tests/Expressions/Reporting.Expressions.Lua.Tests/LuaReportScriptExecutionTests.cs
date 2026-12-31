@@ -24,6 +24,28 @@ public sealed class LuaReportScriptExecutionTests
     };
 
     [Fact]
+    public void Invoke_TranslatedMessage_UsesFreshGlobalsAndOnlyDeclaredMessages()
+    {
+        var definition = Report("""
+            function Describe(value)
+                local text = Report.Language .. "/" .. Report.Culture .. "/" .. Tr("item", value)
+                Report.Language = "modified"
+                return text .. "/" .. Tr("private")
+            end
+            """) with
+        {
+            Messages = new(new Dictionary<string, string> { ["item"] = "Item {0}" })
+        };
+        var messages = new Globalization.ReportLanguage("fr", "en-US")
+        {
+            Lookup = (key, _) => key == "item" ? "Article {0}" : "Hidden"
+        }.Bind([], messages: definition.Messages);
+        using var run = Host(_ => true).Open(definition, default);
+        Assert.Equal("fr/en-US/Article 4/private", run.Invoke("Describe", [4], messages));
+        Assert.Equal("fr/en-US/Article 7/private", run.Invoke("Describe", [7], messages));
+    }
+
+    [Fact]
     public void Invoke_AuthorizedModule_UsesFreshLocalsAndHostPrecedence()
     {
         using var run = Host(_ => true).Open(Report(Source), default);

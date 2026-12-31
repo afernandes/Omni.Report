@@ -41,6 +41,9 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
     }
 
     /// <inheritdoc />
+    public DocumentGlobalization? Globalization => _reader.Manifest.Globalization;
+
+    /// <summary>Document name.</summary>
     public string Name => _reader.Manifest.Name;
     /// <inheritdoc />
     public EquatableArray<PaginationDiagnostic> Diagnostics => _reader.Manifest.Diagnostics;
@@ -139,7 +142,7 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
             throw new InvalidDataException("Document exceeds the materialization limit. Use OpenPages instead.");
         }
         using var pages = OpenPages(cancellationToken: cancellationToken);
-        var report = new RenderedReport(Name, new(pages)) { Diagnostics = Diagnostics };
+        var report = new RenderedReport(Name, new(pages)) { Diagnostics = Diagnostics, Globalization = Globalization };
         if (!report.GetSections().SequenceEqual(Sections)) throw new InvalidDataException("Invalid navigation map.");
         return report;
     }

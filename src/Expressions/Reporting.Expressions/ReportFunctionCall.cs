@@ -9,13 +9,14 @@ internal static partial class ReportFunctionCall
 {
     private static readonly BoundedCache<string, string?> Calls = new(256, StringComparer.Ordinal);
 
-    [GeneratedRegex(@"\A\s*Code\.[A-Za-z_][A-Za-z0-9_]*\s*\(")]
+    [GeneratedRegex(@"\A\s*(?:Code\.[A-Za-z_][A-Za-z0-9_]*|[Tt][Rr])\s*\(")]
     private static partial Regex CallStart();
 
     internal static string? WithTypedArguments(string text)
     {
         var trimmed = text.AsSpan().Trim();
-        if (!trimmed.StartsWith("Code.", StringComparison.Ordinal) || trimmed[^1] != ')' || text.Length > 16_384)
+        if ((!trimmed.StartsWith("Code.", StringComparison.Ordinal) &&
+             !trimmed.StartsWith("Tr", StringComparison.OrdinalIgnoreCase)) || trimmed[^1] != ')' || text.Length > 16_384)
         {
             return null;
         }

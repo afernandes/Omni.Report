@@ -338,6 +338,10 @@ public sealed partial class ElementViewModel : Notifying
     public string ChartTitle { get => _chartTitle; set => Set(ref _chartTitle, value); }
 
     private bool _showLegend = true;
+    private string? _categoryAxisTitle;
+    public string? CategoryAxisTitle { get => _categoryAxisTitle; set => Set(ref _categoryAxisTitle, value); }
+    private string? _valueAxisTitle;
+    public string? ValueAxisTitle { get => _valueAxisTitle; set => Set(ref _valueAxisTitle, value); }
     public bool ShowLegend { get => _showLegend; set => Set(ref _showLegend, value); }
 
     /// <summary>Chart series. Each row contributes category/value points; round-trips through
@@ -831,6 +835,8 @@ public sealed partial class ElementViewModel : Notifying
         }
         c.ChartKind = ChartKind;
         c.ChartTitle = ChartTitle;
+        c.CategoryAxisTitle = CategoryAxisTitle;
+        c.ValueAxisTitle = ValueAxisTitle;
         c.ShowLegend = ShowLegend;
         foreach (var s in ChartSeries)
         {

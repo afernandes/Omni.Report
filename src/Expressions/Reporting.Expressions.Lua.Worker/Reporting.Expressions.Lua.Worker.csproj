@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MoonSharp" />
+    <Compile Include="../../Reporting.Drawing/Globalization/MessagePattern.cs" Link="MessagePattern.cs" />
   </ItemGroup>
 </Project>

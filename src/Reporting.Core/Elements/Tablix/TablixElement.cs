@@ -145,14 +145,17 @@ public sealed record TablixElement : ReportElement
     /// <summary>Label for a <b>group subtotal</b> row/column. The placeholder <c>{0}</c> is replaced by the
     /// group's value (e.g. <c>"Total {0}"</c> → "Total Sul"). When null, the default <c>"Total {0}"</c> is
     /// used. Applies to both row and column subtotals.</summary>
+    [System.ComponentModel.Localizable(true)]
     public string? SubtotalLabel { get; init; }
 
     /// <summary>Label for the <b>grand total</b> row/column. When null, the default <c>"Total geral"</c> is
     /// used. Applies to both row and column grand totals.</summary>
+    [System.ComponentModel.Localizable(true)]
     public string? GrandTotalLabel { get; init; }
 
     /// <summary>Message rendered (centred, in place of the grid) when the bound dataset yields no rows —
     /// RDL <c>&lt;NoRowsMessage&gt;</c>. When null, an empty dataset renders nothing.</summary>
+    [System.ComponentModel.Localizable(true)]
     public string? NoRowsMessage { get; init; }
 
     /// <summary>When the matrix is taller than the page, it splits across pages by row (SSRS/XtraReports style)

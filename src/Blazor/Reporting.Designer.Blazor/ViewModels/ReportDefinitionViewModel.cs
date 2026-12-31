@@ -36,6 +36,30 @@ public sealed partial class ReportDefinitionViewModel : Notifying
     // Report-level tables preserved opaquely across load→save (no dedicated Designer editor yet), so opening and
     // re-saving a report never silently drops its Metadata (e.g. Language) or its named styles.
     private EquatableDictionary<string, string> _extensions = EquatableDictionary<string, string>.Empty;
+    private EquatableDictionary<string, string> _messages = EquatableDictionary<string, string>.Empty;
+    internal EquatableDictionary<string, string> Messages
+    {
+        get => _messages;
+        set => Set(ref _messages, value);
+    }
+
+    private EquatableArray<Globalization.ReportTranslation> _translations;
+    private EquatableArray<string> _translationLanguages;
+    internal EquatableArray<Globalization.ReportTranslation> Translations
+    {
+        get => _translations;
+        set => Set(ref _translations, value);
+    }
+
+    internal EquatableArray<string> TranslationLanguages
+    {
+        get => _translationLanguages;
+        set => Set(ref _translationLanguages, value);
+    }
+
+    internal string[] TargetLanguages() => TranslationLanguages.Concat(Translations.Select(t => t.Language))
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+
     private EquatableDictionary<string, string> _metadata = EquatableDictionary<string, string>.Empty;
     private EquatableArray<ReportScript> _scripts = EquatableArray<ReportScript>.Empty;
     public EquatableArray<ReportScript> Scripts { get => _scripts; set => Set(ref _scripts, value); }
@@ -229,6 +253,9 @@ public sealed partial class ReportDefinitionViewModel : Notifying
             Extensions = _extensions,
             Analysis = Analysis,
             Metadata = _metadata,
+            Messages = _messages,
+            TranslationLanguages = _translationLanguages,
+            Translations = _translations,
             Scripts = Scripts,
             NamedStyles = this.NamedStyles,
             Watermarks = Watermarks,
@@ -307,6 +334,9 @@ public sealed partial class ReportDefinitionViewModel : Notifying
         var vm = new ReportDefinitionViewModel(definition.Name) { PageSetup = definition.PageSetup, Watermarks = definition.Watermarks };
         vm._extensions = definition.Extensions;
         vm.Analysis = definition.Analysis;
+        vm._messages = definition.Messages;
+        vm._translationLanguages = definition.TranslationLanguages;
+        vm._translations = definition.Translations;
         vm._metadata = definition.Metadata;       // preserved opaquely (no editor yet) so save doesn't drop them
         vm._scripts = definition.Scripts;
         vm.NamedStyles = definition.NamedStyles;

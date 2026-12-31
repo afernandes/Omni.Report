@@ -68,6 +68,7 @@ internal sealed partial class PaginationSession
         var fragmentRequest = new PaginationRequest
         {
             Definition = fragment,
+            Language = request.Language,
             DataSources = request.DataSources,
             Parameters = request.Parameters,
             Measurer = measurer,
@@ -75,6 +76,8 @@ internal sealed partial class PaginationSession
             Functions = request.Functions,
             CodeFunctionResolver = request.CodeFunctionResolver,
             ReportScriptResolver = request.ReportScriptResolver,
+            ScriptRun = request.ScriptRun,
+            Messages = request.Messages,
             SubreportResolver = request.SubreportResolver,
             MapTileResolver = request.MapTileResolver,
             SubreportDepth = request.SubreportDepth
@@ -96,7 +99,7 @@ internal sealed partial class PaginationSession
             _ancestorContext = current,
             _measurementGroupDepth = depth
         };
-        run._evaluator.CodeFunctionResolver = ResolveFunctions(request);
+        run._evaluator.CodeFunctionResolver = run.ResolveFunctions(request);
         foreach (var pair in _resolvedSubreports) run._resolvedSubreports[pair.Key] = pair.Value;
         try
         {

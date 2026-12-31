@@ -11,7 +11,7 @@
 
   <ItemGroup>
     <!-- RdlImporter -->
-    <ProjectReference Include="..\..\src\Reporting.Serialization\Reporting.Serialization.csproj" />
+    <ProjectReference Include="..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
     <!-- data registry + in-memory source to feed the imported report -->
     <ProjectReference Include="..\..\src\DataSources\Reporting.DataSources\Reporting.DataSources.csproj" />
     <!-- paginate + render + export -->

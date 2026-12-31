@@ -1,5 +1,7 @@
 # Benchmarks
 
+A [medição de globalização](desempenho-globalizacao.md) compara o texto direto com catálogos incorporados e externos até 1 milhão de registros.
+
 A [medição de fontes de dados](validacao-fontes.md#medir-a-leitura) compara amostragem, cancelamento e leitura integral em seis cenários com `--sources`.
 
 Harness BenchmarkDotNet em `benchmarks/Reporting.Benchmarks`. Serve a dois propósitos: **barreira contra

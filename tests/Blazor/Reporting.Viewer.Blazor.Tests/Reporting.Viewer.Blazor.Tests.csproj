@@ -24,4 +24,7 @@
     <PackageReference Include="PdfPig" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Reporting.Serialization.Rdl\Reporting.Serialization.Rdl.csproj" />
+  </ItemGroup>
 </Project>

@@ -95,3 +95,20 @@
 @container designer (max-width: 580px) {
     .pp-label { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px; }
 }
+
+.pp-label {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.pp-help {
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+@media (max-width: 520px) {
+    .pp-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+}

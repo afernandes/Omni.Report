@@ -43,6 +43,12 @@
                     <label>@T("Prompt")
                         <input type="text" class="parameter-prompt" @bind="_draft.Prompt" placeholder="@_draft.Name" />
                     </label>
+                    <label>@T("Description")
+                        <input type="text" @bind="_draft.Description" />
+                    </label>
+                    <label>@T("Validation message")
+                        <input type="text" @bind="_draft.ValidationMessage" placeholder="@T("Missing required value")" />
+                    </label>
                     <fieldset>
                         <legend>@T("Behavior")</legend>
                         <div class="pair">

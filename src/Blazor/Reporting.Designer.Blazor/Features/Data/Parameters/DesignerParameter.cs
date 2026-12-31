@@ -16,12 +16,25 @@ public sealed class DesignerParameter : Notifying
     }
 
     private Type? _declaredType;
+    private string? _description;
+    private string? _validationMessage;
+
+    /// <summary>Help shown alongside the input.</summary>
+    public string? Description { get => _description; set => Set(ref _description, value); }
+
+    /// <summary>Message for a missing required value.</summary>
+    public string? ValidationMessage { get => _validationMessage; set => Set(ref _validationMessage, value); }
+
+    internal string? PromptKey { get; set; }
 
     internal DesignerParameter Copy() => new(Name, Type, DefaultValue)
     {
         _declaredType = _declaredType,
+        PromptKey = PromptKey,
         DefaultValueExpression = DefaultValueExpression,
         Prompt = Prompt,
+        Description = Description,
+        ValidationMessage = ValidationMessage,
         Required = Required,
         AllowMultiple = AllowMultiple,
         Hidden = Hidden,
@@ -126,6 +139,9 @@ public sealed class DesignerParameter : Notifying
             AllowBlank: AllowBlank,
             Hidden: Hidden)
         {
+            PromptKey = PromptKey,
+            Description = Description,
+            ValidationMessage = ValidationMessage,
             DefaultValueExpression = string.IsNullOrWhiteSpace(DefaultValueExpression) ? null : DefaultValueExpression,
         };
 
@@ -231,7 +247,10 @@ public sealed class DesignerParameter : Notifying
         {
             _declaredType = p.ValueType,
             DefaultValueExpression = p.DefaultValueExpression,
+            PromptKey = p.PromptKey,
             Prompt = p.Prompt,
+            Description = p.Description,
+            ValidationMessage = p.ValidationMessage,
             Required = p.Required,
             AllowMultiple = p.AllowMultiple,
             Hidden = p.Hidden,

@@ -15,13 +15,22 @@ public class DropdownFileItemTests : Bunit.BunitContext
 {
     public DropdownFileItemTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
-    private IRenderedComponent<TopBar> OpenArquivoMenu()
+    private IRenderedComponent<TopBar> OpenArquivoMenu(bool hasRdl = true)
     {
         var cut = Render<TopBar>(p => p.Add(x => x.DocumentName, "r")
-            .Add(x => x.Commands, Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build([])));
+            .Add(x => x.Commands, Reporting.Designer.Blazor.Services.DesignerCommandCatalog.Build([], hasRdl: hasRdl)));
         cut.FindAll("button.menu-item").First(b => b.TextContent.Contains("File")).Click();
         cut.FindAll(".dropdown-panel").Should().ContainSingle("the Arquivo menu is open");
         return cut;
+    }
+
+    [Fact]
+    public void FileMenu_WithoutRdlAdapter_OnlyOffersNativeDefinitions()
+    {
+        var menu = OpenArquivoMenu(hasRdl: false);
+        Assert.Empty(menu.FindAll("input[accept='.rdl']"));
+        Assert.DoesNotContain("Export RDL", menu.Markup);
+        Assert.Contains("Open report", menu.Markup);
     }
 
     [Fact]

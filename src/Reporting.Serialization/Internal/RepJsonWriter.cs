@@ -132,6 +132,9 @@ internal static class RepJsonWriter
             ["required"] = p.Required,
             ["allowMultiple"] = p.AllowMultiple,
         };
+        if (p.PromptKey is not null) o["promptKey"] = p.PromptKey;
+        if (p.Description is not null) o["description"] = p.Description;
+        if (p.ValidationMessage is not null) o["validationMessage"] = p.ValidationMessage;
         if (p.Prompt is not null)
         {
             o["prompt"] = p.Prompt;
@@ -532,6 +535,8 @@ internal static class RepJsonWriter
                 break;
             case ChartElement chart:
                 o["chartKind"] = chart.Kind.ToString();
+                if (chart.CategoryAxisTitle is not null) o["categoryAxisTitle"] = chart.CategoryAxisTitle;
+                if (chart.ValueAxisTitle is not null) o["valueAxisTitle"] = chart.ValueAxisTitle;
                 if (chart.Title is not null)
                 {
                     o["title"] = chart.Title;
@@ -645,6 +650,7 @@ internal static class RepJsonWriter
                 o["minimum"] = gauge.MinimumExpression;
                 o["maximum"] = gauge.MaximumExpression;
                 o["value"] = gauge.ValueExpression;
+                if (gauge.Title is not null) o["title"] = gauge.Title;
                 if (gauge.Ranges.Count > 0)
                 {
                     o["ranges"] = new JsonArray(gauge.Ranges.Select(r => (JsonNode?)new JsonObject
@@ -676,6 +682,7 @@ internal static class RepJsonWriter
             case IndicatorElement ind:
                 o["indicatorKind"] = ind.Kind.ToString();
                 o["value"] = ind.ValueExpression;
+                if (ind.Title is not null) o["title"] = ind.Title;
                 if (ind.States.Count > 0)
                 {
                     o["states"] = new JsonArray(ind.States.Select(st => (JsonNode?)new JsonObject

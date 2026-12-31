@@ -16,6 +16,7 @@ public sealed class DocumentTab : Notifying, IDisposable
         Variables.CollectionChanged += OnCatalogChanged;
         History.Changed += RaiseChanged;
     }
+    internal string? PreviewLanguage { get; set; }
     internal bool CodeVisited { get; set; }
     internal bool CodeView { get; set; }
     internal int ScriptIndex { get; set; }

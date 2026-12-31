@@ -41,6 +41,9 @@ public sealed record ReportViewerOptions
     /// <summary>Show the export buttons (PDF / XLSX). Default true.</summary>
     public bool ShowExport { get; init; } = true;
 
+    /// <summary>Offer registered Word, HTML and SVG exporters in the toolbar.</summary>
+    public bool ShowAdditionalExports { get; init; }
+
     /// <summary>Shows the print button. Without a configured printer or callback,
     /// the viewer opens the browser print dialog.</summary>
     public bool ShowPrint { get; init; } = true;

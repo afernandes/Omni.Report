@@ -23,6 +23,15 @@ public sealed record ReportDefinition(
     /// <summary>Optional, ordered projection of visible detail records for analysis.</summary>
     public AnalysisProjection? Analysis { get; init; }
 
+    /// <summary>Original patterns for named Tr calls in expressions and scripts.</summary>
+    public EquatableDictionary<string, string> Messages { get; init; } = EquatableDictionary<string, string>.Empty;
+
+    /// <summary>Target languages, including catalogs awaiting their first translation.</summary>
+    public EquatableArray<string> TranslationLanguages { get; init; }
+
+    /// <summary>Reviewed document translations. Execution language is never stored in the definition.</summary>
+    public EquatableArray<Globalization.ReportTranslation> Translations { get; init; }
+
     /// <summary>Optional rules that select one decoration per physical page.</summary>
     public WatermarkPolicy? Watermarks { get; init; }
 

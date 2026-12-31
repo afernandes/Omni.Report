@@ -8,6 +8,7 @@ namespace Reporting.Expressions;
 public sealed class ApplicationFunction
 {
     private readonly Delegate _handler;
+    private readonly bool _injectMessages;
     private readonly ParameterInfo[] _parameters;
 
     internal ApplicationFunction(string name, Delegate handler, string category, string description)
@@ -28,6 +29,12 @@ public sealed class ApplicationFunction
 
         var methodParameters = handler.Method.GetParameters();
         var names = methodParameters.Length == _parameters.Length ? methodParameters : _parameters;
+        _injectMessages = _parameters.FirstOrDefault()?.ParameterType == typeof(Globalization.ReportMessages);
+        if (_injectMessages)
+        {
+            names = names[1..];
+            _parameters = _parameters[1..];
+        }
         var arguments = names.Select(p => p.Name ?? $"argument{p.Position + 1}").ToArray();
         InsertText = $"Code.{name}({string.Join(", ", arguments)})";
         Signature = $"Code.{name}({string.Join(", ", _parameters.Select((p, i) => $"{arguments[i]}: {p.ParameterType.Name}"))}) → {ReturnType.Name}";
@@ -48,7 +55,7 @@ public sealed class ApplicationFunction
     /// <summary>Number of required positional arguments.</summary>
     public int ParameterCount => _parameters.Length;
 
-    internal object? Invoke(object?[] arguments)
+    internal object? Invoke(object?[] arguments, Globalization.ReportMessages? messages)
     {
         if (arguments.Length != ParameterCount)
             throw new ArgumentException($"{Signature} expects {ParameterCount} argument(s), received {arguments.Length}.");
@@ -74,7 +81,11 @@ public sealed class ApplicationFunction
                 throw new ArgumentException($"Argument {i + 1} of {Signature} cannot be converted to {type.Name}.", ex);
             }
         }
-        try { return _handler.DynamicInvoke(values); }
+        try
+        {
+            return _handler.DynamicInvoke(_injectMessages
+                ? [messages ?? Globalization.ReportMessages.Original([]), .. values] : values);
+        }
         catch (TargetInvocationException ex) when (ex.InnerException is not null)
         {
             ExceptionDispatchInfo.Capture(ex.InnerException).Throw();

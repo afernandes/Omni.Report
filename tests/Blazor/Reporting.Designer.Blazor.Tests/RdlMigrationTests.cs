@@ -10,7 +10,7 @@ public sealed class RdlMigrationTests
     [Fact]
     public void LoadRdl_UnsupportedFilter_PreservesTheActiveReportOnRejection()
     {
-        var state = new DesignerState();
+        var state = new DesignerState { RdlAdapter = new Reporting.Serialization.RdlAdapter() };
         var original = state.Report;
         var bytes = Encoding.UTF8.GetBytes("""
             <Report><DataSets><DataSet Name="Sales"><Filters><Filter>

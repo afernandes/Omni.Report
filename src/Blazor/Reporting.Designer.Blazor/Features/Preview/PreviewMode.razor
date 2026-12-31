@@ -9,6 +9,22 @@
         <button class="tb-btn" type="button" title="@T("Back to designer (Esc)")" @onclick="OnExitClicked">
             <Icon Name="arrow-left" Size="16" CssClass="icon icon-16" /> @T("Designer")
         </button>
+        @if (Designer is { } host && host.State.Report.TargetLanguages() is { Length: > 0 } languages)
+        {
+            <select class="preview-language" aria-label="@T("Report language")" title="@T("Report language")"
+                    value="@(host.State.ActiveTab.PreviewLanguage ?? "default")"
+                    @onchange='args => host.ChangePreviewLanguageAsync(args.Value?.ToString() ?? "default")'>
+                @if (host.ContentLanguage is not null)
+                {
+                    <option value="default">@T("Default")</option>
+                }
+                <option value="@(host.ContentLanguage is null ? "default" : "")">@T("Original")</option>
+                @foreach (var language in languages)
+                {
+                    <option value="@language">@language</option>
+                }
+            </select>
+        }
         <div class="tb-sep"></div>
         @if (Prepared is null)
         {

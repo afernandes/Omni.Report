@@ -6,12 +6,59 @@ using Omni.Localization;
 using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Localization;
+using Reporting.Serialization;
 using Xunit;
 
 namespace Reporting.Designer.Blazor.Tests;
 
 public sealed class ReportLocalizationTests : BunitContext
 {
+    [Fact]
+    public async Task Preview_EmbeddedCatalogAndHostLookup_LocalizesPromptAndPageWithoutEditingSource()
+    {
+        Services.AddOmniTranslations<ReportResource>("fr", new Dictionary<string, string>
+        {
+            ["title.Text"] = "Host title",
+            ["range.start"] = "Starting date"
+        });
+        Services.AddOmniReportLocalization();
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var lookup = ReportTranslationLookup.From(Services.GetRequiredService<IOmniLocalizer<ReportResource>>());
+        var calls = new List<string>();
+        var language = new Globalization.ReportLanguage("fr-CA")
+        {
+            Lookup = (key, culture) =>
+            {
+                calls.Add($"{key}/{culture.Name}");
+                return lookup(key, culture);
+            }
+        };
+        var state = new DesignerState(new ReportDefinitionViewModel("Orders"));
+        var detail = state.Report.FindBand(DesignerBandKind.Detail)!;
+        detail.Elements.Add(new ElementViewModel(DesignerElementKind.Label, "title") { Text = "Orders" });
+        var source = state.BuildDefinition() with
+        {
+            Parameters = new([new Parameters.ReportParameter("Start", typeof(string), "From", "January") { PromptKey = "range.start" }]),
+            Translations = new([new Globalization.ReportTranslation("fr-CA", "title.Text", "Orders", "Commandes")])
+        };
+        var reopened = new DesignerState();
+        reopened.Load(new OmniPackageSerializer().SaveToBytes(source));
+        var designer = Render<ReportDesigner>(p => p.Add(x => x.InitialState, reopened)
+            .Add(x => x.ContentLanguage, language));
+        await designer.InvokeAsync(() => reopened.CommandPaletteOpen = true);
+        var pending = designer.Find(".cmdp-item[data-command-id='view.preview']").ClickAsync(new());
+        designer.WaitForAssertion(() => Assert.Contains("Starting date", designer.Find(".pp-label").TextContent));
+        await designer.Find(".dlg-modal .btn.primary").ClickAsync(new());
+        await pending.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Contains("Commandes", designer.Find(".preview-viewer .page-svg").TextContent);
+        Assert.Single(calls, item => item == "range.start/fr");
+        var saved = reopened.BuildDefinition();
+        Assert.Equal(source.Translations, saved.Translations);
+        Assert.Equal("From", saved.Parameters[0].Prompt);
+        Assert.Equal("range.start", saved.Parameters[0].PromptKey);
+        Assert.Equal("Orders", Assert.IsType<Elements.LabelElement>(saved.Detail.Elements[0]).Text);
+    }
+
     [Theory]
     [InlineData("en-US", "Date")]
     [InlineData("pt-BR", "Data")]

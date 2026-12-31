@@ -17,7 +17,14 @@ internal sealed class LuaReportScriptRun(ReportDefinition definition, bool autho
     private CancellationTokenRegistration _onCancellation;
     private bool _disposed;
 
-    public object? Invoke(string name, object?[] arguments)
+    private Globalization.ReportMessages? _messages;
+
+    public object? Invoke(string name, object?[] arguments) => InvokeCore(name, arguments, null);
+
+    public object? Invoke(string name, object?[] arguments, Globalization.ReportMessages messages) =>
+        InvokeCore(name, arguments, messages);
+
+    private object? InvokeCore(string name, object?[] arguments, Globalization.ReportMessages? messages)
     {
         lock (_gate)
         {
@@ -29,7 +36,15 @@ internal sealed class LuaReportScriptRun(ReportDefinition definition, bool autho
             {
                 if (_lifetime?.IsCancellationRequested == true)
                     throw new ReportScriptExecutionException("The Lua execution time limit was reached.");
-                if (_worker is null) Start();
+                if (_worker is null)
+                {
+                    _messages = messages ?? Globalization.ReportMessages.Original(definition.Translations, definition.ResolveCulture(), definition.Messages);
+                    Start(_messages);
+                }
+                else if (messages is not null && !ReferenceEquals(messages, _messages))
+                {
+                    throw new ReportScriptExecutionException("A Lua worker cannot switch document contexts.");
+                }
                 if (!_exports!.Contains(name))
                     throw new ReportScriptExecutionException("Unknown report function.", $"Code.{name}");
                 if (arguments.Length > 64)
@@ -49,7 +64,7 @@ internal sealed class LuaReportScriptRun(ReportDefinition definition, bool autho
         }
     }
 
-    private void Start()
+    private void Start(Globalization.ReportMessages messages)
     {
         var sources = definition.Scripts.Where(m => m.LanguageId == "lua" && m.Version == 1).Select(m => m.Source).ToArray();
         var exports = LuaFunctionCatalog.Read(sources, cancellationToken, requireValidSource: true);
@@ -59,6 +74,25 @@ internal sealed class LuaReportScriptRun(ReportDefinition definition, bool autho
             if (!_exports.Add(function.Name["Code.".Length..]))
                 throw new ReportScriptExecutionException("The report declares the same function more than once.", function.Name);
         }
+        var patterns = new Dictionary<string, string>(StringComparer.Ordinal);
+        long size = 0;
+        foreach (var entry in definition.Messages)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var pattern = messages.Pattern(entry.Key);
+            size += entry.Key.Length + (long)pattern.Length;
+            if (patterns.Count >= 4096 || size > 524288)
+                throw new ReportScriptExecutionException("The Lua translation catalog exceeds the supported limits.");
+            patterns.Add(entry.Key, pattern);
+        }
+        var setup = JsonSerializer.Serialize(new
+        {
+            sources,
+            language = messages.Language,
+            culture = messages.Culture.Name,
+            currency = messages.Culture.NumberFormat.CurrencySymbol,
+            patterns
+        });
         if (!File.Exists(workerPath))
             throw new ReportScriptExecutionException("The Lua worker is unavailable.");
         var dotnet = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..",
@@ -95,7 +129,7 @@ internal sealed class LuaReportScriptRun(ReportDefinition definition, bool autho
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _lifetime.CancelAfter(TimeSpan.FromSeconds(30));
         _onCancellation = _lifetime.Token.Register(StopWorker, _worker);
-        Exchange(JsonSerializer.Serialize(sources), TimeSpan.FromSeconds(5));
+        Exchange(setup, TimeSpan.FromSeconds(5));
     }
 
     private object? Exchange(string message, TimeSpan timeout)

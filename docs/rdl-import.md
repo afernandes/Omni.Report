@@ -5,6 +5,44 @@ Services) e produz um `ReportDefinition` normal do OmniReport — que renderiza 
 Designer e é equivalente ao que o code-first / low-level produziriam. É a "compatibilidade RDL"
 literal: o caminho de migração SSRS → OmniReport.
 
+## Extensão opcional
+
+O projeto [Reporting.Serialization.Rdl](../src/Reporting.Serialization.Rdl/Reporting.Serialization.Rdl.csproj)
+contém o importador e o exportador. Referencie esse projeto ou o pacote local
+`AndersonN.Omni.Report.Serialization.Rdl` da mesma versão do motor apenas nos aplicativos
+que precisam de RDL. O namespace público continua sendo `Reporting.Serialization`.
+
+No Designer Blazor, registre o adaptador antes de criar a aplicação.
+
+```csharp
+using Reporting.Serialization;
+
+builder.Services.AddSingleton<IRdlAdapter, RdlAdapter>();
+```
+
+Sem esse registro, o menu Arquivo e a paleta de comandos omitem as operações RDL.
+A biblioteca de serialização nativa continua atendendo aos formatos OmniReport, REPX e REPJSON.
+Para operar fora da interface, use diretamente `RdlImporter` e `RdlExporter`. Um estado independente
+também aceita `new DesignerState { RdlAdapter = new RdlAdapter() }`.
+
+## Idioma e traduções
+
+O elemento `Report.Language` preserva a cultura declarada no modelo. Quando ausente, permanece
+ausente. Uma expressão como `=User!Language` é preservada sem execução e produz
+`RDL_LANGUAGE_EXPRESSION`. Cultura desconhecida produz `RDL_LANGUAGE_INVALID`.
+A cultura invariável não tem representação equivalente e gera aviso ao exportar.
+
+O OmniReport grava o catálogo versionado em `omni:Globalization`, dentro de
+[Report.CustomProperties](https://learn.microsoft.com/en-us/openspecs/sql_server_protocols/ms-rdl/808ac55d-030d-4607-b7a8-ac97ea52b595).
+A propriedade `omni:ElementId` mantém as chaves associadas aos componentes representáveis.
+O SSRS não executa o catálogo nem a função `Tr()`. A exportação informa `RDL_GLOBALIZATION`
+e o modo estrito bloqueia a escrita. Editores externos podem remover propriedades personalizadas.
+Preserve o arquivo nativo como origem de autoria.
+
+O catálogo aceita até 20 mil traduções e 4.194.304 caracteres de JSON. Catálogos inválidos,
+duplicados, excessivos ou com versão desconhecida geram `RDL_GLOBALIZATION_INVALID`.
+No modo permissivo, o adaptador descarta o catálogo afetado por inteiro.
+
 ## Uso
 
 ```csharp

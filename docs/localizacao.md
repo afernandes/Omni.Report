@@ -2,6 +2,8 @@
 
 O recurso público `Reporting.Localization.ReportResource` reúne os textos dos controles, diálogos e mensagens do Omni.Report. Os catálogos distribuídos são inglês (`en`, referência e fallback) e português do Brasil (`pt-BR`). O pacote `AndersonN.Omni.Report.Localization` usa o motor `AndersonN.Omni.Localization`. Aplicações que usam somente o Hosting, o Canvas ou os exportadores podem continuar sem essa dependência.
 
+Para traduzir os textos impressos sem trocar o idioma da interface, consulte [Globalização do relatório](globalizacao.md).
+
 ## Habilitar no Blazor Server
 
 O registro do Viewer, da impressão do Designer ou da integração de dados do Designer já inclui o recurso, uma única vez por contêiner. Ao usar o Designer isoladamente, chame `builder.Services.AddOmniReportLocalization()` com o namespace `Reporting.Localization`.

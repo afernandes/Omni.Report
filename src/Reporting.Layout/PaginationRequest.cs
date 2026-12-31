@@ -28,7 +28,27 @@ public sealed class PaginationRequest
     public PaginationLimits? Limits { get; init; }
 
     /// <summary>The report to render. Required.</summary>
-    public required ReportDefinition Definition { get; init; }
+    public required ReportDefinition Definition { get => _definition; init => _definition = value; }
+    private ReportDefinition _definition = null!;
+
+    /// <summary>Content language and optional formatting override for this execution only.</summary>
+    public Globalization.ReportLanguage? Language { get; init; }
+
+    /// <summary>Optional host-authorized execution. The caller owns and disposes the run.</summary>
+    public Expressions.Scripting.IReportScriptRun? ScriptRun { get; init; }
+
+    internal Globalization.ReportMessages? Messages { get; set; }
+
+    internal DocumentGlobalization DocumentCulture =>
+        DocumentGlobalization.FromMessages(Messages!, Definition.ResolveCulture());
+
+    internal PaginationRequest ResolveContent()
+    {
+        var copy = (PaginationRequest)MemberwiseClone();
+        copy.Messages = Definition.BindMessages(Language);
+        if (Language is not null) copy._definition = ReportContent.Localize(Definition, copy.Messages);
+        return copy;
+    }
 
     private DataSourceRegistry _sources = null!;
     private IReadOnlyDictionary<string, object?> _parameters = new Dictionary<string, object?>();

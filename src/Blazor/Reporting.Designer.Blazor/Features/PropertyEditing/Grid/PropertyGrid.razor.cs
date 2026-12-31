@@ -23,6 +23,8 @@ namespace Reporting.Designer.Blazor.Components;
 
 public partial class PropertyGrid
 {
+    [CascadingParameter] private ReportDesigner? Designer { get; set; }
+
     [CascadingParameter] private PropertyEditing.PropertyViewOptions? View { get; set; }
     [CascadingParameter(Name = "ActiveExpressionFilter")] private Func<ValueTask>? ActiveExpressionFilter { get; set; }
     protected override ElementViewModel? EditedElement => Element;

@@ -42,8 +42,36 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
         _storage = new FileStream(Path.Combine(directory, $"omnireport-{Guid.NewGuid():N}.tmp"), streamOptions);
     }
 
+    /// <summary>Copies a recorded drawing into viewer-owned storage without executing a report definition.</summary>
+    public static PreparedReport FromRenderedReport(RenderedReport report, PreparedReportOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        cancellationToken.ThrowIfCancellationRequested();
+        var document = new PreparedReport(report.Name, options ?? new());
+        try
+        {
+            foreach (var page in report.Pages)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                document.Append(page);
+            }
+            document.Diagnostics = report.Diagnostics;
+            document.Globalization = report.Globalization;
+            return document;
+        }
+        catch
+        {
+            document.Dispose();
+            throw;
+        }
+    }
+
     /// <summary>Report name.</summary>
     public string Name { get; }
+
+    /// <summary>Validated culture identifiers of the prepared document.</summary>
+    public DocumentGlobalization? Globalization { get; internal set; }
 
     /// <summary>Number of prepared pages.</summary>
     public int PageCount { get { lock (_gate) { return _disposed ? 0 : _pages.Count; } } }
@@ -70,7 +98,7 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
     public RenderedReport ToRenderedReport()
     {
         using var pages = OpenPages();
-        return new RenderedReport(Name, new(pages)) { Diagnostics = Diagnostics };
+        return new RenderedReport(Name, new(pages)) { Diagnostics = Diagnostics, Globalization = Globalization };
     }
 
     /// <summary>Opens a lazy selection of zero-based page indexes, or the whole document when omitted.

@@ -248,9 +248,16 @@ public partial class ReportDesigner
         if (unavailable)
         {
             using var simulatedRun = OpenScriptRun(definition, cancellationToken);
-            var fallback = ScriptResolver(definition, simulatedRun);
+            var messages = definition.BindMessages(PreviewContentLanguage);
+            Func<string, object?[], object?>? fallback = simulatedRun is null
+                ? ScriptResolver(definition, null)
+                : (name, values) => simulatedRun.Invoke(name, values, messages);
             var compiler = new ExpressionCompiler();
-            var evaluator = new ExpressionEvaluator(compiler) { CodeFunctionResolver = ActiveFunctions?.CreateResolver(fallback) ?? fallback };
+            var evaluator = new ExpressionEvaluator(compiler)
+            {
+                Messages = messages,
+                CodeFunctionResolver = ActiveFunctions?.CreateResolver(fallback, messages) ?? fallback
+            };
             var heightBinding = testHeight ? DetailHeightExpression.Prepare(expression, compiler, definition, parameters) : null;
             if (target?.Kind == DesignerElementKind.Label && _bindingPath is null)
             {
@@ -268,7 +275,7 @@ public partial class ReportDesigner
             }
             if (requiresLayout)
                 throw new InvalidOperationException(T("This expression requires the report data and pagination context."));
-            var culture = definition.ResolveCulture();
+            var culture = messages.Culture;
             var context = new ReportExpressionContext(evaluator, culture) { ReportName = definition.Name };
             foreach (var (name, value) in parameters) context.ParametersStore.Set(name, value);
             var fields = State.DataSources.FirstOrDefault(s => s.Name == source)?.Fields;
@@ -301,7 +308,9 @@ public partial class ReportDesigner
         using var scripts = OpenScriptRun(definition, cancellationToken);
         var request = new PaginationRequest
         {
+            Language = PreviewContentLanguage,
             Definition = definition,
+            ScriptRun = scripts,
             ReportScriptResolver = ScriptResolver(definition, scripts),
             DataSources = registry,
             Functions = ActiveFunctions,

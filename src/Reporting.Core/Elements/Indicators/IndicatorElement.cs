@@ -21,4 +21,9 @@ public sealed record IndicatorElement : ReportElement
     /// <summary>State boundaries — each (start, end, iconName).</summary>
     [PropertyGrid(Category = "Indicator", Order = 3, Label = "States", Editor = "list")]
     public EquatableArray<IndicatorState> States { get; init; } = EquatableArray<IndicatorState>.Empty;
+
+    /// <summary>Optional title displayed within the component bounds.</summary>
+    [PropertyGrid(Category = "Indicator", Order = 4, Label = "Title")]
+    [System.ComponentModel.Localizable(true)]
+    public string? Title { get; init; }
 }

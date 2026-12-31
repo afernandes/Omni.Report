@@ -162,6 +162,9 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             AllowBlank: bool.Parse(Attr(el, "AllowBlank") ?? "false"),
             Hidden: bool.Parse(Attr(el, "Hidden") ?? "false"))
         {
+            PromptKey = Attr(el, "PromptKey"),
+            Description = Attr(el, "Description"),
+            ValidationMessage = Attr(el, "ValidationMessage"),
             DefaultValueExpression = Attr(el, "DefaultValueExpression"),
         };
     }
@@ -486,6 +489,8 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Bounds = bounds,
             Kind = Enum.Parse<ChartKind>(el.Element("Kind")?.Value ?? nameof(ChartKind.Bar)),
             Title = el.Element("Title")?.Value,
+            CategoryAxisTitle = el.Element("CategoryAxisTitle")?.Value,
+            ValueAxisTitle = el.Element("ValueAxisTitle")?.Value,
             ShowLegend = bool.Parse(el.Element("ShowLegend")?.Value ?? "true"),
             Series = new EquatableArray<ChartSeries>(series),
         };
@@ -596,6 +601,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Attr(r, "Color") ?? "#000000")).ToArray() ?? Array.Empty<GaugeRange>();
         return new GaugeElement
         {
+            Title = el.Element("Title")?.Value,
             Bounds = bounds,
             Kind = Enum.Parse<GaugeKind>(el.Element("Kind")?.Value ?? nameof(GaugeKind.Radial)),
             MinimumExpression = el.Element("Minimum")?.Value ?? "0",
@@ -631,6 +637,7 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Attr(s, "Icon") ?? "circle")).ToArray() ?? Array.Empty<IndicatorState>();
         return new IndicatorElement
         {
+            Title = el.Element("Title")?.Value,
             Bounds = bounds,
             Kind = Enum.Parse<IndicatorKind>(el.Element("Kind")?.Value ?? nameof(IndicatorKind.DirectionalArrow)),
             ValueExpression = el.Element("Value")?.Value ?? "0",

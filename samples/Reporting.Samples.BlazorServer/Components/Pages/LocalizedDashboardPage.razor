@@ -1,0 +1,12 @@
+@page "/report/localized-dashboard"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+
+<PageTitle>Localized dashboard · OmniReport</PageTitle>
+<h1>Localized dashboard</h1>
+<nav>
+    <a href="report/localized-dashboard">Code First</a> ·
+    <a href="report/localized-dashboard?canvas=true">Canvas Low Level</a>
+</nav>
+<div class="viewer-host">
+    <ReportViewer Source="_source" Options="ViewerOptions" />
+</div>

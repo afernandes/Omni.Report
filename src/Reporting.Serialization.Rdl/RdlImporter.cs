@@ -158,12 +158,16 @@ public sealed partial class RdlImporter
         {
             if (group.Count() > 1) _warnings.Add($"Duplicate DataSet name '{group.Key}'.");
         }
+        var catalog = RdlGlobalization.Read(report, _warnings);
         if (StrictMode && _warnings.Count > 0)
         {
             throw new RdlMigrationException(_warnings);
         }
         return new ReportDefinition(reportName ?? "RdlReport", pageSetup, detail)
         {
+            Messages = new(catalog.Messages),
+            TranslationLanguages = new(catalog.Languages),
+            Translations = new(catalog.Translations),
             Parameters = new EquatableArray<ReportParameter>(parameters),
             ReportHeader = reportHeader,
             PageHeader = pageHeader,
@@ -721,6 +725,10 @@ public sealed partial class RdlImporter
 
     private static ReportElement ApplyCustomProperties(ReportElement el, Dictionary<string, string> props)
     {
+        if (props.TryGetValue("omni:ElementId", out var id) && !string.IsNullOrWhiteSpace(id))
+        {
+            el = el with { Id = id };
+        }
         const string prefix = "omni:Extension:";
         foreach (var pair in props.Where(p => p.Key.StartsWith(prefix, StringComparison.Ordinal)))
         {
@@ -750,6 +758,14 @@ public sealed partial class RdlImporter
                     sr = sr with { InlineDefinition = DeserializeInline(inl), ReportId = null };
                 }
                 return sr;
+            case ChartElement chart:
+                return chart with
+                {
+                    CategoryAxisTitle = props.GetValueOrDefault("omni:CategoryAxisTitle") ?? chart.CategoryAxisTitle,
+                    ValueAxisTitle = props.GetValueOrDefault("omni:ValueAxisTitle") ?? chart.ValueAxisTitle
+                };
+            case GaugeElement gauge when props.TryGetValue("omni:Title", out var gaugeTitle):
+                return gauge with { Title = gaugeTitle };
             case TablixElement tx:
                 if (props.TryGetValue("omni:RowHeights", out var heights))
                 {

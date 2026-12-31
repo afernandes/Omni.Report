@@ -1,8 +1,8 @@
 # 8. Interop com RDL (projeção)
 
 Esta seção especifica a estratégia de interoperabilidade entre o modelo nativo OmniReport e o formato
-**RDL** (*Report Definition Language*, o XML que o SSRS / Report Builder consomem). Toda a lógica vive em
-`src/Reporting.Serialization`:
+**RDL** (*Report Definition Language*, o XML que o SSRS / Report Builder consomem). A implementação fica na [extensão opcional](../rdl-import.md)
+`src/Reporting.Serialization.Rdl`.
 
 | Tipo | Arquivo | Papel |
 |---|---|---|

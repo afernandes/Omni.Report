@@ -39,9 +39,11 @@ builder.Services.AddSingleton<Reporting.Expressions.Scripting.IReportScriptExecu
         () => builder.Environment.IsDevelopment() && builder.Configuration.GetValue("Reporting:Lua:EnablePreview", true),
         template, designer.BuildDefinition());
 });
-builder.Services.AddSingleton(new Reporting.Expressions.ExpressionFunctionRegistry()
+var functions = new Reporting.Expressions.ExpressionFunctionRegistry()
     .Register("NetAmount", (decimal gross, decimal discount) => gross - discount,
-        "Sales", "Returns the amount after discount."));
+        "Sales", "Returns the amount after discount.");
+Sample41_LocalizedOrders.Register(functions);
+builder.Services.AddSingleton(functions);
 
 // Designer live-DB mode: registers IDesignerDataConnect + ISecretResolver so the
 // data source editor's Test/Schema/Get-fields/Preview/SP-discovery actions can talk
@@ -88,6 +90,8 @@ var pdfOptions = new Reporting.Output.Pdf.PdfExportOptions { AllowProfileSelecti
 builder.Services.AddSingleton(pdfOptions);
 builder.Services.AddSingleton<Reporting.Output.IReportExporter>(new Reporting.Output.Pdf.SkiaPdfExporter(pdfOptions));
 builder.Services.AddOmniReportExporters();
+builder.Services.AddSingleton<Reporting.Serialization.IRdlAdapter, Reporting.Serialization.RdlAdapter>();
+builder.Services.AddSingleton<ITranslationWorkbook, Reporting.Output.Excel.ExcelTranslationWorkbook>();
 
 // HttpClient for the WebService data source samples. We register a singleton because
 // the providers themselves are short-lived (built per report run), and we want to

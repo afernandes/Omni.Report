@@ -182,10 +182,7 @@ internal static partial class RdlWriter
         WriteDataSets(report, def, warnings);
         WriteVariables(report, def, warnings);
 
-        if (def.Metadata.TryGetValue("Language", out var language) && language == string.Empty)
-            warnings.Add("RDL cannot represent the invariant culture. The target report will use its default language.");
-        else
-            AddIfPresent(report, def, "Language", "Language");
+        RdlGlobalization.Write(report, def, warnings);
         AddIfPresent(report, def, "Description", "Description");
         AddIfPresent(report, def, "Author", "Author");
 
@@ -931,6 +928,7 @@ internal static partial class RdlWriter
     private static void WriteCustomProperties(XElement item, ReportElement el)
     {
         var props = new List<(string Name, string Value)>();
+        props.Add(("omni:ElementId", el.Id));
         foreach (var pair in el.Extensions)
         {
             props.Add(("omni:Extension:" + pair.Key, pair.Value));
@@ -959,6 +957,13 @@ internal static partial class RdlWriter
                 {
                     props.Add(("omni:InlineDefinition", SerializeInline(sub.InlineDefinition)));
                 }
+                break;
+            case ChartElement chart:
+                if (chart.CategoryAxisTitle is { } category) props.Add(("omni:CategoryAxisTitle", category));
+                if (chart.ValueAxisTitle is { } valueTitle) props.Add(("omni:ValueAxisTitle", valueTitle));
+                break;
+            case GaugeElement { Title: { } gaugeTitle }:
+                props.Add(("omni:Title", gaugeTitle));
                 break;
             case TablixElement tx:
                 // Dynamic hierarchies have no structural slot for the alternate flat layout.

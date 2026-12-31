@@ -77,6 +77,18 @@ internal static class NativeOptions
             {
                 member.CustomConverter = new NativeInlineReport();
             }
+            if (info.Type == typeof(ReportDefinition) && member.Name == "messages")
+            {
+                member.ShouldSerialize = (_, value) => value is Reporting.Common.EquatableDictionary<string, string> { Count: > 0 };
+            }
+            if (info.Type == typeof(ReportDefinition) && member.Name == "translationLanguages")
+            {
+                member.ShouldSerialize = (_, value) => value is Reporting.Common.EquatableArray<string> { Count: > 0 };
+            }
+            if (info.Type == typeof(ReportDefinition) && member.Name == "translations")
+            {
+                member.ShouldSerialize = (_, value) => value is Reporting.Common.EquatableArray<Globalization.ReportTranslation> { Count: > 0 };
+            }
             if (member.Name == "textRuns")
             {
                 member.ShouldSerialize = (_, value) => value is Reporting.Common.EquatableArray<Reporting.Elements.TextRun> { Count: > 0 };

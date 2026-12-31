@@ -54,6 +54,17 @@ internal sealed class LuaEditorSession : IScriptEditorSession
                 ["diagnostics.workspaceDelay"] = 0, ["telemetry.enable"] = false
             };
             await File.WriteAllTextAsync(Path.Combine(workspace.FullName, ".luarc.json"), JsonSerializer.Serialize(settings), cancellationToken).ConfigureAwait(false);
+            const string declarations = """
+                ---@meta
+                ---@type { Language: string, Culture: string }
+                Report = {}
+                ---@param key string
+                ---@param ... string|number|boolean
+                ---@return string
+                function Tr(key, ...) end
+                """;
+            await File.WriteAllTextAsync(Path.Combine(workspace.FullName, "report-api.lua"), declarations,
+                cancellationToken).ConfigureAwait(false);
             var start = new ProcessStartInfo(executable)
             {
                 WorkingDirectory = workspace.FullName, RedirectStandardInput = true, RedirectStandardOutput = true,

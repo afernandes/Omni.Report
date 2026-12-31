@@ -1,5 +1,12 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--globalization", "baseline" or "embedded" or "external", var globalizationCount] &&
+    int.TryParse(globalizationCount, out int localizedRows) && localizedRows > 0)
+{
+    await Reporting.Benchmarks.GlobalizationMeasurement.RunAsync(args[1], localizedRows);
+    return;
+}
+
 if (args is ["--pdf417", "auto" or "fixed", var parcels] && int.TryParse(parcels, out int parcelCount) && parcelCount > 0)
 {
     var sample = new Reporting.Samples.CodeFirst.Reports.Sample40_Shipping(fixedGrid: args[1] == "fixed");

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Omni.Report translation exchange v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "entries"],
+  "properties": {
+    "format": { "const": "omni-report-translations" },
+    "version": { "const": 1 },
+    "entries": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["language", "key", "original", "text"],
+        "properties": {
+          "language": { "type": "string", "maxLength": 85, "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$" },
+          "key": { "type": "string", "minLength": 1, "maxLength": 1024, "pattern": "\\S" },
+          "original": { "type": "string", "maxLength": 16384 },
+          "text": { "type": ["string", "null"], "maxLength": 16384 }
+        }
+      }
+    }
+  }
+}

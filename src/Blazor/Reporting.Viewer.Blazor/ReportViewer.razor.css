@@ -107,6 +107,8 @@
 }
 
 .section-select,
+.report-language,
+.additional-export,
 .zoom-select {
     height: 28px;
     padding: 0 6px;
@@ -224,7 +226,7 @@
     .omni-viewer-toolbar { padding: 4px; gap: 4px; justify-content: center; }
     .tb-sep { display: none; }
     .tb-group { gap: 2px; min-width: 0; }
-    .tb-btn, .zoom-select, .page-input, .section-select, .output-pages select, .output-pages input { min-height: 38px; }
+    .tb-btn, .report-language, .additional-export, .zoom-select, .page-input, .section-select, .output-pages select, .output-pages input { min-height: 38px; }
     .tb-btn { min-width: 36px; padding-inline: 5px; }
     .page-input { font-size: 16px; }
     .section-picker { max-width: 76%; }
@@ -308,4 +310,18 @@
 @container (max-width: 600px) {
     .pdf-profile { width: 36px; }
     .tb-group.export { flex-wrap: wrap; }
+}
+
+.report-language, .additional-export {
+    min-width: 0;
+    max-width: min(11rem, 40cqw);
+    text-overflow: ellipsis;
+}
+
+.document-culture {
+    max-width: min(15rem, 45cqw);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.9em;
 }

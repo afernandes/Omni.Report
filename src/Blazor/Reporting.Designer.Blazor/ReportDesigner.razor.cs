@@ -57,6 +57,7 @@ public partial class ReportDesigner
     protected override void OnInitialized()
     {
         State = InitialState ?? new DesignerState();
+        State.RdlAdapter ??= Services.GetService<Reporting.Serialization.IRdlAdapter>();
         _preview = new(State);
         _selection = new(State);
         var files = new Features.Documents.DocumentFiles(State,

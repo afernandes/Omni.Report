@@ -66,6 +66,7 @@ internal static class KpiRenderer
         GaugeElement el, Rectangle bounds, ExpressionEvaluator ev, IReportExpressionContext ctx)
     {
         var list = new List<LayoutPrimitive>(16);
+        bounds = DrawTitle(el.Title, el.Id, bounds, list);
         double w = bounds.Width.ToMm(), h = bounds.Height.ToMm();
         if (w <= 2 || h <= 2)
         {
@@ -302,6 +303,7 @@ internal static class KpiRenderer
         IndicatorElement el, Rectangle bounds, ExpressionEvaluator ev, IReportExpressionContext ctx)
     {
         var list = new List<LayoutPrimitive>(4);
+        bounds = DrawTitle(el.Title, el.Id, bounds, list);
         double x = bounds.X.ToMm(), y = bounds.Y.ToMm(), w = bounds.Width.ToMm(), h = bounds.Height.ToMm();
         if (w <= 1 || h <= 1)
         {
@@ -487,6 +489,18 @@ internal static class KpiRenderer
             : Math.Abs(v) >= 1000
                 ? v.ToString("#,0", culture)
                 : v.ToString("0.##", culture);
+
+    private static Rectangle DrawTitle(string? title, string id, Rectangle bounds, List<LayoutPrimitive> list)
+    {
+        if (string.IsNullOrEmpty(title) || bounds.Width.ToMm() <= 1 || bounds.Height.ToMm() <= 2)
+            return bounds;
+
+        double height = Math.Min(6, bounds.Height.ToMm() * 0.25);
+        list.Add(Text(title, bounds.X.ToMm(), bounds.Y.ToMm(), bounds.Width.ToMm(), height,
+            8, true, HorizontalAlignment.Center, id));
+        var offset = Unit.FromMm(height);
+        return new Rectangle(bounds.X, bounds.Y + offset, bounds.Width, bounds.Height - offset);
+    }
 
     private static DrawTextPrimitive Text(
         string text, double xMm, double yMm, double wMm, double hMm,

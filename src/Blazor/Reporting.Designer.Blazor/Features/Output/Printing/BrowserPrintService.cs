@@ -64,7 +64,7 @@ public sealed class BrowserPrintService : IDesignerPrintService
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(request);
         using var pages = report.OpenPages(request.SelectedIndexes(report.PageCount), cancellationToken);
-        var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics };
+        var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics, Globalization = report.Globalization };
         return PrintCoreAsync(selected, request, report.PageCount, true, cancellationToken);
     }
 
@@ -174,6 +174,6 @@ public sealed class BrowserPrintService : IDesignerPrintService
             });
         }
 
-        return new RenderedReport(report.Name, new EquatableArray<RenderedPage>(selected.ToArray()));
+        return report with { Pages = new EquatableArray<RenderedPage>(selected.ToArray()) };
     }
 }

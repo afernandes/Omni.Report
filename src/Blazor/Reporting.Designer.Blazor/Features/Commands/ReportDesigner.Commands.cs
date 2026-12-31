@@ -33,7 +33,7 @@ public partial class ReportDesigner
         BindEditingCommands(bindings);
 
         return new DesignerCommandService(State,
-            DesignerCommandCatalog.Build(_output.Exporters, key => T(key), _documents.HasLibrary),
+            DesignerCommandCatalog.Build(_output.Exporters, key => T(key), _documents.HasLibrary, State.RdlAdapter is not null),
             Services.GetServices<IDesignerAction>(), key => T(key), bindings, () => _output.IsBusy,
             id => _alert = new("Unknown command", T("The command '{0}' is unavailable in this designer.", id)))
         {
@@ -50,7 +50,7 @@ public partial class ReportDesigner
         bindings.BindAsync("file.library", OpenLibraryAsync);
         bindings.BindAsync("file.copy", () => DownloadCopyAsync(Features.Output.OutputFileName.Sanitize(State.Report.Name) + ".omnireport"));
         bindings.BindAsync("file.repjson", () => DownloadCopyAsync(Features.Output.OutputFileName.Sanitize(State.Report.Name) + ".omnireport.json"));
-        bindings.BindAsync("file.export.rdl", OnExportRdl);
+        if (State.RdlAdapter is not null) bindings.BindAsync("file.export.rdl", OnExportRdl);
         foreach (var descriptor in _output.Exporters)
         {
             if (descriptor.Format != "rdl")
@@ -118,6 +118,7 @@ public partial class ReportDesigner
         bindings.Bind("report.themes", () => _themesOpen = true);
         bindings.Bind("report.styles", OpenStyleManager);
         bindings.Bind("report.colors", () => _replaceColorsOpen = true);
+        bindings.Bind("report.globalization", () => OpenTranslations(null));
         bindings.Bind("report.pagesetup", OnOpenPageSetup);
         bindings.Bind("report.code", OpenScripts);
         bindings.Bind("report.validate", ValidateExpressions);

@@ -14,6 +14,7 @@ using Reporting.Designer.Blazor.Components;
 using Reporting.Designer.Blazor.Icons;
 using Reporting.Designer.Blazor.ViewModels;
 using Reporting.Printing;
+using Reporting.Layout;
 namespace Reporting.Designer.Blazor.Components;
 
 public partial class ParameterPromptDialog
@@ -34,6 +35,9 @@ public partial class ParameterPromptDialog
     [Parameter] public Func<DesignerParameter, IReadOnlyDictionary<string, string?>, Task<IReadOnlyList<Reporting.Parameters.ParameterValue>>>? ResolveOptions { get; set; }
 
     // RDL Hidden parameters are driven by default/query, not prompted to the user.
+    /// <summary>Language selected for report content, independently of the application UI.</summary>
+    [Parameter] public Globalization.ReportMessages? Messages { get; set; }
+
     private IReadOnlyList<DesignerParameter> Prompted => Parameters.Where(p => !p.Hidden).ToList();
 
     private bool IsMissing(DesignerParameter p)
@@ -119,7 +123,9 @@ public partial class ParameterPromptDialog
                     ? await ResolveOptions(parameter, new Dictionary<string, string?>(values, StringComparer.Ordinal))
                     : DesignerParameter.ParseValueLines(parameter.AvailableValuesText);
                 if (generation != _generation) return;
-                domains[parameter.Name] = options.Select(o => (o.Value, o.Label ?? o.Value)).ToList();
+                var definition = parameter.ToReportParameter();
+                domains[parameter.Name] = options.Select(o =>
+                    (o.Value, Messages is null ? o.Label ?? o.Value : definition.OptionLabel(o, Messages))).ToList();
                 var allowed = options.Select(o => o.Value).ToHashSet(StringComparer.Ordinal);
                 var raw = values[parameter.Name];
                 if (parameter.AllowMultiple)

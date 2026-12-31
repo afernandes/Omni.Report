@@ -143,6 +143,9 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             AllowBlank: (bool?)o["allowBlank"] ?? false,
             Hidden: (bool?)o["hidden"] ?? false)
         {
+            PromptKey = (string?)o["promptKey"],
+            Description = (string?)o["description"],
+            ValidationMessage = (string?)o["validationMessage"],
             DefaultValueExpression = (string?)o["defaultValueExpression"],
         };
     }
@@ -512,6 +515,8 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
             Bounds = bounds,
             Kind = Enum.Parse<ChartKind>((string?)o["chartKind"] ?? nameof(ChartKind.Bar)),
             Title = (string?)o["title"],
+            CategoryAxisTitle = (string?)o["categoryAxisTitle"],
+            ValueAxisTitle = (string?)o["valueAxisTitle"],
             ShowLegend = (bool?)o["showLegend"] ?? true,
             Series = new EquatableArray<ChartSeries>(series),
         };
@@ -579,6 +584,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         });
         return new GaugeElement
         {
+            Title = (string?)o["title"],
             Bounds = bounds,
             Kind = Enum.Parse<GaugeKind>((string?)o["gaugeKind"] ?? nameof(GaugeKind.Radial)),
             MinimumExpression = (string?)o["minimum"] ?? "0",
@@ -600,6 +606,7 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         });
         return new IndicatorElement
         {
+            Title = (string?)o["title"],
             Bounds = bounds,
             Kind = Enum.Parse<IndicatorKind>((string?)o["indicatorKind"] ?? nameof(IndicatorKind.DirectionalArrow)),
             ValueExpression = (string?)o["value"] ?? "0",

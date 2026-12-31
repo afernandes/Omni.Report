@@ -23,7 +23,7 @@ internal sealed class DocumentFiles(
         ReportFormats.ForFile(name, state.Components);
 
     public ReportDefinition Decode(string name, byte[] content, bool rdl, bool strict) =>
-        rdl ? new RdlExporter { StrictMode = strict }.LoadFromBytes(content)
+        rdl ? state.RequireRdl().Import(content, strict)
             : Serializer(name).LoadFromBytes(content);
 
     public static string? NormalizeName(string value)

@@ -19,7 +19,7 @@ public static class ReportPrinterExtensions
             return await incremental.PrintPagesAsync(report.Name, pages, options, cancellationToken).ConfigureAwait(false);
         }
 
-        var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics };
+        var selected = new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics, Globalization = report.Globalization };
         return await printer.PrintAsync(selected, options, cancellationToken).ConfigureAwait(false);
     }
 }

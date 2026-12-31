@@ -48,6 +48,23 @@ public class RdlXsdValidationTests
     }
 
     [Fact]
+    public void Save_ReportCatalog_RoundTripsEmptyLanguagesAndUnicodeThroughValidRdl()
+    {
+        var definition = Reporting.CodeFirst.ReportBuilder.Create("Billing")
+            .Language("en-US").Message("title", "Invoice")
+            .Translate("pt", "title", "Invoice", "Fatura & serviço")
+            .Detail(band => band.Height(10).Label("Invoice").Id("heading").At(0, 0).Size(90, 6))
+            .Build().TemplateDefinition with { TranslationLanguages = new(["pt", "de"]) };
+        var exporter = new RdlExporter();
+        var bytes = exporter.SaveToBytes(definition);
+        Assert.Empty(ValidationErrors(bytes));
+        var restored = exporter.LoadFromBytes(bytes);
+        Assert.Equal(definition.TranslationLanguages, restored.TranslationLanguages);
+        Assert.Equal(definition.Translations, restored.Translations);
+        Assert.Equal("en-US", restored.Metadata["Language"]);
+    }
+
+    [Fact]
     public void Save_FormattedParagraphs_RoundTripsRichValuesAndActionsThroughValidRdl()
     {
         var report = Reporting.CodeFirst.ReportBuilder.Create("Receipt")

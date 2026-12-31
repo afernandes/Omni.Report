@@ -5,7 +5,7 @@ using Reporting.Parameters;
 namespace Reporting.Viewer.Blazor;
 
 /// <summary>Host-provided execution and parameter metadata for an interactive report.</summary>
-public sealed class ReportViewerSource
+public sealed partial class ReportViewerSource
 {
     private readonly FrozenDictionary<string, FixedReportParameter> _fixedValues = FrozenDictionary<string, FixedReportParameter>.Empty;
     private readonly FrozenDictionary<string, string> _parameterGroups = FrozenDictionary<string, string>.Empty;

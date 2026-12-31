@@ -15,6 +15,8 @@ internal sealed class ChartFacet : ElementFacet
         Bounds = vm.Bounds,
         Kind = vm.ChartKind,
         Title = string.IsNullOrWhiteSpace(vm.ChartTitle) ? null : vm.ChartTitle,
+        CategoryAxisTitle = vm.CategoryAxisTitle,
+        ValueAxisTitle = vm.ValueAxisTitle,
         ShowLegend = vm.ShowLegend,
         Series = vm.ChartSeries.Count == 0
             ? EquatableArray<ChartSeries>.Empty
@@ -26,6 +28,8 @@ internal sealed class ChartFacet : ElementFacet
         var chart = (ChartElement)element;
         vm.ChartKind = chart.Kind;
         vm.ChartTitle = chart.Title ?? string.Empty;
+        vm.CategoryAxisTitle = chart.CategoryAxisTitle;
+        vm.ValueAxisTitle = chart.ValueAxisTitle;
         vm.ShowLegend = chart.ShowLegend;
         foreach (var series in chart.Series)
         {

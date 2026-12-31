@@ -37,7 +37,7 @@ public interface IDesignerPrintService
         ArgumentNullException.ThrowIfNull(report);
         cancellationToken.ThrowIfCancellationRequested();
         using var pages = report.OpenPages(cancellationToken: cancellationToken);
-        return PrintAsync(new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics },
+        return PrintAsync(new RenderedReport(report.Name, new(pages)) { Diagnostics = report.Diagnostics, Globalization = report.Globalization },
             request, cancellationToken);
     }
 

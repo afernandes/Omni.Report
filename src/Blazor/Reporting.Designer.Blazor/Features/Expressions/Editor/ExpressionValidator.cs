@@ -6,6 +6,7 @@ namespace Reporting.Designer.Blazor.ViewModels;
 /// <summary>Checks template syntax and schema references without executing the expression.</summary>
 public static class ExpressionValidator
 {
+    private static readonly Reporting.Expressions.ExpressionFunctionRegistry BuiltIns = new();
     private static readonly Reporting.Expressions.ExpressionCompiler Compiler = new();
 
     /// <summary>Returns <c>null</c> when the template is valid, otherwise a short
@@ -41,7 +42,7 @@ public static class ExpressionValidator
                         return;
                     }
                 }
-                if (functions?.Validate(parsed.LogicalExpression!) is { } signature)
+                if ((functions ?? BuiltIns).Validate(parsed.LogicalExpression!) is { } signature)
                 {
                     error = translate("Invalid arguments at position {0}. Expected {1}.", [start + 1, signature]);
                     return;

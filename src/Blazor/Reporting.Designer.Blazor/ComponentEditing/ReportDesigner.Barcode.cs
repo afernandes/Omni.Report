@@ -20,10 +20,12 @@ public partial class ReportDesigner
         using var scripts = OpenScriptRun(definition, token);
         var request = new PaginationRequest
         {
+            Language = PreviewContentLanguage,
             DigitalLink = Services.GetService(typeof(Reporting.Barcode.Gs1.Gs1DigitalLink)) as Reporting.Barcode.Gs1.Gs1DigitalLink,
             Definition = definition,
             DataSources = registry,
             Parameters = CoerceParameterValues(),
+            ScriptRun = scripts,
             ReportScriptResolver = ScriptResolver(definition, scripts),
             Functions = ActiveFunctions,
             Limits = PreviewLimits

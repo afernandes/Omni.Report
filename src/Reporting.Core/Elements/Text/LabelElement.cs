@@ -9,5 +9,6 @@ namespace Reporting.Elements;
 public sealed record LabelElement : TextElement
 {
     /// <summary>The literal text drawn. Not an expression — it is rendered exactly as written.</summary>
+    [System.ComponentModel.Localizable(true)]
     public required string Text { get; init; }
 }

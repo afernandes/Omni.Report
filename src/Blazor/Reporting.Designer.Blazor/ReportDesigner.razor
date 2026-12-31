@@ -17,6 +17,7 @@
 <CascadingValue Name="ExpressionDiagnostic" Value="@((Func<ElementViewModel, string?>)FirstProblem)" IsFixed="true">
 <CascadingValue Value="State">
 <CascadingValue Value="State.History">
+<CascadingValue Value="this" IsFixed="true">
 <div class="report-designer @WorkspaceClass" tabindex="0" data-preferences="@PreferencesKey"
      data-grid-step="@_preferences.GridMillimeters.ToString(System.Globalization.CultureInfo.InvariantCulture)"
      data-guide-tolerance="@(_preferences.ShowGuides ? _preferences.GuideTolerance : 0)"
@@ -333,7 +334,7 @@
                 <div class="mobile-list">
                     <button type="button" @onclick='() => MobileActionAsync("issues")'>@T("Problems") (@TotalExpressionErrors)</button>
                     <button type="button" @onclick='() => MobileActionAsync("bands")'>@T("Band labels") @(_bandsHidden ? "" : "✓")</button>
-                    @foreach (var command in _commands.Where(c => c.Id is "edit.cut" or "edit.copy" or "edit.paste" or "edit.delete" or "edit.duplicate" or "edit.lock" or "view.rulers" or "view.grid" or "view.snap" or "report.pagesetup" or "report.validate" || c.Id.StartsWith("arrange.", StringComparison.Ordinal)))
+                    @foreach (var command in _commands.Where(c => c.Id is "edit.cut" or "edit.copy" or "edit.paste" or "edit.delete" or "edit.duplicate" or "edit.lock" or "view.rulers" or "view.grid" or "view.snap" or "report.globalization" or "report.pagesetup" or "report.validate" || c.Id.StartsWith("arrange.", StringComparison.Ordinal)))
                     {
                         <MenuCommandItem Command="command" OnSelect="MobileActionAsync" />
                     }
@@ -373,6 +374,10 @@
         @if (_stylesOpen)
         {
             <StyleManagerDialog State="State" OnClose="() => _stylesOpen = false" />
+        }
+        @if (_translationEditor is { } editor)
+        {
+            <TranslationDialog @key="editor" Draft="editor" OnClose="CloseTranslations" />
         }
         <PageSetupDialog Visible="_pageSetupOpen"
                          PageHeaderHeight="@(State.Report.FindBand(DesignerBandKind.PageHeader)?.Height ?? Unit.Zero)"
@@ -466,7 +471,8 @@
         @if (_preview.PromptToken is { } promptToken)
         {
             <ParameterPromptDialog @key="promptToken" Visible="true"
-                                   Parameters="State.Parameters.ToList()"
+                                   Messages="_promptMessages"
+                                   Parameters="@(_promptParameters ?? State.Parameters.ToList())"
                                    InitialValues="_paramValues"
                                    ResolveOptions="(parameter, values) => ResolveParameterOptionsAsync(parameter, values, promptToken)"
                                    OnConfirmed="result => OnParameterPromptConfirmed(result, promptToken)"
@@ -526,4 +532,5 @@
 </CascadingValue>
 </CascadingValue>
 
+</CascadingValue>
 </CascadingValue>
