@@ -27,6 +27,12 @@ class DistributionTests(unittest.TestCase):
         with ZipFile(self.folder / f"{name}.snupkg", "w") as symbols:
             symbols.writestr("lib/net10.0/Test.pdb", b"symbols")
 
+    def test_expected_packages_with_optional_rdl_includes_both_serializers(self):
+        for android in (False, True):
+            names = expected_packages(android)
+            self.assertIn(PREFIX + "Serialization", names)
+            self.assertIn(PREFIX + "Serialization.Rdl", names)
+
     def test_verify_feed_experimental_signing_package_rejected(self):
         for android in (False, True):
             names = expected_packages(android)
