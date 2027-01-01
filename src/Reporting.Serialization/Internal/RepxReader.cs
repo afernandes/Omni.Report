@@ -115,12 +115,35 @@ internal sealed class RepxReader(ReportComponentCatalog components)
             Attr(paperEl, "Name") ?? "A4",
             Formats.ParseUnit(Attr(paperEl, "Width")),
             Formats.ParseUnit(Attr(paperEl, "Height")));
-        return new PageSetup(paper, orientation, margins, columns, columnSpacing)
+        var setup = new PageSetup(paper, orientation, margins, columns, columnSpacing)
         {
             Labels = element.Element("Labels") is { } labels
                 ? new LabelLayout(Formats.ParseUnit(Attr(labels, "Height")), Formats.ParseUnit(Attr(labels, "RowSpacing"))) : null,
+            Form = element.Element("Form") is { } form ? new PageForm(Convert.FromBase64String(form.Value))
+            {
+                GuideOpacity = (double?)form.Attribute("GuideOpacity") ?? 0.35,
+                Expressions = form.Attributes().Any(a => a.Name.LocalName.EndsWith("Expression", StringComparison.Ordinal))
+                    ? new PageFormExpressions
+                    {
+                        Visible = Attr(form, "VisibleExpression"),
+                        X = Attr(form, "XExpression"),
+                        Y = Attr(form, "YExpression"),
+                        Width = Attr(form, "WidthExpression"),
+                        Height = Attr(form, "HeightExpression"),
+                        PreserveAspectRatio = Attr(form, "FitExpression")
+                    } : null,
+                Area = Enum.Parse<PageFormArea>(Attr(form, "Area")!),
+                Destinations = Enum.Parse<PageFormDestination>(Attr(form, "Destinations")!),
+                PreserveAspectRatio = (bool)form.Attribute("PreserveAspectRatio")!,
+                X = Formats.ParseUnit(Attr(form, "X")),
+                Y = Formats.ParseUnit(Attr(form, "Y")),
+                Width = Formats.ParseUnit(Attr(form, "Width")),
+                Height = Formats.ParseUnit(Attr(form, "Height"))
+            } : null,
             Watermark = WatermarkXml.Read(element.Element("Watermark"))
         };
+        setup.Form?.Validate(setup);
+        return setup;
     }
 
     // ── Parameters / Variables / DataSources ────────────────────────────────────

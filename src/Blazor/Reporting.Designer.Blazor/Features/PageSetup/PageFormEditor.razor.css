@@ -1,0 +1,63 @@
+.form-editor, .controls, .proof, .controls label {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.form-editor { grid-template-columns: minmax(0, 1fr); gap: 14px; color: var(--text-primary); }
+.image-row, .destinations, .choices, .controls .check, .destinations label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.controls label { gap: 5px; }
+.destinations label { display: flex; align-items: center; }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.dimensions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.controls select, .controls input:not([type=checkbox]), .form-editor ::deep .line input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.controls select, .controls input[type=number], .form-editor ::deep .line input,
+.file-action, button, .form-editor ::deep .fx {
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 5px 8px;
+    font: inherit;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    min-height: 30px;
+}
+.file-action, button, summary, .form-editor ::deep .fx { cursor: pointer; }
+.file-action { position: relative; display: inline-flex; gap: 6px; align-items: center; overflow: hidden; box-sizing: border-box; }
+.file-action ::deep input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file-action:focus-within, :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.file-action:hover, button:hover, button[aria-pressed=true], .form-editor ::deep .fx:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+.controls input { accent-color: var(--accent); }
+.remove, [role=alert] { color: var(--danger); }
+.empty, .proof {
+    justify-items: center;
+    text-align: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 12px;
+    align-content: center;
+}
+.empty { display: grid; gap: 10px; padding: 32px 16px; border-style: dashed; }
+.empty span, small { color: var(--text-secondary); line-height: 1.45; }
+.sheet { position: relative; background: white; outline: 1px solid var(--border-strong); }
+.choices { justify-content: center; gap: 3px; }
+.choices button { font-size: var(--fs-xs); padding-inline: 5px; }
+summary { color: var(--accent); padding: 6px 0; }
+.form-editor ::deep .line { display: flex; align-items: end; gap: 6px; margin-block: 6px; }
+.form-editor ::deep .line label { display: grid; flex: 1; min-width: 0; gap: 3px; }
+@media (max-width: 540px) {
+    .controls input[type=range] { margin-inline: 0; }
+    .settings { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .file-action, button, .controls select, .controls input[type=number], .form-editor ::deep .fx { min-height: 38px; }
+}

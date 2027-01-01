@@ -1,0 +1,125 @@
+@namespace Reporting.Designer.Blazor.Components
+@inherits LocalizedDesignerComponent
+@using Microsoft.AspNetCore.Components.Forms
+@using Reporting.Paper
+@using System.Globalization
+
+<div class="form-editor">
+    <div class="image-row">
+        <label class="file-action">
+            <Icon Name="image" Size="15" />
+            @T(Form is null ? "Choose form image" : "Replace image")
+            <InputFile OnChange="Upload" disabled="@(Setup.IsContinuous || _busy)" accept="image/png,image/jpeg" />
+        </label>
+        @if (Form is not null)
+        {
+            <button type="button" class="remove" disabled="@_busy" @onclick="Remove">@T("Remove")</button>
+        }
+        <small>@T("PNG or JPEG, up to 4 MB")</small>
+    </div>
+    @if (_error is not null)
+    {
+        <p role="alert">@T(_error)</p>
+    }
+    @if (Setup.IsContinuous)
+    {
+        <p>@T("Forms require fixed paper.")</p>
+    }
+    else if (Form is { } form)
+    {
+        <div class="settings">
+            <div class="controls">
+                <label>@T("Usage")
+                    <select value="@Preset" @onchange="SetPreset" data-form-preset>
+                        <option value="DesignOnly">@T("Design guide only")</option>
+                        <option value="Digital">@T("Preprinted paper")</option>
+                        <option value="All">@T("Plain paper")</option>
+                        <option value="Custom">@T("Custom destinations")</option>
+                    </select>
+                </label>
+                @if (Preset == "Custom")
+                {
+                    <div class="destinations">
+                        @foreach (var target in Targets)
+                        {
+                            <label><input type="checkbox" checked="@form.Destinations.HasFlag(target)"
+                                @onchange="() => Change(form with { Destinations = form.Destinations ^ target })" />@T(target.ToString())</label>
+                        }
+                    </div>
+                }
+                <label>@T("Placement")
+                    <select value="@form.Area" @onchange="SetArea" data-form-area>
+                        <option value="Page">@T("Entire sheet")</option>
+                        <option value="Content">@T("Inside margins")</option>
+                        <option value="Manual">@T("Manual")</option>
+                    </select>
+                </label>
+                @if (form.Area == PageFormArea.Manual)
+                {
+                    <div class="dimensions">
+                        @foreach (var field in Dimensions)
+                        {
+                            <label>@T(field) (mm)
+                                <input type="number" min="0" step="any" value="@Millimeters(field)" data-form-length="@field"
+                                       @onchange="e => SetLength(field, e.Value?.ToString())" />
+                            </label>
+                        }
+                    </div>
+                }
+                <label class="check"><input type="checkbox" checked="@form.PreserveAspectRatio"
+                    @onchange="() => Change(form with { PreserveAspectRatio = !form.PreserveAspectRatio })" />@T("Preserve aspect ratio")</label>
+                <label>@T("Guide opacity") · @Math.Round(form.GuideOpacity * 100)%
+                    <input type="range" min="0" max="100" value="@Math.Round(form.GuideOpacity * 100)"
+                           @oninput="e => Change(form with { GuideOpacity = Convert.ToDouble(e.Value, CultureInfo.InvariantCulture) / 100 })" />
+                </label>
+            </div>
+            <div class="proof">
+                <strong>@T(form.Destinations == PageFormDestination.DesignOnly ? "Design guide only" : "Output preview")</strong>
+                @if (CanPreview)
+                {
+                    <div class="sheet" style="@SheetStyle">
+                        @if (form.Destinations == PageFormDestination.DesignOnly || form.Includes(_target))
+                        {
+                            <PageFormGuide Setup="Setup" ShowGuideOpacity="@(form.Destinations == PageFormDestination.DesignOnly)" />
+                        }
+                    </div>
+                    @if (form.Destinations == PageFormDestination.DesignOnly)
+                    {
+                        <small role="status">@T("Excluded from all outputs")</small>
+                    }
+                    else
+                    {
+                        <div class="choices">
+                            @foreach (var target in Targets)
+                            {
+                                <button type="button" aria-pressed="@(_target == target ? "true" : "false")"
+                                        @onclick="() => _target = target">@T(target.ToString())</button>
+                            }
+                        </div>
+                        <small role="status">@T(form.Includes(_target) ? "Form included" : "Form omitted")</small>
+                    }
+                }
+            </div>
+        </div>
+        @if (State is not null && Draft is not null && form.Destinations != PageFormDestination.DesignOnly)
+        {
+            <details open="@(form.Expressions is not null)">
+                <summary>fx · @T("Page expressions")</summary>
+                @foreach (var field in FormulaFields)
+                {
+                    <WatermarkFormula @key="field" State="State" Draft="Draft" Label="@(Dimensions.Contains(field) ? $"{T(field)} (mm)" : T(field))" Value="@Formula(field)"
+                                      ValueChanged="value => SetFormula(field, value)" />
+                }
+            </details>
+        }
+        <small>@T("This preview uses fixed values. Check expressions and repeating bands in the report preview.")</small>
+    }
+    else
+    {
+        <div class="empty">
+            <Icon Name="image" Size="28" />
+            <strong>@T("Align fields on a scanned sheet")</strong>
+            <span>@T("The image starts as a design guide and stays out of the prepared document.")</span>
+        </div>
+    }
+</div>

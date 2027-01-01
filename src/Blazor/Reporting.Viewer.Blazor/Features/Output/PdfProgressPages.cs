@@ -1,6 +1,7 @@
 using System.Collections;
 using Reporting.Layout;
 using Reporting.Output;
+using Reporting.Paper;
 
 namespace Reporting.Viewer.Blazor;
 
@@ -10,14 +11,17 @@ internal sealed class PdfProgressPages : IReadOnlyList<RenderedPage>
     private readonly IReadOnlyList<RenderedPage> _pages;
     private readonly IProgress<int> _progress;
     private readonly int _offset;
+    private readonly PaperMode _paper;
     private int _read;
     private int _percent;
 
-    public PdfProgressPages(IReadOnlyList<RenderedPage> pages, PageRange? range, IProgress<int> progress)
+    public PdfProgressPages(IReadOnlyList<RenderedPage> pages, PageRange? range, IProgress<int> progress,
+        PaperMode paper = PaperMode.UseDocumentSettings)
     {
         if (range?.To > pages.Count) throw new ArgumentOutOfRangeException(nameof(range));
         _pages = pages;
         _progress = progress;
+        _paper = paper;
         _offset = (range?.From ?? 1) - 1;
         Count = range?.Count ?? pages.Count;
     }
@@ -36,7 +40,7 @@ internal sealed class PdfProgressPages : IReadOnlyList<RenderedPage>
                 _percent = percent;
                 _progress.Report(percent);
             }
-            return page;
+            return page.ForPaper(_paper);
         }
     }
 

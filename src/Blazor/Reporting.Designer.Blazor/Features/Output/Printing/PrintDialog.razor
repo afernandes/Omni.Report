@@ -84,6 +84,25 @@
 
                     @* ── Pages ────────────────────────────────────────────────── *@
                     <section class="print-section">
+                        @if (_hasForms)
+                        {
+                            <div class="form-row">
+                                <label for="print-paper-mode">@T("Page form")</label>
+                                <select id="print-paper-mode" @bind:get="_request.PaperMode"
+                                        @bind:set="(PaperMode mode) => Mutate(r => r with { PaperMode = mode })">
+                                    <option value="UseDocumentSettings">@T("Use document settings")</option>
+                                    @if (_request.OutputMode != PrintOutputMode.SaveAsPdf)
+                                    {
+                                        <option value="PlainPaper">@T("Plain paper")</option>
+                                        <option value="PreprintedPaper">@T("Preprinted paper")</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="PreprintedPaper">@T("Omit page form")</option>
+                                    }
+                                </select>
+                            </div>
+                        }
                         <h4>@T("Pages")</h4>
                         <div class="form-row">
                             <label>@T("Range")</label>
@@ -114,7 +133,7 @@
                                 <label>@T("Pages")</label>
                                 <input type="text" placeholder="@T("e.g. 1-3, 5, 7-9")"
                                        value="@_request.RangeText"
-                                       @onchange="@(e => Mutate(r => r with { RangeText = e.Value?.ToString() }))" />
+                                       @oninput="@(e => Mutate(r => r with { RangeText = e.Value?.ToString() }))" />
                             </div>
                         }
                     </section>
@@ -186,23 +205,25 @@
                 @* ─── RIGHT: preview thumbnail ───────────────────────────────── *@
                 <div class="print-preview-pane">
                     <h4>@T("Preview")</h4>
-                    @if (PreviewPages is { Count: > 0 })
+                    @if (PreviewPages is { Count: > 0 } && _selection is not { Length: 0 })
                     {
                         var idx = Math.Clamp(_previewPageIndex, 0, PreviewPages.Count - 1);
                         <div class="print-preview-frame">
                             <img alt="@T("Preview of page {0}", idx + 1)"
-                                 src="data:image/png;base64,@(Convert.ToBase64String(PreviewPages[idx]))" />
+                                 src="data:image/png;base64,@(Convert.ToBase64String(PreviewImage(idx)))" />
                         </div>
-                        @if (PreviewPages.Count > 1)
+                        @if ((_selection?.Length ?? PreviewPages.Count) > 1)
                         {
+                            int position = _selection is null ? idx : Array.IndexOf(_selection, idx);
+                            int count = _selection?.Length ?? PreviewPages.Count;
                             <div class="print-preview-nav">
                                 <button class="btn" type="button"
-                                        disabled="@(idx == 0)"
-                                        @onclick="@(() => _previewPageIndex = Math.Max(0, _previewPageIndex - 1))">‹</button>
+                                        disabled="@(position <= 0)"
+                                        @onclick="@(() => _previewPageIndex = _selection?[position - 1] ?? idx - 1)">‹</button>
                                 <span>@T("Page {0} of {1}", idx + 1, PreviewPages.Count)</span>
                                 <button class="btn" type="button"
-                                        disabled="@(idx == PreviewPages.Count - 1)"
-                                        @onclick="@(() => _previewPageIndex = Math.Min(PreviewPages.Count - 1, _previewPageIndex + 1))">›</button>
+                                        disabled="@(position >= count - 1)"
+                                        @onclick="@(() => _previewPageIndex = _selection?[position + 1] ?? idx + 1)">›</button>
                             </div>
                         }
                     }
@@ -225,7 +246,7 @@
         }
         <span style="flex:1"></span>
         <button class="btn" type="button" @onclick="HandleCancel" disabled="@_busy">@T("Cancel")</button>
-        <button class="btn primary" type="button" @onclick="HandlePrint" disabled="@(_busy || PreviewPages is null or { Count: 0 })">
+        <button class="btn primary" type="button" @onclick="HandlePrint" disabled="@(_busy || _selection is { Length: 0 } || PreviewPages is null or { Count: 0 })">
             @T("Print")
         </button>
     </Footer>

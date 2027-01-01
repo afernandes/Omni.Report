@@ -16,6 +16,10 @@
          style="@($"width:{PxStr(PageWidthMm)}px;min-height:{PxStr(Report.PageSetup.PageHeight.ToMm())}px;padding:{PxStr(MarginTopMm)}px {PxStr(MarginRightMm)}px {PxStr(MarginBottomMm)}px {PxStr(MarginLeftMm)}px;box-sizing:border-box;")"
          @ref="_pageRef"
          @onclick="ClearSelection">
+        @if (Session?.FormVisible != false && Report.PageSetup.Form is not null)
+        {
+            <PageFormGuide Setup="Report.PageSetup" PixelsPerMm="PxPerMm" />
+        }
         @* Margin guide — dashed box marking the content/margin boundary on all 4 sides.
            Positioned absolutely from .page's padding-box (which equals .page's outer edges,
            since there's no border). Explicit top/left/right/bottom match PageSetup.Margins

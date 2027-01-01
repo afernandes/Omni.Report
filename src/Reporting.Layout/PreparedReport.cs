@@ -13,6 +13,24 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
     private readonly long _maxBytes;
     private readonly List<(long Offset, int Length)> _pages = [];
     private readonly ReportSectionIndex _sections = new();
+    private HashSet<int>? _formPages;
+
+    /// <summary>Whether the prepared document contains artwork.</summary>
+    public bool HasPageForms
+    {
+        get { lock (_gate) { ThrowIfDisposed(); return _formPages is not null; } }
+    }
+
+    /// <summary>Checks the page index for artwork.</summary>
+    public bool HasPageForm(int index)
+    {
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            return _formPages?.Contains(index) == true;
+        }
+    }
+
     private readonly object _gate = new();
     private bool _disposed;
     private int _readers;
@@ -151,6 +169,7 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
             _storage.Position = offset;
             _storage.Write(bytes);
             _sections.AddPage(page, _pages.Count);
+            if (page.HasPageForm) (_formPages ??= []).Add(_pages.Count);
             _pages.Add((offset, bytes.Length));
         }
     }
@@ -208,6 +227,7 @@ public sealed class PreparedReport : IDisposable, IPreparedPageSource, IReportSe
         {
             _storage.Dispose();
             _pages.Clear();
+            _formPages = null;
         }
     }
 

@@ -7,6 +7,7 @@ using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
+using Reporting.Paper;
 using Reporting.Printing;
 
 namespace Reporting.Viewer.Blazor;
@@ -148,6 +149,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             _restoreScroll = null;
             _revealMatch = _search.ShowingSearch && _search.Current is not null;
             _excelOpen = false;
+            _paperPage = null;
             _source = source;
             _outputRange = "";
             if (SignDownload) _pdfChoice = null;
@@ -398,7 +400,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
     private bool CanPrint => PdfFactory.AllowBrowserPrinting || Printer is not null ||
         OnPrintRequestedWithoutDriver.HasDelegate || Services.GetService<IReportPrinter>() is not null;
 
-    private async Task ExportPdfAsync()
+    private async Task ExportPdfCoreAsync(PaperMode paper)
     {
         if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
@@ -414,7 +416,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             var range = OutputRange;
             var signed = signing.Create(DownloadProfile, PageCount, range);
             _pdfChoice = null;
-            await RunBrowserOutputAsync("pdf", signed, range, null);
+            await RunBrowserOutputAsync("pdf", signed, range, null, paper: paper);
             return;
         }
         var factory = PdfFactory;
@@ -428,7 +430,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             }
             exporter = selectable.WithProfile(DownloadProfile);
         }
-        await RunBrowserOutputAsync("pdf", exporter, OutputRange, null, protect: ProtectDownload);
+        await RunBrowserOutputAsync("pdf", exporter, OutputRange, null, protect: ProtectDownload, paper: paper);
     }
 
     // XLSX comes from the host (an IReportExporter with Format "xlsx", e.g. via Output.All's
@@ -457,7 +459,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
         else await RunExportAsync("xlsx", exporter);
     }
 
-    private async Task PrintAsync()
+    private async Task PrintCoreAsync(PaperMode paper)
     {
         if (PageCount == 0 || InteractionBusy || InvalidOutputRange)
         {
@@ -470,7 +472,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             var printer = Printer ?? (IReportPrinter?)Services.GetService(typeof(IReportPrinter));
             if (printer is not null)
             {
-                var options = PrintOptions ?? new PrintOptions("Microsoft Print to PDF");
+                var options = (PrintOptions ?? new PrintOptions("Microsoft Print to PDF")) with { PaperMode = paper };
                 if (ActivePreparedReport is { } prepared)
                 {
                     await PrintPreparedSelectionAsync(printer, prepared, options);
@@ -489,7 +491,7 @@ public partial class ReportViewer : ComponentBase, IDisposable
             }
             else
             {
-                await PrintInBrowserAsync();
+                await PrintInBrowserAsync(paper);
             }
         }
         catch (Exception ex)

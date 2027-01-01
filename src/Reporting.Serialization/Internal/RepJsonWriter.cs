@@ -118,6 +118,11 @@ internal static class RepJsonWriter
                 ["rowSpacing"] = Formats.FormatUnit(labels.RowSpacing)
             };
         }
+        if (s.Form is { } form)
+        {
+            form.Validate(s);
+            page["form"] = System.Text.Json.JsonSerializer.SerializeToNode(form, WatermarkJsonContext.Default.PageForm);
+        }
         if (s.Watermark is { } watermark)
             page["watermark"] = System.Text.Json.JsonSerializer.SerializeToNode(watermark, WatermarkJsonContext.Default.PageWatermark);
         return page;

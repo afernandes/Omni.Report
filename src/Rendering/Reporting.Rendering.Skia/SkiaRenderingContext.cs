@@ -41,6 +41,9 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
 
     public IReadOnlyList<RenderedSurface> Pages => _pages;
 
+    /// <summary>Graphical operation used to resolve form visibility.</summary>
+    public PageFormDestination FormDestination { get; init; } = PageFormDestination.Export;
+
     public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
@@ -63,6 +66,7 @@ public sealed class SkiaRenderingContext : IClippingRenderingContext, ITextMeasu
         int widthPx = checked((int)Math.Ceiling(pageSetup.PageWidth.ToPixels(_dpi)));
         int heightPx = checked((int)Math.Ceiling(pageSetup.PageHeight.ToPixels(_dpi)));
         CreateBitmap(widthPx, heightPx);
+        SkiaPageFormRenderer.Draw(_canvas!, pageSetup, _dpi, FormDestination);
         SkiaWatermarkRenderer.Draw(_canvas!, pageSetup, pageSetup.PageHeight.Px(_dpi), _dpi, WatermarkLayer.Background);
     }
 

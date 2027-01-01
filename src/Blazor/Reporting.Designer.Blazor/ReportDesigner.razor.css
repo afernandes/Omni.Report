@@ -216,6 +216,10 @@
     min-width: 0;
     height: min(420px, 86dvh);
 }
+::deep .dlg-modal:has(.form-editor) {
+    width: min(660px, 94vw);
+    height: min(610px, 90dvh);
+}
 ::deep .dlg-modal:has(.wm) {
     height: min(780px, 90dvh);
     width: min(640px, 94vw);

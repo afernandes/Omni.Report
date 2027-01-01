@@ -14,6 +14,12 @@ public interface IPreparedPageSource
     /// <summary>Number of pages available for selection. Throws if the source has been disposed.</summary>
     int PageCount { get; }
 
+    /// <summary>Whether the index contains output artwork, excluding design guides.</summary>
+    bool HasPageForms => false;
+
+    /// <summary>Checks a zero-based page without decoding its content.</summary>
+    bool HasPageForm(int index) => false;
+
     /// <summary>Diagnostics to retain when a driver needs a materialized document.</summary>
     EquatableArray<PaginationDiagnostic> Diagnostics { get; }
 

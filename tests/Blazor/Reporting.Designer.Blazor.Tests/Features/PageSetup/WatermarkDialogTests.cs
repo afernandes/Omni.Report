@@ -16,7 +16,7 @@ public sealed class WatermarkDialogTests : BunitContext
         var dialog = Render<PageSetupDialog>(p => p.Add(c => c.Visible, true).Add(c => c.InitialPageSetup, initial)
             .Add(c => c.OnApplied, page => committed = page));
         AngleSharp.Dom.IElement Tab(string name) => dialog.Find($"[role=tab][id$='-{name}-tab']");
-        Assert.Equal(2, dialog.FindAll("[role=tablist] [role=tab]").Count);
+        Assert.Equal(3, dialog.FindAll("[role=tablist] [role=tab]").Count);
         var topMargin = dialog.Find("input[title=Top]");
         topMargin.Change("12.5");
         Assert.Equal("true", Tab("paper").GetAttribute("aria-selected"));

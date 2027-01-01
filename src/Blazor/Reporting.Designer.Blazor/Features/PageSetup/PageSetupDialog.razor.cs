@@ -51,7 +51,41 @@ public partial class PageSetupDialog
     [Parameter] public Unit DetailHeight { get; set; }
     [Parameter] public Unit PageHeaderHeight { get; set; }
     private PageWatermark? _watermark;
+    private PageForm? _form;
+    private bool _editForm;
     private bool _editWatermark;
+
+    private void SelectTab(bool watermark, bool form)
+    {
+        if (_editWatermark && _workspace?.HasNameError == true) return;
+        _editWatermark = watermark;
+        _editForm = form;
+    }
+
+    private string? FormError
+    {
+        get
+        {
+            if (_form is null || PaperError is not null) return null;
+            if (IsRoll) return T("Remove the form or choose fixed paper.");
+            var setup = BuildPageSetup();
+            try
+            {
+                _form.Validate(setup);
+                if (_form.Expressions is not null && _draft is not null)
+                    _ = new Reporting.Expressions.WatermarkResolver(_draft.Report with { PageSetup = setup, Watermarks = null });
+            }
+            catch (InvalidDataException)
+            {
+                return T("The form must fit inside the sheet with positive dimensions.");
+            }
+            catch (Exception error) when (WatermarkDraft.IsInvalid(error))
+            {
+                return T("Check syntax. Use declared parameters, Page.Number or Page.Total.");
+            }
+            return null;
+        }
+    }
     private bool _wasVisible;
     private bool _imageLoading;
 
@@ -67,6 +101,8 @@ public partial class PageSetupDialog
         _imageLoading = false;
         _editWatermark = false;
         var ps = InitialPageSetup;
+        _editForm = false;
+        _form = ps.Form;
         _watermark = ps.Watermark;
         _policyError = null;
         _workspace = null;
@@ -200,6 +236,7 @@ public partial class PageSetupDialog
         return new PageSetup(paper, EffectiveOrientation, margins, EffectiveColumns!.Value,
             Unit.FromMm(IsValidLength(_columnSpacing) ? _columnSpacing : 0))
         {
+            Form = _form,
             Watermark = _watermark,
             Labels = _useLabels ? new LabelLayout(Unit.FromMm(_labelHeight), Unit.FromMm(_rowSpacing)) : null
         };
@@ -207,7 +244,7 @@ public partial class PageSetupDialog
 
     private async Task OnApply()
     {
-        if (_imageLoading || PaperError is not null) return;
+        if (_imageLoading || PaperError is not null || FormError is not null) return;
         if (_editWatermark && _workspace?.HasNameError == true) return;
         var setup = BuildPageSetup();
         if (State is null || _draft is null)
@@ -219,10 +256,11 @@ public partial class PageSetupDialog
         try
         {
             policy = _draft.Build();
-            _ = new Reporting.Expressions.WatermarkResolver(_draft.Report with { Watermarks = policy });
+            _ = new Reporting.Expressions.WatermarkResolver(_draft.Report with { PageSetup = setup, Watermarks = policy });
         }
         catch (Exception error) when (WatermarkDraft.IsInvalid(error))
         {
+            _editForm = false;
             _editWatermark = true;
             _policyError = T("Check watermark names, page ranges and expressions.");
             return;

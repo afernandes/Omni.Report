@@ -43,6 +43,14 @@ public sealed class RepDocPageSource : IPreparedPageSource, IReportSectionSource
     /// <inheritdoc />
     public DocumentGlobalization? Globalization => _reader.Manifest.Globalization;
 
+    /// <summary>Validated REPDOC format version.</summary>
+    public int Version => _reader.Manifest.Version;
+
+    /// <summary>Whether the index contains a form for at least one output page.</summary>
+    public bool HasPageForms => _reader.HasPageForms;
+    /// <summary>Checks the page index for artwork.</summary>
+    public bool HasPageForm(int index) => _reader.HasPageForm(index);
+
     /// <summary>Document name.</summary>
     public string Name => _reader.Manifest.Name;
     /// <inheritdoc />

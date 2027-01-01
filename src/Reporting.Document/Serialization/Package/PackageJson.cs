@@ -8,6 +8,7 @@ internal static class PackageJson
 {
     internal const string Format = "Omni.Report.Document";
     internal const int Version = 4;
+    internal const int FormVersion = 5;
     internal static readonly JsonSerializerOptions Options = CreateOptions();
 
     internal static string ImageName(string hash) => $"wm/{hash}";

@@ -65,7 +65,7 @@ A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber)
 
 | Ordem | Item | Primeiro resultado esperado |
 |---|---|---|
-| 1 | [P3.3C · Formulários e marcas reutilizáveis](docs/plano-marca-dagua-p5.md) | Alinhar campos sobre imagem-guia, incluir o timbre no PDF e omiti-lo ao imprimir em papel pré-impresso. Validar o destino também após reabrir um REPDOC. Depois avaliar catálogo e múltiplas marcas. |
+| 1 | [P3.3C · Formulários e marcas reutilizáveis](docs/plano-p3-3c-formularios.md) | C.1 a C.5 concluídas com REPDOC v5 condicional, autoria visual, expressões por página, impressão por operação e PDF com omissão opcional do formulário. Exemplos 43 e 44, testes de fidelidade, consumidores mínimos e benchmarks de até 1.000 páginas concluídos. Calibração física por equipamento. C.6 a C.8 sob aprovação separada. |
 | 2 | P3.8 · Consultas visuais | Permitir escolher campos, filtros parametrizados e ordenação nas fontes autorizadas pelo host. Apresentar amostra limitada e reproduzir a consulta no Code First. |
 | 3 | [P3.6F · Globalização avançada](docs/plano-p3-6-globalizacao.md) | Começar por pseudolocalização e comparação visual para detectar cortes. Planejar pluralização, layout regional, XLIFF, escrita bidirecional e tradução assistida conforme a demanda. |
 | 4 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção limitada e encerramento garantido. |

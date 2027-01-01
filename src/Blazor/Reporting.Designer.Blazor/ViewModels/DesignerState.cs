@@ -161,6 +161,8 @@ public sealed partial class DesignerState : Notifying
     private bool _commandPaletteOpen;
     public bool CommandPaletteOpen { get => _commandPaletteOpen; set => Set(ref _commandPaletteOpen, value); }
 
+    private bool _formVisible = true;
+    public bool FormVisible { get => _formVisible; set => Set(ref _formVisible, value); }
     private bool _gridVisible = true;
     public bool GridVisible { get => _gridVisible; set => Set(ref _gridVisible, value); }
 

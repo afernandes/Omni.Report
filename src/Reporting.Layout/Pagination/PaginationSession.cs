@@ -87,7 +87,7 @@ internal sealed partial class PaginationSession
         request = request.ResolveContent();
         ValidatePageSetup(request.Definition);
         ValidateLayoutExpressions(request, ct);
-        if (request.SubreportDepth == 0 && request.Definition.Watermarks is not null)
+        if (request.SubreportDepth == 0 && (request.Definition.Watermarks is not null || request.Definition.PageSetup.Form?.Expressions is not null))
             _watermarks = new WatermarkResolver(request.Definition, _compiler);
         if (request.Definition.NamedStyles.Count > 0)
         {

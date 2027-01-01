@@ -78,6 +78,12 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
             return;
         }
 
+        if (request.SelectedIndexes(report.PageCount) is { } indexes)
+        {
+            var pages = report.Pages;
+            report = report with { Pages = indexes.Select(index => pages[index]).ToArray() };
+        }
+
         var result = await _printer.PrintAsync(report, CreateOptions(report.Name, request), cancellationToken).ConfigureAwait(false);
         EnsurePrinted(result);
     }
@@ -100,6 +106,7 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
 
         return new PrintOptions(request.PrinterName)
         {
+            PaperMode = request.PaperMode,
             Copies = Math.Max(1, request.Copies),
             Collate = request.Collate,
             // bool? → DuplexMode mapping: true = long-edge bind (most common A4 default),

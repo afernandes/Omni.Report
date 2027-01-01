@@ -1,5 +1,11 @@
 using BenchmarkDotNet.Running;
 
+if (args is ["--page-forms"])
+{
+    Reporting.Benchmarks.PageFormMeasurement.Run();
+    return;
+}
+
 if (args is ["--reuse-readers", .. var readerArguments])
 {
     await Reporting.Benchmarks.DocumentReuse.ReuseReaders.RunAsync(readerArguments);

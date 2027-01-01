@@ -68,6 +68,7 @@ internal sealed class ImageRasterizer
         var setup = page.PageSetup;
         float height = setup.Watermark is not null && setup.IsContinuous
             ? Dimensions(page).H : (float)setup.PageHeight.ToPixels(Dpi);
+        SkiaPageFormRenderer.Draw(canvas, setup, Dpi);
         SkiaWatermarkRenderer.Draw(canvas, setup, height, Dpi, WatermarkLayer.Background);
         RegionRasterizer.DrawPrimitives(canvas, page.Primitives, Dpi, cancellationToken);
         SkiaWatermarkRenderer.Draw(canvas, setup, height, Dpi, WatermarkLayer.Foreground);

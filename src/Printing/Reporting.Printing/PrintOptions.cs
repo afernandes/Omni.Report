@@ -5,6 +5,7 @@ namespace Reporting.Printing;
 /// <summary>Options passed to <see cref="IReportPrinter.PrintAsync"/>.</summary>
 public sealed record PrintOptions(string PrinterName)
 {
+    public PaperMode PaperMode { get; init; }
     public int Copies { get; init; } = 1;
     public bool Collate { get; init; } = true;
     public DuplexMode Duplex { get; init; } = DuplexMode.Default;

@@ -10,6 +10,8 @@ internal sealed class PackageReader
 {
     private readonly ZipArchive _archive;
     private readonly RepDocLimits _limits;
+    internal bool HasPageForms { get; }
+    internal bool HasPageForm(int index) => _pages[index].FormImageHash is not null;
     internal long ExpansionCost { get; }
     private readonly PageDescriptor[] _pages;
     private readonly Dictionary<string, long> _imageLengths = new(StringComparer.Ordinal);
@@ -44,7 +46,7 @@ internal sealed class PackageReader
         ExpandedBytes = total;
         Manifest = PackageJson.Parse<PackageManifest>(Read("manifest.json", null, token));
         int count = Manifest.PageCount;
-        if (Manifest.Format != PackageJson.Format || Manifest.Version != PackageJson.Version ||
+        if (Manifest.Format != PackageJson.Format || Manifest.Version is not (PackageJson.Version or PackageJson.FormVersion) ||
             count < 0 || count > limits.MaxPages || count > payloadCount || Manifest.Name is null || Manifest.Diagnostics.Any(d => d is null) ||
             Manifest.IndexHash is null || Manifest.SectionsHash is null)
         {
@@ -63,16 +65,20 @@ internal sealed class PackageReader
                 throw new InvalidDataException("Invalid page descriptor.");
             }
             ExpansionCost += descriptor.ExpansionCost;
-            if (descriptor.WatermarkImageHash is { } hash)
+            if (descriptor.FormImageHash is { } formHash)
             {
-                if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitUpper))
-                    throw new InvalidDataException("Invalid watermark image hash.");
-                long length = Entry(PackageJson.ImageName(hash)).Length;
-                if (length + descriptor.Length > limits.MaxPageBytes)
-                    throw new InvalidDataException("Watermark exceeds the page limit.");
-                _imageLengths.TryAdd(hash, length);
+                HasPageForms = true;
+                if (Manifest.Version != PackageJson.FormVersion || RegisterImage(formHash) > limits.MaxFormBytes)
+                    throw new InvalidDataException("Unsupported or oversized page form resource.");
             }
+            long size = descriptor.Length + RegisterImage(descriptor.WatermarkImageHash);
+            if (descriptor.FormImageHash != descriptor.WatermarkImageHash)
+                size += descriptor.FormImageHash is { } key ? _imageLengths[key] : 0;
+            if (size > limits.MaxPageBytes)
+                throw new InvalidDataException("Page resources exceed the page limit.");
         }
+        if (!HasPageForms && Manifest.Version == PackageJson.FormVersion)
+            throw new InvalidDataException("REPDOC v5 requires an indexed form.");
         if (payloadCount != count + _imageLengths.Count)
             throw new InvalidDataException("Unexpected package entries.");
 
@@ -91,8 +97,19 @@ internal sealed class PackageReader
         Sections = Array.AsReadOnly(sections);
     }
 
+    private long RegisterImage(string? hash)
+    {
+        if (hash is null) return 0;
+        if (hash.Length != 64 || !hash.All(char.IsAsciiHexDigitUpper))
+            throw new InvalidDataException("Invalid page image hash.");
+        long length = Entry(PackageJson.ImageName(hash)).Length;
+        _imageLengths.TryAdd(hash, length);
+        return length;
+    }
+
     internal long PageBytes(int index, HashSet<string> countedImages) => _pages[index].Length + _pages[index].ExpansionCost +
-        (_pages[index].WatermarkImageHash is { } hash && countedImages.Add(hash) ? _imageLengths[hash] : 0);
+        (_pages[index].WatermarkImageHash is { } hash && countedImages.Add(hash) ? _imageLengths[hash] : 0) +
+        (_pages[index].FormImageHash is { } form && countedImages.Add(form) ? _imageLengths[form] : 0);
 
     private static readonly Meter Meter = new("OmniReport");
     private static readonly Histogram<double> PageTime =
@@ -117,20 +134,40 @@ internal sealed class PackageReader
             throw new InvalidDataException("Page dimensions differ from the index.");
         }
         if (hit is null) cache?.Store(body, descriptor, page);
+        if (descriptor.FormImageHash is { } formHash)
+        {
+            if (page.PageSetup.Form is not { Data.Count: 0, Expressions: null } form ||
+                form.Destinations == Reporting.Paper.PageFormDestination.DesignOnly)
+            {
+                throw new InvalidDataException("Missing or invalid page form.");
+            }
+            var restoredForm = form with { Data = ReadImage(formHash, token) };
+            restoredForm.Validate(page.PageSetup, _limits.MaxFormPixels);
+            page = page with { PageSetup = page.PageSetup with { Form = restoredForm } };
+        }
+        else if (page.PageSetup.Form != null)
+        {
+            throw new InvalidDataException("Unindexed page form.");
+        }
+
         if (descriptor.WatermarkImageHash is { } hash)
         {
             if (page.PageSetup.Watermark is not { Image: { Data.Count: 0 } image } mark)
                 throw new InvalidDataException("Missing or ambiguous watermark image reference.");
-            if (!_images.TryGetValue(hash, out var cached) || !cached.TryGetTarget(out var data))
-            {
-                data = Read(PackageJson.ImageName(hash), hash, token);
-                _images[hash] = new WeakReference<byte[]>(data);
-            }
-            // Read allocates a private array. Never mutate or expose it after verification.
-            var restored = mark with { Image = image with { Data = ImmutableCollectionsMarshal.AsImmutableArray(data) } };
+            var restored = mark with { Image = image with { Data = ReadImage(hash, token) } };
             return page with { PageSetup = page.PageSetup with { Watermark = restored } };
         }
         return page;
+    }
+
+    private Reporting.Common.EquatableArray<byte> ReadImage(string hash, CancellationToken token)
+    {
+        if (!_images.TryGetValue(hash, out var cached) || !cached.TryGetTarget(out var data))
+        {
+            data = Read(PackageJson.ImageName(hash), hash, token);
+            _images[hash] = new WeakReference<byte[]>(data);
+        }
+        return ImmutableCollectionsMarshal.AsImmutableArray(data);
     }
 
     private static void RecordTime(string phase, long start) =>

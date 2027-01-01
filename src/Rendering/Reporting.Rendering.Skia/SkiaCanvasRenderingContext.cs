@@ -25,6 +25,12 @@ public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
         _dpi = dpi;
     }
 
+    /// <summary>Explicit graphical operation for page form composition.</summary>
+    public PageFormDestination? FormDestination { get; init; } = PageFormDestination.Export;
+
+    /// <summary>Paper override for this print operation.</summary>
+    public PaperMode PaperMode { get; init; }
+
     private SKCanvas Canvas
     {
         get
@@ -40,6 +46,10 @@ public sealed class SkiaCanvasRenderingContext : IClippingRenderingContext
         ArgumentNullException.ThrowIfNull(pageSetup);
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_pageState is not null) throw new InvalidOperationException("Já existe uma página aberta.");
+        if (FormDestination is { } destination)
+        {
+            SkiaPageFormRenderer.Draw(_canvas, pageSetup, _dpi, destination, PaperMode);
+        }
         _pageState = _canvas.Save();
         _page = pageSetup;
         _height = pageSetup.IsContinuous ? _canvas.LocalClipBounds.Height : pageSetup.PageHeight.Px(_dpi);

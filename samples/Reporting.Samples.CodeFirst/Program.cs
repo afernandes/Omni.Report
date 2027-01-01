@@ -31,6 +31,12 @@ if (args is ["--pdf-archive-check", var directory])
     return;
 }
 
+if (args is ["--sample", "43" or "44", ..] && args.Length <= 3)
+{
+    await PageFormExample.RunAsync(args[1], args.Length == 3 ? args[2] : "out");
+    return;
+}
+
 if (args is ["--sample", "42", ..] && args.Length <= 3)
 {
     await DashboardTranslationExample.RunAsync(args.Length == 3 ? args[2] : "out");

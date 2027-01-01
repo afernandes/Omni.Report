@@ -121,6 +121,26 @@ internal static class RepxWriter
             el.Add(new XElement("Labels", new XAttribute("Height", Formats.FormatUnit(labels.Height)),
                 new XAttribute("RowSpacing", Formats.FormatUnit(labels.RowSpacing))));
         }
+        if (setup.Form is { } form)
+        {
+            form.Validate(setup);
+            el.Add(new XElement("Form",
+                new XAttribute("Destinations", form.Destinations),
+                new XAttribute("GuideOpacity", form.GuideOpacity),
+                form.Expressions?.Visible is { } visible ? new XAttribute("VisibleExpression", visible) : null,
+                form.Expressions?.X is { } x ? new XAttribute("XExpression", x) : null,
+                form.Expressions?.Y is { } y ? new XAttribute("YExpression", y) : null,
+                form.Expressions?.Width is { } w ? new XAttribute("WidthExpression", w) : null,
+                form.Expressions?.Height is { } h ? new XAttribute("HeightExpression", h) : null,
+                form.Expressions?.PreserveAspectRatio is { } fit ? new XAttribute("FitExpression", fit) : null,
+                new XAttribute("Area", form.Area),
+                new XAttribute("PreserveAspectRatio", form.PreserveAspectRatio),
+                new XAttribute("X", Formats.FormatUnit(form.X)),
+                new XAttribute("Y", Formats.FormatUnit(form.Y)),
+                new XAttribute("Width", Formats.FormatUnit(form.Width)),
+                new XAttribute("Height", Formats.FormatUnit(form.Height)),
+                Convert.ToBase64String(form.Data.AsSpan())));
+        }
         if (setup.Watermark is { } watermark) el.Add(WatermarkXml.Write(watermark));
         return el;
     }

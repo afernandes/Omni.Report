@@ -144,6 +144,11 @@ public sealed class SkiaPdfExporter : IConfigurablePdfExporter
 
                 using var canvas = document.BeginPage((float)widthPt, (float)heightPt);
                 canvas.Clear(SKColors.White);
+                if (_options.IncludePageForm)
+                {
+                    SkiaPageFormRenderer.Draw(canvas, page.PageSetup, PdfDpi, _options.FormDestination,
+                        _options.EffectivePaper, _options.MaxImageDpi);
+                }
                 SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, (float)heightPt, PdfDpi,
                     Reporting.Paper.WatermarkLayer.Background, substituteTypeface: substituteTypeface, maxImageDpi: _options.MaxImageDpi);
                 RenderedReportPlayer.DrawWithClips(page.Primitives,

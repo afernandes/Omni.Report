@@ -90,7 +90,7 @@ public sealed class EscPosPrinter : IPageReportPrinter
             foreach (var index in selected)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var bytes = RenderPageToEscPos(pages[index], _options);
+                var bytes = RenderPageToEscPos(pages[index].ForPaper(options.PaperMode), _options);
                 await transport.SendAsync(bytes, cancellationToken).ConfigureAwait(false);
                 pagesPrinted++;
             }
@@ -213,7 +213,10 @@ public sealed class EscPosPrinter : IPageReportPrinter
         {
             using var canvas = new SKCanvas(bitmap);
             canvas.Clear(SKColors.White);
-            using var context = new SkiaCanvasRenderingContext(canvas, ThermalDpi);
+            using var context = new SkiaCanvasRenderingContext(canvas, ThermalDpi)
+            {
+                FormDestination = Reporting.Paper.PageFormDestination.Print
+            };
             RenderedReportPlayer.PlayPage(page, context);
             return (bitmap, heightDots);
         }

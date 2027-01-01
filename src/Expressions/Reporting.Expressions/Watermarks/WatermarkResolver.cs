@@ -9,6 +9,7 @@ public sealed class WatermarkResolver
     private readonly Dictionary<string, NamedWatermark> _marks = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, WatermarkImage> _images = new(StringComparer.OrdinalIgnoreCase);
     private readonly WatermarkPolicy _policy;
+    private readonly PageForm? _form;
     private readonly PageWatermark? _fallback;
     private readonly string?[] _byDepth;
     private readonly ExpressionCompiler _compiler;
@@ -27,6 +28,16 @@ public sealed class WatermarkResolver
         _compiler = compiler ?? new ExpressionCompiler();
         _evaluator = new ExpressionEvaluator(_compiler);
         _parameters = report.Parameters.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _form = report.PageSetup.Form;
+        if (_form?.Expressions is { } bindings)
+        {
+            Validate(bindings.Visible, "Form.Visible");
+            Validate(bindings.PreserveAspectRatio, "Form.PreserveAspectRatio");
+            Validate(bindings.X, "Form.X");
+            Validate(bindings.Y, "Form.Y");
+            Validate(bindings.Width, "Form.Width");
+            Validate(bindings.Height, "Form.Height");
+        }
         foreach (var (key, image) in _policy.Images)
         {
             if (string.IsNullOrWhiteSpace(key) || image is null || image.Data.Count == 0 || !_images.TryAdd(key, image))
@@ -132,6 +143,12 @@ public sealed class WatermarkResolver
         }
         return appearance with { Enabled = true, Text = text, Image = image };
     }
+
+    /// <summary>Returns the physical artwork for the current page.</summary>
+    public PageForm? ResolveForm(IReportExpressionContext context) =>
+        _form?.Expressions is { } bindings
+            ? bindings.Resolve(_form, formula => _evaluator.Evaluate(formula, context))
+            : _form;
 
     private bool EvaluateFlag(string formula, IReportExpressionContext context) =>
         _evaluator.Evaluate(formula, context) is bool result ? result

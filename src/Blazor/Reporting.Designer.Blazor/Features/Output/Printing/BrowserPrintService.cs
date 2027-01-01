@@ -149,7 +149,10 @@ public sealed class BrowserPrintService : IDesignerPrintService
         bool filterPages = request.RangeMode != PrintPageRangeMode.All;
         bool overridePageSetup = request.PaperSize is not null || request.Orientation is not null || request.Margins is not null;
 
-        if (!filterPages && !overridePageSetup) return report;
+        if (request.OutputMode == PrintOutputMode.SaveAsPdf && request.PaperMode == Reporting.Paper.PaperMode.PlainPaper)
+            throw new InvalidOperationException("A download cannot force inclusion of a page form.");
+        if (!filterPages && !overridePageSetup && request.PaperMode == Reporting.Paper.PaperMode.UseDocumentSettings)
+            return report;
 
         // Filter the page list when a range was specified.
         IEnumerable<RenderedPage> selected = pages;
@@ -174,6 +177,7 @@ public sealed class BrowserPrintService : IDesignerPrintService
             });
         }
 
+        selected = selected.Select(page => page.ForPaper(request.PaperMode));
         return report with { Pages = new EquatableArray<RenderedPage>(selected.ToArray()) };
     }
 }

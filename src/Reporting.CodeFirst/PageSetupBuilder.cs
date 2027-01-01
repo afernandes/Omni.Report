@@ -67,6 +67,15 @@ public sealed class PageSetupBuilder
         return this;
     }
 
+    private PageForm? _form;
+
+    /// <summary>Sets or clears the physical page form.</summary>
+    public PageSetupBuilder Form(PageForm? form)
+    {
+        _form = form;
+        return this;
+    }
+
     private PageWatermark? _watermark;
 
     /// <summary>Sets the image and text decorations for each physical page.</summary>
@@ -78,6 +87,7 @@ public sealed class PageSetupBuilder
 
     internal PageSetup Build() => new(_paper, _orientation, _margins, _columns, _columnSpacing)
     {
+        Form = _form,
         Watermark = _watermark, Labels = _labels
     };
 }

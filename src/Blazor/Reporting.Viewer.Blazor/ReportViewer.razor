@@ -3,6 +3,11 @@
 
 <div @ref="_root" class="omni-viewer" data-testid="omni-viewer">
 
+    @if (_paperPage is { } pageForOutput)
+    {
+        <PageFormOutputDialog Page="pageForOutput" Printing="_paperPrinting" InitialMode="_initialPaper"
+                              OnCancel="() => _paperPage = null" OnApply="ApplyPaperAsync" />
+    }
     <PdfProtectionDialog @ref="_protectionDialog" OnCancel="CancelOutputAsync" />
     @{ bool showParameterButton = Source is not null && _history.Count == 0 && (HasVisibleParameters || (_source is null && _lastError is not null)); }
     @if (_excelOpen && XlsxExporter is Reporting.Output.IExcelExporter excel)
