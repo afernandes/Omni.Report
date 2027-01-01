@@ -42,6 +42,8 @@ public sealed record PrintRequest(
     string? PrinterName = null,
     bool? Duplex = null)
 {
+    public Reporting.Paper.PaperMode PaperMode { get; init; }
+
     /// <summary>Sensible defaults: respect the report's own page setup, all pages,
     /// one copy, color, browser print dialog. Matches what most users want with zero
     /// configuration.</summary>

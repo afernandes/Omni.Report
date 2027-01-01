@@ -65,6 +65,12 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
         }
     }
 
+    /// <summary>Graphical operation used to resolve form visibility.</summary>
+    public PageFormDestination FormDestination { get; init; } = PageFormDestination.Export;
+
+    public bool IncludePageForm { get; init; } = true;
+    public PaperMode PaperMode { get; init; }
+
     public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
@@ -102,6 +108,8 @@ public sealed class SkiaPdfRenderingContext : IClippingRenderingContext, ITextMe
             float heightPt = (float)pageSetup.PageHeight.ToPoints();
             _canvas = _document.BeginPage(widthPt, heightPt);
             _canvas.Clear(SKColors.White);
+            if (IncludePageForm)
+                SkiaPageFormRenderer.Draw(_canvas, pageSetup, PdfDpi, FormDestination, PaperMode, _maxImageDpi);
             SkiaWatermarkRenderer.Draw(_canvas, pageSetup, heightPt, PdfDpi, WatermarkLayer.Background, maxImageDpi: _maxImageDpi);
         }
     }

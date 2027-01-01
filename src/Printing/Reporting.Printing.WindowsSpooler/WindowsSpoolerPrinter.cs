@@ -173,7 +173,11 @@ public sealed class WindowsSpoolerPrinter : IPageReportPrinter
                 }
                 var page = currentPage ?? pages[selected[pageIndex]];
                 currentPage = null;
-                using var ctx = new GdiRenderingContext(pe.Graphics!);
+                using var ctx = new GdiRenderingContext(pe.Graphics!)
+                {
+                    PaperMode = options.PaperMode,
+                    FormDestination = Reporting.Paper.PageFormDestination.Print
+                };
                 RenderedReportPlayer.PlayPage(page, ctx);
                 pageIndex++;
                 pagesPrinted++;

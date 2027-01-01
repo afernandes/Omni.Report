@@ -100,13 +100,17 @@ internal sealed class RepJsonReader(ReportComponentCatalog components)
         var margins = Formats.ParseThickness((string?)o["margins"]);
         var columns = (int?)o["columns"] ?? 1;
         var columnSpacing = Formats.ParseUnit((string?)o["columnSpacing"]);
-        return new PageSetup(paper, orientation, margins, columns, columnSpacing)
+        var setup = new PageSetup(paper, orientation, margins, columns, columnSpacing)
         {
             Labels = o["labels"] is JsonObject labels
                 ? new LabelLayout(Formats.ParseUnit((string?)labels["height"]), Formats.ParseUnit((string?)labels["rowSpacing"])) : null,
+            Form = o["form"] is { } form
+                ? System.Text.Json.JsonSerializer.Deserialize(form, WatermarkJsonContext.Default.PageForm) : null,
             Watermark = o["watermark"] is { } mark
                 ? System.Text.Json.JsonSerializer.Deserialize(mark, WatermarkJsonContext.Default.PageWatermark) : null
         };
+        setup.Form?.Validate(setup);
+        return setup;
     }
 
     private static ReportParameter ReadParameter(JsonObject o)

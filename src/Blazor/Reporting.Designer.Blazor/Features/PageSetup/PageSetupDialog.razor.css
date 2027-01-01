@@ -160,3 +160,9 @@
 @media (max-width: 540px) {
     .label-fields { grid-column: 1; }
 }
+
+@media (max-width: 540px) {
+    .setup-tabs { padding-inline: 6px; gap: 2px; }
+    .setup-tabs [role="tab"] { padding-inline: 6px; min-width: 0; flex: 1 1 auto; }
+    .setup-tabs [role="tab"] ::deep svg { display: none; }
+}

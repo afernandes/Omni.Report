@@ -15,7 +15,20 @@ public record PhysicalPageSetup(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PageWatermark? Watermark { get; init; }
 
-    /// <summary>A4 portrait with uniform 20 mm margins — a sane default for a new report.</summary>
+    /// <summary>Optional physical form behind all decorations.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PageForm? Form { get; init; }
+
+    /// <summary>Evaluates form bindings for one low-level drawing operation.</summary>
+    public PhysicalPageSetup ResolveForm(Func<string, object?> evaluate)
+    {
+        if (Form?.Expressions is not { } bindings) return this;
+        var resolved = bindings.Resolve(Form, evaluate);
+        resolved?.Validate(this);
+        return this with { Form = resolved };
+    }
+
+    /// <summary>A4 portrait with uniform 20 mm margins.</summary>
     public static readonly PhysicalPageSetup A4Portrait = new(
         PaperSize.A4,
         Orientation.Portrait,

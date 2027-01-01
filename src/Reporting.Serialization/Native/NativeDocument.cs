@@ -15,6 +15,7 @@ internal static class NativeDocument
         {
             throw new FormatException($"Cannot write schema version '{definition.SchemaVersion}' as {Version}.");
         }
+        definition.PageSetup.Form?.Validate(definition.PageSetup);
         CheckTranslations(definition);
         var root = JsonSerializer.SerializeToNode(definition, options)!.AsObject();
         Transform(root, writing: true);
@@ -25,6 +26,7 @@ internal static class NativeDocument
     {
         Transform(root, writing: false);
         var definition = root.Deserialize<ReportDefinition>(options)!;
+        definition.PageSetup.Form?.Validate(definition.PageSetup);
         CheckTranslations(definition);
         return definition with
         {

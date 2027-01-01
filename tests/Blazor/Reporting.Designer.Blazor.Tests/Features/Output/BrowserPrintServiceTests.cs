@@ -35,6 +35,27 @@ public class BrowserPrintServiceTests : BunitContext
         return new RenderedReport("test", new EquatableArray<RenderedPage>(new[] { page }));
     }
 
+    [Theory]
+    [InlineData(PrintOutputMode.BrowserDialog, PaperMode.PlainPaper, true)]
+    [InlineData(PrintOutputMode.BrowserDialog, PaperMode.UseDocumentSettings, false)]
+    [InlineData(PrintOutputMode.SaveAsPdf, PaperMode.UseDocumentSettings, true)]
+    [InlineData(PrintOutputMode.SaveAsPdf, PaperMode.PreprintedPaper, false)]
+    public async Task PrintAsync_DigitalForm_IsolatesPaperAndDestination(
+        PrintOutputMode destination, PaperMode paper, bool includesImage)
+    {
+        var service = new BrowserPrintService(JSInterop.JSRuntime);
+        var page = MinimalReport().Pages[0];
+        var image = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=");
+        var form = new PageForm(image) { Destinations = PageFormDestination.Digital };
+        var report = new RenderedReport("Order", new([page with { PageSetup = page.PageSetup with { Form = form } }]));
+        await service.PrintAsync(report, new PrintRequest(OutputMode: destination) { PaperMode = paper });
+        var call = Assert.Single(JSInterop.Invocations);
+        var bytes = Assert.IsType<byte[]>(call.Arguments[destination == PrintOutputMode.SaveAsPdf ? 2 : 0]);
+        Assert.Equal(includesImage, System.Text.Encoding.Latin1.GetString(bytes).Contains("/Subtype /Image", StringComparison.Ordinal));
+        Assert.Same(form, report.Pages[0].PageSetup.Form);
+    }
+
     [Fact]
     public async Task PrintAsync_BrowserPrintingDisabled_RejectsDialogButAllowsArchiveDownload()
     {

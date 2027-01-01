@@ -18,6 +18,10 @@ public abstract class PdfSettingsBuilder<TBuilder> where TBuilder : PdfSettingsB
             Keywords = keywords ?? current.Keywords
         });
 
+    /// <summary>Allow the configured form to be drawn.</summary>
+    public TBuilder IncludePageForm(bool enabled = true) =>
+        Change(current => current with { IncludePageForm = enabled });
+
     public TBuilder Title(string? title) => Change(current => current with { Title = title });
 
     public TBuilder Author(string? author) => Change(current => current with { Author = author });

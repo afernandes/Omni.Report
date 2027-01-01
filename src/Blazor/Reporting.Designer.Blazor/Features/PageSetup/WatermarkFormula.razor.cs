@@ -25,7 +25,11 @@ public partial class WatermarkFormula
             {
                 Rules = EquatableArray.Create(new WatermarkRule(WatermarkPages.All, null, formula))
             };
-            _ = new WatermarkResolver(Draft.Report with { Watermarks = policy }, _compiler);
+            _ = new WatermarkResolver(Draft.Report with
+            {
+                PageSetup = Draft.Report.PageSetup with { Form = null },
+                Watermarks = policy
+            }, _compiler);
             return null;
         }
         catch (Exception e) when (WatermarkDraft.IsInvalid(e))

@@ -10,15 +10,34 @@ namespace Reporting.Rendering.Gdi.Tests;
 public sealed class WatermarkGraphicsTests
 {
     [Theory]
+    [InlineData(PageFormDestination.Export, true)]
+    [InlineData(PageFormDestination.Print, false)]
+    public void BeginPage_DigitalForm_RespectsDeviceOperation(PageFormDestination destination, bool visible)
+    {
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=");
+        var setup = new PhysicalPageSetup(new PaperSize("Paper", Unit.FromInch(1), Unit.FromInch(1)))
+        {
+            Form = new PageForm(png) { Destinations = PageFormDestination.Digital }
+        };
+        using var renderer = new GdiRenderingContext(96) { FormDestination = destination };
+        renderer.BeginPage(setup);
+        renderer.EndPage();
+        Assert.Equal(visible, Assert.Single(renderer.Pages).GetPixel(48, 48).G < 255);
+    }
+
+    [Theory]
     [InlineData(WatermarkLayer.Background)]
     [InlineData(WatermarkLayer.Foreground)]
     public void EndPage_TiledLogo_ComposesOnceAcrossThePage(WatermarkLayer layer)
     {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=");
-        var setup = new PageSetup(new PaperSize("Proof", Unit.FromInch(1), Unit.FromInch(1))) { Watermark = new()
+        var setup = new PageSetup(new PaperSize("Proof", Unit.FromInch(1), Unit.FromInch(1)))
         {
-            Image = new WatermarkImage(png) { Mode = WatermarkImageMode.Tile, Opacity = 0.5, Layer = layer }
-        } };
+            Watermark = new()
+            {
+                Image = new WatermarkImage(png) { Mode = WatermarkImageMode.Tile, Opacity = 0.5, Layer = layer }
+            }
+        };
         using var renderer = new GdiRenderingContext(96);
         renderer.BeginPage(setup);
         renderer.DrawRectangle(new Rectangle(Unit.Zero, Unit.Zero, Unit.FromInch(0.5), Unit.FromInch(0.5)),

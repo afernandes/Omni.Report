@@ -69,6 +69,7 @@ public partial class ReportDesigner
 
     private void BindViewCommands(DesignerCommandBindings bindings)
     {
+        bindings.Bind("view.form", () => State.FormVisible = !State.FormVisible);
         bindings.BindAsync("view.grid", () => ApplyWorkspaceAsync(_preferences with { ShowGrid = !State.GridVisible }));
         bindings.BindAsync("view.snap", () => ApplyWorkspaceAsync(_preferences with { Snap = !State.SnapToGrid }));
         bindings.BindAsync("view.rulers", async () =>

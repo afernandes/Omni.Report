@@ -34,19 +34,19 @@ public sealed class BrowserReportOutput : IPagePreviewRenderer, IPdfExporterFact
 
     /// <inheritdoc />
     public IReportExporter CreatePdf(string? title) =>
-        new SkiaPdfExporter(_options with { Title = _options.Title ?? title });
+        new SkiaPdfExporter(_options.ForPurpose(PdfPurpose.Download) with { Title = _options.Title ?? title });
 
     /// <inheritdoc />
     public (string SvgMarkup, double AspectRatio) RenderSvg(RenderedPage page)
     {
-        var fragment = new SvgExporter().RenderPage(page);
+        var fragment = new SvgExporter { FormDestination = Reporting.Paper.PageFormDestination.Preview }.RenderPage(page);
         return (fragment.SvgMarkup, fragment.WidthPt / fragment.HeightPt);
     }
 
     /// <inheritdoc />
     public (byte[] Png, double AspectRatio) RenderPng(RenderedPage page, float dpi)
     {
-        using var renderer = new SkiaRenderingContext(dpi);
+        using var renderer = new SkiaRenderingContext(dpi) { FormDestination = Reporting.Paper.PageFormDestination.Preview };
         RenderedReportPlayer.PlayPage(page, renderer);
         var surface = renderer.Pages[0];
         return (surface.PngBytes, (double)surface.WidthPx / surface.HeightPx);

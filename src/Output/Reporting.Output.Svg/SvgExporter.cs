@@ -29,6 +29,9 @@ public sealed class SvgExporter : IReportExporter
     /// <summary>SVG (like PDF) measures coordinates in points (1pt = 1/72 inch).</summary>
     public const float SvgDpi = 72f;
 
+    /// <summary>Graphical operation for page artwork in fragments and complete documents.</summary>
+    public Reporting.Paper.PageFormDestination FormDestination { get; init; } = Reporting.Paper.PageFormDestination.Export;
+
     private readonly SvgExportOptions _options;
 
     public SvgExporter(SvgExportOptions? options = null)
@@ -143,6 +146,7 @@ public sealed class SvgExporter : IReportExporter
             using var bg = new SKPaint { Color = bgColor, Style = SKPaintStyle.Fill };
             canvas.DrawRect(0, 0, widthPt, heightPt, bg);
         }
+        SkiaPageFormRenderer.Draw(canvas, page.PageSetup, SvgDpi, FormDestination);
         SkiaWatermarkRenderer.Draw(canvas, page.PageSetup, heightPt, SvgDpi, Reporting.Paper.WatermarkLayer.Background, textWriter.DrawRun);
         RenderedReportPlayer.DrawWithClips(page.Primitives,
             (bounds, radius) => SkiaPrimitiveRenderer.BeginClip(canvas, bounds, radius, SvgDpi), canvas.Restore,

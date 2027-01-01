@@ -1,0 +1,36 @@
+@namespace Reporting.Viewer.Blazor
+@using Reporting.Paper
+
+<dialog @ref="_dialog" class="paper-dialog" aria-labelledby="@_id">
+    <h2 id="@_id" tabindex="-1">@_text.Get(Printing ? "Print" : "Download PDF")</h2>
+    <div class="paper-content">
+        <fieldset>
+            <legend>@_text.Get("Page form")</legend>
+            @foreach (var mode in Enum.GetValues<PaperMode>())
+            {
+                if (!Printing && mode == PaperMode.PlainPaper) continue;
+                var label = mode switch
+                {
+                    PaperMode.PlainPaper => "Plain paper",
+                    PaperMode.PreprintedPaper => Printing ? "Preprinted paper" : "Omit page form",
+                    _ => "Use document settings"
+                };
+                <label>
+                    <input type="radio" name="@_id" value="@mode" checked="@(mode == _mode)"
+                           @onchange="() => Select(mode)" />
+                    @_text.Get(label)
+                </label>
+            }
+        </fieldset>
+        <figure>
+            <img src="data:image/png;base64,@_preview" alt="@_text.Get("Preview")" />
+            <figcaption>@_text.Get("Page {0}", Page.PageNumber)</figcaption>
+        </figure>
+    </div>
+    <footer>
+        <button type="button" data-dismiss @onclick="OnCancel">@_text.Get("Cancel")</button>
+        <button type="button" class="primary" @onclick="() => OnApply.InvokeAsync(_mode)">
+            @_text.Get(Printing ? "Print" : "Download PDF")
+        </button>
+    </footer>
+</dialog>

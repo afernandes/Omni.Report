@@ -32,6 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Forms/*.cs" Exclude="../../samples/Reporting.Samples.CodeFirst/Reports/Forms/PageFormExample.cs" Link="Reports/Forms/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Gs1/*.cs" Link="Reports/Gs1/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Labels/*.cs" Link="Reports/Labels/%(Filename)%(Extension)" />
     <Compile Include="../../samples/Reporting.Samples.CodeFirst/Reports/Sample26_WatermarkedInvoice.cs" Link="Reports/Sample26_WatermarkedInvoice.cs" />

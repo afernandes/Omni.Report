@@ -43,6 +43,36 @@ public partial class PrintDialog
     /// <see cref="IDesignerPrintService.PrintAsync"/> and closing the dialog.</summary>
     [Parameter] public EventCallback<PrintRequest> OnPrint { get; set; }
 
+    [Parameter] public Reporting.Layout.IPreparedPageSource? Document { get; set; }
+
+    private int[]? _selection;
+    private bool _hasForms;
+    private (int Index, bool Printing, PaperMode Mode, byte[] Data)? _thumbnail;
+
+    private void UpdateSelection()
+    {
+        _selection = _request.RangeMode == PrintPageRangeMode.Current
+            ? [CurrentPage] : _request.SelectedIndexes(TotalPages)?.ToArray();
+        _hasForms = Document is { HasPageForms: true } source &&
+            (_selection is null || _selection.Any(source.HasPageForm));
+        if (!_hasForms || (_request.OutputMode == PrintOutputMode.SaveAsPdf && _request.PaperMode == PaperMode.PlainPaper))
+            _request = _request with { PaperMode = PaperMode.UseDocumentSettings };
+        if (_selection is { Length: > 0 } && !_selection.Contains(_previewPageIndex))
+            _previewPageIndex = _selection[0];
+    }
+
+    private byte[] PreviewImage(int index)
+    {
+        if (Document is null || !Document.HasPageForm(index)) return PreviewPages![index];
+        bool printing = _request.OutputMode != PrintOutputMode.SaveAsPdf;
+        if (_thumbnail is { } last && last.Index == index && last.Printing == printing && last.Mode == _request.PaperMode)
+            return last.Data;
+        using var pages = Document.OpenPages([index]);
+        var data = Reporting.Viewer.Blazor.PageFormPreview.Render(pages[0], printing, _request.PaperMode);
+        _thumbnail = (index, printing, _request.PaperMode, data);
+        return data;
+    }
+
     private PrintRequest _request = PrintRequest.Default;
     private List<DesignerPrinter> _printers = new();
     private bool _hasNativeService;
@@ -62,6 +92,8 @@ public partial class PrintDialog
             _allowBrowserPrinting = Reporting.Viewer.Blazor.BrowserReportOutput.ResolvePdfFactory(Services).AllowBrowserPrinting;
             _request = _allowBrowserPrinting ? PrintRequest.Default : PrintRequest.Default with { OutputMode = PrintOutputMode.SaveAsPdf };
             _previewPageIndex = CurrentPage;
+            _thumbnail = null;
+            UpdateSelection();
             _errorMessage = null;
             _busy = false;
             await LoadPrintersAsync();
@@ -109,6 +141,7 @@ public partial class PrintDialog
     private void Mutate(Func<PrintRequest, PrintRequest> change)
     {
         _request = change(_request);
+        UpdateSelection();
         _errorMessage = null;
     }
 

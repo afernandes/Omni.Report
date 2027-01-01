@@ -11,6 +11,22 @@ public sealed class PageSetupDialogTests : BunitContext
     public PageSetupDialogTests() => JSInterop.Mode = JSRuntimeMode.Loose;
 
     [Fact]
+    public void Apply_ExistingPageForm_PreservesArtworkAndDestinations()
+    {
+        var form = new PageForm(Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII="))
+        { Destinations = PageFormDestination.Digital };
+        PageSetup? applied = null;
+        var cut = Render<PageSetupDialog>(p => p.Add(c => c.Visible, true)
+            .Add(c => c.InitialPageSetup, PageSetup.A4Portrait with { Form = form })
+            .Add(c => c.OnApplied, value => applied = value));
+        cut.Find("input[value=Landscape]").Change(true);
+        cut.Find(".dlg-foot .primary").Click();
+        Assert.Equal(form, applied!.Form);
+        Assert.Equal(Orientation.Landscape, applied.Orientation);
+    }
+
+    [Fact]
     public void Apply_LabelStock_ValidatesAndCommitsPhysicalDimensions()
     {
         PageSetup? applied = null;

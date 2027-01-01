@@ -113,6 +113,12 @@ public sealed class JsonExporter : IPageReportExporter
         WriteUnit(writer, "height", page.PageSetup.PageHeight);
         writer.WriteEndObject();
 
+        if (!_options.TextsOnly && page.PageSetup.Form is { } form && form.Includes(Reporting.Paper.PageFormDestination.Export))
+        {
+            writer.WritePropertyName("form");
+            JsonSerializer.Serialize(writer, form, Reporting.Paper.WatermarkJsonContext.Default.PageForm);
+        }
+
         if (!_options.TextsOnly && page.PageSetup.Watermark is { } watermark)
         {
             writer.WritePropertyName("watermark");

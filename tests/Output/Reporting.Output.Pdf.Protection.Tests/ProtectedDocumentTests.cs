@@ -8,6 +8,28 @@ namespace Reporting.Output.Pdf.Protection.Tests;
 public sealed class ProtectedDocumentTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExportAsync_PageFormChoice_ComposesBeforeDelivery(bool include)
+    {
+        var image = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=");
+        var setup = new Reporting.Paper.PhysicalPageSetup(Reporting.Paper.PaperSize.A4)
+        {
+            Form = new Reporting.Paper.PageForm(image) { Destinations = Reporting.Paper.PageFormDestination.Digital }
+        };
+        var report = new RenderedReport("Order", new([new RenderedPage(1, setup, default)]));
+        using var output = new MemoryStream();
+        using var provider = new PdfProtectionProvider();
+        var exporter = new ProtectedPdfExporter(provider, new TestProtectionPolicy());
+        await exporter.ExportAsync(report, output, pdf => pdf.IncludePageForm(include));
+        output.Position = 0;
+        using var document = PdfReader.Open(output, TestProtectionPolicy.Reader, PdfDocumentOpenMode.Import);
+        var resources = document.Pages[0].Elements.GetDictionary("/Resources");
+        Assert.Equal(include, resources?.Elements.GetDictionary("/XObject")?.Elements.Count > 0);
+    }
+
+    [Theory]
     [InlineData("contract")]
     [InlineData("matrix")]
     [InlineData("shipping")]

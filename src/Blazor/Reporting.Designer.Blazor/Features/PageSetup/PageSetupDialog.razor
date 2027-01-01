@@ -7,17 +7,22 @@
     <ChildContent>
         <div class="setup-tabs" role="tablist" aria-label="@T("Page setup")" data-page-setup-tabs>
             <button type="button" role="tab" id="@(_id + "-paper-tab")" aria-controls="@(_id + "-paper")"
-                    aria-selected="@(_editWatermark ? "false" : "true")" tabindex="@(_editWatermark ? -1 : 0)"
-                    disabled="@_imageLoading" @onclick="() => _editWatermark = false">
+                    aria-selected="@(_editWatermark || _editForm ? "false" : "true")" tabindex="@(_editWatermark || _editForm ? -1 : 0)"
+                    disabled="@_imageLoading" @onclick="() => SelectTab(false, false)">
                 <Icon Name="file-text" Size="16" /><span>@T("Paper")</span>
             </button>
             <button type="button" role="tab" id="@(_id + "-watermark-tab")" aria-controls="@(_id + "-watermark")"
                     aria-selected="@(_editWatermark ? "true" : "false")" tabindex="@(_editWatermark ? 0 : -1)"
-                    disabled="@(PaperError is not null)" @onclick="() => _editWatermark = true">
+                    disabled="@(_imageLoading || PaperError is not null || FormError is not null)" @onclick="() => SelectTab(true, false)">
                 <Icon Name="layers" Size="16" /><span>@T("Watermark")</span>
             </button>
+            <button type="button" role="tab" id="@(_id + "-form-tab")" aria-controls="@(_id + "-form")"
+                    aria-selected="@(_editForm ? "true" : "false")" tabindex="@(_editForm ? 0 : -1)"
+                    disabled="@(_imageLoading || PaperError is not null)" @onclick="() => SelectTab(false, true)">
+                <Icon Name="image" Size="16" /><span>@T("Form")</span>
+            </button>
         </div>
-        <div role="tabpanel" id="@(_id + "-paper")" aria-labelledby="@(_id + "-paper-tab")" hidden="@_editWatermark">
+        <div role="tabpanel" id="@(_id + "-paper")" aria-labelledby="@(_id + "-paper-tab")" hidden="@(_editWatermark || _editForm)">
             <div class="form-row">
                 <label for="@(_id + "-size")">@T("Paper")</label>
                 <select id="@(_id + "-size")" @onchange="@(e => OnPaperChanged(e.Value?.ToString()))">
@@ -150,9 +155,20 @@
                 }
             }
         </div>
+        <div role="tabpanel" id="@(_id + "-form")" aria-labelledby="@(_id + "-form-tab")" hidden="@(!_editForm)">
+            @if (_editForm)
+            {
+                <PageFormEditor Setup="BuildPageSetup()" State="State" Draft="_draft"
+                                Changed="value => _form = value" BusyChanged="busy => _imageLoading = busy" />
+            }
+        </div>
+        @if (FormError is { } formError)
+        {
+            <p class="paper-error" role="alert">@formError</p>
+        }
     </ChildContent>
     <Footer>
         <button class="btn" type="button" @onclick="OnCancel">@T("Cancel")</button>
-        <button class="btn primary" type="button" disabled="@(_imageLoading || PaperError is not null)" @onclick="OnApply">@T("Apply")</button>
+        <button class="btn primary" type="button" disabled="@(_imageLoading || PaperError is not null || FormError is not null)" @onclick="OnApply">@T("Apply")</button>
     </Footer>
 </DesignerModal>

@@ -35,6 +35,7 @@ public sealed record PageSetup(
     public static PageSetup FromPhysical(PhysicalPageSetup page) =>
         page as PageSetup ?? new PageSetup(page.Paper, page.Orientation, page.Margins)
         {
+            Form = page.Form,
             Watermark = page.Watermark
         };
 }

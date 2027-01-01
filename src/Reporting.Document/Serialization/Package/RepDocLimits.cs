@@ -9,6 +9,10 @@ public sealed record RepDocLimits
     public int MaxPages { get; init; } = 10_000;
     /// <summary>Maximum uncompressed bytes in any one page.</summary>
     public int MaxPageBytes { get; init; } = 8 * 1024 * 1024;
+    /// <summary>Maximum encoded bytes per physical form, also subject to the combined page limit.</summary>
+    public int MaxFormBytes { get; init; } = 16 * 1024 * 1024;
+    /// <summary>Maximum decoded surface per physical form, capped at 40 million pixels.</summary>
+    public int MaxFormPixels { get; init; } = 40_000_000;
     /// <summary>Combined uncompressed budget for manifest, index and navigation.</summary>
     public int MaxMetadataBytes { get; init; } = 4 * 1024 * 1024;
     /// <summary>Maximum uncompressed bytes across all entries.</summary>
@@ -27,6 +31,10 @@ public sealed record RepDocLimits
 
     internal void Validate()
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFormBytes);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxFormBytes, 16 * 1024 * 1024);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxFormPixels);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxFormPixels, 40_000_000);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxPageCacheBytes);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRectanglesPerBatch, 2);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPrimitivesPerPage);

@@ -34,10 +34,10 @@ internal sealed class WatermarkPass : IDisposable
         if (_storage is not null)
         {
             _depths.Add(depth);
-            return _setup with { Watermark = null };
+            return _setup with { Watermark = null, Form = null };
         }
         _context.PageNumber = number + _offset;
-        return _setup with { Watermark = _resolver.Resolve(_context, depth, last) };
+        return _setup with { Form = _resolver.ResolveForm(_context), Watermark = _resolver.Resolve(_context, depth, last) };
     }
 
     internal List<RenderedPage>? Replay(Action<RenderedPage>? sink, CancellationToken token)
@@ -50,7 +50,7 @@ internal sealed class WatermarkPass : IDisposable
             var page = _storage.GetPage(i, token);
             _context.PageNumber = page.PageNumber;
             var mark = _resolver.Resolve(_context, _depths[i]);
-            var completed = page with { PageSetup = PageColors.Freeze(_setup with { Watermark = mark }) };
+            var completed = page with { PageSetup = PageColors.Freeze(_setup with { Form = _resolver.ResolveForm(_context), Watermark = mark }) };
             if (sink is null) pages.Add(completed);
             else sink(completed);
         }

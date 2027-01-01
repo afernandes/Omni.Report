@@ -41,6 +41,9 @@ public sealed record ReportViewerOptions
     /// <summary>Show the export buttons (PDF / XLSX). Default true.</summary>
     public bool ShowExport { get; init; } = true;
 
+    /// <summary>Prompt for a one-time paper override when the selection contains a form.</summary>
+    public bool AllowPaperSelection { get; init; } = true;
+
     /// <summary>Offer registered Word, HTML and SVG exporters in the toolbar.</summary>
     public bool ShowAdditionalExports { get; init; }
 

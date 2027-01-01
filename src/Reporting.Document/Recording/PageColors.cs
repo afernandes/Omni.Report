@@ -10,6 +10,13 @@ internal static class PageColors
 {
     internal static PhysicalPageSetup Freeze(PhysicalPageSetup setup)
     {
+        if (setup.Form is { } form)
+        {
+            form.Validate(setup);
+            if (form.Destinations == PageFormDestination.DesignOnly)
+                setup = setup with { Form = null };
+        }
+
         if (setup.Watermark is { Text: { Color.SemanticKey: not null } text } watermark)
             setup = setup with { Watermark = watermark with { Text = text with { Color = text.Color.Resolve() } } };
 

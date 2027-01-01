@@ -72,6 +72,12 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
 
     public IReadOnlyList<GdiBitmap> Pages => _pages;
 
+    /// <summary>Operation used to resolve page artwork on this device.</summary>
+    public PageFormDestination FormDestination { get; init; } = PageFormDestination.Export;
+
+    /// <summary>Paper override for graphical printing.</summary>
+    public PaperMode PaperMode { get; init; }
+
     public void BeginPage(PhysicalPageSetup pageSetup)
     {
         ArgumentNullException.ThrowIfNull(pageSetup);
@@ -93,6 +99,17 @@ public sealed class GdiRenderingContext : IClippingRenderingContext, ITextMeasur
             _ownsGraphics = true;
             ConfigureGraphics(_graphics);
             _pages.Add(bitmap);
+        }
+        if (pageSetup.Form is { } form && form.Includes(FormDestination, PaperMode))
+        {
+            form.Validate(pageSetup);
+            var box = form.GetBounds(pageSetup);
+            var area = new System.Drawing.RectangleF(box.X.Px(_dpi), box.Y.Px(_dpi), box.Width.Px(_dpi), box.Height.Px(_dpi));
+            GdiWatermarkRenderer.DrawImage(_graphics, new WatermarkImage(form.Data)
+            {
+                Mode = form.PreserveAspectRatio ? WatermarkImageMode.Zoom : WatermarkImageMode.Stretch,
+                Opacity = 1
+            }, area, _dpi);
         }
         GdiWatermarkRenderer.Draw(_graphics, pageSetup, PageHeight(pageSetup), _dpi, WatermarkLayer.Background);
     }

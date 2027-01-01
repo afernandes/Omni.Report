@@ -334,7 +334,7 @@
                 <div class="mobile-list">
                     <button type="button" @onclick='() => MobileActionAsync("issues")'>@T("Problems") (@TotalExpressionErrors)</button>
                     <button type="button" @onclick='() => MobileActionAsync("bands")'>@T("Band labels") @(_bandsHidden ? "" : "✓")</button>
-                    @foreach (var command in _commands.Where(c => c.Id is "edit.cut" or "edit.copy" or "edit.paste" or "edit.delete" or "edit.duplicate" or "edit.lock" or "view.rulers" or "view.grid" or "view.snap" or "report.globalization" or "report.pagesetup" or "report.validate" || c.Id.StartsWith("arrange.", StringComparison.Ordinal)))
+                    @foreach (var command in _commands.Where(c => c.Id is "edit.cut" or "edit.copy" or "edit.paste" or "edit.delete" or "edit.duplicate" or "edit.lock" or "view.rulers" or "view.form" or "view.grid" or "view.snap" or "report.globalization" or "report.pagesetup" or "report.validate" || c.Id.StartsWith("arrange.", StringComparison.Ordinal)))
                     {
                         <MenuCommandItem Command="command" OnSelect="MobileActionAsync" />
                     }
@@ -397,7 +397,7 @@
 
         @if (_output.PendingPrint is { } job)
         {
-            <PrintDialog @key="job" Visible="true"
+            <PrintDialog @key="job" Visible="true" Document="job.Document"
                          PreviewPages="_preview.Pages"
                          CurrentPage="_preview.CurrentPage"
                          TotalPages="job.Document.PageCount"

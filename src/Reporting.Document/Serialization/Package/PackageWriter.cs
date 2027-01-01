@@ -26,6 +26,9 @@ internal static class PackageWriter
         var images = new HashSet<string>(StringComparer.Ordinal);
         WatermarkImage? previous = null;
         string? previousHash = null;
+        PageForm? previousForm = null;
+        string? previousFormHash = null;
+        int version = PackageJson.Version;
         long expanded = 0;
         long metadata = 0;
         foreach (var page in pages)
@@ -40,7 +43,7 @@ internal static class PackageWriter
             var setup = page.PageSetup;
             var stored = page;
             string? imageHash = null;
-            int imageLength = 0;
+            long imageLength = 0;
             if (setup.Watermark is { Image: { Data.Count: > 0 } image } mark)
             {
                 if (image.Data.Count > limits.MaxPageBytes) throw new InvalidDataException("Watermark exceeds the page limit.");
@@ -57,17 +60,44 @@ internal static class PackageWriter
                     stored = page with { PageSetup = setup with { Watermark = detached } };
                 }
             }
+            string? formHash = null;
+            if (setup.Form is { } form)
+            {
+                PageForm? detachedForm = null;
+                if (form.Destinations != PageFormDestination.DesignOnly)
+                {
+                    if (form.Expressions is not null)
+                        throw new InvalidDataException("Resolve form expressions before saving a physical page.");
+                    if (form.Data.Count > Math.Min(limits.MaxFormBytes, limits.MaxPageBytes))
+                        throw new InvalidDataException("Page form exceeds the configured limit.");
+                    form.Validate(setup, limits.MaxFormPixels);
+                    version = PackageJson.FormVersion;
+                    formHash = ReferenceEquals(form, previousForm) ? previousFormHash!
+                        : Convert.ToHexString(SHA256.HashData(form.Data.AsSpan()));
+                    previousForm = form;
+                    previousFormHash = formHash;
+                    if (images.Add(formHash))
+                    {
+                        if (count + images.Count > 65_531)
+                            throw new InvalidDataException("Too many page resources.");
+                        WriteEntry(PackageJson.ImageName(formHash), form.Data.AsSpan(), formHash);
+                    }
+                    if (imageHash != formHash) imageLength += form.Data.Count;
+                    detachedForm = form with { Data = default };
+                }
+                stored = stored with { PageSetup = stored.PageSetup with { Form = detachedForm } };
+            }
             var bytes = PageEncoder.Encode(stored, limits, token, out int additional);
             if ((long)bytes.Length + imageLength > limits.MaxPageBytes) throw new InvalidDataException("Page exceeds the configured limit.");
             index.Add(new PageDescriptor(bytes.Length, setup.PageWidth.Mils, setup.PageHeight.Mils,
                 WriteEntry(PackageJson.PageName(i), bytes))
-            { WatermarkImageHash = imageHash, AdditionalRectangles = additional });
+            { FormImageHash = formHash, WatermarkImageHash = imageHash, AdditionalRectangles = additional });
         }
         if (index.Count != count) throw new InvalidDataException("Incomplete page sequence.");
 
         string indexHash = WriteMetadata("index.json", index);
         string sectionsHash = WriteMetadata("sections.json", sections.Sections);
-        WriteMetadata("manifest.json", new PackageManifest(PackageJson.Format, PackageJson.Version,
+        WriteMetadata("manifest.json", new PackageManifest(PackageJson.Format, version,
             name, count, diagnostics, indexHash, sectionsHash, globalization));
 
         string WriteMetadata<T>(string path, T value)

@@ -1,6 +1,6 @@
 # Omni.Report — Roadmap ativo
 
-Revisão após a [integração da P3.6A–E.4 na main](https://github.com/afernandes/Omni.Report/pull/386). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
+Revisão da fila após a [P2.4A](https://github.com/afernandes/Omni.Report/pull/387) e os [formulários pré-impressos](https://github.com/afernandes/Omni.Report/pull/388). O [histórico até a R10](docs/roadmap-historico.md) conserva a avaliação original, a numeração antiga e as evidências da época.
 
 ## P0 · Estabilização e distribuição
 
@@ -57,7 +57,7 @@ A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber)
 
 ### Homologações e preparação da versão em paralelo
 
-- **P0.2 e P3.4** · Validar em impressoras e leitores reais do PDV. Conferir dimensões, recorte, margens e leitura das etiquetas nas quatro orientações. Registrar equipamento, mídia, DPI e resultado.
+- **P0.2 e P3.4** · Validar em impressoras e leitores reais do PDV. Usar a [folha de calibração 44](docs/plano-p3-3c-formularios.md#44--calibração-física) a 100% e a nota 43 em papel branco e pré-impresso. Conferir dimensões, recorte, margens e leitura das etiquetas nas quatro orientações. Registrar equipamento, mídia, DPI e resultado.
 - **P2.3C e D** · Completar a homologação externa de assinatura e proteção em leitores independentes e no serviço Windows instalado. Decidir separadamente a distribuição dos módulos experimentais.
 - **P0.1C e D** · Atualizar o changelog e a matriz de pacotes antes de selecionar o commit da versão. A publicação NuGet exige aprovação separada.
 
@@ -65,10 +65,11 @@ A [P3.2D](docs/estilos-e-formatacao-condicional.md#exemplo-35--contas-a-receber)
 
 | Ordem | Item | Primeiro resultado esperado |
 |---|---|---|
-| 1 | [P3.3C · Formulários e marcas reutilizáveis](docs/plano-marca-dagua-p5.md) | Alinhar campos sobre imagem-guia, incluir o timbre no PDF e omiti-lo ao imprimir em papel pré-impresso. Validar o destino também após reabrir um REPDOC. Depois avaliar catálogo e múltiplas marcas. |
-| 2 | P3.8 · Consultas visuais | Permitir escolher campos, filtros parametrizados e ordenação nas fontes autorizadas pelo host. Apresentar amostra limitada e reproduzir a consulta no Code First. |
-| 3 | [P3.6F · Globalização avançada](docs/plano-p3-6-globalizacao.md) | Começar por pseudolocalização e comparação visual para detectar cortes. Planejar pluralização, layout regional, XLIFF, escrita bidirecional e tradução assistida conforme a demanda. |
-| 4 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção limitada e encerramento garantido. |
+| 1 | P3.8 · Consultas visuais | Permitir escolher campos, filtros parametrizados e ordenação nas fontes autorizadas pelo host. Apresentar amostra limitada e reproduzir a consulta no Code First. |
+| 2 | [P3.6F · Globalização avançada](docs/plano-p3-6-globalizacao.md) | Começar por pseudolocalização e comparação visual para detectar cortes. Planejar pluralização, layout regional, XLIFF, escrita bidirecional e tradução assistida conforme a demanda. |
+| 3 | P3.7 · Depuração Lua | Integrar DAP por sessão autorizada, com pontos de parada, inspeção limitada e encerramento garantido. |
+
+A P3.8 aproveita as fontes da P1.5 e reduz a necessidade de preparar uma consulta diferente no aplicativo para cada relatório. Começar com uma fonte autorizada pelo host e validar a mesma seleção, os mesmos filtros e a mesma ordenação no Designer e no Code First. Manter o acesso aos dados e os limites de execução sob controle do host.
 
 ### P2.4 · Reuso entre execuções em espera
 
@@ -80,6 +81,7 @@ Retomar somente com demanda observada por revisões equivalentes, autorizadas e 
 
 | PR | Item | Alcance e pendências |
 |---|---|---|
+| #388 | [P3.3C · Formulários e marcas reutilizáveis](docs/plano-p3-3c-formularios.md) | C.1 a C.5 concluídas com REPDOC v5 condicional, autoria visual, expressões por página, impressão por operação e PDF com omissão opcional do formulário. Exemplos 43 e 44, testes de fidelidade, consumidores mínimos e benchmarks de até 1.000 páginas concluídos. Calibração física por equipamento. C.6 a C.8 sob aprovação separada. |
 | #378 e #380 | [P3.4 · Códigos 2D](docs/plano-p3-4-codigos-2d.md) | A a D implementadas. Data Matrix no Designer, Code First e Canvas, com teste por registro e análise de impressão por DPI. [P3.4E · GS1 e Digital Link](docs/plano-p3-4e-gs1.md) com E.1 a E.5 implementadas, incluindo [GS1 DataMatrix, GS1-128 e Digital Link](docs/gs1-validacao.md). [Exemplos 37 a 39 e medições](docs/gs1-etiquetas.md) até 100 mil etiquetas. Homologação física pendente. [P3.4F · PDF417](docs/plano-p3-4f-pdf417.md) com F.1 a F.5 implementadas. [Exemplo 40, verificação de leitura e medições](docs/pdf417.md) até 100 mil volumes. |
 | #381–383 | [P2.3 · PDF corporativo](docs/plano-p2-3-pdf-corporativo.md) | A e B integradas no PR #381. [Assinatura C.1–C.5](docs/assinatura-pdf.md) integrada no PR #382, com homologação e distribuição pendentes. [D.1 · Opções por arquivo](docs/pdf-corporativo.md) integrada no PR #383 e validada no navegador. [D.2 · Proteção e permissões](docs/protecao-pdf.md) integrada no PR #383, em avaliação controlada. [D.3](docs/plano-p2-3d-protecao-pdf.md) integrada no PR #383, com homologação pelo gerenciador de serviços Windows pendente. [D.4 · Interface de proteção](docs/protecao-pdf.md#habilitar-o-diálogo) integrada no PR #383. [D.5 · Benchmarks e aceite local](docs/aceite-protecao-pdf.md) com 100 mil registros. Homologação externa em Acrobat Reader independente, leitores do PDV e serviço Windows instalado ainda pendente. Acessibilidade segue separada. |
 | #386 | [P3.6 · Globalização do conteúdo](docs/plano-p3-6-globalizacao.md) | [A a E.4](docs/globalizacao.md) implementadas. Editor, prévia por idioma, Tr(), Lua e funções registradas em C#. Exemplos 41 e 42. Intercâmbio JSON e Excel v1 com revisão e histórico. Viewer com idioma por execução e saídas localizadas. [RDL opcional](docs/rdl-import.md) e metadados de idioma no REPDOC. [Desempenho e isolamento](docs/desempenho-globalizacao.md) validados até 1 milhão de linhas em execução individual e com quatro execuções simultâneas de 2 mil linhas. Etapa F planejada. |

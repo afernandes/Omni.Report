@@ -5,6 +5,7 @@ using Microsoft.JSInterop;
 using Reporting.Layout;
 using Reporting.Output;
 using Reporting.Output.Pdf;
+using Reporting.Paper;
 
 namespace Reporting.Viewer.Blazor;
 
@@ -36,17 +37,18 @@ public partial class ReportViewer
         }
     }
 
-    private Task PrintInBrowserAsync()
+    private Task PrintInBrowserAsync(PaperMode paper)
     {
         var title = PrintOptions?.DocumentName ?? ActivePreparedReport?.Name ?? GetOutputReport().Name;
-        return RunBrowserOutputAsync("pdf", PdfFactory.CreatePrintPdf(title), PrintRange, title);
+        return RunBrowserOutputAsync("pdf", PdfFactory.CreatePrintPdf(title), PrintRange, title, paper: paper);
     }
 
     private Task RunExportAsync(string extension, IReportExporter exporter) =>
         RunBrowserOutputAsync(extension, exporter, OutputRange, null);
 
     private async Task RunBrowserOutputAsync(string extension, IReportExporter exporter, PageRange? range,
-        string? printTitle, ExcelExportJob? excel = null, bool protect = false)
+        string? printTitle, ExcelExportJob? excel = null, bool protect = false,
+        PaperMode paper = PaperMode.UseDocumentSettings)
     {
         if (excel?.Analysis is null && exporter is not IPageReportExporter && !FitsOutputBudget(range)) return;
         var source = _source;
@@ -92,7 +94,7 @@ public partial class ReportViewer
             }
             else
             {
-                await GenerateAsync(exporter, prepared, report, range, output, token);
+                await GenerateAsync(exporter, prepared, report, range, output, token, paper);
             }
             token.ThrowIfCancellationRequested();
             output.Position = 0;
@@ -202,9 +204,9 @@ public partial class ReportViewer
     }
 
     private async Task GenerateAsync(IReportExporter exporter, IPreparedPageSource? prepared, RenderedReport? report,
-        PageRange? range, Stream output, CancellationToken token)
+        PageRange? range, Stream output, CancellationToken token, PaperMode paper)
     {
-        if (exporter is IPageReportExporter pdf && string.Equals(exporter.Format, "pdf", StringComparison.OrdinalIgnoreCase) && !OperatingSystem.IsBrowser())
+        if (exporter is IPageReportExporter pdf && string.Equals(exporter.Format, "pdf", StringComparison.OrdinalIgnoreCase))
         {
             // Acquire the lease on the renderer thread before the host can replace the source.
             if (prepared is not null && range?.To > prepared.PageCount)
@@ -221,11 +223,14 @@ public partial class ReportViewer
                 _outputPercent = value;
                 StateHasChanged();
             });
-            var tracked = new PdfProgressPages(pages, prepared is null ? range : null, progress);
+            var tracked = new PdfProgressPages(pages, prepared is null ? range : null, progress, paper);
             _generatingPdf = true;
             try
             {
-                await Task.Run(() => pdf.ExportPagesAsync(name, tracked, output, token), token);
+                if (OperatingSystem.IsBrowser())
+                    await pdf.ExportPagesAsync(name, tracked, output, token);
+                else
+                    await Task.Run(() => pdf.ExportPagesAsync(name, tracked, output, token), token);
             }
             finally
             {
@@ -234,6 +239,22 @@ public partial class ReportViewer
             return;
         }
 
+        if (paper != PaperMode.UseDocumentSettings)
+        {
+            if (!FitsOutputBudget(range)) throw new InvalidOperationException("Selection exceeds output budget.");
+            using var reader = prepared?.OpenPages(range is { } selection
+                ? Enumerable.Range(selection.From - 1, selection.Count) : null, token);
+            IEnumerable<RenderedPage> pages = reader is not null ? reader : report!.Pages;
+            if (reader is null && range is { } subset) pages = pages.Skip(subset.From - 1).Take(subset.Count);
+            var projected = new RenderedReport(prepared?.Name ?? report!.Name,
+                pages.Select(page => page.ForPaper(paper)).ToArray())
+            {
+                Diagnostics = prepared is null ? report!.Diagnostics : prepared.Diagnostics,
+                Globalization = prepared is null ? report!.Globalization : prepared.Globalization
+            };
+            await exporter.ExportAsync(projected, output, token);
+            return;
+        }
         if (prepared is not null) await exporter.ExportAsync(prepared, output, range, token);
         else if (range is { } selected) await exporter.ExportAsync(report!, output, selected, token);
         else await exporter.ExportAsync(report!, output, token);

@@ -83,7 +83,15 @@ public sealed partial class AndroidPrintFrameworkPrinter : IReportPrinter
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(options);
 
-        var pdfBytes = new SkiaPdfExporter(new PdfExportOptions { Title = report.Name }).ExportToBytes(report);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options.PageRange is not null)
+        {
+            var indexes = PrintPageSelection.Enumerate(report.PageCount, options, includeCopies: false);
+            var pages = report.Pages;
+            report = report with { Pages = indexes.Select(index => pages[index]).ToArray() };
+        }
+        var settings = new PdfExportOptions { Title = report.Name }.ForPrinting(options.PaperMode);
+        var pdfBytes = new SkiaPdfExporter(settings).ExportToBytes(report);
         var jobName = options.DocumentName ?? report.Name;
 
         var printManager = (PrintManager?)_context.GetSystemService(Context.PrintService);

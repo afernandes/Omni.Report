@@ -537,7 +537,7 @@ public sealed class ReportBuilderRoot
                 throw new InvalidOperationException(fieldError);
             }
         }
-        if (definition.Watermarks is not null)
+        if (definition.Watermarks is not null || definition.PageSetup.Form?.Expressions is not null)
             _ = new Reporting.Expressions.WatermarkResolver(definition);
         return new Report(definition, _dataSources) { Functions = _functions, MapShapes = _mapShapes, DigitalLink = _digitalLink };
     }

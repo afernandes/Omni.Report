@@ -1,8 +1,25 @@
+using Reporting.Paper;
+
 namespace Reporting.Output.Pdf;
 
 /// <summary>Document metadata, font embedding and raster image policy for all PDF export paths.</summary>
 public sealed record PdfExportOptions
 {
+    internal Reporting.Paper.PageFormDestination FormDestination { get; init; } = Reporting.Paper.PageFormDestination.Export;
+
+    /// <summary>Allow the configured form to be drawn.</summary>
+    public bool IncludePageForm { get; init; } = true;
+    internal PaperMode PrintPaper { get; init; }
+    internal PaperMode EffectivePaper => FormDestination == PageFormDestination.Print
+        ? PrintPaper : PaperMode.UseDocumentSettings;
+
+    /// <summary>Selects paper for a single print PDF.</summary>
+    public PdfExportOptions ForPrinting(PaperMode paper)
+    {
+        if (!Enum.IsDefined(paper)) throw new ArgumentOutOfRangeException(nameof(paper));
+        return ForPurpose(PdfPurpose.Print) with { PrintPaper = paper };
+    }
+
     public PdfProfile Profile { get; init; } = PdfProfile.Standard;
 
     /// <summary>Allow the user to switch between standard and archival downloads.</summary>
@@ -33,12 +50,16 @@ public sealed record PdfExportOptions
         {
             if (!AllowBrowserPrinting || requested is not (null or PdfProfile.Standard))
                 throw new InvalidOperationException("Browser printing is not permitted by the PDF policy.");
-            return this with { Profile = PdfProfile.Standard, AllowProfileSelection = false };
+            return this with { FormDestination = Reporting.Paper.PageFormDestination.Print, Profile = PdfProfile.Standard, AllowProfileSelection = false };
         }
-        if (requested is null || requested == Profile) return this;
+        if (requested is null || requested == Profile)
+        {
+            return FormDestination == Reporting.Paper.PageFormDestination.Export
+                ? this : this with { FormDestination = Reporting.Paper.PageFormDestination.Export };
+        }
         if (!Enum.IsDefined(requested.Value)) throw new ArgumentOutOfRangeException(nameof(requested));
         if (!AllowProfileSelection) throw new InvalidOperationException("PDF profile selection is disabled.");
-        return this with { Profile = requested.Value };
+        return this with { FormDestination = Reporting.Paper.PageFormDestination.Export, Profile = requested.Value };
     }
 
     public string? Title { get; init; }

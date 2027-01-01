@@ -40,6 +40,10 @@ internal sealed class NativeResources
         {
             catalog.Image(image, "source", writing);
         }
+        if (report["pageSetup"]?["form"] is JsonObject form)
+        {
+            catalog.Image(form, "data", writing);
+        }
         catalog.Visit(report, writing);
         if (writing && catalog._resources.Count != 0)
         {

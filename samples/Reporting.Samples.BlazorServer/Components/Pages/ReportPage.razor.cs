@@ -31,6 +31,13 @@ public partial class ReportPage
             return;
         }
 
+        if (Name == "delivery-forms-canvas")
+        {
+            using var metrics = new SkiaRenderingContext();
+            _rendered = Sample43_DeliveryForms.Record(metrics);
+            return;
+        }
+
         if (Name == "canvas")
         {
             using var measurer = new SkiaRenderingContext();
@@ -58,6 +65,8 @@ public partial class ReportPage
             "matriz" => Sample18_MatrizGrande.Build(),
             "matrix-consolidated" => Sample24_PaginatedSalesMatrix.Build(byStore: false),
             "matrix-by-store" => Sample24_PaginatedSalesMatrix.Build(byStore: true),
+            "delivery-forms" => Sample43_DeliveryForms.Build(),
+            "print-calibration" => Sample44_PrintCalibration.Build(),
             "inventory-labels" => Sample27_InventoryLabels.Build(),
             "crosstab-largo" => Sample19_CrosstabLargo.Build(),
             _ => Sample01_VendasPorCliente.Build(),
@@ -89,6 +98,9 @@ public partial class ReportPage
         "matrix-consolidated" => "Consolidated sales matrix",
         "matrix-by-store" => "Sales matrix by store",
         "inventory-labels" => "Inventory labels",
+        "delivery-forms" => "Delivery forms · Code First",
+        "delivery-forms-canvas" => "Delivery forms · Canvas",
+        "print-calibration" => "Print calibration",
         _ when FindLabel(name) is { } label => label.Title + (name == label.Slug ? " · Code First" : " · Canvas"),
         _ => "Relatório",
     };

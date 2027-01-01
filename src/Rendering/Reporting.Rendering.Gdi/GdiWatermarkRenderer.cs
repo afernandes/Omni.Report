@@ -38,7 +38,7 @@ internal static class GdiWatermarkRenderer
         finally { graphics.Restore(state); }
     }
 
-    private static void DrawImage(Graphics graphics, WatermarkImage image, RectangleF area, float dpi)
+    internal static void DrawImage(Graphics graphics, WatermarkImage image, RectangleF area, float dpi)
     {
         using var stream = new MemoryStream(image.Data.ToArray(), writable: false);
         using var source = Image.FromStream(stream);

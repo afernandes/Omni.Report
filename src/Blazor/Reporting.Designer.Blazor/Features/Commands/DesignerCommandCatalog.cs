@@ -63,6 +63,7 @@ internal static class DesignerCommandCatalog
             new("edit.visibility", translate("Toggle visibility"), "Edit", "eye"),
             new("edit.selectall", translate("Select all in band"), "Edit", "box-select", "Ctrl+A", StartsGroup: true),
 
+            new("view.form", translate("Toggle form guide"), "View", "image"),
             new("view.grid", translate("Toggle grid"), "View", "grid-3x3"),
             new("view.snap", translate("Toggle snapping"), "View", "magnet"),
             new("view.rulers", translate("Toggle ruler"), "View", "ruler"),
