@@ -14,7 +14,8 @@ public sealed class PageSetupDialogTests : BunitContext
     public void Apply_ExistingPageForm_PreservesArtworkAndDestinations()
     {
         var form = new PageForm(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=")) { Destinations = PageFormDestination.Digital };
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII="))
+        { Destinations = PageFormDestination.Digital };
         PageSetup? applied = null;
         var cut = Render<PageSetupDialog>(p => p.Add(c => c.Visible, true)
             .Add(c => c.InitialPageSetup, PageSetup.A4Portrait with { Form = form })

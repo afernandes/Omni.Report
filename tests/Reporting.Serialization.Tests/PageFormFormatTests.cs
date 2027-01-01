@@ -21,12 +21,16 @@ public sealed class PageFormFormatTests
             _ => new RepJsonSerializer()
         };
         var form = new PageForm(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII=")) { Area = PageFormArea.Content };
+            "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFElEQVR4nGP4z8DQgIwZ0MHIUAAASN4v4QczbScAAAAASUVORK5CYII="))
+        { Area = PageFormArea.Content };
         form = form with
         {
             Area = PageFormArea.Manual,
             Destinations = PageFormDestination.Preview | PageFormDestination.Print,
-            X = new(114), Y = new(250), Width = new(3540), Height = new(5000),
+            X = new(114),
+            Y = new(250),
+            Width = new(3540),
+            Height = new(5000),
             Expressions = new PageFormExpressions { Visible = "Page.Number > 1", Width = "20 + 5" },
             GuideOpacity = 0.65,
             PreserveAspectRatio = false

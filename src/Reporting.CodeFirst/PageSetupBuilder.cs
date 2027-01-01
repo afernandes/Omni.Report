@@ -88,6 +88,7 @@ public sealed class PageSetupBuilder
     internal PageSetup Build() => new(_paper, _orientation, _margins, _columns, _columnSpacing)
     {
         Form = _form,
-        Watermark = _watermark, Labels = _labels
+        Watermark = _watermark,
+        Labels = _labels
     };
 }

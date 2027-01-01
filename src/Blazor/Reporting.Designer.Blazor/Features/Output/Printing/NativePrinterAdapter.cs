@@ -113,9 +113,9 @@ public sealed class NativePrinterAdapter : IDesignerPrintService
             // false = explicit simplex, null = honor the driver's saved default.
             Duplex = request.Duplex switch
             {
-                true  => DuplexMode.Vertical,
+                true => DuplexMode.Vertical,
                 false => DuplexMode.Simplex,
-                _     => DuplexMode.Default,
+                _ => DuplexMode.Default,
             },
             PaperSize = request.PaperSize,
             DocumentName = reportName,

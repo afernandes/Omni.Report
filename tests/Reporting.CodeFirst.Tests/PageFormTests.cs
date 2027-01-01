@@ -144,7 +144,11 @@ public sealed class PageFormTests
     {
         var form = new PageForm(new(Image(SKColors.Red)))
         {
-            Area = PageFormArea.Manual, X = 10.Mm(), Y = 10.Mm(), Width = 20.Mm(), Height = 20.Mm(),
+            Area = PageFormArea.Manual,
+            X = 10.Mm(),
+            Y = 10.Mm(),
+            Width = 20.Mm(),
+            Height = 20.Mm(),
             Destinations = PageFormDestination.All
         };
         var setup = PhysicalPageSetup.A4Portrait with { Form = form };
