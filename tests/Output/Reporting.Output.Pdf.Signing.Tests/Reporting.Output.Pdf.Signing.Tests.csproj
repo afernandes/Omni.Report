@@ -5,5 +5,6 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/Output/Reporting.Output.Pdf.Signing/Reporting.Output.Pdf.Signing.csproj" />
     <ProjectReference Include="../../../samples/Reporting.Samples.CodeFirst/Reporting.Samples.CodeFirst.csproj" />
+    <EmbeddedResource Include="Fixtures/skia-literal-id.pdf" />
   </ItemGroup>
 </Project>
