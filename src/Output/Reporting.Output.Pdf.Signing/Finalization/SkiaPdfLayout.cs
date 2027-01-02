@@ -70,6 +70,59 @@ internal sealed record SkiaPdfLayout(int Xref, int Size, int Root, int Info, str
             return id;
         }
 
+        // Skia serializes its 16-byte IDs using whichever PDF byte-string
+        // representation is shorter. Decode only the forms it emits, keeping
+        // this recognizer deliberately bounded rather than a general PDF parser.
+        string ReadIdentifier()
+        {
+            if (Take("<"))
+            {
+                if (data.Length - position < 32) throw Invalid();
+                string hex = Encoding.ASCII.GetString(data, position, 32);
+                if (!hex.All(char.IsAsciiHexDigit)) throw Invalid();
+                position += 32;
+                Expect(">");
+                return hex.ToUpperInvariant();
+            }
+
+            Expect("(");
+            Span<byte> bytes = stackalloc byte[16];
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                byte value = ReadByte();
+                if (value == (byte)'\\')
+                {
+                    value = ReadByte();
+                    if (value is not ((byte)'(' or (byte)')' or (byte)'\\'))
+                    {
+                        // Skia writes non-printable bytes as exactly three octal digits.
+                        byte second = ReadByte();
+                        byte third = ReadByte();
+                        if (value is < (byte)'0' or > (byte)'3' ||
+                            second is < (byte)'0' or > (byte)'7' ||
+                            third is < (byte)'0' or > (byte)'7')
+                        {
+                            throw Invalid();
+                        }
+                        value = (byte)((value - '0') * 64 + (second - '0') * 8 + third - '0');
+                    }
+                }
+                else if (value is < (byte)' ' or > (byte)'~' or (byte)'(' or (byte)')')
+                {
+                    throw Invalid();
+                }
+                bytes[i] = value;
+            }
+            Expect(")");
+            return Convert.ToHexString(bytes);
+        }
+
+        byte ReadByte()
+        {
+            if ((uint)position >= (uint)data.Length) throw Invalid();
+            return data[position++];
+        }
+
         Expect("trailer\n<</Size ");
         if (Number() != size) throw Invalid();
         Expect("\n/Root ");
@@ -77,13 +130,12 @@ internal sealed record SkiaPdfLayout(int Xref, int Size, int Root, int Info, str
         Expect("\n/Info ");
         int info = Reference();
         string? identifier = null;
-        if (Take("\n/ID [<"))
+        if (Take("\n/ID ["))
         {
-            if (data.Length - position < 32) throw Invalid();
-            identifier = Encoding.ASCII.GetString(data, position, 32);
-            if (!identifier.All(char.IsAsciiHexDigit)) throw Invalid();
-            position += 32;
-            Expect("> <" + identifier + ">]");
+            identifier = ReadIdentifier();
+            Expect(" ");
+            if (ReadIdentifier() != identifier) throw Invalid();
+            Expect("]");
         }
         if (profile == PdfProfile.PdfA2b && identifier is null) throw Invalid();
         Expect(">>\n");

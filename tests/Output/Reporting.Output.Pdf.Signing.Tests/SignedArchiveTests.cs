@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Reporting.Output.Pdf.Signing.Tests;
 
-public sealed class SignedArchiveTests
+public sealed partial class SignedArchiveTests
 {
     [Fact]
     public async Task ExportAsync_PreparedDesignerAndConfiguredCorpus_ValidatesBeforeDelivery()
